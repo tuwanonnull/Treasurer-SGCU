@@ -102,3 +102,10 @@ The real-data work queue follows the agreed per-service/per-role visibility and 
 - ใช้ขอบเขตเจ้าของบัญชี/สิทธิ์หน้าสตาฟเดิม ล้าง session และเพิกเฉยต่อผลอ่านเก่าเมื่อเปลี่ยนบัญชีหรือสิทธิ์ รายละเอียดประวัติเป็นการอ่านสรุป ไม่เปิดปุ่มอนุมัติรายการเก่าจากหน้านี้
 
 ดัชนีอยู่ใน `firestore.indexes.json` เผยแพร่เฉพาะดัชนีด้วย `firebase deploy --only firestore:indexes --project departmentwebsite-5aec1` และรอให้พร้อมก่อนทดสอบข้อมูลจริง ไม่ต้องเปลี่ยน Firestore rules ทดสอบด้วย `npm run test:work-history` และ `npm run test:work-history:ui` (Chromium; ข้อมูลจำลองทั้งหมด ไม่มีการเชื่อม Firebase) ภาพตรวจหน้าจออยู่ใน `.local/work-history-qa/`
+
+## Design System
+
+คู่มือค่าสไตล์กลางและคอมโพเนนต์อยู่ที่ [docs/design-system.md](docs/design-system.md)
+หลัง build และเปิด `npm run serve:dist` ดูตัวอย่างได้ที่ http://localhost:4173/design-system.html
+
+ตัวอย่างตารางโครงการ: http://localhost:4173/design-system-table.html (ข้อมูลจำลอง ค้นหา กรอง เรียง และแบ่งหน้าได้)

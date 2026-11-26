@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>SGCU Design System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components/theme-preview.css">
+  <link rel="stylesheet" href="css/pages/design-system.css">
+  <script src="js/design-system.js" defer></script>
+</head>
+<body class="ds-catalog">
+  <a class="ds-skip" href="#main">ข้ามไปเนื้อหา</a>
+  <header class="ds-header">
+    <div><p class="ds-eyebrow">TREASURER · SGCU</p><h1>Design System</h1><p>จุดอ้างอิงสำหรับการออกแบบและพัฒนา UI ของฝ่ายเหรัญญิก</p></div>
+    <label>ธีมตัวอย่าง <select id="ds-theme"><option value="light">สว่าง</option><option value="dark">มืด</option><option value="system">ตามระบบ</option></select></label>
+  </header>
+  <nav class="ds-nav" aria-label="หมวดตัวอย่าง"><a href="#foundations">พื้นฐาน</a><a href="#type">ตัวอักษร</a><a href="#buttons">ปุ่ม</a><a href="#status">สถานะ</a><a href="#patterns">ตัวอย่างใช้งาน</a><a href="design-system-table.html">ตารางโครงการ</a></nav>
+  <main id="main" tabindex="-1">
+    <section id="foundations" class="ds-section"><h2>พื้นฐาน</h2><p>สีตามหน้าที่เปลี่ยนตามธีม ส่วนสีแบรนด์ใช้ชุด <code>--theme-pink-*</code> เดิม</p><div class="ds-grid">
+      <div class="ds-swatch"><span style="background:var(--color-surface)"></span><code>--color-surface</code></div>
+      <div class="ds-swatch"><span style="background:var(--color-surface-muted)"></span><code>--color-surface-muted</code></div>
+      <div class="ds-swatch"><span style="background:var(--color-text)"></span><code>--color-text</code></div>
+      <div class="ds-swatch"><span style="background:var(--color-accent)"></span><code>--color-accent</code></div>
+    </div><h3>ระยะห่าง</h3><div class="ds-spacing" id="ds-spacing"></div><h3>มุมโค้ง</h3><div class="ds-row"><span class="ds-radius" style="border-radius:var(--radius-sm)">sm · 8</span><span class="ds-radius" style="border-radius:var(--radius-md)">md · 12</span><span class="ds-radius" style="border-radius:var(--radius-lg)">lg · 20</span><span class="ds-radius" style="border-radius:var(--radius-pill)">pill · 999</span></div></section>
+    <section id="type" class="ds-section"><h2>ตัวอักษร</h2><p>ฟอนต์หลัก Kanit พร้อมฟอนต์ไทยสำรอง ตัวอย่างใช้ขนาดจากคอมโพเนนต์เดิม</p><div class="ds-example"><h3 class="page-title">ภาพรวมงบประมาณ</h3><p class="page-subtitle">ติดตามการใช้จ่ายและสถานะโครงการ</p><p class="page-meta">ปรับปรุงข้อมูลล่าสุด · ตัวอย่าง</p></div><p>หน้าที่พัฒนาใหม่ควรใช้ข้อความเนื้อหา 16px และ label อย่างน้อย 14px; ขนาด 11–13px เก็บไว้สำหรับข้อมูลรองและรองรับ UI เดิม</p></section>
+    <section id="buttons" class="ds-section"><h2>ปุ่ม</h2><p>ใช้ primary สำหรับงานหลักของส่วนเดียวกัน และ secondary / ghost สำหรับงานรอง ลองใช้ Tab เพื่อตรวจ focus</p><div class="ds-row"><button class="btn-primary" type="button" data-demo="บันทึกตัวอย่างแล้ว">บันทึกข้อมูล</button><button class="btn-secondary" type="button" data-demo="ยกเลิกตัวอย่างแล้ว">ยกเลิก</button><button class="btn-ghost" type="button" data-demo="เปิดรายละเอียดตัวอย่างแล้ว">ดูรายละเอียด</button><button class="btn-primary" type="button" disabled>ยังบันทึกไม่ได้</button></div><p id="ds-feedback" role="status" aria-live="polite">ปุ่มตัวอย่างไม่บันทึกข้อมูลจริง</p><pre><code>&lt;button class="btn-primary" type="submit"&gt;บันทึกข้อมูล&lt;/button&gt;</code></pre></section>
+    <section id="status" class="ds-section"><h2>สถานะ</h2><p>แสดงข้อความกำกับเสมอ เพื่อให้เข้าใจสถานะได้โดยไม่อาศัยสีเพียงอย่างเดียว</p><div class="ds-row"><span class="badge badge-draft">ฉบับร่าง</span><span class="badge badge-pending">รอดำเนินการ</span><span class="badge badge-reviewing">กำลังตรวจสอบ</span><span class="badge badge-approved">อนุมัติแล้ว</span><span class="badge badge-rejected">ไม่อนุมัติ</span><span class="badge badge-warning">ต้องตรวจสอบ</span></div><pre><code>&lt;span class="badge badge-approved"&gt;อนุมัติแล้ว&lt;/span&gt;</code></pre></section>
+    <section id="patterns" class="ds-section"><h2>ตัวอย่างใช้งานร่วมกัน</h2><article class="panel"><h3 class="page-title">โครงการพัฒนานิสิต</h3><p class="page-subtitle">ตัวอย่างข้อมูลสำหรับตรวจรูปแบบเท่านั้น</p><div class="ds-row"><span class="badge badge-pending">รอดำเนินการ</span><span>งบประมาณ 25,000 บาท</span></div><button type="button" class="btn-secondary" data-demo="เลือกรายการตัวอย่างแล้ว">ดูรายการ</button></article><p>ใช้โครงสร้าง HTML ตามความหมายจริง พร้อม label, focus และข้อความแจ้งผลที่อ่านได้ด้วยเครื่องมือช่วยการเข้าถึง</p></section>
+  </main>
+  <footer>SGCU Design System · รุ่นเริ่มต้น · ดูแนวทางพัฒนาเพิ่มเติมใน docs/design-system.md</footer>
+</body>
+</html>

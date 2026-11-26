@@ -1,0 +1,27 @@
+/* Catalog-only layout; examples use production component styles. */
+.ds-catalog { color: var(--color-text); font-size: var(--text-body); line-height: 1.65; }
+.ds-catalog :is(.ds-header, .ds-nav, main, footer) { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
+.ds-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); padding-block: 48px 24px; }
+.ds-header h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 0; }
+.ds-eyebrow { color: var(--color-accent); font-size: 14px; letter-spacing: .12em; }
+.ds-header label { display: grid; gap: var(--space-2); min-width: 140px; }
+.ds-header select { font-size: 16px; padding: 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.ds-nav, .ds-row { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
+.ds-nav { padding-block: var(--space-4); }
+.ds-nav a, .ds-skip { color: var(--color-accent); }
+.ds-section { margin-block: var(--space-6); padding: var(--space-6); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); scroll-margin-top: var(--space-4); }
+.ds-section h2 { margin-top: 0; font-size: 24px; }
+.ds-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+.ds-swatch span { display: block; height: 72px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); margin-bottom: var(--space-2); }
+.ds-catalog code { font-size: 13px; overflow-wrap: anywhere; }
+.ds-catalog pre { white-space: pre-wrap; padding: var(--space-4); border-radius: var(--radius-sm); background: var(--color-surface-muted); }
+.ds-spacing { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.ds-spacing div { min-width: 82px; }
+.ds-spacing span { display: block; background: var(--color-accent); height: 24px; margin-block: var(--space-2); }
+.ds-radius { padding: var(--space-4); border: 1px solid var(--color-border); }
+.ds-example, .ds-catalog .panel { padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.ds-catalog .panel .ds-row { margin-block: var(--space-4); }
+.ds-catalog footer { padding-block: var(--space-6); color: var(--color-text-muted); }
+.ds-skip { position: absolute; left: 16px; top: -100px; padding: 8px; background: var(--color-surface); }
+.ds-skip:focus { top: 8px; }
+@media (max-width: 600px) { .ds-header { align-items: stretch; flex-direction: column; } .ds-section { padding: var(--space-4); } }

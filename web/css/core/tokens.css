@@ -1,0 +1,62 @@
+/* SGCU foundations: brand, motion, scales, and semantic theme roles. */
+:root {
+  --motion-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --motion-fast: 160ms;
+  --motion-medium: 320ms;
+  --theme-pink-50: #fff1f2;
+  --theme-pink-100: #ffe4f1;
+  --theme-pink-200: #fecdd3;
+  --theme-pink-300: #f9a8d4;
+  --theme-pink-400: #f472b6;
+  --theme-pink-500: #ec4899;
+  --theme-pink-600: #db2777;
+  --theme-pink-700: #be185d;
+  --theme-pink-800: #9d174d;
+  --theme-bg: radial-gradient(circle at top right, #fff1f2, #fdf2ff 45%, #fff7f0 100%);
+  --theme-gradient: linear-gradient(135deg, #ec4899, #db2777);
+  --theme-shadow: rgba(236, 72, 153, 0.35);
+  --theme-border: rgba(236, 72, 153, 0.25);
+  --theme-focus: rgba(236, 72, 153, 0.25);
+  --menu-glass-bg: rgba(255, 255, 255, 0.86);
+  --menu-glass-border: rgba(236, 72, 153, 0.2);
+  --menu-shadow: 0 14px 34px rgba(157, 23, 77, 0.14);
+}
+
+/* Shared scales. Keep legacy dimensions during incremental adoption. */
+:root {
+  --font-body: "Kanit", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-body: 16px;
+  --text-title: 20px;
+}
+
+/* Semantic roles for new UI; body scope matches the existing theme layer. */
+body {
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f4f6;
+  --color-text: #111827;
+  --color-text-muted: #4b5563;
+  --color-border: #d1d5db;
+  --color-accent: #be185d;
+}
+html[data-theme="dark"] body {
+  --color-surface: #222222;
+  --color-surface-muted: #2c2c2c;
+  --color-text: #f2f2f2;
+  --color-text-muted: #b8b8b8;
+  --color-border: #404040;
+  --color-accent: #f9a8d4;
+}
