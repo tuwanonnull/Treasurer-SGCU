@@ -86,7 +86,7 @@
     $('component-result').textContent = $('results').textContent;
     $('data-view').hidden = !matching.length;
     $('data-view').setAttribute('aria-busy', String(scenario === 'loading'));
-    $('rows').innerHTML = visible.map(row => `<tr><td><span class="project-code">${row.id}</span></td><td>${action(row)}<span class="project-org">${escape(row.organization)}</span></td><td>${badge(row)}</td><td class="numeric">${money(row.budget)}</td></tr>`).join('');
+    $('rows').innerHTML = visible.map(row => `<tr data-row="${row.id}"><td><span class="project-code">${row.id}</span></td><td>${action(row)}<span class="project-org">${escape(row.organization)}</span></td><td>${badge(row)}</td><td class="numeric">${money(row.budget)}</td></tr>`).join('');
     $('mobile-list').innerHTML = visible.map(row => `<article class="project-mobile-card"><header><span class="project-id">${row.id}</span></header><h3>${action(row)}</h3><p>${escape(row.organization)}</p><div class="mobile-card-bottom">${badge(row)}<strong>${money(row.budget)} บาท</strong></div></article>`).join('');
     document.querySelectorAll('th[data-key]').forEach(th => {
       th.setAttribute('aria-sort', th.dataset.key === sortKey ? (direction === 'asc' ? 'ascending' : 'descending') : 'none');
@@ -136,8 +136,8 @@
     $('details').showModal();
   }
   $('data-view').addEventListener('click', event => {
-    const trigger = event.target.closest('[data-detail]');
-    if (!trigger) return;
+    const trigger = event.target.closest('[data-detail]') || event.target.closest('[data-row]')?.querySelector('[data-detail]');
+    if (!trigger || window.getSelection()?.toString()) return;
     openDetail(fixtures.find(item => item.id === trigger.dataset.detail), trigger);
   });
   $('open-detail-sample').addEventListener('click', event => openDetail(fixtures[0], event.currentTarget));
@@ -161,6 +161,12 @@
   };
   const applyFont = () => { document.documentElement.style.setProperty('--font-body', fonts[$('font').value]); };
   $('font').addEventListener('change', applyFont);
+  document.querySelectorAll('input[name="density"]').forEach(input => input.addEventListener('change', () => {
+    document.body.dataset.density = input.value;
+  }));
+  $('show-summary').addEventListener('change', () => {
+    document.body.dataset.summary = $('show-summary').checked ? 'visible' : 'hidden';
+  });
   const guides = {
     all: 'เลือกดูทีละส่วน หรือดูทั้งหน้าเพื่อตรวจการจัดวางร่วมกัน',
     filters: 'ลองเลือกปี ประเภทองค์กร ฝ่าย/ชมรม และคำค้น · X ล้างทุกตัวกรอง',

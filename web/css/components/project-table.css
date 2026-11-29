@@ -2,11 +2,11 @@
 .table-demo { background: #f7f8fa; color: var(--color-text); font-size: 16px; line-height: 1.6; }
 html[data-theme="dark"] .table-demo { background: #181818; color-scheme: dark; }
 .table-demo :is(button,input,select) { font: inherit; font-size: 14px; color: var(--color-text); }
-.table-demo :is(input,select,button) { min-height: 44px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); padding: 8px 12px; }
+.table-demo :where(input,select,button):not(:where(.sg-input, .sg-switch input, .sg-segmented input, .sg-search button)) { min-height: 44px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); padding: 8px 12px; }
 .table-demo button { cursor: pointer; font-weight: 500; }
 .table-demo button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-surface-muted); }
 .table-demo button:disabled { opacity: .45; cursor: not-allowed; }
-.table-demo label { display: grid; gap: 6px; font-size: 14px; }
+.table-demo label:not(.sg-switch):not(.sg-segmented label) { display: grid; gap: 6px; font-size: 14px; }
 .table-demo select { padding-right: 30px; }
 .table-demo h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.35; margin: 6px 0 12px; font-weight: 600; }
 .table-demo h2 { font-size: 20px; margin: 0; font-weight: 600; }
@@ -139,11 +139,6 @@ html[data-theme="dark"] .project-status[data-status="rejected"] { background: #4
 /* Filters precede the summary; the results caption is two compact lines. */
 .table-demo .external-filters :is(select, input) { border-radius: var(--radius-pill); padding-inline: 16px; }
 .filters .search { display: grid; gap: 6px; }
-.search-field { position: relative; }
-.table-demo .search-field input { padding-right: 52px; }
-.search-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
-.table-demo .search-field #reset { position: absolute; inset: 0 0 0 auto; width: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; font-size: 24px; color: var(--color-text-muted); }
-.table-demo .search-field #reset:hover { color: var(--color-accent); background: var(--color-surface-muted); }
 .table-caption { display: grid; gap: 2px; line-height: 1.5; font-size: 14px; }
 .table-demo .table-caption .results { padding: 0; }
 .table-demo .table-tools { gap: 12px; }
@@ -167,3 +162,16 @@ html[data-theme="dark"] .project-status[data-status="rejected"] { background: #4
   .component-lab { grid-template-columns: 1fr; }
   .component-lab select { width: 100%; }
 }
+
+.display-options { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.table-demo .sg-input { font-size: 14px; }
+.table-demo .sg-search button { min-height: 44px; padding: 0; }
+.table-demo[data-summary="hidden"] .metrics { display: none; }
+.table-demo[data-density="compact"] .project-table td { padding-block: 8px; }
+.table-demo[data-density="compact"] .project-mobile-card { padding-block: 12px; }
+.table-demo[data-density="compact"] .mobile-card-bottom { margin-top: 8px; }
+.project-table tbody tr, .project-mobile-card { cursor: pointer; }
+.project-mobile-card { position: relative; }
+.project-mobile-card .project-name-button::after { content: ''; position: absolute; inset: 0; }
+.project-mobile-card:focus-within { outline: 2px solid var(--color-accent); outline-offset: -3px; }
+.table-demo:is([data-component="filters"], [data-component="detail"]) .display-options { display: none; }

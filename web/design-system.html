@@ -8,15 +8,17 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components/theme-preview.css">
   <link rel="stylesheet" href="css/pages/design-system.css">
+  <link rel="stylesheet" href="css/components/table-preview-fonts.css">
+  <link rel="stylesheet" href="css/components/form-controls.css">
   <script src="js/design-system.js" defer></script>
 </head>
 <body class="ds-catalog">
   <a class="ds-skip" href="#main">ข้ามไปเนื้อหา</a>
   <header class="ds-header">
     <div><p class="ds-eyebrow">TREASURER · SGCU</p><h1>Design System</h1><p>จุดอ้างอิงสำหรับการออกแบบและพัฒนา UI ของฝ่ายเหรัญญิก</p></div>
-    <label>ธีมตัวอย่าง <select id="ds-theme"><option value="light">สว่าง</option><option value="dark">มืด</option><option value="system">ตามระบบ</option></select></label>
+    <label>ฟอนต์ตัวอย่าง <select id="ds-font"><option value="Kanit">Kanit</option><option value="Noto Sans Thai">Noto Sans Thai</option><option value="system-ui">ฟอนต์ระบบ</option></select></label><label>ธีมตัวอย่าง <select id="ds-theme"><option value="light">สว่าง</option><option value="dark">มืด</option><option value="system">ตามระบบ</option></select></label>
   </header>
-  <nav class="ds-nav" aria-label="หมวดตัวอย่าง"><a href="#foundations">พื้นฐาน</a><a href="#type">ตัวอักษร</a><a href="#buttons">ปุ่ม</a><a href="#status">สถานะ</a><a href="#patterns">ตัวอย่างใช้งาน</a><a href="design-system-table.html">ตารางโครงการ</a></nav>
+  <nav class="ds-nav" aria-label="หมวดตัวอย่าง"><a href="#foundations">พื้นฐาน</a><a href="#type">ตัวอักษร</a><a href="#buttons">ปุ่ม</a><a href="#fields">ช่องกรอกและค้นหา</a><a href="#choices">ตัวเลือก</a><a href="#toggles">Toggle</a><a href="#segmented">Segmented control</a><a href="#status">สถานะ</a><a href="#patterns">ตัวอย่างใช้งาน</a><a href="design-system-forms.html">โครงฟอร์ม</a><a href="design-system-layouts.html">รูปแบบการจัดวาง</a><a href="design-system-table.html">ตารางโครงการ</a></nav>
   <main id="main" tabindex="-1">
     <section id="foundations" class="ds-section"><h2>พื้นฐาน</h2><p>สีตามหน้าที่เปลี่ยนตามธีม ส่วนสีแบรนด์ใช้ชุด <code>--theme-pink-*</code> เดิม</p><div class="ds-grid">
       <div class="ds-swatch"><span style="background:var(--color-surface)"></span><code>--color-surface</code></div>
@@ -25,10 +27,57 @@
       <div class="ds-swatch"><span style="background:var(--color-accent)"></span><code>--color-accent</code></div>
     </div><h3>ระยะห่าง</h3><div class="ds-spacing" id="ds-spacing"></div><h3>มุมโค้ง</h3><div class="ds-row"><span class="ds-radius" style="border-radius:var(--radius-sm)">sm · 8</span><span class="ds-radius" style="border-radius:var(--radius-md)">md · 12</span><span class="ds-radius" style="border-radius:var(--radius-lg)">lg · 20</span><span class="ds-radius" style="border-radius:var(--radius-pill)">pill · 999</span></div></section>
     <section id="type" class="ds-section"><h2>ตัวอักษร</h2><p>ฟอนต์หลัก Kanit พร้อมฟอนต์ไทยสำรอง ตัวอย่างใช้ขนาดจากคอมโพเนนต์เดิม</p><div class="ds-example"><h3 class="page-title">ภาพรวมงบประมาณ</h3><p class="page-subtitle">ติดตามการใช้จ่ายและสถานะโครงการ</p><p class="page-meta">ปรับปรุงข้อมูลล่าสุด · ตัวอย่าง</p></div><p>หน้าที่พัฒนาใหม่ควรใช้ข้อความเนื้อหา 16px และ label อย่างน้อย 14px; ขนาด 11–13px เก็บไว้สำหรับข้อมูลรองและรองรับ UI เดิม</p></section>
-    <section id="buttons" class="ds-section"><h2>ปุ่ม</h2><p>ใช้ primary สำหรับงานหลักของส่วนเดียวกัน และ secondary / ghost สำหรับงานรอง ลองใช้ Tab เพื่อตรวจ focus</p><div class="ds-row"><button class="btn-primary" type="button" data-demo="บันทึกตัวอย่างแล้ว">บันทึกข้อมูล</button><button class="btn-secondary" type="button" data-demo="ยกเลิกตัวอย่างแล้ว">ยกเลิก</button><button class="btn-ghost" type="button" data-demo="เปิดรายละเอียดตัวอย่างแล้ว">ดูรายละเอียด</button><button class="btn-primary" type="button" disabled>ยังบันทึกไม่ได้</button></div><p id="ds-feedback" role="status" aria-live="polite">ปุ่มตัวอย่างไม่บันทึกข้อมูลจริง</p><pre><code>&lt;button class="btn-primary" type="submit"&gt;บันทึกข้อมูล&lt;/button&gt;</code></pre></section>
+    <section id="buttons" class="ds-section"><h2>ปุ่ม</h2><p>ใช้ primary สำหรับงานหลักของส่วนเดียวกัน และ secondary / ghost สำหรับงานรอง ลองใช้ Tab เพื่อตรวจ focus</p><div class="ds-row"><button class="btn-primary" type="button" data-demo="บันทึกตัวอย่างแล้ว">บันทึกข้อมูล</button><button class="btn-secondary" type="button" data-demo="ยกเลิกตัวอย่างแล้ว">ยกเลิก</button><button class="btn-ghost" type="button" data-demo="เปิดรายละเอียดตัวอย่างแล้ว">ดูรายละเอียด</button><button class="btn-primary" type="button" disabled>ยังบันทึกไม่ได้</button></div><div class="ds-row ds-state-row"><button class="btn-primary" type="button" id="ds-loading-button">ลองสถานะกำลังบันทึก</button><button class="btn-secondary" type="button" disabled>ปุ่มรองที่ปิดใช้งาน</button><button class="btn-ghost" type="button" disabled>ปุ่ม ghost ที่ปิดใช้งาน</button></div><p id="ds-feedback" role="status" aria-live="polite">ปุ่มตัวอย่างไม่บันทึกข้อมูลจริง</p><pre><code>&lt;button class="btn-primary" type="submit"&gt;บันทึกข้อมูล&lt;/button&gt;</code></pre></section>
+    <section id="fields" class="ds-section"><h2>ช่องกรอกและค้นหา</h2><p>เปรียบเทียบช่องปกติ ช่องค้นหาแบบ pill และสถานะของฟอร์ม ลองส่งแบบฟอร์มว่างเพื่อดูข้อความผิดพลาด</p>
+      <form id="ds-form" novalidate>
+        <div class="ds-grid">
+          <div class="sg-field"><label for="ds-project">ชื่อโครงการ <span>(จำเป็น)</span></label><input class="sg-input" id="ds-project" required aria-describedby="ds-project-hint ds-project-error"><p id="ds-project-hint" class="sg-hint">ใช้ชื่อเต็มที่ระบุในเอกสารโครงการ</p><p id="ds-project-error" class="sg-error" hidden>กรุณากรอกชื่อโครงการ</p></div>
+          <div class="sg-field"><label for="ds-search">ค้นหาโครงการ</label><div class="sg-search"><input class="sg-input" id="ds-search" type="search" placeholder="ค้นหาชื่อหรือรหัส"><button type="button" id="ds-clear" aria-label="ล้างคำค้น">×</button></div><p class="sg-hint" id="ds-search-result" role="status">ลองพิมพ์คำค้นและกด X เพื่อล้าง</p></div>
+          <div class="sg-field"><label for="ds-readonly">รหัสโครงการ · อ่านอย่างเดียว</label><input class="sg-input" id="ds-readonly" value="SGCU-069-001" readonly><p class="sg-hint">ยังเลือกและคัดลอกข้อความได้</p></div>
+          <div class="sg-field"><label for="ds-disabled">ผู้อนุมัติ · ปิดใช้งาน</label><input class="sg-input" id="ds-disabled" value="รอกำหนดผู้อนุมัติ" disabled><p class="sg-hint">เปิดใช้งานเมื่อส่งคำขอแล้ว</p></div>
+        </div>
+        <div class="ds-row ds-state-row"><button class="btn-primary" type="submit">ตรวจข้อมูลตัวอย่าง</button><p id="ds-form-result" role="status"></p></div>
+      </form>
+      <pre><code>&lt;label for="project-name"&gt;ชื่อโครงการ&lt;/label&gt;
+&lt;input class="sg-input" id="project-name" required&gt;</code></pre>
+    </section>
+    <section id="choices" class="ds-section"><h2>ตัวเลือก</h2><p>ใช้ dropdown สำหรับเลือกหนึ่งค่า checkbox สำหรับตัวเลือกอิสระ และ radio สำหรับเลือกหนึ่งคำตอบในกลุ่ม</p>
+      <div class="ds-grid">
+        <div class="sg-field"><label for="ds-org">ฝ่าย / ชมรม</label><select id="ds-org" class="sg-input sg-pill"><option value="">ทุกฝ่าย / ทุกชมรม</option><option>ชมรมกีฬา</option><option>ชมรมดนตรี</option></select></div>
+        <fieldset class="sg-options"><legend>ข้อมูลที่แสดง</legend><label><input type="checkbox" checked> แสดงงบประมาณ</label><label><input type="checkbox"> แสดงรหัสโครงการ</label><label><input type="checkbox" disabled> ข้อมูลภายใน (ไม่มีสิทธิ์)</label></fieldset>
+        <fieldset class="sg-options"><legend>ความหนาแน่นของรายการ</legend><label><input type="radio" name="ds-density" value="normal" checked> ปกติ</label><label><input type="radio" name="ds-density" value="compact"> กระชับ</label></fieldset>
+      </div>
+      <p class="sg-hint">ตัวเลือกในส่วนนี้ใช้ทดลองสถานะการเลือก ยังไม่เปลี่ยนตารางโครงการ</p>
+    </section>
+    <section id="toggles" class="ds-section"><h2>Toggle switch</h2><p>ใช้สำหรับเปิด–ปิดการตั้งค่าที่มีผลทันที ชื่อกำกับคงเดิมเมื่อเปลี่ยนสถานะ และใช้ Space เพื่อสลับได้</p>
+      <div class="ds-grid">
+        <label class="sg-switch"><input id="ds-toggle" type="checkbox" role="switch" aria-describedby="ds-toggle-status"><span class="sg-switch-track" aria-hidden="true"></span><span>แสดงข้อมูลเพิ่มเติม</span></label>
+        <label class="sg-switch"><input type="checkbox" role="switch" checked disabled><span class="sg-switch-track" aria-hidden="true"></span><span>แจ้งเตือนระบบ · ล็อกไว้</span></label>
+        <label class="sg-switch"><input type="checkbox" role="switch" disabled><span class="sg-switch-track" aria-hidden="true"></span><span>แจ้งเตือนอีเมล · ยังไม่พร้อม</span></label>
+      </div>
+      <p id="ds-toggle-status" class="sg-hint" role="status">ปิดการแสดงข้อมูลเพิ่มเติม</p>
+      <div id="ds-toggle-content" class="ds-example" hidden>ข้อมูลตัวอย่าง: โครงการนี้อยู่ระหว่างตรวจเอกสาร ไม่มีการบันทึกค่าลงระบบจริง</div>
+    </section>
+    <section id="segmented" class="ds-section"><h2>Segmented control</h2><p>ตัวเลือกแบบแบ่งส่วน ใช้รูปแบบเดียวกับตัวสลับทั่วไป/สตาฟในหน้าบัญชีผู้ใช้ เลือกได้ครั้งละหนึ่งค่า และใช้ปุ่มลูกศรเปลี่ยนตัวเลือกได้</p>
+      <div class="ds-grid">
+        <fieldset class="sg-segment-field"><legend>โหมด</legend><div class="sg-segmented"><label><input type="radio" name="ds-mode" value="ทั่วไป" checked><span>ทั่วไป</span></label><label><input type="radio" name="ds-mode" value="สตาฟ"><span>สตาฟ</span></label></div></fieldset>
+        <fieldset class="sg-segment-field"><legend>มุมมอง</legend><div class="sg-segmented"><label><input type="radio" name="ds-view" value="รายการ" checked><span>รายการ</span></label><label><input type="radio" name="ds-view" value="ปฏิทิน"><span>ปฏิทิน</span></label><label><input type="radio" name="ds-view" value="กราฟ" disabled><span>กราฟ</span></label></div></fieldset>
+        <fieldset class="sg-segment-field"><legend>ช่วงเวลา</legend><div class="sg-segmented"><label><input type="radio" name="ds-period" value="เดือน" checked><span>เดือน</span></label><label><input type="radio" name="ds-period" value="เทอม"><span>เทอม</span></label><label><input type="radio" name="ds-period" value="ปี"><span>ปี</span></label></div></fieldset>
+      </div>
+      <p id="ds-segment-result" class="sg-hint" role="status">ตัวอย่าง: ทั่วไป · รายการ · เดือน</p><p class="sg-hint">ตัวอย่างนี้เปลี่ยนเฉพาะค่าที่เลือก ไม่เปลี่ยนสิทธิ์หรือหน้าข้อมูลจริง</p>
+      <pre><code>&lt;div class="sg-segmented"&gt;
+  &lt;label&gt;&lt;input type="radio" name="view" value="list" checked&gt;&lt;span&gt;รายการ&lt;/span&gt;&lt;/label&gt;
+  &lt;label&gt;&lt;input type="radio" name="view" value="calendar"&gt;&lt;span&gt;ปฏิทิน&lt;/span&gt;&lt;/label&gt;
+&lt;/div&gt;</code></pre>
+    </section>
     <section id="status" class="ds-section"><h2>สถานะ</h2><p>แสดงข้อความกำกับเสมอ เพื่อให้เข้าใจสถานะได้โดยไม่อาศัยสีเพียงอย่างเดียว</p><div class="ds-row"><span class="badge badge-draft">ฉบับร่าง</span><span class="badge badge-pending">รอดำเนินการ</span><span class="badge badge-reviewing">กำลังตรวจสอบ</span><span class="badge badge-approved">อนุมัติแล้ว</span><span class="badge badge-rejected">ไม่อนุมัติ</span><span class="badge badge-warning">ต้องตรวจสอบ</span></div><pre><code>&lt;span class="badge badge-approved"&gt;อนุมัติแล้ว&lt;/span&gt;</code></pre></section>
-    <section id="patterns" class="ds-section"><h2>ตัวอย่างใช้งานร่วมกัน</h2><article class="panel"><h3 class="page-title">โครงการพัฒนานิสิต</h3><p class="page-subtitle">ตัวอย่างข้อมูลสำหรับตรวจรูปแบบเท่านั้น</p><div class="ds-row"><span class="badge badge-pending">รอดำเนินการ</span><span>งบประมาณ 25,000 บาท</span></div><button type="button" class="btn-secondary" data-demo="เลือกรายการตัวอย่างแล้ว">ดูรายการ</button></article><p>ใช้โครงสร้าง HTML ตามความหมายจริง พร้อม label, focus และข้อความแจ้งผลที่อ่านได้ด้วยเครื่องมือช่วยการเข้าถึง</p></section>
+    <section id="patterns" class="ds-section"><h2>รายการที่กดเปิดได้</h2><p>กดที่รายการเพื่อเปิดรายละเอียดโดยตรง ไม่ต้องมีปุ่ม “ดูรายการ” แยก</p>
+      <button type="button" id="ds-project-card" class="ds-clickable-item" aria-haspopup="dialog"><span class="page-title">โครงการพัฒนานิสิต</span><span class="page-subtitle">ตัวอย่างข้อมูลสำหรับตรวจรูปแบบ</span><span class="ds-row"><span class="badge badge-pending">รอดำเนินการ</span><span>งบประมาณ 25,000 บาท</span></span></button>
+      <p class="sg-hint">กดได้ทั้งรายการ รองรับ Tab, Enter และ Space พร้อมกรอบ focus</p>
+    </section>
+
   </main>
+  <dialog id="ds-item-detail" aria-labelledby="ds-item-title"><h2 id="ds-item-title">โครงการพัฒนานิสิต</h2><p>งบประมาณ 25,000 บาท · รอดำเนินการ</p><p>รายละเอียดตัวอย่าง ไม่มีการเชื่อมข้อมูลจริง</p><button class="btn-secondary" type="button" id="ds-close-item" autofocus>ปิด</button></dialog>
   <footer>SGCU Design System · รุ่นเริ่มต้น · ดูแนวทางพัฒนาเพิ่มเติมใน docs/design-system.md</footer>
 </body>
 </html>

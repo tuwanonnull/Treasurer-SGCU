@@ -25,3 +25,13 @@
 .ds-skip { position: absolute; left: 16px; top: -100px; padding: 8px; background: var(--color-surface); }
 .ds-skip:focus { top: 8px; }
 @media (max-width: 600px) { .ds-header { align-items: stretch; flex-direction: column; } .ds-section { padding: var(--space-4); } }
+.ds-state-row { margin-block: 16px; }
+.ds-catalog [hidden] { display: none !important; }
+.ds-header { flex-wrap: wrap; }
+.ds-catalog .sg-options { color: var(--color-text); }
+
+.ds-clickable-item { display: grid; gap: 8px; width: 100%; text-align: left; padding: var(--space-5); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; }
+.ds-clickable-item:hover { background: var(--color-surface-muted); border-color: var(--color-accent); }
+.ds-clickable-item .page-subtitle { color: var(--color-text-muted); }
+.ds-catalog dialog { color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 24px; width: min(520px, calc(100% - 32px)); max-height: 85dvh; }
+.ds-catalog dialog::backdrop { background: rgb(0 0 0 / .45); }
