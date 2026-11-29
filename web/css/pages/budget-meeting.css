@@ -647,3 +647,7 @@
 .bm .bm-meeting-link p { margin: 3px 0 0; font-size: 11px; }
 .bm-meeting-link .bm-share-link { flex: 1 1 320px; max-width: 520px; min-width: 0; }
 @media(max-width:600px) { .bm-meeting-link { padding: 14px; } .bm-meeting-link .bm-share-link { flex-basis: 100%; } }
+
+.bm-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.bm-modal-header h3 { min-width: 0; }
+.bm-modal-header .modal-close { flex-shrink: 0; }

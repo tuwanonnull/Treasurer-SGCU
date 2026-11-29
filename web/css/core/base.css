@@ -34,6 +34,22 @@ html, body {
   padding: 0;
 }
 
+html {
+  /* Keep the page width stable when modal scroll locks hide the scrollbar. */
+  scrollbar-gutter: stable;
+}
+
+/* Replace the browser-owned gutter while locked so overlays can paint to the
+   viewport edge. Padding preserves the underlying page's original width. */
+html.has-modal-scroll-lock {
+  scrollbar-gutter: auto;
+  padding-right: var(--modal-scrollbar-width, 0px);
+}
+
+html.has-modal-scroll-lock .modal {
+  border-right: var(--modal-scrollbar-width, 0px) solid transparent;
+}
+
 body {
   font-family: "Kanit", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
   background: var(--theme-bg);

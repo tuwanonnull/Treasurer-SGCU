@@ -3264,7 +3264,7 @@ function initAuthUI() {
     if (authAlertModalEl && !authAlertModalEl.dataset.authAlertBound) {
       authAlertModalEl.dataset.authAlertBound = "true";
       authAlertModalEl.addEventListener("click", (event) => {
-        if (event.target === authAlertModalEl) closeAuthAlert();
+        if (event.target === authAlertModalEl || event.target.closest("#authAlertDismiss")) closeAuthAlert();
       });
     }
 

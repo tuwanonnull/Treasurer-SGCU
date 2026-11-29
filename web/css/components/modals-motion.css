@@ -192,6 +192,11 @@
   gap: 12px;
 }
 
+.auth-alert-header .modal-close {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .auth-alert-mark {
   width: 36px;
   height: 36px;

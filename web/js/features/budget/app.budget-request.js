@@ -1378,7 +1378,11 @@ function initBudgetApprovalRequestPage() {
     if (!representativeOptions.length) {
       myRequestsTableBodyEl.innerHTML = `
         <tr>
-          <td colspan="5" style="text-align:center; color:#6b7280;">ยังไม่มีสิทธิ์ตัวแทนองค์กรที่อนุมัติแล้ว จึงยังไม่สามารถดูรายการคำของบขององค์กรได้</td>
+          <td colspan="5" class="list-empty-cell">${renderListEmptyState(
+            representativeApplicationsLoaded ? "ยังไม่มีสิทธิ์ตัวแทนองค์กรที่อนุมัติแล้ว" : "กำลังตรวจสอบสิทธิ์ตัวแทนองค์กร",
+            representativeApplicationsLoaded ? "สมัครเป็นตัวแทนองค์กรและรออนุมัติ เพื่อดูและยื่นคำของบประมาณขององค์กร" : "รายการคำของบจะแสดงเมื่อตรวจสอบสิทธิ์เรียบร้อยแล้ว",
+            "document"
+          )}</td>
         </tr>
       `;
       myRequestsCaptionEl.textContent = representativeApplicationsLoaded
@@ -1748,7 +1752,7 @@ function initBudgetApprovalRequestPage() {
     if (!email) {
       myRequestsTableBodyEl.innerHTML = `
         <tr>
-          <td colspan="5" style="text-align:center; color:#6b7280;">กรุณาเข้าสู่ระบบเพื่อดูรายการที่ขอไปทั้งหมด</td>
+          <td colspan="5" class="list-empty-cell">${renderListEmptyState("กรุณาเข้าสู่ระบบเพื่อดูรายการที่ขอไปทั้งหมด", "เข้าสู่ระบบด้วยบัญชีที่ได้รับสิทธิ์ตัวแทนองค์กร เพื่อดูรายการและติดตามสถานะคำของบประมาณ", "document")}</td>
         </tr>
       `;
       myRequestsCaptionEl.textContent = "ต้องเข้าสู่ระบบก่อน";

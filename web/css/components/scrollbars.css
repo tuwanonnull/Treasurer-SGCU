@@ -3,6 +3,16 @@
 html[data-theme="dark"] { --scrollbar-thumb: #404040; }
 
 @media screen {
+  /* Paint the reserved viewport gutter with the page theme as well. */
+  html {
+    background: var(--theme-bg);
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    background: #181818;
+    color-scheme: dark;
+  }
+
   :where(*) {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;

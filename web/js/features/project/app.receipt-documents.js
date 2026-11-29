@@ -342,7 +342,7 @@ function mountReceiptForm(form, project, type) {
       const dialog = document.createElement('dialog');
       dialog.className = 'receipt-full-preview';
       dialog.setAttribute('aria-label', 'ตัวอย่างเอกสารเต็มจอ');
-      dialog.innerHTML = `<header><strong>ตัวอย่าง${PROJECT_RECEIPT_TITLES[type]}</strong><button type="button" class="btn-ghost" autofocus>กลับไปแก้ไข</button></header>
+      dialog.innerHTML = `<header><strong>ตัวอย่าง${PROJECT_RECEIPT_TITLES[type]}</strong><button type="button" class="modal-close" aria-label="ปิดตัวอย่างเอกสารและกลับไปแก้ไข" autofocus>✕</button></header>
         <p>${invalidAmount ? 'จำนวนเงินที่ไม่ถูกต้องยังไม่รวมในยอดตัวอย่าง' : 'ตัวอย่างจากข้อมูลที่กรอก · ตรวจข้อมูลให้ครบก่อนพิมพ์'}</p>
         <iframe title="ตัวอย่างเอกสารเต็มจอ" sandbox="allow-scripts allow-same-origin"></iframe>`;
       document.body.appendChild(dialog);

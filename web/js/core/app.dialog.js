@@ -5,6 +5,7 @@ const SGCU_DIALOG = (() => {
   let activeModalEl = null;
   let lastModalFocusedEl = null;
   let lastMenuFocusedEl = null;
+  let scrollUnlockTimer = null;
 
   const focusableSelector =
     "a[href], button:not([disabled]), input:not([disabled]):not([type='hidden']), " +
@@ -50,6 +51,13 @@ const SGCU_DIALOG = (() => {
 
   function openDialog(modalEl, options = {}) {
     if (!modalEl) return;
+    clearTimeout(scrollUnlockTimer);
+    const root = document.documentElement;
+    if (!root.classList.contains("has-modal-scroll-lock")) {
+      const gutter = Math.max(0, window.innerWidth - root.getBoundingClientRect().width);
+      root.style.setProperty("--modal-scrollbar-width", `${gutter}px`);
+      root.classList.add("has-modal-scroll-lock");
+    }
     lastModalFocusedEl = document.activeElement;
     modalEl.classList.add("show");
     modalEl.setAttribute("aria-hidden", "false");
@@ -75,7 +83,14 @@ const SGCU_DIALOG = (() => {
     modalEl.setAttribute("aria-hidden", "true");
     disableFocusTrap(modalEl);
     if (activeModalEl === modalEl) activeModalEl = null;
-    document.body.classList.remove("has-modal");
+    // Keep the backdrop covering the viewport until its exit animation ends.
+    clearTimeout(scrollUnlockTimer);
+    scrollUnlockTimer = setTimeout(() => {
+      if (document.querySelector(".modal.show")) return;
+      document.body.classList.remove("has-modal");
+      document.documentElement.classList.remove("has-modal-scroll-lock");
+      document.documentElement.style.removeProperty("--modal-scrollbar-width");
+    }, 400);
     if (lastModalFocusedEl && typeof lastModalFocusedEl.focus === "function") {
       lastModalFocusedEl.focus({ preventScroll: true });
     }

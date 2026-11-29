@@ -119,20 +119,15 @@
     card.replaceChildren();
     card.removeAttribute('aria-busy');
     dialog.classList.remove('is-transitioning');
-    const caption = document.createElement('div'); caption.className = 'sgcu-tour-progress'; caption.textContent = progress || 'แนะนำการใช้งาน';
+    const caption = document.createElement('div'); caption.className = 'sgcu-tour-progress'; caption.textContent = progress; caption.hidden = !progress;
     const heading = document.createElement('h2'); heading.id = 'sgcuTourTitle'; heading.textContent = title; heading.tabIndex = -1;
-    const body = document.createElement('p'); body.id = 'sgcuTourText'; body.textContent = text;
+    const body = document.createElement('p'); body.id = 'sgcuTourText'; body.textContent = text; body.hidden = !text;
     const actions = document.createElement('div'); actions.className = 'sgcu-tour-actions';
-    const footer = document.createElement('div'); footer.className = 'sgcu-tour-footer';
     [...buttons].sort((a, b) => Number(!!a[2]) - Number(!!b[2])).forEach(([label, callback, primary, disabled]) => {
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = primary ? 'btn-primary' : 'btn-ghost';
       btn.textContent = label; btn.disabled = !!disabled;
-      const skip = label.startsWith('ข้าม');
-      if (skip) { btn.className = 'sgcu-tour-skip'; btn.title = 'ข้ามแล้วจะไม่แนะนำชุดนี้อัตโนมัติอีก'; }
-      btn.addEventListener('click', callback); (skip ? footer : actions).append(btn);
+      btn.addEventListener('click', callback); actions.append(btn);
     });
-    const hint = document.createElement('div'); hint.className = 'sgcu-tour-hint';
-    hint.textContent = buttons.length > 1 ? 'Esc เพื่อไว้ภายหลัง' : 'เปิดดูคำแนะนำซ้ำได้ทุกเมื่อ';
     const track = document.createElement('div'); track.className = 'sgcu-tour-track'; track.setAttribute('aria-hidden', 'true');
     if (progress && active) active.steps.forEach((step, index) => {
       const line = document.createElement('span');
@@ -140,13 +135,16 @@
       track.append(line);
     });
     track.hidden = !progress;
-    footer.append(hint);
     const header = document.createElement('div'); header.className = 'sgcu-tour-header';
-    header.append(caption, heading);
-    card.append(header, track, body, actions, footer);
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button'; closeButton.className = 'modal-close sgcu-tour-close';
+    closeButton.setAttribute('aria-label', 'ปิดคำแนะนำ'); closeButton.textContent = '✕';
+    closeButton.addEventListener('click', () => active?.finished ? close() : defer());
+    header.append(caption, heading, closeButton);
+    card.append(header, track, body, actions);
     position(); heading.focus({ preventScroll: true });
     if (!reducedMotion()) {
-      [caption, heading, body, actions, hint].forEach(el => el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' }));
+      [caption, heading, body, actions].forEach(el => el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' }));
     }
   }
   function position() {
@@ -211,7 +209,7 @@
     saveProgress(skip ? 'skipped' : 'completed', { seen: [...seen], currentStep: '', started: false, deferUntil: 0, deferredSession: '' });
     if (skip) { close(); return; }
     target = null;
-    display('พร้อมเริ่มใช้งานแล้ว', 'เปิดดูคำแนะนำอีกครั้งได้จากหน้าบัญชีผู้ใช้ › แนะนำการใช้งาน', [['เสร็จสิ้น', close, true]]);
+    display('พร้อมเริ่มใช้งานแล้ว', 'เลือกเมนูที่ต้องการ แล้วเริ่มใช้งานได้เลย', [['เสร็จสิ้น', close, true]]);
     active.finished = true;
   }
   function revealNav(step) {
@@ -299,13 +297,12 @@
       transitioning = false;
       saveProgress('in_progress', { started: true, deferUntil: 0, deferredSession: '' });
       display(step.title, step.text, [
-        ['ย้อนกลับ', () => { active.index--; void showStep(-1); }, false, active.index === 0],
+        ...(active.index > 0 ? [['ย้อนกลับ', () => { active.index--; void showStep(-1); }]] : []),
         [active.index === active.steps.length - 1 ? 'เสร็จสิ้น' : 'ถัดไป', () => {
           const seen = new Set(records[active.key]?.seen || []); policy.seenIds(step).forEach(id => seen.add(id));
           saveProgress('in_progress', { seen: [...seen] });
           active.index++; void showStep();
-        }, true],
-        ['ข้าม', () => finish(true)]
+        }, true]
       ], `ขั้นที่ ${active.index + 1} จาก ${active.steps.length}`);
     } catch { if (token === generation) advanceUnavailable(direction); }
     finally { if (token === generation) transitioning = false; }
@@ -364,8 +361,8 @@
     create();
     const resume = !replay && record.started === true;
     display(resume ? 'ดูคำแนะนำต่อไหม?' : tour.title || (tour.special ? 'สิทธิ์ของคุณพร้อมใช้งานแล้ว' : 'ให้เราพาคุณรู้จักการใช้งาน'),
-      resume ? 'คุณยังดูคำแนะนำชุดนี้ไม่ครบ สามารถดูต่อจากจุดที่ค้างไว้ได้' : 'แนะนำเมนูและวิธีเริ่มต้นสั้น ๆ ตามสิทธิ์ของคุณ สามารถข้ามหรือกลับมาดูใหม่ได้เสมอ',
-      [[resume ? 'ดูต่อ' : 'เริ่มแนะนำ', () => void showStep(), true], ['ไว้ภายหลัง', defer], ['ข้ามชุดนี้', () => finish(true)]]);
+      resume ? 'ดูต่อจากขั้นตอนที่ค้างไว้' : 'รู้จักเมนูหลักที่คุณใช้งานได้',
+      [[resume ? 'ดูต่อ' : 'เริ่มแนะนำ', () => void showStep(), true]]);
   }
   async function tick(replay = false) {
     if (busy) return;

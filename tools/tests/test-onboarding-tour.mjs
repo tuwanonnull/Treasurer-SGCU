@@ -111,7 +111,7 @@ try {
   assert.equal(await loginPage.locator('#loginPageGoogleBtn').isVisible(), false);
   assert.equal(await loginPage.locator('#loginPageLogoutBtn').isVisible(), true);
   await loginPage.getByRole('button',{name:'เริ่มแนะนำ',exact:true}).waitFor();
-  await loginPage.getByRole('button',{name:'ข้ามชุดนี้',exact:true}).click();
+  await loginPage.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
   await loginPage.screenshot({path:'.local/onboarding-preview/login-after.png'});
   const consentBox = await loginPage.locator('#loginViewConsentBtn').boundingBox();
   const replayBox = await loginPage.locator('#onboardingReplayBtn').boundingBox();
@@ -127,7 +127,7 @@ try {
     await loginPage.waitForFunction(value => window.demoAccount?.user?.uid === 'demo-' + value, persona);
     assert.equal(await loginPage.evaluate(()=>demoAccount.mode), 'normal');
     if (['temporary','affairs'].includes(persona)) {
-      await loginPage.getByRole('button',{name:'ข้ามชุดนี้',exact:true}).click();
+      await loginPage.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
     } else {
       await loginPage.waitForTimeout(1400);
       assert.equal(await loginPage.locator('dialog[open]').count(),0);
@@ -138,7 +138,7 @@ try {
         await loginPage.getByRole('button',{name:'เริ่มแนะนำ',exact:true}).click();
         await loginPage.getByRole('heading',{name:'ยื่นคำขอขององค์กร'}).waitFor();
         assert.match(await loginPage.locator('.sgcu-tour-progress').textContent(),/1 จาก 1/);
-        await loginPage.getByRole('button',{name:'ข้าม',exact:true}).click();
+        await loginPage.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
       }
     }
     if (persona === 'temporary') {
@@ -149,7 +149,7 @@ try {
     if (persona.includes('affairs')) assert.equal(await loginPage.evaluate(()=>demoAccount.pages.includes('borrow-assets')),false);
     if (['staff','affairs_staff','head'].includes(persona)) {
       await loginPage.locator('[data-staff-mode="staff"]').click();
-      await loginPage.getByRole('button',{name:'ข้ามชุดนี้',exact:true}).click();
+      await loginPage.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
       assert.equal(await loginPage.evaluate(()=>demoAccount.mode),'staff');
       const canManageUsers=await loginPage.evaluate(()=>demoAccount.pages.includes('staff-approval'));
       assert.equal(canManageUsers,persona==='head');
@@ -192,7 +192,7 @@ try {
   assert.equal(await legacyPage.locator('dialog[open]').count(),0);
   await legacyPage.locator('#onboardingReplayBtn').click();
   await legacyPage.getByRole('button',{name:'เริ่มแนะนำ',exact:true}).waitFor();
-  await legacyPage.getByRole('button',{name:'ข้ามชุดนี้',exact:true}).click();
+  await legacyPage.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
   await legacyPage.evaluate(()=>{
     demoAccount.representativeApproved=true;
     demoAccount.representativeApprovedAt=Date.parse(SGCU_APP_CONFIG.onboarding.rolloutAt)+60000;
@@ -216,7 +216,7 @@ try {
   await page.reload();
   await page.getByRole('button',{name:'ดูต่อ',exact:true}).click();
   await page.getByRole('heading',{name:'ติดตามโครงการ',exact:true}).waitFor();
-  await page.getByRole('button',{name:'ข้าม',exact:true}).click();
+  await page.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
   await page.reload();
   await page.waitForTimeout(1600);
   assert.equal(await page.locator('dialog[open]').count(),0);
@@ -331,14 +331,16 @@ try {
   await edgePage.evaluate(()=>{document.querySelector('#meetingRoomCalendarPanel').remove();demoOffline=true;});
   await edgePage.getByRole('button',{name:'เริ่มแนะนำ',exact:true}).click();
   await edgePage.getByRole('heading',{name:'เลือกห้องและวันที่',exact:true}).waitFor();
-  await edgePage.getByRole('button',{name:'ข้าม',exact:true}).click();
+  await edgePage.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
   await edgePage.waitForTimeout(1200); assert.equal(await edgePage.locator('dialog[open]').count(),0);
   await edgePage.evaluate(()=>{demoOffline=false;window.dispatchEvent(new Event('online'));});
   await edgePage.waitForFunction(()=>demoWrites.length>0);
   await edgePage.reload();
   await edgePage.waitForTimeout(1300);
-  // The previously unavailable calendar can be explained on the next visit.
-  await edgePage.getByRole('button',{name:'ข้ามชุดนี้',exact:true}).click();
+  // Dismissal defers the tour; explicit replay remains available.
+  assert.equal(await edgePage.locator('dialog[open]').count(),0);
+  await edgePage.locator('#onboardingReplayBtn').click();
+  await edgePage.getByRole('button',{name:'ปิดคำแนะนำ',exact:true}).click();
   await edgePage.evaluate(()=>{demoAccount.user=null;});
   await edgePage.waitForTimeout(1100); assert.equal(await edgePage.locator('dialog[open]').count(),0);
   await edge.close();
