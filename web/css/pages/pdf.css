@@ -31,6 +31,11 @@
 }
 
 /* ===== PDF Template ===== */
+/* Keep the source template out of page selection; print clones remove aria-hidden. */
+.pdf-root[aria-hidden="true"] {
+  display: none;
+}
+
 .pdf-root {
   position: fixed;
   left: -10000px;

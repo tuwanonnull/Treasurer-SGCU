@@ -1015,7 +1015,7 @@ function toggleProjectStatusAccess(isAuthenticated, ctxKey = activeProjectStatus
 function updateNavVisibility(isAuthenticated) {
   if (!navLinksAll.length) return;
   const allowedPages = getAllowedPagesForCurrentState();
-  const publicAllowed = new Set(["home", "about", "project-status", "news", "financial-docs", "login"]);
+  const publicAllowed = new Set(["home", "about", "news", "login"]);
   navLinksAll.forEach((link) => {
     const mode = link.dataset.visible || "public";
     const page = link.dataset.page || "";
@@ -1023,7 +1023,7 @@ function updateNavVisibility(isAuthenticated) {
       link.style.display = "none";
       return;
     }
-    if (!isAuthenticated && !publicAllowed.has(page)) {
+    if (!isAuthenticated && (mode === "authenticated" || !publicAllowed.has(page))) {
       link.style.display = "none";
     } else if (mode === "public-only") {
       link.style.display = isAuthenticated ? "none" : "";
@@ -1391,13 +1391,17 @@ function hasNavigableStaffPages(profile) {
 
 function getAllowedPagesForCurrentState(mode = staffViewMode) {
   const withProjectLive = pages => {
+    if (isUserAuthenticated && pages.has("system-data-staff")) {
+      pages.add("activity-log-staff");
+      pages.add("visitor-stats-staff");
+    }
     if (isUserAuthenticated) pages.add("account-work");
     const email = (window.sgcuAuth?.auth?.currentUser?.email || "").toLowerCase();
     if (isUserAuthenticated && (pages.has("project-live-staff") || (globalThis.SGCU_APP_CONFIG?.projectLive?.enabled && (["6534324223@student.chula.ac.th", "tuwanon.kimchiang@gmail.com"].includes(email) || (globalThis.SGCU_APP_CONFIG?.projectLive?.recordV2===true && pages.has("dashboard-staff")))) || pages.has("system-data-staff"))) pages.add("project-live-staff");
     else pages.delete("project-live-staff");
     return pages;
   };
-  const publicAllowed = new Set(["home", "about", "project-status", "news", "financial-docs", "login"]);
+  const publicAllowed = new Set(["home", "about", "news", "login"]);
   const isAffairsProfile = currentUserProfileType === "affairs";
   if (!isUserAuthenticated) {
     return publicAllowed;
@@ -1405,6 +1409,8 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
 
   const allowed = new Set(publicAllowed);
   const protectedAllowed = [
+    "project-status",
+    "financial-docs",
     "borrow-assets",
     "meeting-room-booking",
     "staff-application"
@@ -1708,6 +1714,10 @@ function updateNavForStaff(staffUser) {
   if (staffViewMode !== "staff") return;
 
   const allowedStaffPages = getAllowedStaffPagesByProfile(staffUser);
+  if (getAllowedPagesForCurrentState().has("system-data-staff")) {
+    allowedStaffPages.add("activity-log-staff");
+    allowedStaffPages.add("visitor-stats-staff");
+  }
   if (isUserAuthenticated) allowedStaffPages.add("account-work");
   // This page is authorized independently of legacy staff position catalogs.
   if (getAllowedPagesForCurrentState().has("project-live-staff")) {

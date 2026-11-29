@@ -276,6 +276,11 @@ function visitorGroupDays(keys, values, mode) {
       $('visitorGrouping').value = 'day'; $('visitorPage').value = 'all'; $('visitorMetric').checked = false;
       load();
     });
-    document.querySelector('[data-system-data-tab="visitors"]').addEventListener('click', () => load({ refresh: true }));
+    let active = false;
+    window.addEventListener('sgcu:page-active', event => {
+      const next = event.detail?.page === 'visitor-stats-staff';
+      if (next && !active) void load({ refresh: true });
+      active = next;
+    });
   });
 })();

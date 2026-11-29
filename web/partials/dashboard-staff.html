@@ -576,27 +576,146 @@
       <!-- ============ SYSTEM DATA (STAFF) ============ -->
       <section class="page-view" data-page="system-data-staff">
         <div class="page">
-          <div class="page-header-flex">
-            <div>
-              <h1 class="page-title">ข้อมูลระบบ</h1>
-              <p id="visitorUpdateMeta" class="page-meta project-last-updated-meta" data-system-data-panel="visitors" hidden>
-                อัปเดตล่าสุด : <time id="visitorLastUpdated">—</time>
-                <button id="visitorRefresh" class="project-refresh-data-btn" type="button" aria-label="ดึงข้อมูลสถิติใหม่" title="ดึงข้อมูลสถิติใหม่"><span aria-hidden="true">↻</span></button>
-              </p>
-              <p class="page-meta">ตรวจสถานะระบบและประวัติการทำงาน</p>
+          <div class="page-header-flex"><div><h1 class="page-title">Health Check</h1></div></div>
+
+          <div id="systemHealthSummary" class="system-health-summary system-data-main-panel" data-system-data-panel="health" aria-live="polite" data-view-transition>
+            <div class="system-health-summary-card">
+              <span class="system-health-summary-label">ผ่าน</span>
+              <strong id="systemHealthOkCount">0</strong>
             </div>
-            <div class="tabs system-data-main-tabs" role="tablist" aria-label="เลือกหมวดข้อมูลระบบ">
-              <button type="button" class="tab-btn view-toggle-btn" data-system-data-tab="visitors" aria-selected="false">สถิติการเข้าใช้งาน</button>
-              <button type="button" class="tab-btn view-toggle-btn is-active" data-system-data-tab="health" aria-selected="true">
-                Health Check
-              </button>
-              <button type="button" class="tab-btn view-toggle-btn" data-system-data-tab="activity" aria-selected="false">
-                Activity Log
-              </button>
+            <div class="system-health-summary-card">
+              <span class="system-health-summary-label">ควรตรวจต่อ</span>
+              <strong id="systemHealthWarnCount">0</strong>
+            </div>
+            <div class="system-health-summary-card">
+              <span class="system-health-summary-label">ผิดปกติ</span>
+              <strong id="systemHealthErrorCount">0</strong>
             </div>
           </div>
 
-          <section id="systemVisitorPanel" class="dashboard-overview system-data-main-panel" data-system-data-panel="visitors" hidden>
+          <section class="panel section-appear section-delay-1 system-health-panel system-data-main-panel" data-system-data-panel="health" data-view-transition>
+            <header class="panel-header">
+              <div>
+                <div class="panel-title">Health Check</div>
+                <div id="systemHealthCaption" class="panel-caption">กดตรวจระบบเพื่อดูว่าส่วนสำคัญพร้อมใช้งานหรือมีจุดที่ต้องแก้</div>
+              </div>
+              <div class="system-health-actions">
+                <button id="systemHealthCopyBtn" class="btn-ghost" type="button" disabled>คัดลอกสรุป</button>
+                <button id="systemHealthRunBtn" class="btn-primary" type="button">ตรวจระบบ</button>
+              </div>
+            </header>
+            <div id="systemHealthStatus" class="form-message" hidden></div>
+            <div class="table-wrapper system-health-table-wrapper">
+              <table id="systemHealthTable" class="system-health-table">
+                <thead>
+                  <tr>
+                    <th>ส่วนที่ตรวจ</th>
+                    <th>สถานะ</th>
+                    <th>รายละเอียด</th>
+                    <th>สิ่งที่ควรทำ</th>
+                  </tr>
+                </thead>
+                <tbody id="systemHealthTableBody">
+                  <tr><td colspan="4">ยังไม่ได้ตรวจระบบ</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        </div>
+      </section>
+      <section class="page-view" data-page="activity-log-staff">
+        <div class="page">
+          <div class="page-header-flex"><div><h1 class="page-title">Activity Log</h1><p class="page-subtitle">ตรวจสอบประวัติการเปลี่ยนแปลงและการทำรายการในระบบ</p></div></div>
+          <div class="separator-gradient"></div>
+
+          <div id="dashboardStaffAuditPanel" class="dashboard-staff-main-panel system-data-main-panel" data-system-data-panel="activity" data-view-transition>
+            <div class="filter-bar system-page-filters" aria-label="ตัวกรอง Activity Log">
+              <div class="filter-group">
+                <label for="dashboardAuditLogStartDate">ตั้งแต่วันที่</label>
+                <input id="dashboardAuditLogStartDate" type="date" />
+              </div>
+              <div class="filter-group">
+                <label for="dashboardAuditLogEndDate">ถึงวันที่</label>
+                <input id="dashboardAuditLogEndDate" type="date" />
+              </div>
+              <div class="filter-group">
+                <label for="dashboardAuditLogTypeFilter">หมวดงาน</label>
+                <select id="dashboardAuditLogTypeFilter">
+                  <option value="all">ทุกหมวดงาน</option>
+                  <option value="budget">งบประมาณ</option>
+                  <option value="borrow">พัสดุ</option>
+                  <option value="booking">ห้องประชุม</option>
+                  <option value="content">เนื้อหาเว็บไซต์</option>
+                  <option value="staff">สิทธิ์และสตาฟ</option>
+                </select>
+              </div>
+              <div class="filter-group filter-search">
+                <label for="dashboardAuditLogSearchInput">ค้นหารายการ</label>
+                <div class="search-box">
+                  <input id="dashboardAuditLogSearchInput" type="search" placeholder="ค้นหาการกระทำ / รหัส / อีเมล" />
+                  <button id="dashboardAuditLogSearchClear" class="search-clear" type="button" aria-label="ล้างตัวกรองทั้งหมด" title="ล้างตัวกรองทั้งหมด">✕</button>
+                </div>
+              </div>
+            </div>
+            <section class="panel section-appear section-delay-2">
+              <header class="panel-header">
+                <div>
+                  <div class="panel-title">ประวัติการทำรายการ</div>
+                  <div class="panel-caption">รายการเปลี่ยนแปลงล่าสุด พร้อมรายละเอียดและผู้ทำรายการ</div>
+                </div>
+                <button id="dashboardAuditLogExportCsvBtn" class="btn-ghost csv-export-btn" type="button" disabled>Export CSV</button>
+              </header>
+              <div id="dashboardAuditLogStatus" class="form-message" hidden></div>
+              <div class="table-wrapper dashboard-audit-table-wrapper">
+                <div class="project-table-wrapper dashboard-audit-table-scroll">
+                  <table id="dashboardAuditLogTable">
+                    <caption id="dashboardAuditLogCaption" hidden></caption>
+                    <thead>
+                      <tr>
+                        <th>เวลา</th>
+                        <th>การกระทำ</th>
+                        <th>รายละเอียด</th>
+                        <th>ผู้ทำรายการ</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashboardAuditLogBody">
+                      <tr><td colspan="4">กำลังโหลด Activity Log...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div id="dashboardAuditLogPagination" class="list-pagination-controls dashboard-audit-pagination" hidden>
+                <span id="dashboardAuditLogPaginationSummary" class="list-pagination-summary">แสดง 0 รายการ</span>
+                <button id="dashboardAuditLogPrevPageBtn" class="btn-ghost list-pagination-btn" type="button" disabled>ก่อนหน้า</button>
+                <span id="dashboardAuditLogPageLabel" class="list-pagination-page">หน้า 1</span>
+                <button id="dashboardAuditLogNextPageBtn" class="btn-ghost list-pagination-btn" type="button" disabled>ถัดไป</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+      <section class="page-view" data-page="visitor-stats-staff">
+        <div class="page">
+          <div class="page-header-flex">
+            <div>
+              <h1 class="page-title">สถิติการเข้าใช้งาน</h1>
+              <div class="visitor-heading-meta">
+              <p id="visitorUsersDescription" class="page-subtitle" style="visibility: hidden;">ดูบัญชีผู้ใช้งาน วันที่สร้างบัญชี และการเข้าสู่ระบบล่าสุด</p>
+              <p id="visitorUpdateMeta" class="page-meta project-last-updated-meta" data-system-data-panel="visitors">
+                อัปเดตล่าสุด : <time id="visitorLastUpdated">—</time>
+                <button id="visitorRefresh" class="project-refresh-data-btn" type="button" aria-label="ดึงข้อมูลสถิติใหม่" title="ดึงข้อมูลสถิติใหม่"><span aria-hidden="true">↻</span></button>
+              </p>
+              </div>
+            </div>
+            <div class="tabs visitor-view-tabs" role="group" aria-label="มุมมองสถิติการเข้าใช้งาน">
+              <button type="button" class="tab-btn view-toggle-btn is-active" data-visitor-view="overview" aria-pressed="true">ภาพรวม</button>
+              <button type="button" class="tab-btn view-toggle-btn" data-visitor-view="users" aria-pressed="false">ผู้เข้าใช้งาน</button>
+            </div>
+          </div>
+          <div class="separator-gradient"></div>
+          <section id="systemVisitorPanel" class="dashboard-overview system-data-main-panel" data-system-data-panel="visitors">
+            <div id="visitorOverviewView" data-view-transition>
             <div class="visitor-toolbar" role="group" aria-label="ตัวกรองสถิติการเข้าใช้งาน">
               <div class="visitor-control-group visitor-period-group">
                 <label class="visitor-control-label" for="visitorDays">ช่วงวันที่</label>
@@ -647,8 +766,8 @@
                 <div id="visitorLegend" class="dashboard-chart-legend visitor-legend"></div>
                 <p class="chart-caption visitor-note">คนไม่ซ้ำนับแยกตามเบราว์เซอร์ การเปลี่ยนอุปกรณ์หรือล้างข้อมูลจะนับใหม่</p>
               </article>
-              <article class="chart-card visitor-detail-card">
-                <header class="chart-header"><h3 id="visitorDetailTitle" class="chart-title">รายละเอียดรายวัน</h3><span id="visitorDetailCaption" class="chart-caption">เรียงจากวันที่ล่าสุด</span></header>
+              <article class="panel visitor-detail-card">
+                <header class="panel-header"><div><div id="visitorDetailTitle" class="panel-title">รายละเอียดรายวัน</div><div id="visitorDetailCaption" class="panel-caption">เรียงจากวันที่ล่าสุด</div></div></header>
                 <div id="visitorDetailEmpty" class="visitor-empty" role="status" hidden>
                   <span class="visitor-empty-icon" aria-hidden="true">▤</span>
                   <h4 id="visitorEmptyTitle">ยังไม่มีข้อมูลในช่วงนี้</h4>
@@ -658,119 +777,33 @@
                 <div id="visitorDetailTable" class="table-wrapper visitor-table-wrapper"><table aria-describedby="visitorDetailCaption"><thead><tr><th scope="col">ช่วงที่เลือก</th><th scope="col" data-visitor-previous>ช่วงเปรียบเทียบ</th><th scope="col" data-visitor-previous>เปลี่ยนแปลง</th></tr></thead><tbody id="visitorTableBody"></tbody></table></div>
               </article>
             </div>
-          </section>
-
-          <div id="systemHealthSummary" class="system-health-summary system-data-main-panel" data-system-data-panel="health" aria-live="polite" data-view-transition>
-            <div class="system-health-summary-card">
-              <span class="system-health-summary-label">ผ่าน</span>
-              <strong id="systemHealthOkCount">0</strong>
             </div>
-            <div class="system-health-summary-card">
-              <span class="system-health-summary-label">ควรตรวจต่อ</span>
-              <strong id="systemHealthWarnCount">0</strong>
-            </div>
-            <div class="system-health-summary-card">
-              <span class="system-health-summary-label">ผิดปกติ</span>
-              <strong id="systemHealthErrorCount">0</strong>
-            </div>
-          </div>
-
-          <section class="panel section-appear section-delay-1 system-health-panel system-data-main-panel" data-system-data-panel="health" data-view-transition>
-            <header class="panel-header">
-              <div>
-                <h3 class="panel-title">Health Check</h3>
-                <p id="systemHealthCaption" class="panel-caption">กดตรวจระบบเพื่อดูว่าส่วนสำคัญพร้อมใช้งานหรือมีจุดที่ต้องแก้</p>
-              </div>
-              <div class="system-health-actions">
-                <button id="systemHealthCopyBtn" class="btn-ghost" type="button" disabled>คัดลอกสรุป</button>
-                <button id="systemHealthRunBtn" class="btn-primary" type="button">ตรวจระบบ</button>
-              </div>
-            </header>
-            <div id="systemHealthStatus" class="form-message" hidden></div>
-            <div class="table-wrapper system-health-table-wrapper">
-              <table id="systemHealthTable" class="system-health-table">
-                <thead>
-                  <tr>
-                    <th>ส่วนที่ตรวจ</th>
-                    <th>สถานะ</th>
-                    <th>รายละเอียด</th>
-                    <th>สิ่งที่ควรทำ</th>
-                  </tr>
-                </thead>
-                <tbody id="systemHealthTableBody">
-                  <tr><td colspan="4">ยังไม่ได้ตรวจระบบ</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <div id="dashboardStaffAuditPanel" class="dashboard-staff-main-panel system-data-main-panel" data-system-data-panel="activity" hidden data-view-transition>
-            <div class="filter-bar dashboard-audit-filter-bar" aria-label="ตัวกรอง Activity Log">
-              <div class="dashboard-audit-filter-row dashboard-audit-filter-row-primary">
-                <div class="filter-group">
-                  <label for="dashboardAuditLogTypeFilter">หมวดงาน</label>
-                  <select id="dashboardAuditLogTypeFilter">
-                    <option value="all">ทุกหมวดงาน</option>
-                    <option value="budget">งบประมาณ</option>
-                    <option value="borrow">พัสดุ</option>
-                    <option value="booking">ห้องประชุม</option>
-                    <option value="content">เนื้อหาเว็บไซต์</option>
-                    <option value="staff">สิทธิ์และสตาฟ</option>
-                  </select>
+            <section id="visitorUsersView" data-view-transition hidden>
+              <form id="visitorUsersFilters" class="filter-bar org-directory-filters auth-directory-filters">
+                <div class="filter-group"><label for="visitorUsersDateField">กรองตามวันที่</label><select id="visitorUsersDateField"><option value="lastSignInAt">เข้าสู่ระบบล่าสุด</option><option value="createdAt">สร้างบัญชี</option></select></div>
+                <div class="filter-group"><label for="visitorUsersPeriod">ช่วงเวลา</label><select id="visitorUsersPeriod"><option value="all">ทั้งหมด</option><option value="7">ย้อนหลัง 7 วัน</option><option value="30" selected>ย้อนหลัง 30 วัน</option><option value="90">ย้อนหลัง 90 วัน</option><option value="custom">กำหนดเอง</option></select></div>
+                <div class="filter-group filter-search org-directory-search-filter"><label for="visitorUsersSearch">ค้นหาบัญชี</label><div class="search-box"><input id="visitorUsersSearch" type="search" placeholder="อีเมล / ชื่อ / หมายเลขโทรศัพท์ / UID" autocomplete="off" /><button id="visitorUsersReset" class="search-clear" type="button" aria-label="ล้างตัวกรอง">✕</button></div></div>
+                <div id="visitorUsersCustomDates" class="visitor-users-custom-dates" hidden>
+                  <div class="filter-group"><label for="visitorUsersStart">ตั้งแต่วันที่</label><input id="visitorUsersStart" type="date" /></div>
+                  <div class="filter-group"><label for="visitorUsersEnd">ถึงวันที่</label><input id="visitorUsersEnd" type="date" /></div>
                 </div>
-                <div class="filter-group">
-                  <label for="dashboardAuditLogStartDate">ตั้งแต่</label>
-                  <input id="dashboardAuditLogStartDate" type="date" />
-                </div>
-                <div class="filter-group">
-                  <label for="dashboardAuditLogEndDate">ถึง</label>
-                  <input id="dashboardAuditLogEndDate" type="date" />
-                </div>
+              </form>
+              <section class="panel visitor-users-panel">
+                <header class="panel-header"><div>
+                  <div class="panel-title">บัญชีผู้เข้าใช้งาน</div>
+                  <div class="panel-caption">คลิกหัวคอลัมน์เพื่อเรียงเฉพาะรายการในหน้านี้ (สูงสุด 50 รายการ)</div>
+                </div><button id="visitorUsersRefresh" class="btn-ghost" type="button">รีเฟรช</button></header>
+              <p id="visitorUsersStatus" class="form-message" role="status" aria-live="polite" hidden></p>
+              <div class="table-wrapper"><table class="auth-directory-table"><thead><tr><th scope="col" class="sortable" data-user-sort="displayName" aria-sort="none"><button type="button" class="auth-sort-button">บัญชี</button></th><th scope="col" class="sortable" data-user-sort="createdAt" aria-sort="none"><button type="button" class="auth-sort-button">สร้างบัญชีเมื่อ</button></th><th scope="col" class="sortable" data-user-sort="lastSignInAt" aria-sort="none"><button type="button" class="auth-sort-button">เข้าสู่ระบบล่าสุด</button></th><th scope="col" class="sortable" data-user-sort="uid" aria-sort="none"><button type="button" class="auth-sort-button">User UID</button></th></tr></thead><tbody id="visitorUsersBody"></tbody></table></div>
+              <div id="visitorUsersPager" class="list-pagination-controls" aria-live="polite" hidden>
+                <span id="visitorUsersSummary" class="list-pagination-summary"></span>
+                <button id="visitorUsersPrev" class="btn-ghost list-pagination-btn" type="button" disabled>ก่อนหน้า</button>
+                <span id="visitorUsersPage" class="list-pagination-page">หน้า 1</span>
+                <button id="visitorUsersNext" class="btn-ghost list-pagination-btn" type="button" disabled>ถัดไป</button>
               </div>
-              <div class="dashboard-audit-filter-row dashboard-audit-filter-row-search">
-                <div class="filter-group filter-search">
-                  <label for="dashboardAuditLogSearchInput">ค้นหา</label>
-                  <div class="search-box">
-                    <input id="dashboardAuditLogSearchInput" type="search" placeholder="ค้นหา action / รหัส / อีเมล" />
-                    <button id="dashboardAuditLogSearchClear" class="search-clear" type="button" aria-label="ล้างตัวกรองทั้งหมด" title="ล้างตัวกรองทั้งหมด">✕</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <section class="panel section-appear section-delay-2">
-              <header class="panel-header">
-                <div>
-                  <h3 class="panel-title">Activity Log</h3>
-                  <p class="panel-caption">รายการเปลี่ยนแปลงล่าสุด พร้อมรายละเอียดห้อง วันที่ เวลา สถานะ และผู้เกี่ยวข้อง</p>
-                </div>
-                <button id="dashboardAuditLogExportCsvBtn" class="btn-ghost csv-export-btn" type="button" disabled>Export CSV</button>
-              </header>
-              <div id="dashboardAuditLogStatus" class="form-message" hidden></div>
-              <div class="table-wrapper dashboard-audit-table-wrapper">
-                <div class="project-table-wrapper dashboard-audit-table-scroll">
-                  <table id="dashboardAuditLogTable">
-                    <caption id="dashboardAuditLogCaption" hidden></caption>
-                    <thead>
-                      <tr>
-                        <th>เวลา</th>
-                        <th>การกระทำ</th>
-                        <th>รายละเอียด</th>
-                        <th>ผู้ทำรายการ</th>
-                      </tr>
-                    </thead>
-                    <tbody id="dashboardAuditLogBody">
-                      <tr><td colspan="4">กำลังโหลด Activity Log...</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <div id="dashboardAuditLogPagination" class="list-pagination-controls dashboard-audit-pagination" hidden>
-                <span id="dashboardAuditLogPaginationSummary" class="list-pagination-summary">แสดง 0 รายการ</span>
-                <button id="dashboardAuditLogPrevPageBtn" class="btn-ghost list-pagination-btn" type="button" disabled>ก่อนหน้า</button>
-                <span id="dashboardAuditLogPageLabel" class="list-pagination-page">หน้า 1</span>
-                <button id="dashboardAuditLogNextPageBtn" class="btn-ghost list-pagination-btn" type="button" disabled>ถัดไป</button>
-              </div>
+              </section>
             </section>
-          </div>
+          </section>
+
         </div>
       </section>

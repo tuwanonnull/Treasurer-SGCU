@@ -1030,14 +1030,14 @@
   html[data-theme="dark"] body #dashboardAuditLogTable th { background: var(--preview-raised); color: var(--preview-muted); border-color: var(--preview-border); }
   html[data-theme="dark"] body #dashboardAuditLogTable .dashboard-audit-row td { color: var(--preview-text); border-color: var(--preview-border); }
   html[data-theme="dark"] body #dashboardAuditLogTable .dashboard-audit-row td:first-child { color: var(--preview-accent); }
-  html[data-theme="dark"] body .page-view[data-page="system-data-staff"] :is(.dashboard-audit-detail-item:not(:first-child), .list-pagination-summary, .list-pagination-page) { color: var(--preview-muted); }
+  html[data-theme="dark"] body .page-view[data-page="activity-log-staff"] :is(.dashboard-audit-detail-item:not(:first-child), .list-pagination-summary, .list-pagination-page) { color: var(--preview-muted); }
   html[data-theme="dark"] body .system-health-badge.is-ok { background: #20382b; color: #91e3b5; border-color: #3e6550; }
   html[data-theme="dark"] body .system-health-badge.is-warn { background: #3c3220; color: #f5d18a; border-color: #665334; }
   html[data-theme="dark"] body .system-health-badge.is-error { background: #3c2529; color: #ffb4b4; border-color: #71444c; }
   html[data-theme="dark"] body .system-health-badge.is-pending { background: #24313d; color: #aacff0; border-color: #425e78; }
-  html[data-theme="dark"] body .page-view[data-page="system-data-staff"] .form-message[data-tone="error"] { color: #ffb4b4; }
-  html[data-theme="dark"] body .page-view[data-page="system-data-staff"] .form-message[data-tone="warn"] { color: #f5d18a; }
-  html[data-theme="dark"] body .page-view[data-page="system-data-staff"] .form-message[data-tone="ok"] { color: #91e3b5; }
+  html[data-theme="dark"] body .page-view[data-page="activity-log-staff"] .form-message[data-tone="error"] { color: #ffb4b4; }
+  html[data-theme="dark"] body .page-view[data-page="activity-log-staff"] .form-message[data-tone="warn"] { color: #f5d18a; }
+  html[data-theme="dark"] body .page-view[data-page="activity-log-staff"] .form-message[data-tone="ok"] { color: #91e3b5; }
 }
 @media screen and (max-width: 840px) {
   html[data-theme="dark"] body :is(#systemHealthTable, #dashboardAuditLogTable) tr { background: var(--preview-surface); border-color: var(--preview-border); box-shadow: none; }

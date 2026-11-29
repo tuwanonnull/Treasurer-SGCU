@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test';
 import { readCssSource } from '../lib/source-includes.mjs';
 const source = await fs.readFile('web/partials/dashboard-staff.html', 'utf8');
 const updateMeta = source.match(/<p id="visitorUpdateMeta"[\s\S]*?<\/p>/)[0].replace(' hidden>', '>');
-const panel = source.slice(source.indexOf('          <section id="systemVisitorPanel"'), source.indexOf('          <div id="systemHealthSummary"'));
+const panel = source.slice(source.indexOf('          <section id="systemVisitorPanel"'), source.length);
 const css = await readCssSource(new URL('../../web/css/style.css', import.meta.url));
 const darkCss = await fs.readFile('web/css/components/theme-preview.css', 'utf8');
 const script = await fs.readFile('web/js/core/app.visitor-stats.js', 'utf8');
@@ -12,7 +12,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.route('**/*', route => route.abort());
-  await page.setContent(`<style>${css}${darkCss}body{display:block;margin:0;padding:16px}</style><a data-page="home">หน้าแรก</a><a data-page="project-status">สถานะโครงการ</a><button data-system-data-tab="visitors">สถิติการเข้าใช้งาน</button>${updateMeta}${panel.replace(' hidden>', '>')}`);
+  await page.setContent(`<style>${css}${darkCss}body{display:block;margin:0;padding:16px}</style><a data-page="home">หน้าแรก</a><a data-page="project-status">สถานะโครงการ</a><button data-system-data-tab="visitors">สถิติการเข้าใช้งาน</button>${updateMeta}${panel}`);
   await page.evaluate(() => {
     window.requests = [];
     window.Chart = class {
@@ -38,7 +38,7 @@ try {
   await page.addScriptTag({ content: script });
   await page.evaluate(() => document.dispatchEvent(new Event('DOMContentLoaded')));
   const ready = () => page.waitForFunction(() => !document.getElementById('visitorRefresh').disabled);
-  await page.locator('[data-system-data-tab="visitors"]').click(); await ready();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('sgcu:page-active', {detail:{page:'visitor-stats-staff'}}))); await ready();
   assert.equal(await page.locator('#visitorTableBody tr').count(), 30);
   assert.equal(await page.locator('#visitorGrowth').textContent(), '+100%');
   assert.equal(await page.evaluate(() => window.latestChart.data.datasets.length), 2);
@@ -108,7 +108,7 @@ try {
   await page.waitForTimeout(150); // Finish the deliberately delayed response to assert stale requests cannot win.
   assert.equal(await page.locator('#dashboardVisitorCount').textContent(), '12');
   await page.setViewportSize({ width: 1280, height: 900 });
-  const positions = await page.locator('.visitor-toolbar > .visitor-control-group').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+  const positions = await page.locator('#visitorOverviewView .visitor-toolbar > .visitor-control-group').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
   assert.ok(positions.every(top => Math.abs(top - positions[0]) < 2));
   assert.equal(await page.locator('.visitor-toolbar #visitorMetric').count(), 0);
   assert.equal(await page.locator('.visitor-trend-card .chart-header #visitorMetric').count(), 1);
@@ -118,7 +118,7 @@ try {
   const table = await page.locator('#visitorDetailTable').boundingBox();
   const trend = await page.locator('.visitor-trend-card').boundingBox();
   assert.ok(detail.x > trend.x + trend.width, 'Daily details sit beside the chart');
-  assert.ok(Math.abs(detail.y + detail.height - table.y - table.height - 18) < 3, 'Table uses remaining card height');
+  assert.ok(Math.abs(detail.y + detail.height - table.y - table.height - 14) < 3, 'Table uses remaining card height');
   await page.locator('#visitorDays').selectOption('custom'); await ready();
   await page.locator('#visitorCompare').selectOption('custom'); await ready();
   for (const [selectId, datesId] of [['visitorDays', 'visitorCustomDates'], ['visitorCompare', 'visitorCompareDates']]) {

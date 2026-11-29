@@ -1,3 +1,4 @@
+import { setupVisitorUsers } from "./app.visitor-users.js";
 import { setupAppCheck } from "./app.app-check.js";
 import { setupAccessRequests } from "./app.auth-access-requests.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -337,6 +338,8 @@ window.sgcuVisitorCounter.getVisitorHistory = async (startDate, endDate, page = 
   return { visits, unique: unique.days, uniqueUnavailable: unique.unavailable, todayVisits, todayUnique,
     allTime: allTime.exists() ? Number(allTime.data().total) : null };
 };
+
+setupVisitorUsers({ auth });
 
 // Keep request-only Google verification separate from the application's login session.
 const applicantApp = initializeApp(meetingEmulator ? { apiKey: 'demo-budget-meeting', projectId: 'demo-budget-meeting', authDomain: 'demo-budget-meeting.firebaseapp.com' } : firebaseConfig, 'access-requests');

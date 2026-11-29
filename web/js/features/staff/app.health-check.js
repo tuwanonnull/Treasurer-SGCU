@@ -154,26 +154,6 @@
     el.hidden = !text;
   };
 
-  const syncSystemDataTabs = () => {
-    document.querySelectorAll("[data-system-data-tab]").forEach((btn) => {
-      const tab = normalizeText(btn.dataset.systemDataTab || "health") || "health";
-      const isActive = tab === state.activeTab;
-      btn.classList.toggle("is-active", isActive);
-      btn.setAttribute("aria-selected", isActive ? "true" : "false");
-      if (btn.dataset.systemDataTabBound === "true") return;
-      btn.dataset.systemDataTabBound = "true";
-      btn.addEventListener("click", () => {
-        state.activeTab = tab;
-        syncSystemDataTabs();
-      });
-    });
-
-    document.querySelectorAll("[data-system-data-panel]").forEach((panel) => {
-      const tab = normalizeText(panel.dataset.systemDataPanel || "health") || "health";
-      panel.hidden = tab !== state.activeTab;
-    });
-  };
-
   const checkFirebaseBootstrap = async () => {
     const store = getFirestore();
     const auth = window.sgcuAuth || {};
@@ -553,7 +533,6 @@
       $("systemHealthRunBtn")?.addEventListener("click", runChecks);
       $("systemHealthCopyBtn")?.addEventListener("click", copySummary);
     }
-    syncSystemDataTabs();
     render();
     if (!state.rows.length && !state.running) {
       void runChecks();

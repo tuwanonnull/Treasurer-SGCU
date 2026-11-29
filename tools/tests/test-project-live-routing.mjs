@@ -49,3 +49,34 @@ vm.runInContext(fn, tourContext);
 assert.equal(vm.runInContext("getAllowedPagesForCurrentState('staff').has('project-live-staff')", tourContext), true);
 assert.equal(vm.runInContext("getAllowedPagesForCurrentState('normal').has('meeting-room-booking')", tourContext), true);
 assert.equal(tourContext.staffViewMode, 'normal');
+
+// Public finance routes require login, including direct hashes and logout.
+const routeContext = vm.createContext({ ...docsContext, staffAuthUser: null, staffViewMode: 'normal' });
+vm.runInContext(fn, routeContext);
+const initSource = await readFile(new URL('../../web/js/core/app.init.js', import.meta.url), 'utf8');
+const guardStart = initSource.indexOf('    if (!isNavPageVisible(targetPage)) {');
+const guardEnd = initSource.indexOf('\n    let consentAccepted', guardStart);
+assert.ok(guardStart >= 0 && guardEnd > guardStart);
+const redirects = [];
+Object.assign(routeContext, {
+  isNavPageVisible: page => routeContext.getAllowedPagesForCurrentState().has(page),
+  getPreferredPageForState: () => 'home',
+  navLinksAll: ['project-status', 'financial-docs'].map(page => ({ dataset: { page, visible: 'authenticated' }, style: {} })),
+  currentPage: 'home',
+  history: { replaceState: (_state, _title, hash) => redirects.push(hash) },
+  switchPage: async page => redirects.push(page)
+});
+vm.runInContext(`async function checkDirectRoute(targetPage, fromHash = true) {${initSource.slice(guardStart, guardEnd)}\n}`, routeContext);
+for (const authenticated of [false, true, false]) {
+  routeContext.isUserAuthenticated = authenticated;
+  for (const page of ['project-status', 'financial-docs']) {
+    assert.equal(routeContext.getAllowedPagesForCurrentState().has(page), authenticated);
+    redirects.length = 0;
+    await routeContext.checkDirectRoute(page);
+    assert.deepEqual(redirects, authenticated ? [] : ['#login', 'login']);
+  }
+  for (const page of ['home', 'about', 'news', 'login']) {
+    assert.ok(routeContext.getAllowedPagesForCurrentState().has(page));
+  }
+}
+console.log('Finance direct hashes redirect guests to login, allow signed-in users and block again after logout.');

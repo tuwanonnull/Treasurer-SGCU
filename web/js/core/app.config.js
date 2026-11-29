@@ -43,6 +43,9 @@ const SGCU_APP_CONFIG = {
       budgetApprovalSettings: "global"
     }
   },
+  authDirectory: {
+    apiUrl: "https://asia-southeast1-departmentwebsite-5aec1.cloudfunctions.net/authDirectory"
+  },
   projectLive: {
     enabled: true,
     apiUrl: "https://asia-southeast1-departmentwebsite-5aec1.cloudfunctions.net/projectLiveApi"

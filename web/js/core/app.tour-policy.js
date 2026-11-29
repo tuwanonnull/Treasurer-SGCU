@@ -16,14 +16,15 @@
     nav('budget-approval-request', 'ยื่นคำขอขององค์กร', 'คุณมีสิทธิ์ยื่นของบประมาณ ไปที่ “ยื่นคำขอ → ยื่นของบประมาณ” เพื่อกรอกคำขอและติดตามผล')
   ];
   const staffGroups = [
-    ['overview', 'เข้าถึงงานโครงการและข้อมูล', ['dashboard-staff', 'project-live-staff', 'treasurer-handover-staff', 'system-data-staff']],
+    ['overview', 'เข้าถึงงานโครงการและข้อมูล', ['dashboard-staff', 'project-live-staff', 'treasurer-handover-staff']],
     ['requests', 'ตรวจสอบคำขอที่รับผิดชอบ', ['budget-approval-staff', 'borrow-assets-staff', 'meeting-room-staff']],
     ['users', 'จัดการผู้ใช้งานและสิทธิ์', ['staff-approval', 'staff-directory-staff', 'staff-temporary-access-staff', 'org-representative-approval-staff']],
+    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['system-data-staff', 'activity-log-staff', 'visitor-stats-staff']],
     ['content', 'ดูแลข้อมูลบนเว็บไซต์', ['content-news-staff', 'content-documents-staff']]
   ];
   const labels = {
     'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
-    'treasurer-handover-staff': 'คู่มือ เหรัญญิก อบจ.', 'system-data-staff': 'ข้อมูลระบบ',
+    'treasurer-handover-staff': 'คู่มือ เหรัญญิก อบจ.', 'system-data-staff': 'Health Check', 'activity-log-staff': 'Activity Log', 'visitor-stats-staff': 'สถิติการเข้าใช้งาน',
     'budget-approval-staff': 'คำของบประมาณ', 'borrow-assets-staff': 'ยืม-คืนพัสดุ',
     'meeting-room-staff': 'ห้องประชุม', 'staff-approval': 'สตาฟและคำขอ',
     'staff-directory-staff': 'ทำเนียบรุ่น', 'staff-temporary-access-staff': 'สิทธิ์ชั่วคราว',

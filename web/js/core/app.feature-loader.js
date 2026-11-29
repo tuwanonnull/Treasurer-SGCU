@@ -110,6 +110,8 @@
         "js/features/content/app.content-management.js"
       ],
       "system-data-staff": "js/features/staff/app.health-check.js",
+      "activity-log-staff": [],
+      "visitor-stats-staff": [],
       "budget-approval-staff": [
         "js/features/project/app.data.js",
         "js/features/budget/app.budget-org-options.js",

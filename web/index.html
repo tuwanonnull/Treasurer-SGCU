@@ -162,17 +162,21 @@
 
         <nav class="desktop-nav">
           <div id="desktopNavGeneral" class="desktop-nav-role" data-role-nav="general">
+            <a href="#" data-page="home" class="nav-pill" data-visible="public-only">หน้าแรก</a>
+            <a href="#" data-page="about" class="nav-pill" data-visible="public-only">เกี่ยวกับฝ่ายเหรัญญิก</a>
+            <a href="#" data-page="news" class="nav-pill" data-visible="public-only">ข่าวสาร</a>
+
             <div class="nav-group">
               <button class="nav-group-toggle" type="button" aria-expanded="false">เกี่ยวกับ</button>
               <div class="nav-group-menu" aria-hidden="true">
-                <a href="#" data-page="home" class="active" data-visible="public">หน้าแรก</a>
-                <a href="#" data-page="about" data-visible="public">เกี่ยวกับฝ่ายเหรัญญิก</a>
-                <a href="#" data-page="news" data-visible="public">ข่าวสาร</a>
+                <a href="#" data-page="home" class="active" data-visible="authenticated" style="display: none;">หน้าแรก</a>
+                <a href="#" data-page="about" data-visible="authenticated" style="display: none;">เกี่ยวกับฝ่ายเหรัญญิก</a>
+                <a href="#" data-page="news" data-visible="authenticated" style="display: none;">ข่าวสาร</a>
               </div>
             </div>
 
-            <a href="#" data-page="project-status" class="nav-pill" data-visible="public">สถานะโครงการ</a>
-            <a href="#" data-page="financial-docs" class="nav-pill" data-visible="public">แบบฟอร์มการเงิน</a>
+            <a href="#" data-page="project-status" class="nav-pill" data-visible="authenticated" style="display: none;">สถานะโครงการ</a>
+            <a href="#" data-page="financial-docs" class="nav-pill" data-visible="authenticated" style="display: none;">แบบฟอร์มการเงิน</a>
 
             <div class="nav-group">
               <button class="nav-group-toggle" type="button" aria-expanded="false">ยื่นคำขอ</button>
@@ -183,7 +187,7 @@
               </div>
             </div>
 
-            <div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="false">บัญชีของฉัน</button><div class="nav-group-menu" aria-hidden="true"><a href="#login" data-page="login" data-visible="public">เข้าสู่ระบบ</a><a href="#account-work" data-page="account-work" data-visible="protected">งานและคำขอ</a></div></div>
+            <div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="false">บัญชีของฉัน</button><div class="nav-group-menu" aria-hidden="true"><a href="#account-work" data-page="account-work" data-visible="protected">งานและคำขอ</a><a href="#login" data-page="login" data-visible="public">เข้าสู่ระบบ</a></div></div>
           </div>
 
           <div id="desktopNavStaff" class="desktop-nav-role" data-role-nav="staff" style="display:none;">
@@ -193,7 +197,7 @@
                 <a href="#" data-page="dashboard-staff" data-visible="protected">ภาพรวมโครงการ</a>
                 <a href="#" data-page="project-live-staff" data-visible="protected">จัดการโครงการ</a>
                 <a href="#" data-page="treasurer-handover-staff" data-visible="protected">คู่มือ เหรัญญิก อบจ.</a>
-                <a href="#" data-page="system-data-staff" data-visible="protected">ข้อมูลระบบ</a>
+
               </div>
             </div>
 
@@ -224,7 +228,9 @@
               </div>
             </div>
 
-            <div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="false">บัญชีของฉัน</button><div class="nav-group-menu" aria-hidden="true"><a href="#login" data-page="login" data-visible="public">เข้าสู่ระบบ</a><a href="#account-work" data-page="account-work" data-visible="protected">งานและคำขอ</a></div></div>
+            <div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="false">ข้อมูลระบบ</button><div class="nav-group-menu" aria-hidden="true"><a href="#system-data-staff" data-page="system-data-staff" data-visible="protected">Health Check</a><a href="#activity-log-staff" data-page="activity-log-staff" data-visible="protected">Activity Log</a><a href="#visitor-stats-staff" data-page="visitor-stats-staff" data-visible="protected">สถิติการเข้าใช้งาน</a></div></div>
+
+            <div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="false">บัญชีของฉัน</button><div class="nav-group-menu" aria-hidden="true"><a href="#account-work" data-page="account-work" data-visible="protected">งานและคำขอ</a><a href="#login" data-page="login" data-visible="public">เข้าสู่ระบบ</a></div></div>
           </div>
         </nav>
 
@@ -243,26 +249,45 @@
 
       <div id="mobileMenu" class="mobile-menu" aria-hidden="true">
         <nav>
+          <details class="mobile-menu-group is-single" data-mobile-nav="general" open>
+            <summary>หน้าแรก</summary>
+            <div class="mobile-menu-links">
+              <a href="#" data-page="home" data-visible="public-only">หน้าแรก</a>
+            </div>
+          </details>
+          <details class="mobile-menu-group is-single" data-mobile-nav="general" open>
+            <summary>เกี่ยวกับฝ่ายเหรัญญิก</summary>
+            <div class="mobile-menu-links">
+              <a href="#" data-page="about" data-visible="public-only">เกี่ยวกับฝ่ายเหรัญญิก</a>
+            </div>
+          </details>
+          <details class="mobile-menu-group is-single" data-mobile-nav="general" open>
+            <summary>ข่าวสาร</summary>
+            <div class="mobile-menu-links">
+              <a href="#" data-page="news" data-visible="public-only">ข่าวสาร</a>
+            </div>
+          </details>
+
           <details class="mobile-menu-group" data-mobile-nav="general" open>
             <summary>เกี่ยวกับ</summary>
             <div class="mobile-menu-links">
-              <a href="#" data-page="home" data-visible="public">หน้าแรก</a>
-              <a href="#" data-page="about" data-visible="public">เกี่ยวกับฝ่ายเหรัญญิก</a>
-              <a href="#" data-page="news" data-visible="public">ข่าวสาร</a>
+              <a href="#" data-page="home" data-visible="authenticated" style="display: none;">หน้าแรก</a>
+              <a href="#" data-page="about" data-visible="authenticated" style="display: none;">เกี่ยวกับฝ่ายเหรัญญิก</a>
+              <a href="#" data-page="news" data-visible="authenticated" style="display: none;">ข่าวสาร</a>
             </div>
           </details>
 
           <details class="mobile-menu-group is-single" data-mobile-nav="general" open>
             <summary>สถานะโครงการ</summary>
             <div class="mobile-menu-links">
-              <a href="#" data-page="project-status" data-visible="public">สถานะโครงการ</a>
+              <a href="#" data-page="project-status" data-visible="authenticated" style="display: none;">สถานะโครงการ</a>
             </div>
           </details>
 
           <details class="mobile-menu-group is-single" data-mobile-nav="general" open>
             <summary>แบบฟอร์มการเงิน</summary>
             <div class="mobile-menu-links">
-              <a href="#" data-page="financial-docs" data-visible="public">แบบฟอร์มการเงิน</a>
+              <a href="#" data-page="financial-docs" data-visible="authenticated" style="display: none;">แบบฟอร์มการเงิน</a>
             </div>
           </details>
 
@@ -281,7 +306,7 @@
               <a href="#" data-page="dashboard-staff" data-visible="protected">ภาพรวมโครงการ</a>
                 <a href="#" data-page="project-live-staff" data-visible="protected">จัดการโครงการ</a>
               <a href="#" data-page="treasurer-handover-staff" data-visible="protected">คู่มือ เหรัญญิก อบจ.</a>
-              <a href="#" data-page="system-data-staff" data-visible="protected">ข้อมูลระบบ</a>
+
             </div>
           </details>
 
@@ -312,10 +337,12 @@
             </div>
           </details>
 
+          <details class="mobile-menu-group" data-mobile-nav="staff"><summary>ข้อมูลระบบ</summary><div class="mobile-menu-links"><a href="#system-data-staff" data-page="system-data-staff" data-visible="protected">Health Check</a><a href="#activity-log-staff" data-page="activity-log-staff" data-visible="protected">Activity Log</a><a href="#visitor-stats-staff" data-page="visitor-stats-staff" data-visible="protected">สถิติการเข้าใช้งาน</a></div></details>
+
           <details class="mobile-menu-group">
             <summary>บัญชี</summary>
             <div class="mobile-menu-links">
-              <a href="#login" data-page="login" data-visible="public">เข้าสู่ระบบ</a><a href="#account-work" data-page="account-work" data-visible="protected">งานและคำขอ</a>
+              <a href="#account-work" data-page="account-work" data-visible="protected">งานและคำขอ</a><a href="#login" data-page="login" data-visible="public">เข้าสู่ระบบ</a>
             </div>
           </details>
         </nav>
@@ -340,7 +367,7 @@
             </span>
             <span>ข่าวสาร</span>
           </a>
-          <a href="#" data-page="project-status" data-visible="public" class="mobile-bottom-item">
+          <a href="#" data-page="project-status" data-visible="authenticated" class="mobile-bottom-item" style="display: none;">
             <span class="mobile-bottom-icon mobile-bottom-icon-outline" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">
                 <path d="M4.5 19.5h15" />
@@ -1054,6 +1081,7 @@
     <script src="js/core/mobile/app.mobile-directory.js" defer></script>
     <script src="js/core/mobile/app.mobile-meeting-room.js" defer></script>
     <script src="js/core/app.visitor-stats.js" defer></script>
+    <script src="js/core/app.visitor-users.js" defer></script>
     <script src="js/core/mobile/app.mobile-account.js" defer></script>
     <script src="js/core/app.init.js" defer></script>
     <script src="js/core/app.tour-policy.js" defer></script>

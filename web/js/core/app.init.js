@@ -410,7 +410,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const staffBreadcrumbs = {
     "dashboard-staff": ["ภาพรวม", "ภาพรวมโครงการ"],
     "treasurer-handover-staff": ["เครื่องมือ", "คู่มือการทำงาน"],
-    "system-data-staff": ["ภาพรวม", "ข้อมูลระบบ"],
+    "system-data-staff": ["ข้อมูลระบบ", "Health Check"],
+    "activity-log-staff": ["ข้อมูลระบบ", "Activity Log"],
+    "visitor-stats-staff": ["ข้อมูลระบบ", "สถิติการเข้าใช้งาน"],
     "budget-approval-staff": ["คำขอ", "คำของบประมาณ"],
     "borrow-assets-staff": ["คำขอ", "ยืม-คืนพัสดุ"],
     "meeting-room-staff": ["คำขอ", "ห้องประชุม"],
@@ -1146,7 +1148,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!isNavPageVisible(targetPage)) {
       const preferredPage = getPreferredPageForState(isUserAuthenticated);
       const targetRequiresAuth = navLinksAll.some(
-        (link) => link.dataset.page === targetPage && link.dataset.visible === "protected"
+        (link) => link.dataset.page === targetPage && ["protected", "authenticated"].includes(link.dataset.visible)
       );
       const fallbackCandidates = isUserAuthenticated
         ? [
@@ -1199,7 +1201,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       await switchPage("home", { fromHash: true, bypassConsent: true });
       return;
     }
-    if (["dashboard-staff", "system-data-staff"].includes(targetPage) && staffViewMode !== "staff") {
+    if (["dashboard-staff", "system-data-staff", "activity-log-staff", "visitor-stats-staff"].includes(targetPage) && staffViewMode !== "staff") {
       await switchPage("treasurer-handover-staff", { fromHash });
       return;
     }
@@ -1268,6 +1270,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       await runFeatureTask(page, "initContentManagementStaffPage");
     } else if (page === "system-data-staff") {
       window.sgcuHealthCheck?.init?.();
+    } else if (page === "activity-log-staff") {
       window.sgcuAuditLog?.initDashboard?.();
     }
 

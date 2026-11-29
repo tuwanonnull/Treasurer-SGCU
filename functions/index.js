@@ -1,4 +1,4 @@
-import { initializeApp } from "firebase-admin/app";
+import { getApps, initializeApp } from "firebase-admin/app";
 import { authorizePushRequest, pushErrorResponse } from "./push-http.js";
 import { getAppCheck } from "firebase-admin/app-check";
 import { consumePushQuota, savePushSubscription, MAX_PUSH_DEVICES } from "./push-limits.js";
@@ -25,7 +25,7 @@ import {
   getDueMeetingReminder
 } from "./meeting-notifications.js";
 
-initializeApp();
+if (!getApps().length) initializeApp();
 
 const db = getFirestore();
 const vapidPublicKey = defineString("WEB_PUSH_VAPID_PUBLIC_KEY", { default: "" });
@@ -321,3 +321,5 @@ export const sendMeetingReminders = onSchedule({
 
 // Isolated project management API and offsite backups; no import or grants at startup.
 export { projectLiveApi, projectLiveBackup } from './project-live/cloud.mjs';
+
+export { authDirectory } from './auth-directory-cloud.js';
