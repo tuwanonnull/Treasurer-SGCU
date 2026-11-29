@@ -1418,7 +1418,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     navGroupMenus.forEach((menu) => {
       menu.classList.remove("show");
-      menu.setAttribute("aria-hidden", "true");
+      menu.setAttribute("aria-hidden", String(!menu.closest(".nav-group")?.classList.contains("is-single")));
     });
   };
 
@@ -1450,6 +1450,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         keyboardNavigation = false;
       });
       const openGroup = () => {
+        if (host.classList.contains("is-single")) return;
         closeDesktopNavGroups();
         btn.setAttribute("aria-expanded", "true");
         host.classList.add("is-open");

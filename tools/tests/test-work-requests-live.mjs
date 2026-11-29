@@ -31,6 +31,20 @@ for(const [service,collection,cases] of [
   if(expected)assert.equal(row(service,mode).note,'Keep this separate');
  }
 }
+// Pending borrow requests expire only after the return day in Bangkok, in both modes.
+const bangkokDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'});
+const today=bangkokDay.format(new Date());
+const yesterday=bangkokDay.format(new Date(Date.parse(`${today}T00:00:00+07:00`)-86400000));
+for(const mode of ['normal','staff']) {
+ for(const returnDate of [yesterday,today,'2099-01-01','',undefined,'invalid']) {
+  feed('borrowAssetRequests',mode,{status:'pending',pickupDate:yesterday,returnDate});
+  assert.equal(!!row('borrow',mode),returnDate!==yesterday,`pending borrow/${mode}/${returnDate}`);
+ }
+ for(const status of ['approved','received']) {
+  feed('borrowAssetRequests',mode,{status,pickupDate:yesterday,returnDate:yesterday});
+  assert.ok(row('borrow',mode),`overdue ${status} borrow remains active for ${mode}`);
+ }
+}
 feed('budgetApprovalRequests','normal',{status:'approved',budgetRoundYear:2569});assert.match(row('budget','normal').next,/ส่งเข้ากองกิจ$/);assert.equal(row('budget','normal').bucket,'action');
 feed('budgetApprovalRequests','normal',{status:'approved',budgetRoundYear:2026});assert.match(row('budget','normal').next,/ส่งเข้ากองกิจ$/);
 feed('budgetApprovalRequests','normal',{status:'approved'});assert.match(row('budget','normal').next,/ตรวจสอบช่องทาง/);
@@ -43,7 +57,7 @@ for(const [data,normal,staff] of [
  [{status:'pending'},wait,'รอพิจารณาคำขอ'],
  [{...active,startsAt:new Date(now+86400000),endsAt:new Date(now+20*86400000)},'รอถึงกำหนดเริ่มใช้งานสิทธิ์',null],
  [{...active,endsAt:new Date(now+20*86400000)},'ใช้งานได้ตามระยะเวลาที่ได้รับอนุมัติ',null],
- [{...active,endsAt:new Date(now+2*86400000)},'สิทธิ์กำลังจะหมดอายุ','ตรวจสอบสิทธิ์ที่ใกล้หมดอายุ'],
+ [{...active,endsAt:new Date(now+2*86400000)},'สิทธิ์กำลังจะหมดอายุ',null],
  [{status:'rejected'},null,null],[{...active,active:false},null,null],[{...active,endsAt:new Date(now-1000)},null,null]
 ]) {
  sub('authEmailAccess','normal').success({id:'self',exists:()=>true,data:()=>data});feed('authEmailAccess','staff',data);

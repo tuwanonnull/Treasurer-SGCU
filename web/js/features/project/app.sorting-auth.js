@@ -1049,7 +1049,17 @@ function syncDesktopNavGroupVisibility() {
     const menu = group.querySelector(".nav-group-menu");
     if (!toggleBtn || !menu) return;
     const links = Array.from(menu.querySelectorAll("a[data-page]"));
-    const hasVisibleLinks = links.some((link) => link.style.display !== "none");
+    const visibleLinks = links.filter((link) => link.style.display !== "none");
+    const hasVisibleLinks = visibleLinks.length > 0;
+    const isSingle = visibleLinks.length === 1;
+    const wasSingle = group.classList.contains("is-single");
+    group.classList.toggle("is-single", isSingle);
+    if (isSingle || wasSingle) {
+      group.classList.remove("is-open");
+      toggleBtn.setAttribute("aria-expanded", "false");
+      menu.classList.remove("show");
+      menu.setAttribute("aria-hidden", String(!isSingle));
+    }
 
     group.style.display = hasVisibleLinks ? "" : "none";
     if (hasVisibleLinks) return;
@@ -1518,7 +1528,7 @@ function isNavPageVisible(page) {
 function captureStaffModeMenu() {
   document.querySelectorAll("[data-staff-mode-snapshot]").forEach(snapshot => snapshot.remove());
   const items = Array.from(document.querySelectorAll(
-    ".desktop-nav-role > a, .desktop-nav-role > .nav-group > .nav-group-toggle, .mobile-bottom-role > a"
+    ".desktop-nav-role > a, .desktop-nav-role > .nav-group > .nav-group-toggle, .desktop-nav-role > .nav-group.is-single > .nav-group-menu > a, .mobile-bottom-role > a"
   ));
   items.forEach(item => item.getAnimations?.().forEach(animation => {
     if (animation.id === "staff-mode-item") animation.cancel();
@@ -1569,7 +1579,7 @@ function renderStaffModeFeedback(mode, available, animateMenu = false, snapshot 
   }
   document.querySelectorAll("[data-staff-mode-snapshot]").forEach(old => old.remove());
   const items = Array.from(document.querySelectorAll(
-    ".desktop-nav-role > a, .desktop-nav-role > .nav-group > .nav-group-toggle, .mobile-bottom-role > a"
+    ".desktop-nav-role > a, .desktop-nav-role > .nav-group > .nav-group-toggle, .desktop-nav-role > .nav-group.is-single > .nav-group-menu > a, .mobile-bottom-role > a"
   ));
   items.forEach(item => item.getAnimations?.().forEach(animation => {
     if (animation.id === "staff-mode-item") animation.cancel();

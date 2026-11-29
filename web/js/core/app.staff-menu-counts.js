@@ -16,21 +16,6 @@
   let retry = null;
   let state = {};
 
-  const expiryWindowMs = 7 * 24 * 60 * 60 * 1000;
-  function toMillis(value) {
-    if (value == null) return NaN;
-    if (typeof value.toMillis === 'function') return value.toMillis();
-    if (typeof value.toDate === 'function') return value.toDate().getTime();
-    if (typeof value.seconds === 'number') return value.seconds * 1000;
-    return new Date(value).getTime();
-  }
-  function expiringSoon(item) {
-    const now = Date.now();
-    const starts = toMillis(item.startsAt), ends = toMillis(item.endsAt);
-    return !['pending', 'rejected'].includes(item.status) && item.active === true &&
-      starts <= now && ends > now && ends <= now + expiryWindowMs;
-  }
-
   function paintBadge(target, count, label = 'รายการรอดำเนินการ') {
     let badge = target.querySelector(':scope > .staff-menu-count');
     if (!badge && !count) return;
@@ -63,9 +48,8 @@
     if (notice) {
       const entries = rows.get('staff-temporary-access-staff') || [];
       const pending = entries.filter(item => item.status === 'pending').length;
-      const expiring = entries.filter(expiringSoon).length;
-      notice.hidden = !pending && !expiring;
-      notice.textContent = `รออนุมัติ ${pending} รายการ · สิทธิ์ที่ใช้งานอยู่และจะหมดอายุภายใน 7 วัน ${expiring} รายการ`;
+      notice.hidden = !pending;
+      notice.textContent = `รออนุมัติ ${pending} รายการ`;
     }
     // Surface totals even while desktop dropdowns and mobile groups are closed.
     document.querySelectorAll('#desktopNavStaff .nav-group, .mobile-menu-group[data-mobile-nav="staff"]').forEach(group => {
@@ -79,11 +63,14 @@
   }
 
   function recount() {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const todayStart = Date.parse(`${today}T00:00:00+07:00`);
     for (const [page, , statuses] of definitions) {
       const pending = (rows.get(page) || []).filter(item => {
-        if (page === 'staff-temporary-access-staff') return item.status === 'pending' || expiringSoon(item);
+        if (page === 'staff-temporary-access-staff') return item.status === 'pending';
         if (!statuses.includes(item.status)) return false;
         if (page === 'borrow-assets-staff' && ['true', '1', 'yes', 'y'].includes(String(item.isDeleted || '').trim().toLowerCase())) return false;
+        if (page === 'borrow-assets-staff' && item.status === 'pending' && Date.parse(`${item.returnDate}T00:00:00+07:00`) < todayStart) return false;
         if (page === 'staff-approval' && !['', 'staff_application'].includes(String(item.requestType || 'staff_application').trim())) return false;
         if (page === 'org-representative-approval-staff' && String(item.requestType || '').trim() !== 'organization_representative') return false;
         if (page === 'meeting-room-staff' && item.date) {
@@ -146,6 +133,6 @@
   window.addEventListener('sgcu:auth-state', event => {
     if (event.detail?.isAuthenticated === false) sync({});
   });
-  // Expire meeting requests even if no Firestore document changes.
+  // Refresh time-based counts even if no Firestore document changes.
   window.setInterval(() => { if (rows.size) recount(); }, 60000);
 })();

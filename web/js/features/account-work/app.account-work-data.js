@@ -86,7 +86,7 @@
   if(service==='temporary') {
    const now=Date.now(),start=millis(d.startsAt),end=millis(d.endsAt);
    const expiring=!['pending','rejected'].includes(status) && d.active===true && start<=now && end>now && end<=now+7*86400000;
-   if(mode==='staff' && status!=='pending' && !expiring) return null;
+   if(mode==='staff' && status!=='pending') return null;
    if(!['pending','rejected'].includes(status)) {
     text=d.active!==true?'ปิดสิทธิ์':start>now?'รอเริ่ม':end<=now?'หมดอายุ':expiring?'ใกล้หมดอายุ':'ใช้งานได้';
     bucket=expiring?(mode==='staff'?'action':'ready'):text==='ใช้งานได้'?'ready':text==='รอเริ่ม'?'waiting':'done';
@@ -117,6 +117,7 @@
   const date=service==='meeting'?d.date:service==='borrow'?(status==='received'?d.returnDate:d.pickupDate):null;
   const deadlineMs=date ? Date.parse(`${date}T${service==='meeting'?(d.endTime || '23:59'):'23:59'}:00+07:00`):NaN;
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if(service==='borrow' && status==='pending' && Date.parse(`${d.returnDate}T00:00:00+07:00`)<Date.parse(`${today}T00:00:00+07:00`)) return null;
   let due=Number.isFinite(deadlineMs)?Math.round((Date.parse(`${date}T00:00:00+07:00`)-Date.parse(`${today}T00:00:00+07:00`))/86400000):null;
   if(service==='meeting' && status==='approved' && deadlineMs<Date.now()) {bucket='done';due=null;}
   if(mode==='staff' && service==='meeting' && deadlineMs<Date.now()) return null;

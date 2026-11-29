@@ -37,7 +37,8 @@ try {
   await page.evaluate(() => {
     window.authenticate();
     window.deliver('budgetApprovalRequests', [{ status: 'pending' }, { status: 'reviewing' }, { status: 'approved' }]);
-    window.deliver('borrowAssetRequests', [{ status: 'pending' }, { status: 'approved' }, { status: 'received' }, { status: 'pending', isDeleted: true }, { status: 'returned' }]);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    window.deliver('borrowAssetRequests', [{ status: 'pending', returnDate: today }, { status: 'approved', returnDate: '2000-01-01' }, { status: 'received', returnDate: '2000-01-01' }, { status: 'pending', returnDate: '2000-01-01' }, { status: 'pending', isDeleted: true }, { status: 'returned' }]);
     window.deliver('meetingRoomBookings', [{ status: 'pending', date: '2099-01-01' }, { status: 'cancel_requested', date: '2099-01-01' }, { status: 'reschedule_requested', date: '2099-01-01' }, { status: 'pending', date: '2000-01-01' }]);
     window.deliver('staffApplications', [{ status: 'pending' }, { status: 'pending', requestType: 'other' }]);
     window.deliver('organizationRepresentativeApplications', [{ status: 'pending', requestType: 'organization_representative' }, { status: 'approved', requestType: 'organization_representative' }]);
@@ -175,9 +176,9 @@ try {
     ]);
     window.deliver('budgetApprovalRequests', [{ status: 'pending' }]);
   });
-  assert.equal(await page.locator('a[data-page="staff-temporary-access-staff"] > .staff-menu-count').first().textContent(), '4');
-  assert.equal(await page.locator('[data-staff-mode="staff"] > .staff-menu-count').textContent(), '5', 'Mode switch includes temporary access exactly once');
-  assert.match(await page.locator('#staffTemporaryAccessNotice').textContent(), /รออนุมัติ 2 รายการ.*7 วัน 2 รายการ/);
+  assert.equal(await page.locator('a[data-page="staff-temporary-access-staff"] > .staff-menu-count').first().textContent(), '2');
+  assert.equal(await page.locator('[data-staff-mode="staff"] > .staff-menu-count').textContent(), '3', 'Mode switch includes only pending temporary access requests');
+  assert.equal(await page.locator('#staffTemporaryAccessNotice').textContent(), 'รออนุมัติ 2 รายการ');
   await page.evaluate(() => window.listeners.findLast(item => item.query.name === 'authEmailAccess').error());
   assert.equal(await page.locator('#staffTemporaryAccessNotice').getAttribute('hidden'), '');
   await page.evaluate(() => window.authenticate({ isHeadStaff: false, allowedPages: ['staff-temporary-access-staff'] }));

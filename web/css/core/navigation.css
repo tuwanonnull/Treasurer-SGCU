@@ -246,6 +246,37 @@
   .nav-group-menu a { min-height: 44px; }
 }
 
+.desktop-nav .nav-group.is-single > .nav-group-toggle {
+  display: none;
+}
+.desktop-nav .nav-group.is-single > .nav-group-menu {
+  position: static;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition: none;
+}
+.desktop-nav .nav-group.is-single > .nav-group-menu::before {
+  display: none;
+}
+.desktop-nav .nav-group.is-single > .nav-group-menu > a {
+  justify-content: center;
+  min-height: calc(1.25rem + 18px);
+  box-sizing: border-box;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 /* Mobile nav */
 
 .burger {
