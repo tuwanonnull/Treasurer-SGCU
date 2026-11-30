@@ -5,16 +5,28 @@
   let sortKey = null, sortDirection = 'asc';
   const collator = new Intl.Collator('th', {numeric: true, sensitivity: 'base'});
   const allowed = () => window.sgcuTourAccount?.().pages?.includes('visitor-stats-staff');
+  function loading(active) {
+    $('visitorUsersStatus').classList.toggle('is-loading', active);
+    $('visitorUsersSkeleton').hidden = !active;
+    $('visitorUsersTable').hidden = active;
+    $('visitorUsersTable').setAttribute('aria-busy', String(active));
+    if (active) {
+      $('visitorUsersEmpty').hidden = true;
+      $('visitorUsersPager').hidden = true;
+    }
+  }
   function clear() {
     generation++; controller?.abort(); clearTimeout(timer);
     rows = []; pages = []; pageIndex = 0; cursor = null; more = false; busy = false; loaded = false; owner = null;
     if (!$('visitorUsersBody')) return;
+    loading(false); $('visitorUsersEmpty').hidden = true;
     $('visitorUsersBody').replaceChildren(); $('visitorUsersStatus').textContent = '';
     $('visitorUsersPager').hidden = true;
   }
   const date = value => value && Number.isFinite(Date.parse(value))
     ? new Date(value).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }) : '—';
   function render() {
+    loading(false);
     $('visitorUsersBody').replaceChildren();
     const displayed = [...rows];
     if (sortKey) displayed.sort((a, b) => {
@@ -57,14 +69,20 @@
       }); uid.append(copy, feedback);
       $('visitorUsersBody').append(tr);
     }
-    $('visitorUsersStatus').hidden = !!rows.length;
-    $('visitorUsersStatus').textContent = rows.length ? '' : 'ไม่พบบัญชีที่ตรงกับตัวกรอง';
+    $('visitorUsersStatus').hidden = true;
+    $('visitorUsersStatus').textContent = '';
+    const filtered = !!(filters.search || filters.startDate || filters.endDate);
+    $('visitorUsersTable').hidden = !rows.length;
+    $('visitorUsersEmpty').hidden = !!rows.length;
+    $('visitorUsersEmptyTitle').textContent = filtered ? 'ไม่พบบัญชีที่ตรงกับตัวกรอง' : 'ยังไม่มีบัญชีผู้เข้าใช้งาน';
+    $('visitorUsersEmptyDescription').textContent = filtered ? 'ลองเปลี่ยนคำค้นหาหรือช่วงวันที่ เพื่อค้นหาบัญชีผู้เข้าใช้งาน' : 'บัญชีจะแสดงที่นี่เมื่อมีผู้ลงทะเบียนเข้าใช้งานระบบ';
+    $('visitorUsersEmptyAction').hidden = !filtered;
     const start = pageIndex * 50, end = start + rows.length;
     const last = pages.at(-1);
     const total = last && !last.more ? (pages.length - 1) * 50 + last.rows.length : null;
     $('visitorUsersSummary').textContent = rows.length ? `แสดง ${start + 1}-${end}${total === null ? '' : ` จาก ${total}`} รายการ` : 'แสดง 0 รายการ';
     $('visitorUsersPage').textContent = `หน้า ${pageIndex + 1}${total === null ? '' : ` / ${Math.max(1, pages.length)}`}`;
-    $('visitorUsersPager').hidden = !loaded;
+    $('visitorUsersPager').hidden = !loaded || !rows.length;
     $('visitorUsersPrev').disabled = busy || pageIndex === 0;
     $('visitorUsersNext').disabled = busy || !more;
   }
@@ -93,6 +111,7 @@
     const current = () => id === generation && uid === window.sgcuAuth?.auth?.currentUser?.uid && allowed();
     if (reset) { pages = []; pageIndex = 0; rows = []; loaded = false; more = false; $('visitorUsersBody').replaceChildren(); $('visitorUsersPager').hidden = true; }
     busy = true;
+    loading(true);
     $('visitorUsersPrev').disabled = true; $('visitorUsersNext').disabled = true;
     $('visitorUsersStatus').hidden = false; $('visitorUsersStatus').textContent = 'กำลังโหลดบัญชีผู้เข้าใช้งาน…';
     try {
@@ -117,7 +136,9 @@
     } catch (error) {
       if (!current() || error.name === 'AbortError') return;
       busy = false;
+      loading(false);
       if (loaded) render();
+      else $('visitorUsersTable').hidden = true;
       $('visitorUsersStatus').hidden = false;
       $('visitorUsersStatus').textContent = error.message || 'โหลดรายชื่อบัญชีไม่สำเร็จ กรุณาลองใหม่';
     }
@@ -139,17 +160,21 @@
       const key = th.dataset.userSort;
       sortDirection = sortKey === key ? (sortDirection === 'asc' ? 'desc' : 'asc') : (['createdAt', 'lastSignInAt'].includes(key) ? 'desc' : 'asc');
       sortKey = key;
-      if (loaded) render();
+      if (loaded && !busy) render();
     }));
     $('visitorUsersFilters').addEventListener('submit', event => { event.preventDefault(); void load(); });
     for (const id of ['visitorUsersDateField','visitorUsersPeriod','visitorUsersStart','visitorUsersEnd']) $(id).addEventListener('change', () => void load());
     $('visitorUsersSearch').addEventListener('input', () => {
-      clear(); $('visitorUsersStatus').hidden = false; $('visitorUsersStatus').textContent = 'กำลังค้นหาบัญชี…';
+      clear(); loading(true); $('visitorUsersStatus').hidden = false; $('visitorUsersStatus').textContent = 'กำลังค้นหาบัญชี…';
       timer = setTimeout(() => void load(), 300);
     });
     $('visitorUsersRefresh').addEventListener('click', () => void load());
     $('visitorUsersPrev').addEventListener('click', () => { if (pageIndex > 0) void load(pageIndex - 1, false); });
     $('visitorUsersNext').addEventListener('click', () => { if (more) void load(pageIndex + 1, false); });
+    $('visitorUsersEmptyAction').addEventListener('click', () => {
+      $('visitorUsersSearch').value = ''; $('visitorUsersPeriod').value = 'all';
+      $('visitorUsersStart').value = ''; $('visitorUsersEnd').value = ''; void load();
+    });
     $('visitorUsersReset').addEventListener('click', () => {
       $('visitorUsersSearch').value = ''; $('visitorUsersPeriod').value = '30'; $('visitorUsersDateField').value = 'lastSignInAt';
       $('visitorUsersStart').value = ''; $('visitorUsersEnd').value = ''; void load();

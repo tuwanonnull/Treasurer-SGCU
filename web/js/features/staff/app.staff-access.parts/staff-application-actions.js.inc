@@ -411,7 +411,7 @@
 
     try {
       const id = slugifyPosition(safeName);
-      const allowedPages = normalizeAllowedPages(readSelectedPositionAllowedPages(), divisionCodeYY);
+      const allowedPages = normalizePositionFormAllowedPages(readSelectedPositionAllowedPages());
       await firestore.setDoc(
         firestore.doc(firestore.db, COLLECTION_POSITIONS, id),
         {
@@ -502,7 +502,7 @@
       ""
     );
     const levelCodeZZ = normalizeCode2(nextData.levelCodeZZ || "");
-    const allowedPages = normalizeAllowedPages(nextData.allowedPages, divisionCodeYY);
+    const allowedPages = normalizePositionFormAllowedPages(nextData.allowedPages);
 
     if (!isValidDivisionCodeYY(divisionCodeYY) || !isValidLevelCodeZZ(levelCodeZZ)) {
       setMessage(positionManageMessageEl, "กรุณาเลือกหมวดงานและระดับตำแหน่ง", "#b91c1c");

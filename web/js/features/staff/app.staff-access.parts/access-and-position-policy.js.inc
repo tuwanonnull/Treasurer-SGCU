@@ -299,6 +299,12 @@
       .filter(Boolean);
     return Array.from(new Set(list.filter((page) => isKnownStaffPage(page))));
   };
+  // An empty form selection means account access only, never division defaults.
+  const normalizePositionFormAllowedPages = (pages) => {
+    const selected = normalizeConfiguredAllowedPages(pages);
+    return selected.length ? selected : ["login"];
+  };
+
 
   const divisionCodeLabel = (yy) => {
     const code = normalizeCode2(yy);

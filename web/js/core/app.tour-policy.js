@@ -16,11 +16,12 @@
     nav('budget-approval-request', 'ยื่นคำขอขององค์กร', 'คุณมีสิทธิ์ยื่นของบประมาณ ไปที่ “ยื่นคำขอ → ยื่นของบประมาณ” เพื่อกรอกคำขอและติดตามผล')
   ];
   const staffGroups = [
-    ['overview', 'เข้าถึงงานโครงการและข้อมูล', ['dashboard-staff', 'project-live-staff', 'treasurer-handover-staff']],
+    ['overview', 'เข้าถึงงานโครงการและข้อมูล', ['dashboard-staff', 'project-live-staff']],
     ['requests', 'ตรวจสอบคำขอที่รับผิดชอบ', ['budget-approval-staff', 'borrow-assets-staff', 'meeting-room-staff']],
-    ['users', 'จัดการผู้ใช้งานและสิทธิ์', ['staff-approval', 'staff-directory-staff', 'staff-temporary-access-staff', 'org-representative-approval-staff']],
-    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['system-data-staff', 'activity-log-staff', 'visitor-stats-staff']],
-    ['content', 'ดูแลข้อมูลบนเว็บไซต์', ['content-news-staff', 'content-documents-staff']]
+    ['users', 'จัดการผู้ใช้งานและสิทธิ์', ['staff-approval', 'org-representative-approval-staff', 'staff-directory-staff', 'staff-temporary-access-staff']],
+    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['visitor-stats-staff', 'activity-log-staff', 'system-data-staff']],
+    ['content', 'ดูแลข้อมูลบนเว็บไซต์', ['content-news-staff', 'content-documents-staff']],
+    ['account-guide', 'เปิดคู่มือจากเมนูบัญชี', ['treasurer-handover-staff']]
   ];
   const labels = {
     'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',

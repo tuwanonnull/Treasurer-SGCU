@@ -135,9 +135,9 @@
     }
   };
 
-  const renderPositionAllowedPageOptions = (selectedPages = [], fallbackYY = "") => {
+  const renderPositionAllowedPageOptions = (selectedPages = []) => {
     if (!positionAllowedPagesEl) return;
-    const selected = new Set(normalizeAllowedPages(selectedPages, fallbackYY));
+    const selected = new Set(normalizeConfiguredAllowedPages(selectedPages));
     const allSelected = STAFF_PAGE_OPTIONS.every((item) => selected.has(item.id));
     positionAllowedPagesEl.innerHTML = [
       `

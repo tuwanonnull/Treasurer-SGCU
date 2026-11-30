@@ -1778,3 +1778,13 @@
     padding-inline: 8px;
   }
 }
+
+/* Keep the guide visually separate from personal account actions. */
+.nav-group:not(.is-single) .nav-group-menu > .nav-account-guide,
+.mobile-menu-group:not(.is-single) .mobile-menu-links > .nav-account-guide {
+  margin-top: 8px;
+  border-top: 1px solid var(--preview-border, var(--theme-pink-200, #fbcfe8));
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: 12px;
+}

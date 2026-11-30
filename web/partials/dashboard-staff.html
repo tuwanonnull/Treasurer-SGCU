@@ -794,7 +794,20 @@
                   <div class="panel-caption">คลิกหัวคอลัมน์เพื่อเรียงเฉพาะรายการในหน้านี้ (สูงสุด 50 รายการ)</div>
                 </div><button id="visitorUsersRefresh" class="btn-ghost" type="button">รีเฟรช</button></header>
               <p id="visitorUsersStatus" class="form-message" role="status" aria-live="polite" hidden></p>
-              <div class="table-wrapper"><table class="auth-directory-table"><thead><tr><th scope="col" class="sortable" data-user-sort="displayName" aria-sort="none"><button type="button" class="auth-sort-button">บัญชี</button></th><th scope="col" class="sortable" data-user-sort="createdAt" aria-sort="none"><button type="button" class="auth-sort-button">สร้างบัญชีเมื่อ</button></th><th scope="col" class="sortable" data-user-sort="lastSignInAt" aria-sort="none"><button type="button" class="auth-sort-button">เข้าสู่ระบบล่าสุด</button></th><th scope="col" class="sortable" data-user-sort="uid" aria-sort="none"><button type="button" class="auth-sort-button">User UID</button></th></tr></thead><tbody id="visitorUsersBody"></tbody></table></div>
+              <div id="visitorUsersSkeleton" class="visitor-users-skeleton" aria-hidden="true" hidden>
+                <div class="visitor-users-skeleton-row"><span><i></i><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+                <div class="visitor-users-skeleton-row"><span><i></i><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+                <div class="visitor-users-skeleton-row"><span><i></i><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+                <div class="visitor-users-skeleton-row"><span><i></i><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+                <div class="visitor-users-skeleton-row"><span><i></i><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+              </div>
+              <div id="visitorUsersEmpty" class="empty-state list-empty-state" role="status" hidden>
+                <span class="list-empty-state-icon" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-3-5"/></svg></span>
+                <h3 id="visitorUsersEmptyTitle">ไม่พบบัญชีที่ตรงกับตัวกรอง</h3>
+                <p id="visitorUsersEmptyDescription">ลองเปลี่ยนคำค้นหาหรือช่วงวันที่ เพื่อค้นหาบัญชีผู้เข้าใช้งาน</p>
+                <button id="visitorUsersEmptyAction" class="btn-ghost" type="button">ดูบัญชีทั้งหมด</button>
+              </div>
+              <div id="visitorUsersTable" class="table-wrapper"><table class="auth-directory-table"><thead><tr><th scope="col" class="sortable" data-user-sort="displayName" aria-sort="none"><button type="button" class="auth-sort-button">บัญชี</button></th><th scope="col" class="sortable" data-user-sort="createdAt" aria-sort="none"><button type="button" class="auth-sort-button">สร้างบัญชีเมื่อ</button></th><th scope="col" class="sortable" data-user-sort="lastSignInAt" aria-sort="none"><button type="button" class="auth-sort-button">เข้าสู่ระบบล่าสุด</button></th><th scope="col" class="sortable" data-user-sort="uid" aria-sort="none"><button type="button" class="auth-sort-button">User UID</button></th></tr></thead><tbody id="visitorUsersBody"></tbody></table></div>
               <div id="visitorUsersPager" class="list-pagination-controls" aria-live="polite" hidden>
                 <span id="visitorUsersSummary" class="list-pagination-summary"></span>
                 <button id="visitorUsersPrev" class="btn-ghost list-pagination-btn" type="button" disabled>ก่อนหน้า</button>
