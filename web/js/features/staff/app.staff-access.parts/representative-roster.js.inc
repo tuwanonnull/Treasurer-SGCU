@@ -247,6 +247,8 @@
       if (query && !entry.searchText.includes(query)) return false;
       if (groupFilter !== "all" && entry.orgType !== groupFilter) return false;
       if (statusFilter === "pending") return entry.pending.length > 0;
+      if (statusFilter === "approved") return entry.approved.length > 0;
+      if (statusFilter === "rejected") return entry.rejected.length > 0;
       if (statusFilter !== "all" && complete.status !== statusFilter) return false;
       return true;
     });
@@ -286,25 +288,21 @@
 
     orgRepresentativeOverviewBodyEl.innerHTML = currentOrgRepresentativeFilteredOrganizations.map((entry) => {
       const missingRoles = getMissingOrgRepresentativeRoles(entry.approved).map((role) => role.label);
-      const approvedCountClass = entry.approved.length >= 4
-        ? "is-complete"
-        : entry.approved.length > 0
-          ? "is-partial"
-          : "is-empty";
-      const pendingCountClass = entry.pending.length > 0 ? "has-pending" : "is-empty";
       return `
         <tr class="org-representative-org-row" data-org-key="${toSafeText(entry.key)}">
           <td data-label="องค์กร">
             <div>${toSafeText(entry.orgName || "-")}</div>
             <div class="section-text-sm">${toSafeText(entry.orgType || "-")}</div>
+            ${entry.rejected.length ? `<div class="representative-status-summary"><span class="badge badge-rejected representative-status-badge">ไม่อนุมัติ ${entry.rejected.length} คน</span></div>` : ""}
+            ${!entry.applications.length ? '<div class="representative-status-summary"><span class="badge badge-draft representative-status-badge">ยังไม่มีคำขอ</span></div>' : ""}
           </td>
           <td data-label="ตัวแทนอนุมัติแล้ว">
-            <div class="org-representative-count ${approvedCountClass}">${toSafeText(String(entry.approved.length))}/4</div>
+            <span class="badge badge-${entry.approved.length ? "approved" : "draft"} representative-status-badge">${entry.approved.length ? `อนุมัติแล้ว ${entry.approved.length} คน` : "ยังไม่มีผู้ได้รับอนุมัติ"}</span>
           </td>
           <td data-label="คำขอรออนุมัติ">
-            <div class="org-representative-count ${pendingCountClass}">${toSafeText(String(entry.pending.length))}</div>
+            <span class="badge badge-${entry.pending.length ? "pending" : "draft"} representative-status-badge">${entry.pending.length ? `รออนุมัติ ${entry.pending.length} คน` : "ไม่มีคำขอรออนุมัติ"}</span>
           </td>
-          <td data-label="ตำแหน่งที่ยังขาด">${toSafeText(missingRoles.join(", ") || "-")}</td>
+          <td data-label="ตำแหน่งที่ยังขาด">${missingRoles.length ? toSafeText(missingRoles.join(", ")) : '<span class="badge badge-approved representative-status-badge">อนุมัติครบ 4 ตำแหน่ง</span>'}</td>
         </tr>
       `;
     }).join("");
@@ -681,6 +679,15 @@
     if (!approvalDetailModalEl || !approvalDetailBodyEl) return;
     const entry = currentOrgRepresentativeOrganizations.find((item) => String(item.key || "") === String(orgKey || ""));
     if (!entry) return;
+    // Rebuilding the detail must not reset the mobile roster's horizontal position.
+    const previousWorkspace = approvalDetailBodyEl.querySelector(".representative-workspace");
+    const previousRoster = previousWorkspace?.querySelector(".representative-roster-list");
+    const keepRosterPosition = approvalDetailModalEl.classList.contains("show") &&
+      previousWorkspace?.dataset.organizationKey === String(entry.key);
+    const rosterPosition = keepRosterPosition && previousRoster
+      ? { left: previousRoster.scrollLeft, top: previousRoster.scrollTop }
+      : null;
+    const restorePersonFocus = keepRosterPosition && previousRoster?.contains(document.activeElement);
     const applications = sortOrgRepresentativeApplications(entry.applications);
     const selected = applications.find((item) => String(item.id) === String(selectedId)) || applications[0];
     const missingRoles = getMissingOrgRepresentativeRoles(entry.approved).map((role) => role.label);
@@ -707,8 +714,10 @@
               const itemStatus = normalizeApplicationStatus(item.status);
               return `<button type="button" class="representative-person" data-role="select-org-representative" data-org-representative-id="${toSafeText(item.id)}" aria-pressed="${item.id === selected?.id}">
                 <span class="representative-person-name">${toSafeText(applicant.displayName || applicant.email || "ไม่ระบุชื่อ")}</span>
-                <span class="representative-person-role">${toSafeText(item.representativeRole || "ไม่ระบุตำแหน่ง")}</span>
-                <span class="representative-person-status">${toSafeText(statusLabels[itemStatus] || statusLabels.pending)}</span>
+                <span class="representative-person-meta">
+                  <span class="representative-person-role">${toSafeText(item.representativeRole || "ไม่ระบุตำแหน่ง")}</span>
+                  <span class="representative-person-status badge badge-${itemStatus} representative-status-badge">${toSafeText(statusLabels[itemStatus] || statusLabels.pending)}</span>
+                </span>
               </button>`;
             }).join("")}
           </div>
@@ -724,6 +733,13 @@
           ${detailHtml}
         </section>
       </div>`;
+    const roster = approvalDetailBodyEl.querySelector(".representative-roster-list");
+    if (restorePersonFocus) {
+      roster?.querySelector('.representative-person[aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
+    if (roster && rosterPosition) {
+      roster.scrollTo({ left: rosterPosition.left, top: rosterPosition.top, behavior: "instant" });
+    }
     approvalDetailBodyEl.scrollTop = 0;
     if (approvalDetailModalEl.classList.contains("show")) return;
     if (approvalDetailModalEl.parentElement !== document.body) {
@@ -760,18 +776,14 @@
         ${organizationKey ? `<button type="button" class="btn-ghost org-representative-back" data-role="back-to-org-representatives" data-organization-key="${toSafeText(organizationKey)}">← กลับไปรายชื่อตัวแทน</button>` : ""}
         <div class="modal-section">
           <div class="modal-section-title">ข้อมูลผู้สมัคร</div>
-          <div class="modal-section-grid">
-            <div>
+          <div class="modal-section-grid representative-academic-grid">
+            <div class="representative-field-wide">
               <div class="modal-item-label">ชื่อผู้สมัคร</div>
               <div class="modal-item-value">${toSafeText(applicant.displayName || "-")}</div>
             </div>
             <div>
-              <div class="modal-item-label">อีเมล</div>
-              <div class="modal-item-value">${toSafeText(applicant.email || "-")}</div>
-            </div>
-            <div>
               <div class="modal-item-label">รหัสนิสิต</div>
-              <div id="orgRepresentativeDetailStudentId" class="modal-item-value">${toSafeText(applicant.studentId || "-")}</div>
+              <div id="orgRepresentativeDetailStudentId" class="modal-item-value">${toSafeText(formatStudentId(applicant.studentId || "-"))}</div>
             </div>
             <div>
               <div class="modal-item-label">คณะ</div>
@@ -780,6 +792,15 @@
             <div>
               <div class="modal-item-label">ชั้นปี</div>
               <div id="orgRepresentativeDetailYear" class="modal-item-value">${toSafeText(applicant.year || "-")}</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-section">
+          <div class="modal-section-title">ช่องทางติดต่อ</div>
+          <div class="modal-section-grid">
+            <div class="representative-field-wide">
+              <div class="modal-item-label">อีเมล</div>
+              <div class="modal-item-value">${toSafeText(applicant.email || "-")}</div>
             </div>
             <div>
               <div class="modal-item-label">เบอร์โทร</div>
@@ -849,7 +870,7 @@
       const studentId = getMeaningfulProfileValue(profile?.studentId, applicant.studentId, fallback.studentId) || "-";
       const faculty = getMeaningfulProfileValue(profile?.faculty, applicant.faculty, fallback.faculty) || "-";
       const year = getMeaningfulProfileValue(fallback.year, profile?.year, applicant.year) || "-";
-      if (studentIdEl) studentIdEl.textContent = studentId;
+      if (studentIdEl) studentIdEl.textContent = formatStudentId(studentId);
       if (facultyEl) facultyEl.textContent = faculty;
       if (yearEl) yearEl.textContent = year;
     };

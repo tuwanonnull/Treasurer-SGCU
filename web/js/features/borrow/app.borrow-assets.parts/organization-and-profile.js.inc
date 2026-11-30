@@ -583,7 +583,7 @@
     const fullName = [activeBorrowProfile.firstName, activeBorrowProfile.lastName].filter(Boolean).join(" ");
     setBorrowProfileText(borrowProfileFullNameEl, fullName);
     setBorrowProfileText(borrowProfileNicknameEl, activeBorrowProfile.nickname);
-    setBorrowProfileText(borrowProfileStudentIdEl, activeBorrowProfile.studentId);
+    setBorrowProfileText(borrowProfileStudentIdEl, formatStudentId(activeBorrowProfile.studentId));
     if (borrowProfileFacultyYearEl) {
       const facultyYear = [activeBorrowProfile.faculty, activeBorrowProfile.year ? `ชั้นปี ${activeBorrowProfile.year}` : ""]
         .filter(Boolean)

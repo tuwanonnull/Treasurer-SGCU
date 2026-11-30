@@ -377,7 +377,7 @@
 .representative-person:hover { background: #f8fafc; }
 .representative-person[aria-pressed="true"] { background: #fff1f7; border-color: #fbcfe8; }
 .representative-person-name { font-weight: 700; overflow-wrap: anywhere; }
-.representative-person-role, .representative-person-status { font-size: 11px; color: #64748b; }
+.representative-person-role { font-size: 11px; color: #64748b; }
 .representative-missing { margin: 16px 0 0; font-size: 12px; line-height: 1.6; color: #92400e; }
 .representative-profile { min-width: 0; }
 .representative-profile-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0 20px; border-bottom: 1px solid #e5e7eb; }
@@ -415,15 +415,22 @@
 }
 #staffApprovalDetailModal:has(.representative-workspace) .modal-header {
   background: transparent;
-  border-bottom-color: var(--theme-pink-100);
+  border-bottom: 0;
 }
 .representative-roster { border-color: var(--theme-pink-100); }
 .representative-person { border-radius: 10px; }
-.representative-person:hover { background: #fff7fb; }
+.representative-person:hover:not([aria-pressed="true"]) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
 .representative-person[aria-pressed="true"] {
-  background: #fff;
-  border-color: var(--theme-pink-200);
-  box-shadow: inset 3px 0 var(--theme-pink-500);
+  background: var(--theme-pink-100);
+  border-color: var(--theme-pink-400);
+  box-shadow: none;
+}
+.representative-person:focus-visible {
+  outline: 2px solid var(--theme-pink-500);
+  outline-offset: 2px;
 }
 .representative-profile-header h3 { font-size: 18px; }
 @media (min-width: 769px) {
@@ -456,7 +463,10 @@
 }
 
 /* A white detail surface with approval controls visible while reading. */
-.representative-profile { background: #fff; padding: 0 16px 16px; }
+.representative-profile {
+  background: #fff;
+  padding: 0 16px 16px;
+}
 .representative-profile-header {
   position: sticky;
   top: 0;
@@ -465,7 +475,7 @@
   padding-block: 12px;
 }
 @media (min-width: 769px) {
-  .representative-workspace { gap: 0; }
+  .representative-workspace { gap: 16px; }
 }
 @media (max-width: 768px) {
   .representative-profile { padding-inline: 12px; }
@@ -504,4 +514,160 @@
 }
 @media (max-width: 768px) {
   .representative-status-control select { min-width: 0; max-width: 100%; box-sizing: border-box; }
+}
+
+/* Frame the approval table with a clear introduction and result summary. */
+.org-representative-approval-panel > .panel-header {
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 0;
+}
+/* Let the shared panel-header margin define the gap above the table. */
+#orgRepresentativeApprovalMessage:empty { display: none; }
+.org-representative-approval-panel > .panel-header .panel-title { margin: 0; }
+.org-representative-approval-panel > .panel-header .panel-caption {
+  margin: 6px 0 0;
+  line-height: 1.6;
+}
+.org-representative-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: 6px 16px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 0;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+.org-representative-table-hint { color: var(--text-muted, #6b7280); }
+@media (max-width: 768px) {
+  .org-representative-approval-panel > .panel-header { flex-direction: column; gap: 12px; }
+  .org-representative-table-footer { align-items: flex-start; flex-direction: column; }
+}
+
+/* Use the shared theme badges in the overview and representative roster. */
+.representative-status-summary { margin-top: 6px; }
+.representative-status-badge {
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: left;
+}
+
+/* One surface; pane padding lets the divider meet the frame edges. */
+.representative-workspace {
+  --representative-surface: #fff;
+  background: var(--representative-surface);
+  border: 1px solid var(--theme-pink-100);
+  border-radius: 16px;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.representative-workspace .representative-roster { padding: 12px; }
+.representative-workspace .representative-profile { background: var(--representative-surface); padding: 0 16px 16px; }
+.representative-workspace .representative-profile-header { background: var(--representative-surface); }
+.representative-person-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.representative-person-meta .representative-person-role { min-width: 0; overflow-wrap: anywhere; }
+.representative-person-meta .representative-person-status { flex-shrink: 0; }
+@media (max-width: 768px) {
+  .representative-workspace .representative-roster { padding: 10px; }
+  .representative-workspace .representative-profile { padding-inline: 12px; }
+}
+
+/* Group related fields and size columns to the detail pane, not the window. */
+.representative-profile { container-type: inline-size; }
+#staffApprovalDetailModal .org-representative-person-detail { gap: 0; }
+#staffApprovalDetailModal .org-representative-person-detail > .modal-section { padding-block: 16px; }
+#staffApprovalDetailModal .org-representative-person-detail .modal-section-title { margin: 0 0 12px; font-size: 13px; }
+#staffApprovalDetailModal .org-representative-person-detail .modal-section-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin-top: 0;
+}
+#staffApprovalDetailModal .org-representative-person-detail .representative-academic-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#staffApprovalDetailModal .org-representative-person-detail :is(.representative-field-wide, .staff-approval-note-block) { grid-column: 1 / -1; }
+#staffApprovalDetailModal .org-representative-person-detail .modal-item-label { display: inline; margin: 0 6px 0 0; }
+#staffApprovalDetailModal .org-representative-person-detail .modal-item-label::after { content: " :"; white-space: pre; }
+#staffApprovalDetailModal .org-representative-person-detail .modal-item-value { display: inline; word-break: normal; overflow-wrap: anywhere; }
+#staffApprovalDetailModal .org-representative-person-detail .staff-approval-note-block .modal-item-value { white-space: pre-wrap; }
+@container (max-width: 420px) {
+  #staffApprovalDetailModal .org-representative-person-detail .modal-section-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+/* Match the read-only fields in the personal profile without changing type scale. */
+#staffApprovalDetailModal .org-representative-person-detail .modal-section-grid > div {
+  padding: 9px 0;
+  line-height: 1.6;
+  align-self: stretch;
+}
+
+/* Compact read-only details on phones, preserving the shared type scale. */
+@media (max-width: 768px) {
+  #staffApprovalDetailModal .org-representative-person-detail > .modal-section { padding-block: 12px; }
+  #staffApprovalDetailModal .org-representative-person-detail .modal-section-title { margin-bottom: 8px; }
+  #staffApprovalDetailModal .org-representative-person-detail .modal-section-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  #staffApprovalDetailModal .org-representative-person-detail .modal-section-grid > div {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0;
+  }
+  #staffApprovalDetailModal .org-representative-person-detail .modal-item-label { margin: 0; }
+  #staffApprovalDetailModal .org-representative-person-detail .modal-item-value { display: block; min-width: 0; }
+  #staffApprovalDetailModal .org-representative-person-detail .staff-approval-note-block {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .representative-workspace .representative-person {
+    flex-basis: calc(100% - 48px);
+    min-width: 0;
+    min-height: 64px;
+  }
+  .representative-workspace .representative-person:only-child { flex-basis: 100%; }
+  .representative-workspace .representative-person-name { line-height: 1.5; }
+  .representative-workspace .representative-roster-list { gap: 8px; padding: 3px 2px 6px; }
+  .representative-workspace .representative-profile { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .representative-workspace .representative-profile-header { flex-wrap: wrap; }
+  .representative-workspace .representative-profile-header > div { flex-basis: 100%; }
+  .representative-workspace .representative-status-control { width: 100%; }
+  #staffApprovalDetailModal .org-representative-person-detail .modal-section-grid > div { grid-template-columns: 88px minmax(0, 1fr); }
+  #staffApprovalDetailModal .org-representative-person-detail .staff-approval-note-block { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* New detail content enters gently; selection stays immediate. */
+@keyframes representative-detail-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .representative-profile > .org-representative-person-detail {
+    animation: representative-detail-enter 180ms var(--motion-ease);
+  }
+  .representative-person {
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+}
+
+/* Leave a visible slice of the next person as a horizontal-scroll cue. */
+@media (min-width: 540px) and (max-width: 768px) {
+  .representative-workspace .representative-person { flex-basis: calc((100% - 56px) / 2); }
 }

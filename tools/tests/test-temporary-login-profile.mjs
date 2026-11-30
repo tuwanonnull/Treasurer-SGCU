@@ -13,6 +13,7 @@ const context = vm.createContext({
   getDoc: async () => { if (failRead) throw Error('offline'); return { exists: () => !!access, data: () => access }; }
 });
 const run = code => vm.runInContext(code, context);
+run(fs.readFileSync("web/js/core/app.student-id.js", "utf8"));
 run(bootstrap.slice(bootstrap.indexOf('function normalizeAuthEmail('), bootstrap.indexOf('function getAuthEmailRequirementMessage(')));
 assert.equal(run('getTemporaryAuthAccess("guest@example.com")'), null);
 assert.equal(await run('isAllowedAuthEmailAsync("guest@example.com")'), true);

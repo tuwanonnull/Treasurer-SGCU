@@ -401,7 +401,7 @@
     Object.keys(orgStructureFields).forEach((key) => {
       const field = orgStructureFields[key];
       if (!field) return;
-      field.value = key === "id" ? (item.id || "") : (item[key] || "");
+      field.value = key === "studentId" ? formatStudentId(item[key]) : key === "id" ? (item.id || "") : (item[key] || "");
     });
     updateOrgStructureStudentMeta();
     updateOrgStructurePhotoPreview();
@@ -411,7 +411,7 @@
   };
 
   const readOrgStructurePayload = () => {
-    const studentId = normalizeOrgStructureText(orgStructureFields.studentId?.value);
+    const studentId = normalizeStudentId(orgStructureFields.studentId?.value);
     const positionCode = normalizeOrgStructureText(orgStructureFields.positionCode?.value);
     const studentMeta = resolveOrgStructureStudentMeta(studentId, positionCode);
     const payload = {

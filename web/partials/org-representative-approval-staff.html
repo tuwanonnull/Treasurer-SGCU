@@ -199,10 +199,12 @@
                     </select>
                   </div>
                   <div class="filter-group">
-                    <label for="orgRepresentativeStatusFilter">สถานะข้อมูล</label>
+                    <label for="orgRepresentativeStatusFilter">สถานะการอนุมัติ / ตำแหน่ง</label>
                     <select id="orgRepresentativeStatusFilter" class="login-input">
                       <option value="all">ทุกสถานะ</option>
-                      <option value="complete">ข้อมูลครบ</option>
+                      <option value="approved">มีตัวแทนอนุมัติแล้ว</option>
+                      <option value="rejected">มีคำขอไม่อนุมัติ</option>
+                      <option value="complete">อนุมัติครบ 4 ตำแหน่ง</option>
                       <option value="incomplete">ยังไม่ครบ 4 ตำแหน่ง</option>
                       <option value="empty">ยังไม่มีตัวแทน</option>
                       <option value="pending">มีคำขอรออนุมัติ</option>
@@ -229,7 +231,7 @@
                     <div id="orgRepresentativeTotalOrgCount" class="org-representative-summary-value">0</div>
                   </div>
                   <div class="org-representative-summary-card is-complete">
-                    <div class="org-representative-summary-label">ข้อมูลครบ</div>
+                    <div class="org-representative-summary-label">อนุมัติครบ 4 ตำแหน่ง</div>
                     <div id="orgRepresentativeCompleteOrgCount" class="org-representative-summary-value">0</div>
                   </div>
                   <div class="org-representative-summary-card is-warning">
@@ -247,7 +249,7 @@
                 <div class="panel-header">
                   <div>
                     <h3 id="orgRepresentativeApprovalPanelTitle" class="panel-title">อนุมัติตัวแทนองค์กร</h3>
-                    <p id="orgRepresentativeApprovalPanelCaption" class="panel-caption">แสดงผล 0 รายการ</p>
+                    <p class="panel-caption">ตรวจสอบคำขอและจัดการสถานะตัวแทนของแต่ละองค์กร</p>
                   </div>
                   <div class="org-representative-panel-actions">
                     <button id="orgRepresentativeExportCsvBtn" class="btn-ghost csv-export-btn" type="button">Export CSV</button>
@@ -265,7 +267,7 @@
                           <th>องค์กร</th>
                           <th>ตัวแทนอนุมัติแล้ว</th>
                           <th>คำขอรออนุมัติ</th>
-                          <th>ตำแหน่งที่ยังขาด</th>
+                          <th>ตำแหน่งที่ยังไม่ได้รับอนุมัติ</th>
                         </tr>
                       </thead>
                       <tbody id="orgRepresentativeOverviewBody">
@@ -273,6 +275,10 @@
                       </tbody>
                     </table>
                   </div>
+                </div>
+                <div class="org-representative-table-footer">
+                  <span id="orgRepresentativeApprovalPanelCaption" role="status" aria-live="polite">กำลังโหลดรายชื่อองค์กร...</span>
+                  <span class="org-representative-table-hint">เลือกองค์กรเพื่อดูรายละเอียดและพิจารณาคำขอ</span>
                 </div>
 
               </div>

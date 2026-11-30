@@ -124,7 +124,7 @@
     const rowOne = [
       getAuthAccessProfileName(profile) || "",
       profile.nickname || profile.nick ? `ชื่อเล่น ${profile.nickname || profile.nick}` : "",
-      academic.studentId ? `รหัสนิสิต ${academic.studentId}` : ""
+      academic.studentId ? `รหัสนิสิต ${formatStudentId(academic.studentId)}` : ""
     ].filter(Boolean);
     const rowTwo = [
       academic.faculty ? `คณะ ${academic.faculty}` : "",

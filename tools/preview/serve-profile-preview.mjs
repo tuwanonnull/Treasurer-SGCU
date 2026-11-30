@@ -31,7 +31,7 @@ http.createServer(async (req,res) => {
     res.setHeader('Cache-Control','no-store');
     if(url.pathname === '/') {res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await page());return;}
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-    if(!file.startsWith(root + path.sep) || !url.pathname.startsWith('/css/')){res.writeHead(404);res.end();return;}
-    res.setHeader('Content-Type','text/css; charset=utf-8');res.end(await readFile(file));
+    if(!file.startsWith(root + path.sep) || !(url.pathname.startsWith('/css/') || url.pathname === '/js/core/app.student-id.js')){res.writeHead(404);res.end();return;}
+    res.setHeader('Content-Type',file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8');res.end(await readFile(file));
   }catch{res.writeHead(500);res.end('Preview unavailable');}
 }).listen(4176,'127.0.0.1',()=>console.log('Profile preview: http://localhost:4176'));

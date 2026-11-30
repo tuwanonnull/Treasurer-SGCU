@@ -27,6 +27,7 @@ const context = vm.createContext({
 });
 vm.runInContext(source.slice(source.indexOf('  const orgStructurePlacement = {'), source.indexOf('  const resetOrgStructureForm =')), context);
 const run = code => vm.runInContext(code, context);
+run(fs.readFileSync("web/js/core/app.student-id.js", "utf8"));
 const select = controls.orgStructurePositionSelect;
 const term = controls.orgStructureTermInput;
 const order = controls.orgStructureOrderInput;

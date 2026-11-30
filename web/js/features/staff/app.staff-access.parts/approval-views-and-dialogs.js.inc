@@ -631,7 +631,7 @@
       const studentId = getMeaningfulProfileValue(profile?.studentId, fallback.studentId, "-");
       const faculty = getMeaningfulProfileValue(profile?.faculty, fallback.faculty, "-");
       const year = getMeaningfulProfileValue(fallback.year, profile?.year, "-");
-      if (studentIdEl) studentIdEl.textContent = studentId;
+      if (studentIdEl) studentIdEl.textContent = formatStudentId(studentId);
       if (facultyEl) facultyEl.textContent = faculty;
       if (yearEl) yearEl.textContent = year;
     };

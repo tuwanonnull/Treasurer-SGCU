@@ -381,7 +381,7 @@
         </tr>
       `;
     const safeMessage = safeEscape(statusMessage || "");
-    const studentMeta = [item.faculty, item.year ? `ชั้นปี ${item.year}` : "",item.studentId].filter(Boolean).join(" • ");
+    const studentMeta = [item.faculty, item.year ? `ชั้นปี ${item.year}` : "",formatStudentId(item.studentId)].filter(Boolean).join(" • ");
     const requesterEmailMeta = (item.requesterEmail || "").toString().trim();
     const contactMeta = [item.phone, item.lineId ? `Line: ${item.lineId}` : ""].filter(Boolean).join(" • ");
     const academicYearMeta = item.academicYear ? `ปีการศึกษา ${item.academicYear}` : "";

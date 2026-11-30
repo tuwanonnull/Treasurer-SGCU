@@ -2104,7 +2104,7 @@ function initMeetingRoomBookingApp() {
       rows.splice(1, 0,
         ["คณะ", profile.faculty || "-"],
         ["ชั้นปี", getRequesterYearAtBooking(profile, booking) || "-"],
-        ["เลขนิสิต", profile.studentId || "-"]
+        ["เลขนิสิต", formatStudentId(profile.studentId || "-")]
       );
     }
     if (includeContact) {

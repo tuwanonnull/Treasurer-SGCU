@@ -1253,9 +1253,13 @@
   html[data-theme="dark"] body .organization-catalog-row:is(:hover, .is-selected) { background: var(--preview-raised); }
   html[data-theme="dark"] body .organization-catalog-edit-link { color: var(--preview-text); }
   html[data-theme="dark"] body #staffApprovalDetailModal:has(.representative-workspace) :is(.modal-dialog, .representative-profile, .representative-profile-header, .org-representative-person-detail > .modal-section) { background: var(--preview-surface); color: var(--preview-text); border-color: var(--preview-border); box-shadow: none; }
-  html[data-theme="dark"] body #staffApprovalDetailModal .representative-roster { border-color: var(--preview-border); }
+  html[data-theme="dark"] body #staffApprovalDetailModal :is(.representative-roster, .representative-workspace) { border-color: var(--preview-border); }
+  html[data-theme="dark"] body #staffApprovalDetailModal .representative-workspace { --representative-surface: var(--preview-surface); }
+  html[data-theme="dark"] body #staffApprovalDetailModal:has(.representative-workspace) .modal-header { border-bottom: 0; }
   html[data-theme="dark"] body #staffApprovalDetailModal .representative-person { background: transparent; color: var(--preview-text); }
-  html[data-theme="dark"] body #staffApprovalDetailModal .representative-person:is(:hover, [aria-pressed="true"]) { background: #382630; border-color: #895269; }
+  html[data-theme="dark"] body #staffApprovalDetailModal .representative-person:hover:not([aria-pressed="true"]) { background: var(--preview-raised); border-color: transparent; }
+  html[data-theme="dark"] body #staffApprovalDetailModal .representative-person[aria-pressed="true"] { background: #382630; border-color: #895269; box-shadow: none; }
+  html[data-theme="dark"] body #staffApprovalDetailModal .representative-person:focus-visible { outline-color: var(--preview-accent); }
   html[data-theme="dark"] body #staffApprovalDetailModal :is(.representative-person-role, .representative-person-status, .representative-roster-heading span, .representative-eyebrow, .representative-profile-header p, .representative-status-control) { color: var(--preview-muted); }
   html[data-theme="dark"] body #staffApprovalDetailModal .representative-missing { color: #f5d18a; }
   html[data-theme="dark"] body :is(.page-view[data-page="org-representative-approval-staff"], #organizationCatalogEditorModal) .btn-primary { background: #382630; color: var(--preview-accent); border: 1px solid #895269; box-shadow: none; }

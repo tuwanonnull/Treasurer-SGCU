@@ -2587,7 +2587,7 @@ function initAuthUI() {
       const display = document.getElementById("loginProfileStudentIdDisplay");
       if (display) {
         display.hidden = !loginProfileStudentIdEl.readOnly;
-        display.textContent = loginProfileStudentIdEl.readOnly ? emailStudentId : "";
+        display.textContent = loginProfileStudentIdEl.readOnly ? formatStudentId(emailStudentId) : "";
         loginProfileStudentIdEl.hidden = loginProfileStudentIdEl.readOnly;
       }
     }
@@ -2761,7 +2761,7 @@ function initAuthUI() {
     }
     if (loginProfileStudentIdEl) {
       const emailStudentId = getStudentIdFromEmail(authEmail);
-      loginProfileStudentIdEl.value = (emailStudentId || safeProfile.studentId || "").toString();
+      loginProfileStudentIdEl.value = formatStudentId(emailStudentId || safeProfile.studentId);
     }
     if (loginProfilePhoneEl) {
       loginProfilePhoneEl.value = (safeProfile.phone || "").toString();
@@ -2915,7 +2915,7 @@ function initAuthUI() {
     const firstName = (loginProfileFirstNameEl?.value || "").toString().trim();
     const lastName = (loginProfileLastNameEl?.value || "").toString().trim();
     const nickname = isStudent ? (loginProfileNicknameEl?.value || "").toString().trim() : "";
-    const studentId = isStudent ? (loginProfileStudentIdEl?.value || "").toString().trim() : "";
+    const studentId = isStudent ? normalizeStudentId(loginProfileStudentIdEl?.value) : "";
     const faculty = isStudent ? (loginProfileFacultyEl?.value || "").toString().trim() : "";
     const year = isStudent ? (loginProfileYearEl?.value || "").toString().trim() : "";
     const phone = (loginProfilePhoneEl?.value || "").toString().trim();

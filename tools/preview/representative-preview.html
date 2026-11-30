@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทดสอบรายละเอียดตัวแทนองค์กร</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/components/theme-preview.css">
+<style>
+.preview-toolbar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; background: var(--preview-surface,#fff); color: var(--preview-text,#1f2937); border-bottom: 1px solid var(--preview-border,#e5e7eb); font-size: 12px; }
+.preview-toolbar label { display: flex; align-items: center; gap: 8px; }
+.preview-toolbar select { font: inherit; color: inherit; background: var(--preview-raised,#fff); border: 1px solid var(--preview-border,#e5e7eb); border-radius: 8px; padding: 4px 8px; }
+#staffApprovalDetailModal { top: var(--preview-toolbar-height, 64px); }
+#staffApprovalDetailModal .modal-dialog { max-height: calc(100dvh - var(--preview-toolbar-height, 64px) - 24px); }
+</style>
+</head>
+<body>
+<div class="preview-toolbar"><strong>ตัวแทนองค์กร · ข้อมูลสมมติ</strong><label>ธีม <select id="previewTheme"><option value="light">สว่าง</option><option value="dark">มืด</option></select></label><button class="btn-ghost" id="previewOpen">เปิดรายละเอียด</button><span id="previewSync" role="status">อัปเดตอัตโนมัติเมื่อแก้โค้ด</span></div>
+<!-- MODAL -->
+<script src="/js/core/app.student-id.js"></script>
+<script src="/renderer.js"></script>
+</body></html>
