@@ -71,7 +71,7 @@
                     placeholder="พิมพ์คำค้น เช่น SGCU-01 หรือ ชมรมกีฬา"
                   />
                   <button id="projectSearchClear" class="search-clear" type="button" aria-label="ล้างตัวกรองทั้งหมด">
-                    ✕
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                   </button>
                 </div>
               </div>
@@ -183,10 +183,10 @@
 
             <!-- ตารางรายการโครงการ (ล็อกอินก่อนดูรายละเอียด) -->
             <section class="panel section-appear section-delay-3" style="margin-top:18px;">
-              <header class="panel-header">
+              <header class="panel-header project-list-header">
                 <div>
                   <h3 class="panel-title">รายการโครงการ</h3>
-                  <p id="tableCaption" class="panel-caption">แสดง 0 โครงการ</p>
+                  <p class="project-list-description">สรุปตามตัวกรอง · กดรายการดูรายละเอียด</p>
                 </div>
                 <button id="projectExportCsv" class="btn-ghost csv-export-btn" type="button" disabled>Export CSV</button>
               </header>
@@ -245,6 +245,8 @@
                   </div>
                 </div>
               </div>
+
+              <footer class="project-list-footer"><p id="tableCaption" class="panel-caption" aria-live="polite" aria-atomic="true">ทั้งหมด 0 โครงการ</p></footer>
 
               <div id="projectTableLock" class="panel project-lock-panel">
                 <h3 class="panel-title">ต้องเข้าสู่ระบบก่อน</h3>

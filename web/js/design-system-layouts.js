@@ -21,6 +21,7 @@
   const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
   let current = datasets.projects;
   let opener;
+  let tablePage = 1;
   const format = (value,field) => value == null ? '—' : field.type === 'money' ? new Intl.NumberFormat('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value) + ' บาท' : field.type === 'date' ? new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z')) : String(value);
   const numberClass = field => field.type === 'money' ? 'pattern-number pattern-money' : field.type === 'number' ? 'pattern-number' : '';
   const status = row => row.status ? `<span class="pattern-status" data-tone="${row.tone || 'neutral'}">${esc(row.status)}</span>` : '';
@@ -31,21 +32,87 @@
     const layout = $('card-details').value;
     return `<article class="pattern-item"><div class="pattern-item-top"><span class="pattern-code" data-slot="รหัส">${esc(recordCode(row))}</span>${row.status ? `<div class="pattern-item-status" data-slot="สถานะ">${status(row)}</div>` : ''}</div><div><h3 class="pattern-item-title" data-slot="หัวข้อหลัก">${title(row)}</h3><p class="pattern-secondary" data-slot="ข้อมูลรอง">${esc(row.subtitle)}</p></div>${fields.length ? `<dl class="pattern-facts" data-slot="รายละเอียด" data-count="${fields.length}" data-arrangement="${layout}">${fields.map(field=>`<div><dt>${esc(field.label)}</dt><dd class="${numberClass(field)}">${esc(format(field.value,field))}</dd></div>`).join('')}</dl>` : ''}</article>`;
   };
-  function render() {
-    $('context').textContent = `ข้อมูลจำลอง: ${current.label} · 3 รายการ · กดรายการเพื่อเปิดรายละเอียด`;
-    $('cards').innerHTML = current.rows.map(item).join('');
-    $('table-caption').textContent = `${current.label} · ข้อมูลชุดเดียวกับการ์ด`;
-    $('table-head').innerHTML = `<tr><th scope="col">${current.primary}</th><th scope="col">สถานะ</th>${current.fields.map(field=>`<th scope="col" class="${numberClass(field)}">${esc(field.label)}</th>`).join('')}</tr>`;
-    $('table-body').innerHTML = current.rows.map(row=>`<tr data-record="${row.id}"><td>${title(row)}<p class="pattern-secondary">${esc(row.subtitle)}</p></td><td>${status(row)||'—'}</td>${current.fields.map((field,i)=>`<td class="${numberClass(field)}">${esc(format(row.values[i],field))}</td>`).join('')}</tr>`).join('');
+  function sampleRows() {
+    if (['loading', 'empty'].includes($('scenario').value)) return [];
+    if ($('scenario').value !== 'many') return current.rows;
+    return Array.from({length:48}, (_, i) => {
+      const row = current.rows[i % current.rows.length];
+      return {...row, id:row.id[0] + (i + 1), title:row.title + ` · ${i + 1}`, values:[...row.values]};
+    });
   }
-  document.querySelectorAll('[name="dataset"]').forEach(input=>input.addEventListener('change',()=>{current=datasets[input.value];render();}));
+  const skeleton = '<span class="pattern-skeleton" aria-hidden="true"></span>';
+  function render() {
+    const rows = sampleRows();
+    const loading = $('scenario').value === 'loading';
+    const empty = $('scenario').value === 'empty';
+
+    $('context').textContent = `ข้อมูลจำลอง: ${current.label} · ${loading ? 'กำลังโหลด…' : rows.length + ' รายการ'} · สลับสถานะได้จากด้านบน`;
+    $('cards').setAttribute('aria-busy', String(loading));
+    $('cards').innerHTML = loading ? Array.from({length:3}, () => `<div class="pattern-loading-card" aria-hidden="true">${skeleton.repeat(4)}</div>`).join('') : empty ? '<div class="list-empty-state pattern-empty"><strong>ยังไม่มีรายการ</strong><p>เมื่อมีข้อมูล รายการจะแสดงที่นี่</p></div>' : rows.map(item).join('');
+    $('table-title').textContent = 'รายการ'+current.label;
+    const showAll = $('table-page-size').value === 'all';
+    const pageSize = showAll ? Math.max(rows.length, 5) : Number($('table-page-size').value);
+    $('table-pagination').hidden = showAll;
+    const scrollArea = document.querySelector('.pattern-table-scroll');
+    scrollArea.classList.toggle('is-scrollable', showAll);
+    scrollArea.setAttribute('aria-label', showAll ? 'รายการตัวอย่าง เลื่อนดูรายการทั้งหมดได้' : 'รายการตัวอย่าง');
+    scrollArea.scrollTop = 0;
+    const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+    tablePage = Math.min(tablePage, pageCount);
+    const start = (tablePage - 1) * pageSize;
+    const visibleRows = rows.slice(start, start + pageSize);
+    $('table-description').textContent = loading ? 'กำลังโหลดรายการ…' : empty ? 'ยังไม่มีข้อมูลในชุดนี้' : `แสดง ${start + 1}–${start + visibleRows.length} จาก ${rows.length} รายการ · กดรายการเพื่อดูรายละเอียด`;
+    $('table-total').textContent = loading ? 'กำลังโหลด…' : `ทั้งหมด ${rows.length} รายการ`;
+    $('table-page-info').textContent = loading ? 'หน้า — / —' : empty ? 'หน้า 0 / 0' : `หน้า ${tablePage} / ${pageCount}`;
+    $('table-previous').disabled = tablePage === 1;
+    $('table-next').disabled = tablePage === pageCount;
+    $('table-export').disabled = !rows.length;
+    $('table-empty').hidden = !empty;
+    document.querySelector('.pattern-table-scroll').hidden = empty;
+    $('table-body').setAttribute('aria-busy', String(loading));
+    $('table-mobile-cards').setAttribute('aria-busy', String(loading));
+    $('table-mobile-cards').innerHTML = loading ? Array.from({length:Math.min(pageSize, 5)}, () => `<div class="pattern-loading-card" aria-hidden="true">${skeleton.repeat(4)}</div>`).join('') : visibleRows.map(item).join('');
+    $('table-total').classList.toggle('is-loading', loading);
+    $('table-caption').textContent = `${current.label} · ข้อมูลชุดเดียวกับการ์ด`;
+    $('table-head').innerHTML = `<tr><th scope="col" data-slot="หัวคอลัมน์">${current.primary}</th><th scope="col" data-slot="หัวคอลัมน์">สถานะ</th>${current.fields.map(field=>`<th scope="col" data-slot="หัวคอลัมน์" class="${numberClass(field)}">${esc(field.label)}</th>`).join('')}</tr>`;
+    $('table-body').innerHTML = visibleRows.map(row=>`<tr data-record="${row.id}"><td><div data-slot="หัวข้อหลัก">${title(row)}</div><p class="pattern-secondary" data-slot="ข้อมูลรอง">${esc(row.subtitle)}</p></td><td data-slot="สถานะ">${status(row)||'—'}</td>${current.fields.map((field,i)=>`<td data-slot="${esc(field.label)}" class="${numberClass(field)}">${esc(format(row.values[i],field))}</td>`).join('')}</tr>`).join('');
+    if (loading) $('table-body').innerHTML = Array.from({length:Math.min(pageSize, 5)}, () => `<tr aria-hidden="true">${Array.from({length:current.fields.length + 2}, (_, i) => `<td>${skeleton}${i === 0 ? skeleton : ''}</td>`).join('')}</tr>`).join('');
+  }
+  $('scenario').addEventListener('change', () => { tablePage = 1; render(); });
+  $('show-sample').addEventListener('click', () => { $('scenario').value = 'ready'; tablePage = 1; render(); });
+  document.querySelectorAll('[name="dataset"], [name="table-dataset"]').forEach(input=>input.addEventListener('change',()=>{current=datasets[input.value];tablePage=1;document.querySelectorAll('[name="dataset"], [name="table-dataset"]').forEach(option=>{option.checked=option.value===input.value;});render();}));
+  $('table-previous').addEventListener('click',()=>{if(tablePage>1){tablePage--;render();}});
+  $('table-next').addEventListener('click',()=>{if($('table-page-size').value !== 'all' && tablePage<Math.ceil(sampleRows().length/Number($('table-page-size').value))){tablePage++;render();}});
+  $('table-page-size').addEventListener('change',()=>{tablePage=1;render();});
+  $('table-export').addEventListener('click',()=>{
+    const cell=value=>'"'+String(value ?? '').replace(/"/g,'""')+'"';
+    const rows=[[current.primary,current.secondary,'สถานะ',...current.fields.map(field=>field.label)],...sampleRows().map(row=>[row.title,row.subtitle,row.status,...row.values])];
+    const csv='\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a');link.href=url;link.download='รายการ'+current.label+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
   $('card-details').addEventListener('change',render);
-  $('layout').addEventListener('change',()=>document.querySelectorAll('[data-layout]').forEach(section=>{section.hidden=$('layout').value!=='all' && section.dataset.layout!==$('layout').value;}));
+  function showLayout() {
+    document.querySelectorAll('[data-layout]').forEach(section=>{section.hidden=$('layout').value!=='all' && section.dataset.layout!==$('layout').value;});
+  }
+  function readLayout() {
+    const layout = new URLSearchParams(location.hash.slice(1)).get('layout');
+    $('layout').value = ['cards', 'table'].includes(layout) ? layout : 'all';
+    showLayout();
+  }
+  $('layout').addEventListener('change',()=>{
+    const hash = new URLSearchParams(location.hash.slice(1));
+    if ($('layout').value === 'all') hash.delete('layout');
+    else hash.set('layout', $('layout').value);
+    history.replaceState(null, '', location.pathname + location.search + (hash.size ? '#' + hash : ''));
+    showLayout();
+  });
+  window.addEventListener('hashchange', readLayout);
   $('anatomy').addEventListener('change',()=>{document.body.dataset.anatomy=String($('anatomy').checked);$('anatomy-guide').hidden=!$('anatomy').checked;});
   $('examples').addEventListener('click',event=>{
     const trigger=event.target.closest('[data-open]') || event.target.closest('[data-record]')?.querySelector('[data-open]');
     if(!trigger || window.getSelection()?.toString())return;
-    const row=current.rows.find(row=>row.id===trigger.dataset.open);
+    const row=sampleRows().find(row=>row.id===trigger.dataset.open);
     opener=trigger;
     $('detail-heading').textContent='รายละเอียด'+current.label;
     $('detail-title').textContent=row.title;
@@ -82,5 +149,5 @@
   function theme(){document.documentElement.dataset.theme=$('theme').value==='system'?(system.matches?'dark':'light'):$('theme').value;}
   $('theme').addEventListener('change',theme);system.addEventListener('change',theme);
   $('font').addEventListener('change',()=>document.documentElement.style.setProperty('--font-body',`"${$('font').value}", sans-serif`));
-  theme();render();
+  readLayout();theme();render();
 })();

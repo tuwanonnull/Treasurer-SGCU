@@ -1,0 +1,36 @@
+/* Incremental main-page update: list header/footer only; preserve the outer panel. */
+.page-view[data-page="project-status"] #statusView > .panel > .panel-header.project-list-header {
+  display:flex; flex-direction:row; align-items:center; justify-content:space-between;
+  gap:12px; margin-bottom:12px;
+}
+.page-view[data-page="project-status"] .project-list-header .panel-title {
+  margin:0; font-size:14px; font-weight:600; line-height:1.5;
+}
+.page-view[data-page="project-status"] .project-list-description {
+  margin:2px 0 0; font-size:12px; font-weight:400; line-height:1.5; color:var(--color-text-muted);
+}
+.page-view[data-page="project-status"] .project-list-header #projectExportCsv {
+  flex:0 0 auto; margin-left:auto; min-height:36px; padding:7px 14px;
+  border:1px solid #f9a8d4; border-radius:999px; background:#fdf2f8;
+  color:#be185d; font-size:11px; font-weight:500; box-shadow:none;
+}
+.page-view[data-page="project-status"] .project-list-header #projectExportCsv:hover:not(:disabled) { background:#ffe4f1; }
+.page-view[data-page="project-status"] #statusView .project-list-footer { padding:8px 0 2px; }
+.page-view[data-page="project-status"] #statusView .project-list-footer .panel-caption {
+  margin:0; font-size:12px; font-weight:600; line-height:1.5; color:#15803d;
+}
+html[data-theme="dark"] .page-view[data-page="project-status"] .project-list-header #projectExportCsv {
+  background:var(--color-surface-muted); border-color:var(--color-border); color:#f9a8d4;
+}
+html[data-theme="dark"] .page-view[data-page="project-status"] .project-list-header #projectExportCsv:hover:not(:disabled) { background:#382630; }
+html[data-theme="dark"] .page-view[data-page="project-status"] #statusView .project-list-footer .panel-caption { color:#86efac; }
+
+/* Clear-all icon only; retain the original search field styles. */
+#projectSearchInput::-webkit-search-cancel-button { -webkit-appearance:none; }
+#projectSearchClear {
+  display:grid; place-items:center; position:absolute; right:0; top:50%; transform:translateY(-50%);
+  width:44px; height:44px; min-height:44px; padding:0; border:0; border-radius:999px;
+  background:transparent; color:var(--color-text-muted); box-shadow:none;
+}
+#projectSearchClear:hover:not(:disabled) { background:transparent; color:var(--color-accent); }
+#projectSearchClear:focus-visible { outline:2px solid var(--color-accent); outline-offset:-4px; }

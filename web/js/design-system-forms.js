@@ -35,15 +35,15 @@
   function fieldHtml(field){
     const attrs=`id="field-${field.id}" name="${field.id}" class="sg-input" aria-describedby="hint-${field.id} error-${field.id}" ${field.required?'required':''} ${field.readonly?'readonly':''}`;
     const control=field.type==='select'?`<select ${attrs}><option value="">เลือก${field.label}</option>${field.options.map(option=>`<option>${esc(option)}</option>`).join('')}</select>`:field.type==='textarea'?`<textarea ${attrs}></textarea>`:`<input ${attrs} type="${field.type}" ${field.min!=null?`min="${field.min}" step="${field.step}"`:''}>`;
-    return `<div id="wrap-${field.id}" class="sg-field ${field.wide?'is-wide':''}"><label for="field-${field.id}">${field.label}${field.required?' <span aria-hidden="true">*</span>':''}</label>${control}<p id="hint-${field.id}" class="sg-hint">${field.hint||''}</p><p id="error-${field.id}" class="sg-error" hidden></p></div>`;
+    return `<div id="wrap-${field.id}" data-form-slot="ช่องกรอก · ${esc(field.type)}" class="sg-field ${field.wide?'is-wide':''}"><label data-form-slot="ชื่อช่อง" for="field-${field.id}">${field.label}${field.required?' <span aria-hidden="true">*</span>':''}</label>${control}<p id="hint-${field.id}" class="sg-hint" data-form-slot="คำแนะนำ">${field.hint||''}</p><p id="error-${field.id}" class="sg-error" data-form-slot="ข้อผิดพลาด" hidden></p></div>`;
   }
   function render(){
     $('form-title').textContent=schemas[kind].title;
     const sections=schemas[kind].sections;
-    $('form-sections').innerHTML=sections.map(section=>`<fieldset class="form-section"><legend>${section.title}</legend><p>${section.hint}</p><div class="form-fields ${section.assets?'asset-fields':''}">${section.fields.map(fieldHtml).join('')}</div>${section.assets?`<div class="asset-actions"><button type="button" class="form-button" id="add-asset">+ เพิ่มรายการพัสดุ</button>${assetIds.length>1?'<button type="button" class="form-button" id="remove-asset">ลบรายการสุดท้าย</button>':''}</div>`:''}</fieldset>`).join('');
+    $('form-sections').innerHTML=sections.map(section=>`<fieldset class="form-section" data-form-slot="กลุ่มข้อมูล"><legend>${section.title}</legend><p>${section.hint}</p><div class="form-fields ${section.assets?'asset-fields':''}">${section.fields.map(fieldHtml).join('')}</div>${section.assets?`<div class="asset-actions" data-form-slot="จัดการรายการซ้ำ"><button type="button" class="form-button" id="add-asset">+ เพิ่มรายการพัสดุ</button>${assetIds.length>1?'<button type="button" class="form-button" id="remove-asset">ลบรายการสุดท้าย</button>':''}</div>`:''}</fieldset>`).join('');
     for(const field of fields())$(`field-${field.id}`).value=drafts[kind][field.id]||'';
     updateConditions();
-    attempted=false;$('form-errors').hidden=true;$('error-list').replaceChildren();
+    attempted=false;
     $('form-feedback').textContent='ทดลองได้โดยไม่มีการส่งข้อมูลจริง';
   }
   function updateConditions(){
@@ -78,14 +78,11 @@
       $(`error-${field.id}`).textContent=message;$(`error-${field.id}`).hidden=!message;
       if(message)errors.push({id:input.id,message});
     }
-    $('form-errors').hidden=!errors.length;
-    $('error-list').innerHTML=errors.map(error=>`<li><a href="#${error.id}">${esc(error.message)}</a></li>`).join('');
     return errors;
   }
   $('sample-form').addEventListener('input',()=>{updateConditions();snapshot();$('form-feedback').textContent='มีข้อมูลที่ยังไม่ได้บันทึก';if(attempted)validate();});
   $('sample-form').addEventListener('change',()=>{updateConditions();snapshot();$('form-feedback').textContent='มีข้อมูลที่ยังไม่ได้บันทึก';if(attempted)validate();});
-  $('sample-form').addEventListener('submit',event=>{event.preventDefault();attempted=true;const errors=validate();if(errors.length){$('form-feedback').textContent=`กรุณาแก้ไข ${errors.length} จุด`;$('form-errors').focus();return;}snapshot();$('form-feedback').textContent='บันทึกตัวอย่างแล้ว · ไม่มีการส่งข้อมูลจริง';});
-  $('error-list').addEventListener('click',event=>{const link=event.target.closest('a');if(link){event.preventDefault();document.querySelector(link.getAttribute('href')).focus();}});
+  $('sample-form').addEventListener('submit',event=>{event.preventDefault();attempted=true;const errors=validate();if(errors.length){$('form-feedback').textContent=`กรุณาแก้ไข ${errors.length} จุด`;$(errors[0].id).focus();return;}snapshot();$('form-feedback').textContent='บันทึกตัวอย่างแล้ว · ไม่มีการส่งข้อมูลจริง';});
   $('cancel').addEventListener('click',()=>{drafts[kind]=kind==='borrow'?{year:'2569'}:{};if(kind==='borrow'){assetIds=[1];nextAssetId=2;syncAssets();}render();$('form-feedback').textContent='ยกเลิกและล้างข้อมูลตัวอย่างแล้ว';});
   $('fill-demo').addEventListener('click',()=>{drafts[kind]={...schemas[kind].sample};if(kind==='borrow'){assetIds=[1];nextAssetId=2;syncAssets();}render();$('form-feedback').textContent='เติมข้อมูลตัวอย่างแล้ว ลองแก้ไขหรือบันทึกได้';});
   document.querySelectorAll('[name=example]').forEach(input=>input.addEventListener('change',()=>{snapshot();kind=input.value;render();}));
@@ -104,5 +101,6 @@
   function theme(){document.documentElement.dataset.theme=$('theme').value==='system'?(system.matches?'dark':'light'):$('theme').value;}
   $('theme').addEventListener('change',theme);system.addEventListener('change',theme);
   $('font').addEventListener('change',()=>document.documentElement.style.setProperty('--font-body',`"${$('font').value}", sans-serif`));
+  $('anatomy').addEventListener('change',()=>{document.body.dataset.anatomy=String($('anatomy').checked);$('form-anatomy-guide').hidden=!$('anatomy').checked;});
   render();theme();
 })();

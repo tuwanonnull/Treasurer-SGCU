@@ -10,6 +10,21 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => new URL(route.request().url()).origin === new URL(url).origin ? route.continue() : route.abort());
     await page.goto(url);
+    await page.locator('#group').selectOption('ชมรม');
+    await page.locator('#search').fill('ศิลปะ');
+    await page.locator('#reset').click();
+    await expect(page.locator('#search')).toHaveValue('');
+    await expect(page.locator('#search')).toBeFocused();
+    await expect(page.locator('#group')).toHaveValue('');
+    await expect(page.locator('#year')).toHaveValue('');
+    await page.locator('#group').selectOption('ชมรม');
+    await page.locator('[data-clear-filter="group"]').click();
+    await expect(page.locator('#group')).toHaveValue('');
+    await expect(page.locator('#group')).toBeFocused();
+    await expect(page.locator('#reset')).toBeDisabled();
+    await expect(page.locator('#filter-chips')).toBeHidden();
+    await expect(page.locator('#metric-count')).toHaveText('16 โครงการ');
+    await page.locator('#year').selectOption('2569');
     await expect(page.locator('.project-workspace .filters')).toHaveCount(0);
     for (const [choice, family] of [['kanit', 'Kanit'], ['noto', 'Noto Sans Thai'], ['system', 'system-ui']]) {
       await page.locator('#font').selectOption(choice);
@@ -23,6 +38,10 @@ try {
     await page.locator('#font').selectOption('kanit');
     await page.evaluate(() => document.fonts.ready);
     await page.locator('#component-view').selectOption('filters');
+    await page.locator('#filter-anatomy').check();
+    await expect(page.locator('body')).toHaveAttribute('data-filter-anatomy', 'true');
+    await page.screenshot({path:`.local/design-system-table/${width}-filters.png`,fullPage:true,animations:'disabled'});
+    await page.locator('#filter-anatomy').uncheck();
     await expect(page.locator('.external-filters')).toBeVisible();
     await expect(page.locator('.metrics')).toBeHidden();
     await expect(page.locator('.project-workspace')).toBeHidden();
@@ -66,13 +85,13 @@ try {
     await expect(items).toHaveCount(1);
     await expect(page.locator('#metric-approved')).toHaveText('1 โครงการ');
     await page.getByRole('button', { name: 'ล้างตัวกรอง', exact: true }).click();
-    await page.locator('#sort').selectOption('budget:asc');
-    await expect(items.first()).toContainText('กิจกรรมแลกเปลี่ยนเครื่องดนตรี');
-    await expect(page.locator('th[data-key="budget"]')).toHaveAttribute('aria-sort', 'ascending');
     if (width > 640) {
       await page.getByRole('button', { name: 'งบประมาณ (บาท)' }).click();
+      await expect(items.first()).toContainText('กิจกรรมแลกเปลี่ยนเครื่องดนตรี');
+      await expect(page.locator('th[data-key="budget"]')).toHaveAttribute('aria-sort', 'ascending');
+      await page.getByRole('button', { name: 'งบประมาณ (บาท)' }).click();
       await expect(items.first()).toContainText('งานต้อนรับนิสิตใหม่');
-      await expect(page.locator('#sort')).toHaveValue('budget:desc');
+      await expect(page.locator('th[data-key="budget"]')).toHaveAttribute('aria-sort', 'descending');
     }
     await page.locator('#search').fill('no-such-project');
     await expect(page.locator('#state-title')).toHaveText('ไม่พบโครงการที่ตรงกัน');
@@ -81,6 +100,7 @@ try {
     for (const [value, title] of [['loading', 'กำลังโหลดโครงการ'], ['empty', 'ยังไม่มีโครงการ'], ['error', 'โหลดข้อมูลไม่สำเร็จ']]) {
       await page.locator('#scenario').selectOption(value);
       await expect(page.locator('#state-title')).toHaveText(title);
+      await expect(page.locator('#approval-percent')).toHaveText('—');
       await expect(page.locator('#data-view')).toBeHidden();
       await page.locator('#state-action').click();
       await expect(items).toHaveCount(5);
@@ -90,6 +110,8 @@ try {
     await expect(page.locator('#metric-pending')).toHaveText('8 โครงการ');
     await expect(page.locator('#metric-approved')).toHaveText('4 โครงการ');
     await expect(page.locator('#metric-closed')).toHaveText('3 โครงการ');
+    await expect(page.locator('#approval-percent')).toHaveText('33.3%');
+    await expect(page.locator('#closure-percent')).toHaveText('25%');
     await page.locator('#search').fill('SGCU-069-001');
     await expect(items).toContainText('โครงการรับเงินแล้ว');
     const downloadPromise = page.waitForEvent('download');
@@ -109,12 +131,14 @@ try {
       expect(Math.abs(top.y - head.y)).toBeLessThan(2);
     }
     await page.locator('#page-size').selectOption('5');
-    await page.locator('#sort').selectOption('id:desc');
     for (const theme of ['light', 'dark']) {
       await page.locator('#theme').selectOption(theme);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: `.local/design-system-table/${width}-${theme}.png`, fullPage: true });
+      await page.locator('#component-view').selectOption('summary');
+      await page.locator('.sg-summary').screenshot({path:`.local/design-system-table/${width}-${theme}-summary.png`});
+      await page.locator('#component-view').selectOption('all');
     }
     await page.emulateMedia({ colorScheme: 'light' });
     await page.locator('#theme').selectOption('system');

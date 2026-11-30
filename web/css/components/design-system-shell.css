@@ -1,0 +1,29 @@
+/* Consistent test-page chrome. Example component styling stays in its own files. */
+body.ds-lab-shell { background:var(--color-surface-muted); color:var(--color-text); }
+body.ds-lab-shell > .ds-shell-header, body.ds-lab-shell > .ds-test-nav, body.ds-lab-shell > main { width:min(1120px,calc(100% - 32px)); max-width:none; margin-inline:auto; }
+body.ds-lab-shell > main { padding:0 0 24px; }
+.ds-shell-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-block:20px 12px; font-size:14px; }
+.ds-shell-header a { color:var(--color-accent); text-decoration:none; }
+.ds-shell-header span { color:var(--color-text-muted); }
+body.ds-lab-shell > .ds-test-nav { margin-block:0 24px; }
+.ds-lab-shell .ds-shell-intro { padding:0; margin:0 0 24px; }
+.ds-lab-shell .ds-shell-intro h1 { font-size:clamp(26px,3vw,36px); font-weight:600; line-height:1.35; margin:0 0 8px; }
+.ds-lab-shell .ds-shell-intro p { margin:0; color:var(--color-text-muted); font-size:16px; }
+.ds-lab-shell .ds-shell-settings { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px; margin:0 0 20px; padding:16px; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); }
+.ds-lab-shell .ds-shell-settings > h2 { flex-basis:100%; margin:0; font-size:14px; font-weight:500; color:var(--color-text-muted); }
+.ds-lab-shell .ds-shell-settings > label:not(.sg-switch) { display:grid; gap:6px; flex:1 1 160px; min-width:0; max-width:280px; font-size:14px; }
+.ds-lab-shell .ds-shell-settings > fieldset { min-width:0; max-width:100%; }
+.ds-lab-shell .ds-shell-settings :is(select,input:not([type=radio]):not([type=checkbox])) { width:100%; min-width:0; min-height:44px; padding:10px 14px; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font:inherit; font-size:14px; }
+.ds-lab-shell .ds-shell-settings > p { flex-basis:100%; margin:0; font-size:13px; color:var(--color-text-muted); }
+.ds-lab-shell .ds-shell-settings > .sg-switch { flex:0 1 auto; }
+.ds-lab-shell .ds-nav { width:100%; margin:0 0 16px; padding:0; }
+.ds-lab-shell .grouping-description { margin:0 0 16px; }
+@media(max-width:640px) {
+ .ds-shell-header { font-size:12px; padding-top:16px; }
+ .ds-lab-shell .ds-shell-settings > label:not(.sg-switch) { flex:1 1 140px; max-width:none; }
+ .ds-lab-shell .ds-shell-settings > fieldset { flex-basis:100%; }
+ .ds-lab-shell .ds-shell-settings > label:has(#grouping) { flex-basis:100%; }
+}
+.ds-lab-shell .ds-shell-settings > .display-options { flex-basis:100%; justify-content:flex-start; gap:20px; margin:0; }
+.ds-lab-shell[data-component]:not([data-component="all"]) #component-guide { display:none; }
+.ds-lab-shell:is([data-component="filters"],[data-component="summary"],[data-component="detail"]) .ds-shell-settings > label:has(#page-size) { display:none; }

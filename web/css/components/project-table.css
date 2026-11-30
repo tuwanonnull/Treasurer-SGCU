@@ -31,7 +31,8 @@ html[data-theme="dark"] .table-demo { background: #181818; color-scheme: dark; }
 .filters { display: grid; grid-template-columns: 2fr 1.1fr 1fr 1.2fr; gap: 12px; padding: 0 24px 16px; }
 .filters > *, .filters :is(input, select) { min-width: 0; width: 100%; }
 .table-demo .results { padding: 0 24px 16px; color: var(--color-text-muted); font-size: 14px; }
-.project-table-scroll { overflow: auto; max-height: 560px; }
+.project-table-scroll { overflow: auto; max-height: 560px; margin: 6px 24px 16px; border: 1px solid rgba(243, 244, 246, .8); border-radius: var(--radius-md); box-shadow: 0 4px 6px -1px rgb(0 0 0 / .01); }
+html[data-theme="dark"] .project-table-scroll { border-color: var(--color-border); }
 .project-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 14px; }
 .project-table th { position: sticky; top: 0; z-index: 1; background: var(--color-surface-muted); font-weight: 500; white-space: nowrap; }
 .project-table :is(th, td) { padding: 16px 20px; border-bottom: 1px solid var(--color-border); }
@@ -175,3 +176,52 @@ html[data-theme="dark"] .project-status[data-status="rejected"] { background: #4
 .project-mobile-card .project-name-button::after { content: ''; position: absolute; inset: 0; }
 .project-mobile-card:focus-within { outline: 2px solid var(--color-accent); outline-offset: -3px; }
 .table-demo:is([data-component="filters"], [data-component="detail"]) .display-options { display: none; }
+
+/* Meeting approval-style outer panel; the table retains its own inner frame. */
+.project-workspace { border-color: rgba(236, 72, 153, .18); border-radius: 18px; box-shadow: 0 6px 18px rgba(148, 163, 184, .2); }
+html[data-theme="dark"] .project-workspace { border-color: var(--color-border); box-shadow: 0 6px 18px rgb(0 0 0 / .2); }
+
+.table-demo .workspace-heading { padding:12px 14px 10px; align-items:flex-start; }
+.table-demo .workspace-heading h2 { font-size:14px; }
+.table-demo .workspace-heading .table-caption p { display:block; margin:2px 0 0; padding:0; font-size:12px; }
+.table-demo .workspace-actions { align-items:center; max-width:100%; }
+.table-demo .workspace-actions .sg-segment-field legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.table-demo .table-tools { justify-content:flex-end; }
+@media(max-width:640px) { .table-demo .workspace-actions { width:100%; } .table-demo .workspace-actions .sg-segment-field { flex:1; } }
+
+/* Integration preview follows the approved table palette and density. */
+.table-demo, html[data-theme="dark"] .table-demo { background:var(--color-surface-muted); }
+.table-demo .project-table-scroll { margin:0 14px 2px; }
+.table-demo .project-table :is(th,td) { padding:8px 14px; border-bottom-color:#f1f5f9; }
+.table-demo .project-table th { text-align:center; }
+.table-demo .project-table td:nth-child(3) { text-align:center; }
+.table-demo .project-table tbody tr:nth-child(even) { background:#fafafa; }
+.table-demo .project-table tbody tr:hover { background:#fff1f2; }
+.table-demo :is(.project-code,.project-id) { color:var(--color-accent); }
+.table-demo .project-name-button { color:var(--color-text); }
+.table-demo :is(#export,#state-action,#open-detail-sample,#close-detail) { border:1px solid #f9a8d4; border-radius:var(--radius-pill); background:#fdf2f8; color:#be185d; font-size:11px; font-weight:500; padding:7px 14px; min-height:36px; }
+.table-demo :is(#export,#state-action,#open-detail-sample,#close-detail):hover:not(:disabled) { background:#ffe4f1; border-color:#f9a8d4; }
+.table-demo .pagination { gap:4px; padding:2px 14px 6px; }
+.table-demo .pagination > div { width:auto; gap:2px; font-size:12px; }
+.table-demo .pagination button { border:0; background:transparent; padding:0; min-height:32px; width:32px; font-size:24px; font-weight:300; color:var(--color-text-muted); }
+.project-filtered-total { color:#15803d; font-size:12px; font-weight:600; }
+.table-demo .state-panel { width:calc(100% - 28px); margin:0 14px; }
+.table-demo .state-panel h3 { font-size:16px; margin:0; }
+.table-demo .state-panel button { margin-top:0; }
+html[data-theme="dark"] .table-demo .project-table :is(th,td) { border-bottom-color:var(--color-border); }
+html[data-theme="dark"] .table-demo .project-table tbody tr:nth-child(even) { background:var(--color-surface); }
+html[data-theme="dark"] .table-demo .project-table tbody tr:hover { background:var(--color-surface-muted); }
+html[data-theme="dark"] .table-demo :is(#export,#state-action,#open-detail-sample,#close-detail,.state-panel) { background:var(--color-surface-muted); border-color:var(--color-border); color:var(--color-text-muted); }
+html[data-theme="dark"] .table-demo :is(#export,#state-action,#open-detail-sample,#close-detail):hover:not(:disabled) { background:#382630; color:#f9a8d4; }
+html[data-theme="dark"] .project-filtered-total { color:#86efac; }
+@media(max-width:640px) {
+ .table-demo .project-mobile-list { gap:10px; padding:3px 14px; }
+ .table-demo .project-mobile-card { padding:14px; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface); }
+ .table-demo .project-mobile-card .project-name-button::after { border-radius:var(--radius-md); }
+ .table-demo .mobile-card-bottom { margin-top:12px; border-top:1px solid var(--color-border); padding-top:10px; }
+ .table-demo .project-export-actions { position:fixed; inset:auto 0 0; z-index:20; display:flex; justify-content:center; padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px)); background:var(--color-surface); border-top:1px solid var(--color-border); }
+ .table-demo #export { min-height:44px; min-width:120px; }
+ .table-demo:not([data-component="filters"]):not([data-component="summary"]):not([data-component="table"]):not([data-component="detail"]) { padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
+ .table-demo dialog { position:fixed; inset:auto 0 0; width:100%; max-width:100%; margin:0; border-radius:20px 20px 0 0; padding-bottom:calc(24px + env(safe-area-inset-bottom,0px)); }
+}
+@media(pointer:coarse) { .table-demo .pagination button { width:44px; min-height:44px; } }

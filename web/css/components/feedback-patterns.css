@@ -1,0 +1,34 @@
+/* Opt-in feedback examples: persistent inline errors and native confirmation. */
+.feedback-lab { padding-bottom:24px; }
+.feedback-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:24px; }
+.feedback-card { padding:20px; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-surface); min-width:0; }
+.feedback-card h2 { margin:0; font-size:20px; font-weight:500; }
+.feedback-card header p,.feedback-copy { font-size:14px; color:var(--color-text-muted); }
+.feedback-card header p { margin:6px 0 18px; }
+.feedback-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:16px; }
+.feedback-lab[data-anatomy="true"] .feedback-actions::before { flex-basis:100%; }
+.feedback-button { display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:44px; padding:8px 16px; border:1px solid #f9a8d4; border-radius:var(--radius-pill); background:#fdf2f8; color:#be185d; font:inherit; font-size:14px; cursor:pointer; }
+.feedback-button:hover:not(:disabled) { background:#ffe4f1; }
+.feedback-button.is-primary { background:var(--theme-gradient); border-color:transparent; color:white; }
+.feedback-button.is-danger { color:#be123c; background:#fff1f2; border-color:#fecdd3; }
+.feedback-button:disabled { cursor:wait; opacity:.65; }
+.feedback-message { padding:16px; border:1px solid var(--color-border); border-radius:var(--radius-md); font-size:14px; }
+.feedback-message p { margin:6px 0 0; }
+.feedback-message.is-error { background:#fff1f2; border-color:#fecdd3; color:#9f1239; }
+.feedback-record { padding:14px; border:1px solid var(--color-border); border-radius:var(--radius-md); font-size:14px; }
+.feedback-close { display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:inherit; cursor:pointer; }
+.feedback-close:hover { background:rgb(127 127 127 / .15); }
+.feedback-spinner { width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:feedback-spin .7s linear infinite; }
+@keyframes feedback-spin { to { transform:rotate(360deg); } }
+html[data-theme="dark"] .feedback-button { background:#382630; color:#f9a8d4; border-color:#895269; }
+html[data-theme="dark"] .feedback-button.is-primary { background:var(--theme-gradient); color:white; border-color:transparent; }
+html[data-theme="dark"] :is(.feedback-message.is-error,.feedback-button.is-danger) { background:#3c2529; color:#ffb4b4; border-color:#71444c; }
+@media(max-width:640px) { .feedback-grid { grid-template-columns:1fr; } .feedback-card { padding:16px; } }
+@media(prefers-reduced-motion:reduce) { .feedback-spinner { animation:none; } }
+
+/* Neutral confirmation surface; reserve the destructive color for its action. */
+.feedback-lab.layout-lab #confirm-dialog { background:var(--color-surface); }
+.feedback-confirm-copy { padding:0; border:0; border-radius:0; background:transparent; color:var(--color-text); }
+.feedback-confirm-copy p { color:var(--color-text-muted); }
+.feedback-lab #cancel-confirm { background:var(--color-surface); border-color:var(--color-border); color:var(--color-text); }
+.feedback-lab #cancel-confirm:hover { background:var(--color-surface-muted); }

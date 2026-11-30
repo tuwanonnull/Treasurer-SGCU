@@ -58,7 +58,16 @@
     if (orgs.includes(current)) $('organization').value = current;
   }
   syncOrganizations();
+  function renderFilters() {
+    const labels = {search:'คำค้น', year:'ปีการศึกษา', group:'ประเภทองค์กร', organization:'ฝ่าย / ชมรม'};
+    const active = Object.keys(labels).filter(id => $(id).value.trim());
+    $('reset').disabled = !active.length;
+    $('filter-summary').textContent = active.length ? `เลือก ${active.length} เงื่อนไข` : 'แสดงทุกเงื่อนไข';
+    $('filter-chips').innerHTML = active.map(id => `<button type="button" data-clear-filter="${id}" aria-label="${escape('ลบ' + labels[id] + ' ' + $(id).value)}">${escape(labels[id])}: ${escape($(id).value)} <span aria-hidden="true">×</span></button>`).join('');
+    $('filter-chips').hidden = !active.length;
+  }
   function render() {
+    renderFilters();
     const scenario = $('scenario').value;
     const query = $('search').value.trim().toLocaleLowerCase('th');
     const matching = (scenario === 'ready' ? fixtures : []).filter(row =>
@@ -77,13 +86,25 @@
     page = Math.min(page, pages);
     const visible = matching.slice((page - 1) * size, page * size);
     const unavailable = scenario === 'loading' || scenario === 'error';
+    $('filtered-total').textContent = unavailable ? 'กำลังโหลด…' : `ทั้งหมด ${matching.length} รายการ`;
+    if (scenario === 'error') $('filtered-total').textContent = 'โหลดไม่สำเร็จ';
     $('metric-count').textContent = unavailable ? '—' : `${matching.length} โครงการ`;
     $('metric-total').textContent = unavailable ? '—' : money(matching.reduce((sum, row) => sum + row.budget, 0));
     $('metric-approved').textContent = unavailable ? '—' : `${matching.filter(approved).length} โครงการ`;
     $('metric-pending').textContent = unavailable ? '—' : `${matching.filter(row => !closed(row) && row.statusMain !== 'ยกเลิกโครงการ').length} โครงการ`;
     $('metric-closed').textContent = unavailable ? '—' : `${matching.filter(closed).length} โครงการ`;
-    $('results').textContent = scenario === 'loading' ? 'กำลังโหลดรายการโครงการ…' : scenario === 'error' ? 'โหลดรายการไม่สำเร็จ' : matching.length ? `แสดง ${(page - 1) * size + 1}–${Math.min(page * size, matching.length)} จาก ${matching.length} โครงการ · บาท` : 'แสดง 0 โครงการ';
-    $('component-result').textContent = $('results').textContent;
+    for (const [key, count, label] of [['approval', matching.filter(approved).length, 'อนุมัติแล้ว'], ['closure', matching.filter(closed).length, 'ปิดโครงการแล้ว']]) {
+      const hasData = !unavailable && matching.length > 0;
+      const percent = hasData ? count / matching.length * 100 : 0;
+      const display = hasData ? new Intl.NumberFormat('th-TH', {maximumFractionDigits:1}).format(percent) + '%' : '—';
+      $(key + '-ring').style.setProperty('--summary-percent', percent + '%');
+      $(key + '-percent').textContent = display;
+      const caption = unavailable ? (scenario === 'loading' ? 'กำลังโหลดข้อมูล…' : 'โหลดข้อมูลไม่สำเร็จ') : matching.length ? `จากทั้งหมด ${matching.length} โครงการ` : 'ยังไม่มีข้อมูลสำหรับคำนวณสัดส่วน';
+      $(key + '-caption').textContent = caption;
+      $(key + '-ring').setAttribute('aria-label', hasData ? `${label} ${count} จาก ${matching.length} โครงการ (${display})` : caption);
+    }
+
+    $('component-result').textContent = scenario === 'loading' ? 'กำลังโหลดรายการโครงการ…' : scenario === 'error' ? 'โหลดรายการไม่สำเร็จ' : matching.length ? `แสดง ${(page - 1) * size + 1}–${Math.min(page * size, matching.length)} จาก ${matching.length} โครงการ · บาท` : 'แสดง 0 โครงการ';
     $('data-view').hidden = !matching.length;
     $('data-view').setAttribute('aria-busy', String(scenario === 'loading'));
     $('rows').innerHTML = visible.map(row => `<tr data-row="${row.id}"><td><span class="project-code">${row.id}</span></td><td>${action(row)}<span class="project-org">${escape(row.organization)}</span></td><td>${badge(row)}</td><td class="numeric">${money(row.budget)}</td></tr>`).join('');
@@ -111,14 +132,19 @@
   for (const id of ['search', 'organization', 'year', 'group', 'page-size', 'scenario']) {
     $(id).addEventListener(id === 'search' ? 'input' : 'change', () => { if (id === 'year' || id === 'group') syncOrganizations(); page = 1; render(); });
   }
-  $('reset').addEventListener('click', reset);
-  $('sort').addEventListener('change', () => { [sortKey, direction] = $('sort').value.split(':'); page = 1; render(); });
+  $('reset').addEventListener('click', () => { reset(); $('search').focus(); });
+  $('filter-chips').addEventListener('click', event => {
+    const button=event.target.closest('[data-clear-filter]');
+    if(!button) return;
+    const id=button.dataset.clearFilter;
+    $(id).value='';
+    if(id==='year'||id==='group') syncOrganizations();
+    page=1; render(); $(id).focus();
+  });
+  $('filter-anatomy').addEventListener('change', () => { document.body.dataset.filterAnatomy=String($('filter-anatomy').checked); });
   document.querySelectorAll('[data-sort]').forEach(button => button.addEventListener('click', () => {
     direction = sortKey === button.dataset.sort && direction === 'asc' ? 'desc' : 'asc';
     sortKey = button.dataset.sort;
-    const value = `${sortKey}:${direction}`;
-    if (![...$('sort').options].some(option => option.value === value)) $('sort').add(new Option('ชื่อโครงการ ฮ–ก', value));
-    $('sort').value = value;
     page = 1;
     render();
   }));
@@ -169,7 +195,7 @@
   });
   const guides = {
     all: 'เลือกดูทีละส่วน หรือดูทั้งหน้าเพื่อตรวจการจัดวางร่วมกัน',
-    filters: 'ลองเลือกปี ประเภทองค์กร ฝ่าย/ชมรม และคำค้น · X ล้างทุกตัวกรอง',
+    filters: 'ลองค้นหาและเลือกเงื่อนไข · X ในช่องค้นหาล้างคำค้นและตัวกรองทั้งหมด · ป้ายเงื่อนไขลบทีละตัวได้',
     summary: 'ตรวจตัวเลข หน่วย และลำดับความสำคัญ · ยอดใช้ตัวกรองที่เลือกไว้',
     table: 'ตรวจหัวตาราง ชื่อโครงการ สถานะ และจำนวนเงิน · กดชื่อเพื่อเปิดรายละเอียด',
     controls: 'ลองเรียงข้อมูล ส่งออก CSV และเปลี่ยนหน้า · ใช้ผลกรองชุดเดียวกับตาราง',
@@ -178,13 +204,23 @@
   function showComponent() {
     const part = $('component-view').value;
     document.body.dataset.component = part;
+    const titles={all:'ทดสอบร่วมกัน',filters:'ตัวกรอง',summary:'การ์ดสรุป',table:'ตารางโครงการ',controls:'ส่วนควบคุมตาราง',detail:'รายละเอียดโครงการ'};
+    $('preview-title').textContent=titles[part];
+    $('preview-description').textContent=part==='all'?'ตัวอย่างหน้าสถานะโครงการ · ตรวจการทำงานของคอมโพเนนต์ร่วมกัน':guides[part];
+    document.title=titles[part]+' · SGCU Design System';
     $('component-guide').textContent = guides[part];
     $('component-result').hidden = part !== 'filters';
     $('detail-sample').hidden = part !== 'detail';
     history.replaceState(null, '', part === 'all' ? location.pathname + location.search : '#part=' + part);
+    document.dispatchEvent(new Event('design-system-view-change'));
   }
-  const initialPart = new URLSearchParams(location.hash.slice(1)).get('part');
-  if (Object.hasOwn(guides, initialPart)) $('component-view').value = initialPart;
+  function readPart() {
+    const part = new URLSearchParams(location.hash.slice(1)).get('part');
+    $('component-view').value = Object.hasOwn(guides, part) ? part : 'all';
+    showComponent();
+  }
+  window.addEventListener('hashchange', readPart);
+  readPart();
   $('component-view').addEventListener('change', showComponent);
   showComponent();
   applyFont();

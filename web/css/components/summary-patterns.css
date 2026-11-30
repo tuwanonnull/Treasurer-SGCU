@@ -1,0 +1,25 @@
+/* Summary study based on dashboard-staff's numeric and ratio cards. */
+.sg-summary { --summary-card-border:#e2e8f0; --summary-label:#64748b; --summary-value:#1f2937; --summary-caption:#64748b; --summary-track:#f3f4f6; }
+html[data-theme="dark"] .sg-summary { --summary-card-border:var(--color-border); --summary-label:var(--color-text-muted); --summary-value:var(--color-text); --summary-caption:var(--color-text-muted); --summary-track:#373737; }
+#approval-ring { --summary-ring-color:var(--theme-pink-400); }
+#closure-ring { --summary-ring-color:var(--theme-pink-500); }
+.table-demo .metrics.sg-summary { display:block; margin-bottom:24px; }
+.sg-summary-heading { margin-bottom:14px; }
+.table-demo .sg-summary-heading h2 { font-size:20px; font-weight:500; }
+.table-demo .sg-summary-heading p, .table-demo .sg-summary-note { color:var(--color-text-muted); font-size:13px; margin-top:6px; }
+.sg-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+.table-demo .sg-summary .sg-summary-card { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:8px; padding:20px; border:1px solid var(--summary-card-border); border-radius:var(--radius-lg); background:var(--color-surface); box-shadow:0 1px 3px rgb(0 0 0 / .05); min-width:0; }
+.table-demo .sg-summary-card h3 { margin:0; font-size:14px; font-weight:500; color:var(--summary-label); }
+.table-demo .sg-summary .sg-summary-card strong { margin:0; font-size:28px; font-weight:600; line-height:1.3; color:var(--summary-value); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.table-demo .sg-summary-card p { margin:0; font-size:12px; color:var(--summary-caption); }
+.sg-summary-ratios { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sg-summary-ring { --summary-percent:0%; position:relative; display:grid; place-items:center; width:144px; height:144px; border-radius:50%; margin:8px auto; background:conic-gradient(var(--summary-ring-color) var(--summary-percent),var(--summary-track) 0); }
+.sg-summary-ring::before { content:''; position:absolute; inset:13px; border-radius:50%; background:var(--color-surface); }
+.table-demo .sg-summary-ring span { z-index:1; font-size:28px; font-weight:600; color:var(--summary-value); font-variant-numeric:tabular-nums; }
+.table-demo .sg-summary .sg-summary-card .sg-summary-caption { font-size:14px; font-weight:500; text-align:center; }
+.sg-summary-ratios .sg-summary-card > p { text-align:center; }
+@media(max-width:850px) { .sg-summary-grid { gap:12px; } .table-demo .sg-summary-card strong { font-size:24px; } }
+@media(max-width:640px) { .sg-summary-grid { grid-template-columns:1fr; } .table-demo .sg-summary .sg-summary-card { padding:16px; } }
+/* Keep the existing component and summary switches authoritative. */
+.table-demo[data-summary="hidden"] .metrics.sg-summary,
+.table-demo[data-component]:not([data-component="all"]):not([data-component="summary"]) .metrics.sg-summary { display:none; }

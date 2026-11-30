@@ -169,7 +169,9 @@ function refreshProjectStatus(ctxKey = activeProjectStatusContext) {
   }
 
   if (tableCaptionEl) {
-    tableCaptionEl.textContent = `แสดง ${filtered.length} โครงการ`;
+    tableCaptionEl.textContent = ctxKey === "public"
+      ? `ทั้งหมด ${filtered.length.toLocaleString("th-TH")} โครงการ`
+      : `แสดง ${filtered.length} โครงการ`;
   }
   if (projectStatusContexts[ctxKey]?.projectExportCsvBtn) {
     projectStatusContexts[ctxKey].projectExportCsvBtn.disabled = filtered.length === 0 || !isUserAuthenticated;

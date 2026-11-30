@@ -6,14 +6,14 @@ try {
  for(const width of [1440,390]) {
   const page=await browser.newPage({viewport:{width,height:1000}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('http://127.0.0.1:4173/design-system-forms.html');
+  await page.goto(process.env.FORM_PREVIEW_URL || 'http://127.0.0.1:4173/design-system-forms.html');
+  await page.locator('#anatomy').check();
+  await expect(page.locator('#form-anatomy-guide')).toBeVisible();
   for(const kind of ['borrow','budget','booking']) {
    await page.locator(`[name=example][value=${kind}]`).check();
    await page.locator('#save').click();
-   await expect(page.locator('#form-errors')).toBeVisible();
-   const target=await page.locator('#error-list a').first().getAttribute('href');
-   await page.locator('#error-list a').first().click();
-   await expect(page.locator(target)).toBeFocused();
+   await expect(page.locator('#sample-form [aria-invalid="true"]').first()).toBeFocused();
+   await expect(page.locator('.sg-error:visible').first()).toBeVisible();
    await page.locator('#fill-demo').click();
    if(kind==='borrow'){
     await expect(page.locator('#field-assetName1')).toHaveValue('ปลั๊กพ่วง');
@@ -36,7 +36,7 @@ try {
     await page.locator('#field-end').fill('08:00');await page.locator('#save').click();
     await expect(page.locator('#error-end')).toBeVisible();await page.locator('#field-end').fill('11:00');
    }
-   await page.locator('#save').click();await expect(page.locator('#form-errors')).toBeHidden();
+   await page.locator('#save').click();await expect(page.locator('.sg-error:visible')).toHaveCount(0);
    await expect(page.locator('#form-feedback')).toContainText('บันทึกตัวอย่างแล้ว');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
@@ -53,7 +53,7 @@ try {
     await expect(page.locator('body')).toHaveAttribute('data-grouping',grouping);
     await expect(page.locator('#field-purpose')).toHaveValue(purpose);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await page.screenshot({path:`.local/form-layouts/${width}-${theme}-${grouping}.png`,fullPage:true});
+    await page.screenshot({path:`.local/form-layouts/${width}-${theme}-${grouping}.png`,fullPage:true,animations:'disabled'});
    }
   }
   expect(errors).toEqual([]);await page.close();console.log(`Form layouts and validation passed at ${width}px`);

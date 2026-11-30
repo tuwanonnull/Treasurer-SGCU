@@ -8,7 +8,7 @@
 .form-intro h1 { margin: 12px 0 4px; font-size: clamp(26px,4vw,36px); }
 .form-intro p { margin-top: 0; }
 .form-settings { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; padding-block: 16px; margin-bottom: 20px; border-block: 1px solid var(--color-border); }
-.form-settings > label { display: grid; gap: 6px; font-size: 14px; }
+.form-settings > label:not(.sg-switch) { display: grid; gap: 6px; font-size: 14px; }
 .form-settings .sg-input { font-size: 14px; }
 #sample-form { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .form-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px; }
@@ -21,9 +21,6 @@
 .form-fields { clear: both; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .form-fields .is-wide { grid-column: 1 / -1; }
 .form-fields textarea { resize: vertical; min-height: 96px; }
-.form-errors { margin: 0 20px 20px; border: 1px solid #b91c1c; background: #fef2f2; color: #991b1b; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 14px; }
-.form-errors ul { margin: 6px 0 0; padding-left: 20px; }
-.form-errors a { color: inherit; }
 .form-actions { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom,0px)); background: var(--color-surface); border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-md) var(--radius-md); z-index: 2; }
 .form-actions p { font-size: 14px; color: var(--color-text-muted); margin: 0; }
 .form-actions > div { display: flex; flex-shrink: 0; gap: 8px; }
@@ -35,8 +32,7 @@
 .form-skip { position: absolute; top: -100px; }
 .form-skip:focus { top: 0; background: var(--color-surface); z-index: 3; padding: 12px; }
 .form-lab :is(input,select,textarea) { scroll-margin-block: 24px 150px; }
-html[data-theme="dark"] .form-errors { background: #3c2529; color: #fecaca; border-color: #a45d69; }
-@media (max-width: 640px) { .form-fields { grid-template-columns: 1fr; } .form-heading { align-items: flex-start; flex-direction: column; gap: 8px; } .form-section, .form-heading { padding: 16px; } .form-actions { flex-direction: column; align-items: stretch; gap: 8px; padding-inline: 16px; } .form-actions > div { display: grid; grid-template-columns: 1fr 1fr; } .form-settings > fieldset { flex-basis: 100%; } .form-settings > label { flex: 1; min-width: 0; } .form-errors { margin-inline: 16px; } }
+@media (max-width: 640px) { .form-fields { grid-template-columns: 1fr; } .form-heading { align-items: flex-start; flex-direction: column; gap: 8px; } .form-section, .form-heading { padding: 16px; } .form-actions { flex-direction: column; align-items: stretch; gap: 8px; padding-inline: 16px; } .form-actions > div { display: grid; grid-template-columns: 1fr 1fr; } .form-settings > fieldset { flex-basis: 100%; } .form-settings > label:not(.sg-switch) { flex: 1; min-width: 0; } }
 
 .asset-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .asset-fields { grid-template-columns: 1fr 1.5fr .65fr; }
@@ -63,4 +59,17 @@ html[data-theme="dark"] .form-lab[data-grouping] { --group-outline: #594047; --g
   .form-settings > label:has(#grouping) { flex-basis: 100%; }
   .form-lab[data-grouping] #form-sections { margin-inline: 12px; }
   .form-lab[data-grouping] .form-fields { gap: 12px; }
+}
+
+.form-anatomy-guide { padding:14px; border:1px dashed var(--color-accent); border-radius:var(--radius-md); color:var(--color-text-muted); font-size:14px; }
+.form-lab[data-anatomy="true"] [data-form-slot]::before { content:attr(data-form-slot); display:block; color:var(--color-accent); font-size:11px; font-weight:400; margin-bottom:4px; }
+.form-lab[data-anatomy="true"] :is(.sg-field,.form-section) { outline:1px dashed var(--color-border); outline-offset:3px; }
+.form-lab[data-anatomy="true"] :is(.form-heading,.form-actions,.asset-actions) { flex-wrap:wrap; }
+.form-lab[data-anatomy="true"] :is(.form-heading,.form-actions,.asset-actions)::before { flex-basis:100%; }
+.form-lab[data-anatomy="true"][data-grouping="single"] .form-section legend { position:static; width:auto; height:auto; margin:0 0 3px; clip-path:none; white-space:normal; }
+.form-lab[data-anatomy="true"] .sg-hint:empty::before { display:none; }
+@media(max-width:640px) {
+ .form-settings > label:not(.sg-switch) { flex:1 1 120px; min-width:120px; }
+ .form-settings > .sg-switch { flex:0 0 auto; }
+ .form-settings .sg-input { width:100%; }
 }
