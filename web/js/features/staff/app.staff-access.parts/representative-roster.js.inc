@@ -281,7 +281,12 @@
     }
 
     if (!currentOrgRepresentativeFilteredOrganizations.length) {
-      orgRepresentativeOverviewBodyEl.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState("ไม่พบองค์กรตามตัวกรองที่เลือก", "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น", "search")}</td></tr>`;
+      const hasOrganizations = currentOrgRepresentativeOrganizations.length > 0;
+      orgRepresentativeOverviewBodyEl.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState(
+        hasOrganizations ? "ไม่พบองค์กรตามตัวกรองที่เลือก" : "ยังไม่มีองค์กรในปีการศึกษานี้",
+        hasOrganizations ? "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น" : "เลือกปีการศึกษาอื่น หรือเพิ่มองค์กรในแท็บทะเบียนองค์กร",
+        hasOrganizations ? "search" : "document"
+      )}</td></tr>`;
       syncOrgRepresentativePanelCaption();
       return;
     }
@@ -692,7 +697,7 @@
     const selected = applications.find((item) => String(item.id) === String(selectedId)) || applications[0];
     const missingRoles = getMissingOrgRepresentativeRoles(entry.approved).map((role) => role.label);
     currentApprovalDetailRequestKey = "";
-    let detailHtml = renderListEmptyState("ยังไม่มีตัวแทน", "เมื่อมีคำขอใหม่ รายชื่อจะแสดงที่นี่", "document");
+    let detailHtml = renderListEmptyState("ยังไม่มีคำขอตัวแทนองค์กร", "เมื่อมีผู้ส่งคำขอสำหรับองค์กรนี้ในปีการศึกษาที่เลือก รายชื่อและรายละเอียดจะแสดงที่นี่", "document");
     if (selected) {
       openOrgRepresentativeDetailModal(selected, "", true);
       detailHtml = approvalDetailBodyEl.innerHTML;
@@ -705,8 +710,8 @@
     const statusLabels = { approved: "อนุมัติแล้ว", rejected: "ไม่อนุมัติ", pending: "รออนุมัติ" };
     const status = selected ? normalizeApplicationStatus(selected.status) : "pending";
     approvalDetailBodyEl.innerHTML = `
-      <div class="org-representative-org-detail representative-workspace" data-organization-key="${toSafeText(entry.key)}">
-        <aside class="representative-roster" aria-label="รายชื่อตัวแทน">
+      <div class="org-representative-org-detail representative-workspace${selected ? "" : " is-empty"}" data-organization-key="${toSafeText(entry.key)}">
+        ${selected ? `<aside class="representative-roster" aria-label="รายชื่อตัวแทน">
           <div class="representative-roster-heading">ตัวแทนองค์กร <span>${applications.length}</span></div>
           <div class="representative-roster-list">
             ${applications.map((item) => {
@@ -722,7 +727,7 @@
             }).join("")}
           </div>
           ${missingRoles.length ? `<p class="representative-missing">ยังขาด: ${toSafeText(missingRoles.join(", "))}</p>` : ""}
-        </aside>
+        </aside>` : ""}
         <section class="representative-profile" aria-label="ข้อมูลตัวแทนที่เลือก">
           ${selected ? `<div class="representative-profile-header" data-org-representative-id="${toSafeText(selected.id)}">
             <div><div class="representative-eyebrow">ข้อมูลตัวแทน</div><h3>${toSafeText(getOrgRepresentativeApplicant(selected).displayName || "ไม่ระบุชื่อ")}</h3><p>${toSafeText(selected.representativeRole || "ไม่ระบุตำแหน่ง")}</p></div>

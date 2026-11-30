@@ -9,7 +9,7 @@ const mime = { '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/wof
 async function version() {
   const cssFiles = (await readdir(path.join(root, 'css'), { recursive: true })).filter(f => f.endsWith('.css')).sort();
   const hash = createHash('sha256');
-  for (const file of [sourcePath, ...cssFiles.map(f => path.join(root, 'css', f))]) hash.update(await readFile(file));
+  for (const file of [sourcePath, new URL('./representative-preview.html', import.meta.url), new URL('./representative-preview.js', import.meta.url), path.join(root, 'js/core/app.helpers.js'), path.join(root, 'js/core/app.student-id.js'), ...cssFiles.map(f => path.join(root, 'css', f))]) hash.update(await readFile(file));
   return hash.digest('hex');
 }
 http.createServer(async (req, res) => {
@@ -32,7 +32,9 @@ http.createServer(async (req, res) => {
       if (start < 0) throw new Error('Production renderer missing');
       const fixture = await readFile(new URL('./representative-preview.js', import.meta.url), 'utf8');
       res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
-      res.end(fixture.replace('// PRODUCTION_RENDERERS', source.slice(start))); return;
+      const helpers = await readFile(path.join(root, 'js/core/app.helpers.js'), 'utf8');
+      const emptyState = helpers.slice(helpers.indexOf('function renderListEmptyState('), helpers.indexOf('function parseBudget('));
+      res.end(fixture.replace('// SHARED_EMPTY_STATE', emptyState).replace('// PRODUCTION_RENDERERS', source.slice(start))); return;
     }
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(root + path.sep) || !(url.pathname === '/js/core/app.student-id.js' || ['/css/', '/fonts/'].some(prefix => url.pathname.startsWith(prefix)))) { res.writeHead(404); res.end(); return; }

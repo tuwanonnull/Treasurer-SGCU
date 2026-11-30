@@ -8,13 +8,14 @@ const normalizeApplicationStatus = value => ['approved','rejected'].includes(val
 const getOrgRepresentativeApplicant = item => item.applicant;
 const getResolvedOrgRepresentativeOrganization = item => item.organization;
 const sortOrgRepresentativeApplications = items => [...items];
-const getMissingOrgRepresentativeRoles = () => [];
+const getMissingOrgRepresentativeRoles = items => ['ประธาน','รองประธาน','เลขา','เหรัญญิก'].filter(role => !items.some(item => item.representativeRole === role)).map(label => ({label}));
 const readLoginProfiles = () => ({});
 const normalizeAccountEmail = value => value.toLowerCase();
 const deriveAcademicProfile = () => ({});
 const getMeaningfulProfileValue = (...values) => values.find(Boolean) || '';
 const formatDateTime = value => value || '-';
-const renderListEmptyState = (title, description) => `<p>${title}</p><p>${description}</p>`;
+const escapeHtml = toSafeText;
+// SHARED_EMPTY_STATE
 const openDialog = modal => { modal.classList.add('show'); modal.setAttribute('aria-hidden','false'); };
 const organization = { organizationName: 'ฝ่ายกิจกรรมนิสิต (ตัวอย่าง)', organizationType: 'องค์การบริหารสโมสรนิสิต' };
 const applications = ['ประธาน','รองประธาน','เลขา','เหรัญญิก'].map((role, index) => ({
@@ -25,7 +26,17 @@ const applications = ['ประธาน','รองประธาน','เล
 const currentOrgRepresentativeOrganizations = [{ key:'sample', orgName: organization.organizationName, orgType: organization.organizationType, applications, approved: applications.filter(item => item.status === 'approved') }];
 // PRODUCTION_RENDERERS
 let selectedId = sessionStorage.getItem('representativePreviewSelected') || applications[0].id;
-function render() { openOrgRepresentativeOrganizationModal('sample', selectedId); }
+const scenario = document.getElementById('previewScenario');
+scenario.value = sessionStorage.getItem('representativePreviewScenario') || 'populated';
+function render() {
+  const entry = currentOrgRepresentativeOrganizations[0];
+  entry.applications = scenario.value === 'empty' ? [] : scenario.value === 'missing'
+    ? [{...applications[0], applicant: {displayName: 'ตัวอย่าง ข้อมูลไม่ครบ'}, evidenceNote: '', reviewedNote: '', reviewedByEmail: '', reviewedAt: ''}]
+    : applications;
+  entry.approved = entry.applications.filter(item => item.status === 'approved');
+  openOrgRepresentativeOrganizationModal('sample', selectedId);
+}
+scenario.onchange = () => { sessionStorage.setItem('representativePreviewScenario', scenario.value); render(); };
 const theme = document.getElementById('previewTheme');
 theme.value = sessionStorage.getItem('representativePreviewTheme') || 'light';
 document.documentElement.dataset.theme = theme.value;

@@ -671,3 +671,14 @@
 @media (min-width: 540px) and (max-width: 768px) {
   .representative-workspace .representative-person { flex-basis: calc((100% - 56px) / 2); }
 }
+
+/* An organization without applications uses one calm, full-width surface. */
+#staffApprovalDetailModal:has(.representative-workspace.is-empty) .modal-dialog { height: auto; }
+.representative-workspace.is-empty { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.representative-workspace.is-empty .representative-profile { padding: 0; }
+#staffApprovalDetailModal .representative-workspace.is-empty .list-empty-state {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 240px;
+}
