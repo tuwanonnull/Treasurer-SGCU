@@ -283,7 +283,7 @@ async function loadNewsFromSheet() {
     await window.sgcuVendorLoader?.ensurePapa?.();
     const csvText = await fetchTextWithProgress(NEWS_SHEET_CSV, (ratio) => {
       if (typeof updateLoaderProgress === "function") {
-        updateLoaderProgress("news", ratio);
+        updateLoaderProgress("news", ratio * 0.9);
       }
     });
 

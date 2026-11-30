@@ -92,7 +92,7 @@
         <div id="appLoaderDetail" class="app-loader-detail">กำลังเตรียมข้อมูลข่าวสาร</div>
         <div class="app-loader-steps" aria-hidden="true">
           <span class="app-loader-step" data-loader-step="news">ข่าวสาร</span>
-          <span class="app-loader-step" data-loader-step="orgStructure">แบบฟอร์มการเงิน</span>
+          <span class="app-loader-step" data-loader-step="page">หน้าเว็บ</span>
           <span class="app-loader-step" data-loader-step="auth">สิทธิ์การใช้งาน</span>
         </div>
         <div id="appLoaderError" class="app-loader-error" role="alert" hidden>
@@ -103,39 +103,6 @@
         </div>
       </div>
     </div>
-    <script>
-      (() => {
-        const percentEl = document.getElementById("appLoaderPercent");
-        const barEl = document.getElementById("appLoaderBar");
-        let timer = null;
-        let percent = 0;
-        let resolveReady = null;
-        window.sgcuAppLoaderReady = new Promise((resolve) => {
-          resolveReady = resolve;
-        });
-        const setPercent = (value) => {
-          percent = Math.max(0, Math.min(100, Math.round(value)));
-          if (percentEl) percentEl.textContent = percent.toString();
-          if (barEl) barEl.style.width = `${percent}%`;
-        };
-        const finish = () => {
-          if (timer) {
-            window.clearInterval(timer);
-            timer = null;
-          }
-          setPercent(100);
-          resolveReady?.();
-        };
-        window.sgcuFinishAppLoaderPercent = finish;
-        const startedAt = Date.now();
-        setPercent(0);
-        timer = window.setInterval(() => {
-          const ratio = Math.min(1, (Date.now() - startedAt) / 1000);
-          setPercent(ratio * 100);
-          if (ratio >= 1) finish();
-        }, 25);
-      })();
-    </script>
     <header class="site-header">
       <div class="header-inner">
         <div class="logo">

@@ -276,7 +276,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   scheduleIdleTask(() => runBackgroundTask(initDailyVisitorCounter, "visitors"));
   const loaderStepLabels = {
     news: "กำลังโหลดข่าวสารล่าสุด",
-    orgStructure: "กำลังเตรียมแบบฟอร์มการเงิน",
+    page: "กำลังเตรียมหน้าเว็บ",
     auth: "กำลังตรวจสอบการเข้าสู่ระบบ"
   };
 
@@ -285,18 +285,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   const loaderStepProgress = new Map();
   let initialAuthStateReceived = false;
   let shouldHoldAppLoaderForHome = false;
-  const simulatedLoaderDonePromise = window.sgcuAppLoaderReady || Promise.resolve();
-  const finishSimulatedLoaderPercent = () => {
-    if (typeof window.sgcuFinishAppLoaderPercent === "function") {
-      window.sgcuFinishAppLoaderPercent();
-      return;
-    }
-    if (appLoaderPercentEl) appLoaderPercentEl.textContent = "100";
-    if (appLoaderBarEl) appLoaderBarEl.style.width = "100%";
-  };
+  let resolveLoaderReady;
+  const loaderReadyPromise = new Promise((resolve) => { resolveLoaderReady = resolve; });
+  let loaderWaitTimer = null;
 
   const syncLoaderStepUi = (activeKey = "") => {
     if (!hasLoaderUi) return;
+    const values = Array.from(loaderStepProgress.values());
+    const complete = values.length > 0 && values.every((value) => value >= 1);
+    const percent = values.length
+      ? (complete ? 100 : Math.min(99, Math.floor(values.reduce((sum, value) => sum + value, 0) / values.length * 100)))
+      : 0;
+    if (appLoaderPercentEl) appLoaderPercentEl.textContent = String(percent);
+    if (appLoaderBarEl) appLoaderBarEl.style.width = `${percent}%`;
+    if (complete) resolveLoaderReady();
     const nextActiveKey =
       activeKey ||
       Array.from(loaderStepKeys).find((key) => (loaderStepProgress.get(key) || 0) < 1) ||
@@ -309,8 +311,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     appLoaderStepEls.forEach((el) => {
       const key = el.dataset.loaderStep || "";
       const progress = loaderStepProgress.get(key) || 0;
-      // Keep the startup checklist stable even when a direct link skips home data.
-      el.hidden = false;
+      el.hidden = !loaderStepKeys.has(key);
       el.classList.toggle("is-complete", progress >= 1);
       el.classList.toggle("is-active", key === nextActiveKey && progress < 1);
     });
@@ -323,13 +324,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     shouldHoldAppLoaderForHome = page === "home";
     if (shouldHoldAppLoaderForHome) {
       loaderStepKeys.add("news");
-      if (document.getElementById("org-structure-content")) {
-        loaderStepKeys.add("orgStructure");
-      }
     }
     loaderStepKeys.add("auth");
+    loaderStepKeys.add("page");
     loaderStepKeys.forEach((key) => loaderStepProgress.set(key, key === "auth" && initialAuthStateReceived ? 1 : 0));
     syncLoaderStepUi();
+    loaderWaitTimer = window.setTimeout(() => {
+      if (appLoaderErrorTextEl) appLoaderErrorTextEl.textContent = "การโหลดใช้เวลานานกว่าปกติ กรุณารอสักครู่หรือลองโหลดใหม่";
+      if (appLoaderErrorEl) appLoaderErrorEl.hidden = false;
+    }, 15000);
   };
 
   updateLoaderProgress = (key, value) => {
@@ -1261,7 +1264,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const tasks = [runFeatureTask("news", "loadNewsFromSheet")];
         return Promise.allSettled(tasks);
       };
-      scheduleIdleTask(() => runBackgroundTask(loadHomeData, "home-loader-data"));
+      if (shouldHoldAppLoaderForHome && typeof markLoaderStep === "function") {
+        runBackgroundTask(async () => {
+          await loadHomeData();
+          markLoaderStep?.("news");
+        }, "home-loader-data");
+      } else {
+        scheduleIdleTask(() => runBackgroundTask(loadHomeData, "home-loader-data"));
+      }
     } else if (page === "news") {
       await runFeatureTask("news", "loadNewsFromSheet");
     } else if (page === "financial-docs") {
@@ -2118,7 +2128,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   refreshMotionForActivePage();
 
   if (appLoaderEl) {
-    await simulatedLoaderDonePromise;
     if (!hasValidInitialHash && currentPage !== "home" && isValidPage("home")) {
       await switchPage("home", { fromHash: false, bypassConsent: true });
     } else if (!hasValidInitialHash && window.location.hash !== "#home" && isValidPage("home")) {
@@ -2128,8 +2137,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.location.hash = "#home";
       }
     }
+    // Include a rendered frame before declaring the startup page ready.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    if (!loadErrors.has("feature-loader")) markLoaderStep("page");
+    await loaderReadyPromise;
+    window.clearTimeout(loaderWaitTimer);
     requestAnimationFrame(() => {
-      finishSimulatedLoaderPercent();
       appLoaderEl.classList.add("is-hidden");
       appLoaderEl.setAttribute("aria-busy", "false");
       window.removeEventListener("sgcu:auth-state", onInitialLoaderAuthState);
