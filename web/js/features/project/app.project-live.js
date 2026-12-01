@@ -25,7 +25,7 @@ async function api(action='',body){
   return data;
 }
 async function operation(task){
-  if(busy)return;busy=true;const current=generation;
+  if(window.sgcuProjectHub?.unlocked===false || busy)return;busy=true;const current=generation;
   const controls=[...root.querySelectorAll('[data-project-hub-panel="projects"] input,[data-project-hub-panel="projects"] select,[data-project-hub-panel="projects"] textarea,dialog input,dialog select,dialog textarea')].map(el=>[el,el.disabled]);
   controls.forEach(([el])=>el.disabled=true);root.setAttribute('aria-busy','true');root.querySelectorAll('[data-project-hub-panel="projects"] button,dialog button').forEach(b=>b.disabled=true);message('กำลังดำเนินการ…');
   try{await task(current);if(current===generation)message('ดำเนินการแล้ว');}

@@ -55,7 +55,10 @@
     showMessage(row.treasurerName || row.presidentName ? `กำลังแสดงข้อมูลปีการศึกษา ${year}` : `ยังไม่มีข้อมูลปี ${year} ระบบแสดงค่าตั้งต้น`);
   };
 
+  let settingsLoaded=false;
   const loadSettings = async () => {
+    if(settingsLoaded)return;
+    settingsLoaded=true;
     showMessage("กำลังโหลดการตั้งค่า...", "#1d4ed8");
     try {
       await Promise.resolve(window.sgcuRuntimeConfigReady);
@@ -126,7 +129,8 @@
     input.addEventListener("change", syncMeetingToggle);
   });
   form.addEventListener("submit", save);
-  window.addEventListener('sgcu:project-hub-tab',e=>{if(e.detail?.tab==='documents')refreshPermissions();});
+  window.addEventListener('sgcu:project-hub-tab',e=>{if(e.detail?.tab==='documents')void loadSettings().finally(refreshPermissions);});
   window.sgcuAuth?.onAuthStateChanged(window.sgcuAuth.auth,()=>refreshPermissions());
-  void loadSettings().finally(refreshPermissions);
+  window.addEventListener('sgcu:page-active',e=>{if(e.detail?.page==='project-live-staff' && window.sgcuProjectHub?.selected==='documents')void loadSettings().finally(refreshPermissions);});
+  if(!window.sgcuProjectHub || window.sgcuProjectHub.selected==='documents')void loadSettings().finally(refreshPermissions);
 })();

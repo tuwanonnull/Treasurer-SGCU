@@ -1,12 +1,26 @@
 <section class="page-view" data-page="project-live-staff">
   <div class="page project-live-page">
     <div class="page-header-flex"><div><h1 class="page-title">จัดการโครงการ</h1><p class="page-meta">โครงการ เอกสาร และผู้ลงนามในพื้นที่เดียวกัน</p></div>
-    <div class="tabs project-hub-tabs" role="tablist" aria-label="จัดการโครงการและเอกสาร">
+    <div class="tabs project-hub-tabs" data-project-hub-navigation role="tablist" aria-label="จัดการโครงการและเอกสาร">
       <button type="button" id="projectHubProjectsTab" class="tab-btn view-toggle-btn is-active" role="tab" data-project-hub-tab="projects" aria-controls="projectHubProjectsPanel" aria-selected="true">โครงการปี 2568</button>
       <button type="button" id="projectHubDocumentsTab" class="tab-btn view-toggle-btn" role="tab" data-project-hub-tab="documents" aria-controls="projectHubDocumentsPanel" aria-selected="false" tabindex="-1">เอกสารและผู้ลงนาม</button>
     </div>
     </div>
-    <section id="projectHubProjectsPanel" data-project-hub-panel="projects" role="tabpanel" aria-labelledby="projectHubProjectsTab" data-view-transition>
+    <form class="panel project-hub-entry" data-project-hub-entry>
+      <h2 class="panel-title">เข้าโครงการปี 2568</h2>
+      <p class="section-text-sm">กรอกรหัสเมื่อต้องการเปิดดูข้อมูลโครงการ</p>
+      <div class="project-hub-code" role="group" aria-label="รหัสเข้าใช้งาน 6 หลัก">
+        <input class="login-input" id="projectHubEntryCode" data-project-hub-digit type="text" inputmode="numeric" pattern="[0-9]" maxlength="6" required autocomplete="one-time-code" aria-label="รหัสหลักที่ 1" aria-describedby="projectHubEntryMessage">
+        <input class="login-input"  data-project-hub-digit type="text" inputmode="numeric" pattern="[0-9]" maxlength="6" required autocomplete="off" aria-label="รหัสหลักที่ 2" aria-describedby="projectHubEntryMessage">
+        <input class="login-input"  data-project-hub-digit type="text" inputmode="numeric" pattern="[0-9]" maxlength="6" required autocomplete="off" aria-label="รหัสหลักที่ 3" aria-describedby="projectHubEntryMessage">
+        <input class="login-input"  data-project-hub-digit type="text" inputmode="numeric" pattern="[0-9]" maxlength="6" required autocomplete="off" aria-label="รหัสหลักที่ 4" aria-describedby="projectHubEntryMessage">
+        <input class="login-input"  data-project-hub-digit type="text" inputmode="numeric" pattern="[0-9]" maxlength="6" required autocomplete="off" aria-label="รหัสหลักที่ 5" aria-describedby="projectHubEntryMessage">
+        <input class="login-input"  data-project-hub-digit type="text" inputmode="numeric" pattern="[0-9]" maxlength="6" required autocomplete="off" aria-label="รหัสหลักที่ 6" aria-describedby="projectHubEntryMessage">
+      </div>
+      <p id="projectHubEntryMessage" role="status" aria-live="polite"></p>
+      <button class="btn-primary" type="submit">เข้าใช้งาน</button>
+    </form>
+    <section id="projectHubProjectsPanel" hidden data-project-hub-panel="projects" role="tabpanel" aria-labelledby="projectHubProjectsTab" data-view-transition>
     <p data-live-id="message" role="status" aria-live="polite"></p>
     <section data-live-id="data" hidden>
       <form data-live-id="search" class="filter-bar project-live-search">

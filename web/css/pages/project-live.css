@@ -455,3 +455,9 @@ html[data-theme="dark"] .project-record-fields > div:last-child { border-color: 
 .project-live-secondary-status { color: #6b7280; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
 html[data-theme="dark"] .project-live-primary-status { color: var(--preview-text); }
 html[data-theme="dark"] .project-live-secondary-status { color: var(--preview-muted); }
+
+.project-hub-entry { max-width: 420px; margin: 32px auto; padding: 24px; }
+.project-hub-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.project-hub-code .login-input { width: 100%; min-width: 0; height: 52px; padding: 8px 0; text-align: center; font-size: 24px; font-variant-numeric: tabular-nums; }
+.project-hub-entry [role="status"] { color: #b91c1c; }
+.project-hub-entry > button[type="submit"] { display: flex; margin-left: auto; }
