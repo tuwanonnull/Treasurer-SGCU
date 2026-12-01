@@ -23,7 +23,11 @@ for (const [file, name] of [
     normalizeStatus: value => value, hasOverlap: () => false,
     writeAuditLog: async () => {}, pickBookingAuditFields: value => value, window: {}
   });
-  vm.runInContext(`${body}\nglobalThis.apply = ${name};`, context);
+  const reasonFormatter = source.match(/  const formatBookingReason = \(reason\) =>\n[^\n]+;/)[0];
+  vm.runInContext(`${reasonFormatter}\n${body}\nglobalThis.apply = ${name}; globalThis.formatReason = formatBookingReason;`, context);
+  assert.equal(context.formatReason('[NO_SHOW] ไม่พบการเข้าใช้ห้องตามวันและเวลาที่จอง'), 'ไม่พบการเข้าใช้ห้องตามวันและเวลาที่จอง');
+  assert.equal(context.formatReason('  [no_show] เหตุผลที่กรอกเอง '), 'เหตุผลที่กรอกเอง');
+  assert.equal(context.formatReason('กิจกรรมถูกยกเลิก'), 'กิจกรรมถูกยกเลิก');
   const reset = status => {
     booking = { id: 'request', status, rejectionReason: 'old reason', cancelRequestReason: 'Requester reason', cancelBaseStatus: 'approved' };
     context.bookings = [booking]; prompts = 0; writes = []; reason = '';

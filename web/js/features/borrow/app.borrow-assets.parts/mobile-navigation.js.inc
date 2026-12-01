@@ -135,13 +135,17 @@
     staffTabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.assetsStaffTab;
-        staffRequestTabMode = target === "history" ? "history" : "queue";
+        const nextTab = target === "history" ? "history" : "queue";
+        if (nextTab === staffRequestTabMode) return;
+        staffRequestTabMode = nextTab;
+        if (nextTab === "history") setStaffBorrowNotificationStatus("");
         staffTabBtns.forEach((b) => {
           const matched = (b.dataset.assetsStaffTab || "") === target;
           b.classList.toggle("is-active", matched);
         });
         setStaffRequestPanelMeta();
         renderBorrowRequests();
+        window.animateRequestListTransition?.(staffQueueTableBody?.closest(".table-wrapper"), staffRequestPagerEl);
         setStaffBorrowMobileFilterOpen(false);
         syncStaffBorrowMobileActionBar();
       });
@@ -202,8 +206,10 @@
   syncStaffBorrowMobileActionBar();
 
   staffRequestPagerEl?.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLButtonElement)) return;
+    const target = event.target instanceof Element
+      ? event.target.closest("button[data-borrow-page-action]")
+      : null;
+    if (!(target instanceof HTMLButtonElement) || target.disabled) return;
     const action = target.dataset.borrowPageAction;
     if (action !== "prev" && action !== "next") return;
     const current = staffRequestPageByMode[staffRequestTabMode] || 1;

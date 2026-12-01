@@ -559,3 +559,23 @@ function refreshMotionForActivePage() {
     initCountupOnVisible();
   }
 }
+
+// Animate only the changing list and footer; keep tabs and headings stable.
+const requestListAnimations = new WeakMap();
+function animateRequestListTransition(...elements) {
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  elements.forEach((element) => {
+    if (!element) return;
+    requestListAnimations.get(element)?.cancel();
+    requestListAnimations.delete(element);
+    if (reduceMotion || element.hidden || typeof element.animate !== "function") return;
+    const animation = element.animate([
+      { opacity: 0.4, transform: "translateY(6px)" },
+      { opacity: 1, transform: "translateY(0)" }
+    ], { duration: 220, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" });
+    requestListAnimations.set(element, animation);
+    animation.onfinish = () => {
+      if (requestListAnimations.get(element) === animation) requestListAnimations.delete(element);
+    };
+  });
+}

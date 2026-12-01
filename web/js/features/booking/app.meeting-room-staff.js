@@ -256,13 +256,16 @@ function initMeetingRoomStaffApproval() {
     const label = getRequesterProfileTypeLabel(deriveRequesterProfileType(item));
     return requester !== "-" && label ? `${requester} (${label})` : requester;
   };
+  // Hide the legacy status marker in UI/export text; retain raw values for writes.
+  const formatBookingReason = (reason) =>
+    (reason || "").toString().replace(/^\s*\[NO_SHOW\]\s*/i, "").trim();
   const NO_SHOW_REASON_MARKER = "[NO_SHOW]";
   const isNoShowReason = (reason) =>
     (reason || "").toString().trim().toUpperCase().startsWith(NO_SHOW_REASON_MARKER);
   const buildNoShowReason = (reason = "") => {
     const text = (reason || "").toString().trim();
     if (isNoShowReason(text)) return text;
-    return `${NO_SHOW_REASON_MARKER} ไม่มาใช้ห้องตามเวลาจอง`;
+    return `${NO_SHOW_REASON_MARKER} ไม่พบการเข้าใช้ห้องตามวันและเวลาที่จอง`;
   };
 
   const normalizeRoomBookingAccess = (value) =>
@@ -279,7 +282,7 @@ function initMeetingRoomStaffApproval() {
     if (status === "rejected") return '<span class="badge badge-rejected">ปฏิเสธ</span>';
     if (status === "cancel_requested") return '<span class="badge badge-warning">ขอยกเลิก</span>';
     if (status === "reschedule_requested") return '<span class="badge badge-warning">ขอเปลี่ยนห้อง/เวลา</span>';
-    if (status === "no_show") return '<span class="badge badge-warning">No-show</span>';
+    if (status === "no_show") return '<span class="badge badge-warning">ไม่ได้เข้าใช้ห้อง</span>';
     return '<span class="badge badge-pending">รออนุมัติ</span>';
   };
 
@@ -425,7 +428,7 @@ function initMeetingRoomStaffApproval() {
     if (status === "rejected") return "ไม่อนุมัติ / ยกเลิกแล้ว";
     if (status === "cancel_requested") return "ขอยกเลิก (รออนุมัติ)";
     if (status === "reschedule_requested") return "ขอเปลี่ยนห้อง/เวลา (รออนุมัติ)";
-    if (status === "no_show") return "ไม่มาใช้ห้อง (No-show)";
+    if (status === "no_show") return "ไม่ได้เข้าใช้ห้อง";
     return "รออนุมัติ";
   };
 
@@ -475,7 +478,7 @@ function initMeetingRoomStaffApproval() {
       ]);
     }
     const reasonNote = getBookingReasonNote(booking);
-    if (reasonNote) notes.push(["เหตุผล/หมายเหตุ", reasonNote]);
+    if (reasonNote) notes.push(["เหตุผล/หมายเหตุ", formatBookingReason(reasonNote)]);
     const noteRows = notes
       .map(([label, value]) => `<div class="meeting-row-meta${label === "เหตุผล/หมายเหตุ" ? " meeting-reason-meta" : ""}"><strong>${escapeText(label)}:</strong> ${escapeText(value)}</div>`)
       .join("");
@@ -517,7 +520,7 @@ function initMeetingRoomStaffApproval() {
                   <td data-label="เวลา">${escapeText(`${item.startTime || "-"} - ${item.endTime || "-"}`)}</td>
                   <td data-label="ผู้ขอ">${escapeText(formatRequesterDisplay(item))}</td>
                   <td data-label="วัตถุประสงค์">${renderBookingPurposeContent(item)}</td>
-                  ${reasonNote ? `<td class="meeting-day-reason-row" data-label="เหตุผล/หมายเหตุ"><span class="meeting-day-reason-value">${escapeText(reasonNote)}</span></td>` : ""}
+                  ${reasonNote ? `<td class="meeting-day-reason-row" data-label="เหตุผล/หมายเหตุ"><span class="meeting-day-reason-value">${escapeText(formatBookingReason(reasonNote))}</span></td>` : ""}
                   <td data-label="สถานะ">
                     <span class="status-pill ${statusBadgeClass(item.status)}">${escapeText(statusText(item.status))}</span>
                   </td>
@@ -584,7 +587,7 @@ function initMeetingRoomStaffApproval() {
           : (booking.status === "rejected" || booking.status === "no_show")
             ? booking.rejectionReason
             : booking.cancelRequestReason || booking.rescheduleRequestReason || booking.rejectionReason;
-      if (reasonNote) rows.push(["เหตุผล/หมายเหตุ", reasonNote]);
+      if (reasonNote) rows.push(["เหตุผล/หมายเหตุ", formatBookingReason(reasonNote)]);
       bookingDetailBodyEl.innerHTML = `
         <div class="meeting-booking-detail-shell">
           <div class="meeting-booking-detail-grid">
@@ -614,6 +617,9 @@ function initMeetingRoomStaffApproval() {
   let unsubscribeHistory = null;
   let unsubscribeRooms = null;
   let unsubscribeHolidays = null;
+  const requestSkeletonHtml = allTableBody.innerHTML;
+  let requestsHaveLoaded = false;
+  let historyLoading = false;
   let hasRenderedOnce = false;
   let subscribeGuardTimer = null;
   let activeTab = "requests";
@@ -1709,7 +1715,7 @@ function initMeetingRoomStaffApproval() {
     if (value === "rejected") return "ไม่อนุมัติ";
     if (value === "cancel_requested") return "ขอยกเลิก";
     if (value === "reschedule_requested") return "ขอเปลี่ยนห้อง/เวลา";
-    if (value === "no_show") return "ไม่มาใช้ห้อง (No-show)";
+    if (value === "no_show") return "ไม่ได้เข้าใช้ห้อง";
     if (value === "pending") return "รออนุมัติ";
     return value;
   };
@@ -1854,7 +1860,7 @@ function initMeetingRoomStaffApproval() {
       "รูปแบบโครงการ": booking.projectMode || "",
       "รหัสโครงการ": booking.projectCode || "",
       "สถานะ": statusText(booking.status),
-      "เหตุผลไม่อนุมัติ": booking.rejectionReason || "",
+      "เหตุผลไม่อนุมัติ": formatBookingReason(booking.rejectionReason),
       "ห้องที่ขอเปลี่ยน": booking.rescheduleRequestedRoomId
         ? normalizeRoomDisplay(booking.rescheduleRequestedRoomId, booking.rescheduleRequestedRoomName)
         : "",
@@ -1919,7 +1925,7 @@ function initMeetingRoomStaffApproval() {
     if (existing) return existing;
     const pager = document.createElement("div");
     pager.id = "meetingRoomStaffPager";
-    pager.className = "list-pagination-controls";
+    pager.className = "pattern-pagination";
     pager.setAttribute("aria-live", "polite");
     wrapper.insertAdjacentElement("afterend", pager);
     return pager;
@@ -1941,29 +1947,25 @@ function initMeetingRoomStaffApproval() {
 
   const renderMeetingPager = (meta) => {
     if (!meetingPagerEl) return;
-    if (!meta || meta.total <= STAFF_MEETING_PAGE_SIZE) {
+    if (!meta) {
       meetingPagerEl.innerHTML = "";
       meetingPagerEl.hidden = true;
       return;
     }
     meetingPagerEl.hidden = false;
     meetingPagerEl.innerHTML = `
-      <span class="list-pagination-summary">
-        แสดง ${escapeText(meta.startIndex + 1)}-${escapeText(meta.endIndex)} จาก ${escapeText(meta.total)} รายการ
-      </span>
-      <button
-        class="btn-ghost list-pagination-btn"
-        type="button"
-        data-meeting-page-action="prev"
-        ${meta.currentPage <= 1 ? "disabled" : ""}
-      >ก่อนหน้า</button>
-      <span class="list-pagination-page">หน้า ${escapeText(meta.currentPage)} / ${escapeText(meta.totalPages)}</span>
-      <button
-        class="btn-ghost list-pagination-btn"
-        type="button"
-        data-meeting-page-action="next"
-        ${meta.currentPage >= meta.totalPages ? "disabled" : ""}
-      >ถัดไป</button>
+      <strong class="pattern-table-total">ทั้งหมด ${escapeText(meta.total)} รายการ</strong>
+      <nav aria-label="เปลี่ยนหน้ารายการคำขอห้องประชุม" ${meta.total <= STAFF_MEETING_PAGE_SIZE ? "hidden" : ""}>
+        <button class="pattern-page-button" type="button" data-meeting-page-action="prev"
+          aria-label="ก่อนหน้า" title="ก่อนหน้า" ${meta.currentPage <= 1 ? "disabled" : ""}>
+          <span aria-hidden="true">‹</span>
+        </button>
+        <span role="status" aria-live="polite">หน้า ${escapeText(meta.currentPage)} / ${escapeText(meta.totalPages)}</span>
+        <button class="pattern-page-button" type="button" data-meeting-page-action="next"
+          aria-label="ถัดไป" title="ถัดไป" ${meta.currentPage >= meta.totalPages ? "disabled" : ""}>
+          <span aria-hidden="true">›</span>
+        </button>
+      </nav>
     `;
   };
 
@@ -2149,6 +2151,12 @@ function initMeetingRoomStaffApproval() {
   };
 
   const render = () => {
+    if ((activeTab === "history" && historyLoading) ||
+        (activeTab !== "history" && !requestsHaveLoaded && !bookingsLoadFailed)) {
+      allTableBody.innerHTML = requestSkeletonHtml;
+      return;
+    }
+    if (activeTab !== "history" && !requestsHaveLoaded && bookingsLoadFailed) return;
     hasRenderedOnce = true;
     if (subscribeGuardTimer) {
       window.clearTimeout(subscribeGuardTimer);
@@ -2295,7 +2303,7 @@ function initMeetingRoomStaffApproval() {
     if (booking.status !== "reschedule_requested" && booking.status !== "cancel_requested" && status === "rejected") {
       let rejectionReason = (options.rejectionReason || "").toString().trim();
       if (!rejectionReason) {
-        rejectionReason = (await askRejectionReason(booking.rejectionReason || "")) || "";
+        rejectionReason = (await askRejectionReason(formatBookingReason(booking.rejectionReason))) || "";
       }
       if (!rejectionReason) {
         setStaffActionMessage("กรุณาระบุเหตุผลที่ไม่อนุมัติ", "#b91c1c");
@@ -2441,7 +2449,11 @@ function initMeetingRoomStaffApproval() {
   };
 
   const subscribeBookings = ({ calendarOnly = false } = {}) => {
-    if (!hasFirestore) return;
+    if (!hasFirestore) {
+      bookingsLoadFailed = true;
+      allTableBody.innerHTML = '<tr><td colspan="5">ระบบฐานข้อมูลยังไม่พร้อม กรุณาลองใหม่</td></tr>';
+      return;
+    }
     const activeUnsubscribe = calendarOnly ? unsubscribeCalendar : unsubscribe;
     if (typeof activeUnsubscribe === "function") {
       try {
@@ -2466,7 +2478,8 @@ function initMeetingRoomStaffApproval() {
         window.clearTimeout(subscribeGuardTimer);
       }
       subscribeGuardTimer = window.setTimeout(() => {
-        if (hasRenderedOnce) return;
+        if (requestsHaveLoaded || bookingsLoadFailed) return;
+        bookingsLoadFailed = true;
         allTableBody.innerHTML = `
           <tr>
             <td colspan="5">โหลดข้อมูลนานผิดปกติ โปรดลองรีเฟรชหน้าอีกครั้ง</td>
@@ -2483,6 +2496,7 @@ function initMeetingRoomStaffApproval() {
             requestBookings = requestBookings.map((booking) => updatedById.get(booking.id) || booking);
           } else {
             requestBookings = nextBookings;
+            requestsHaveLoaded = true;
           }
           syncLoadedBookings();
           syncStaffRequestNotifications(requestBookings);
@@ -2491,6 +2505,8 @@ function initMeetingRoomStaffApproval() {
           render();
         },
         (err) => {
+          bookingsLoadFailed = true;
+          if (subscribeGuardTimer) window.clearTimeout(subscribeGuardTimer);
           const code = (err?.code || "").toString().trim();
           if (code === "permission-denied" && !readCurrentUserEmail()) {
             if (queueBody) {
@@ -2532,6 +2548,7 @@ function initMeetingRoomStaffApproval() {
       if (calendarOnly) unsubscribeCalendar = nextUnsubscribe;
       else unsubscribe = nextUnsubscribe;
     } catch (err) {
+      if (subscribeGuardTimer) window.clearTimeout(subscribeGuardTimer);
       bookingsLoadFailed = true;
       const detail = err?.code ? ` (${err.code})` : "";
       if (queueBody) {
@@ -2598,6 +2615,7 @@ function initMeetingRoomStaffApproval() {
     if (!hasFirestore) return;
     const validationMessage = validateHistoryDateRange();
     if (validationMessage) {
+      historyLoading = false;
       historyLoadErrorText = validationMessage;
       render();
       setStaffActionMessage(validationMessage, "#b91c1c");
@@ -2611,6 +2629,7 @@ function initMeetingRoomStaffApproval() {
       historyBookings = [...bookings];
     }
     historyHasLoaded = true;
+    historyLoading = true;
     historyLoadErrorText = "";
     pageByTab.history = 1;
     render();
@@ -2628,17 +2647,19 @@ function initMeetingRoomStaffApproval() {
       unsubscribeHistory = firestore.onSnapshot(
         historyQuery,
         (snapshot) => {
+          historyLoading = false;
           historyBookings = snapshot.docs.map(mapSnapshotDoc);
           syncLoadedBookings();
           historyLoadErrorText = "";
           clearStaffAutoRetry();
-          setStaffActionMessage(
-            `โหลดข้อมูล ${historyBookings.length} รายการ${historyBookings.length >= STAFF_BOOKING_LIST_LIMIT ? " (ถึงขีดจำกัด 1,000 รายการ เลือกช่วงวันที่เพื่อค้นย้อนหลัง)" : ""}`,
-            "#047857"
-          );
+          setStaffActionMessage("");
+          if (historyBookings.length >= STAFF_BOOKING_LIST_LIMIT) {
+            setStaffActionMessage("ถึงขีดจำกัด 1,000 รายการ เลือกช่วงวันที่เพื่อค้นย้อนหลัง", "#6b7280");
+          }
           render();
         },
         (err) => {
+          historyLoading = false;
           const detail = err?.code ? ` (${err.code})` : "";
           historyBookings = [];
           syncLoadedBookings();
@@ -2649,6 +2670,7 @@ function initMeetingRoomStaffApproval() {
         }
       );
     } catch (err) {
+      historyLoading = false;
       const detail = err?.code ? ` (${err.code})` : "";
       historyBookings = [];
       syncLoadedBookings();
@@ -2664,12 +2686,15 @@ function initMeetingRoomStaffApproval() {
     if (tabButtons.length) {
       tabButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
-          updateTabUI(btn.dataset.meetingStaffTab || "requests");
+          const nextTab = btn.dataset.meetingStaffTab || "requests";
+          if (nextTab === activeTab) return;
+          updateTabUI(nextTab);
           pageByTab[activeTab] = 1;
           if (activeTab === "history" && !historyHasLoaded) {
             subscribeHistoryBookings();
           }
           render();
+          window.animateRequestListTransition?.(allTableBody.closest(".table-wrapper"), meetingPagerEl);
         });
       });
     }

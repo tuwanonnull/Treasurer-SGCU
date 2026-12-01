@@ -85,3 +85,17 @@ test('mobile controllers load once before app initialization', () => {
     assert.equal(typeof context[`init${name}MobileActionBar`], 'function');
   }
 });
+
+test('CSS rejects unclosed blocks before they absorb later imports', t => {
+  const { root, write } = fixture(t);
+  const entry = write('style.css', '@import url("./ui.css");\n@import url("./desktop.css");\n');
+  write('desktop.css', '.desktop { display: grid; }\n');
+  write('ui.css', '@media (max-width: 720px) {\n@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }\n');
+  assert.throws(() => readCssSource(entry, { root }), /Unclosed CSS block: .*ui\.css:1/);
+  write('ui.css', '.icon::before { content: "}"; } /* { in a comment */\n');
+  assert.match(readCssSource(entry, { root }), /\.desktop \{ display: grid; \}/);
+  write('ui.css', '.x { color: red; }}');
+  assert.throws(() => readCssSource(entry, { root }), /Unexpected CSS closing brace/);
+  write('ui.css', '/* unterminated comment');
+  assert.throws(() => readCssSource(entry, { root }), /Unclosed CSS comment/);
+});

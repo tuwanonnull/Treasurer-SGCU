@@ -8,6 +8,7 @@
 @import url("./core/layout.css");
 @import url("./core/navigation.css");
 @import url("./components/ui.css");
+@import url("./components/table-pagination.css");
 @import url("./pages/home.css");
 @import url("./pages/about-org.css");
 @import url("./pages/treasurer-handover.css");

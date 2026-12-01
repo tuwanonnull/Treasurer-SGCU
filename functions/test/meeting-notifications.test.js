@@ -37,7 +37,7 @@ test("builds requester approval and no-show notifications", () => {
   assert.match(approved.title, /อนุมัติ/);
   const noShowData = { ...booking, status: "rejected", rejectionReason: "[NO_SHOW] ไม่มาตามเวลา" };
   assert.equal(normalizeBookingStatus(noShowData), "no_show");
-  assert.match(buildRequesterBookingNotification({ ...booking, status: "approved" }, noShowData).title, /No-show/);
+  assert.match(buildRequesterBookingNotification({ ...booking, status: "approved" }, noShowData).title, /ไม่ได้เข้าใช้ห้อง/);
 });
 
 test("filters meeting staff recipients using page permissions", () => {

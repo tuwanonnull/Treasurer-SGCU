@@ -214,6 +214,7 @@
   `;
 
   const renderFollowupCell = (item) => {
+    if (staffRequestTabMode === "history" || !isStaffBorrowQueueItem(item)) return "-";
     const meta = buildBorrowFollowupMeta(item);
     if ((item?.status !== STATUS_APPROVED && item?.status !== STATUS_RECEIVED) || !meta.dueSoon) return "-";
     return `<span class="badge ${safeEscape(meta.badgeClass)}">${safeEscape(meta.statusText)}</span>`;
@@ -267,6 +268,11 @@
 
   const renderStaffQueue = () => {
     if (!staffQueueTableBody) return;
+    if (myRequestsLoadState === "loading" && staffRequestTabMode === "queue") {
+      staffQueueTableBody.innerHTML = staffRequestSkeletonHtml;
+      renderStaffRequestPager(null);
+      return;
+    }
     setStaffRequestPanelMeta();
     const totalList = [...borrowRequests]
       .filter((item) => !item.isDeleted)
@@ -323,6 +329,11 @@
 
   const renderStaffHistory = () => {
     if (!staffQueueTableBody) return;
+    if (myRequestsLoadState === "loading" && staffRequestTabMode === "history") {
+      staffQueueTableBody.innerHTML = staffRequestSkeletonHtml;
+      renderStaffRequestPager(null);
+      return;
+    }
     const totalHistoryList = [...borrowRequests]
       .filter((item) => !item.isDeleted)
       .filter(isStaffBorrowHistoryItem)

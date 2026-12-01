@@ -44,7 +44,7 @@ export function buildRequesterBookingNotification(before, after) {
   const title = nextStatus === "approved"
     ? "คำขอห้องประชุมได้รับอนุมัติ"
     : nextStatus === "no_show"
-      ? "บันทึกไม่มาใช้ห้องประชุม (No-show)"
+      ? "บันทึกไม่ได้เข้าใช้ห้อง"
       : "คำขอห้องประชุมไม่อนุมัติ/ยกเลิก";
   return {
     title,

@@ -138,42 +138,26 @@
                     </tr>
                   </thead>
                   <tbody id="staffBorrowQueueTableBody">
-                    <tr>
-                      <td>08/10/2568</td>
-                      <td>ชมรมดนตรีไทย</td>
-                      <td>ไมค์ไร้สาย 2 ชุด</td>
-                      <td>10-12 ต.ค. 2568</td>
-                      <td>
-                        <select class="staff-status-select is-pending" aria-label="จัดการสถานะคำขอ">
-                          <option value="pending" selected>รออนุมัติ</option>
-                          <option value="approved">อนุมัติแล้ว</option>
-                          <option value="received">รับของแล้ว</option>
-                          <option value="rejected">ไม่อนุมัติ</option>
-                          <option value="cancelled">ยกเลิก</option>
-                          <option value="returned">คืนแล้ว</option>
-                          <option value="delete">ลบคำขอ</option>
-                        </select>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>07/10/2568</td>
-                      <td>ฝ่ายกิจกรรม SGCU</td>
-                      <td>เก้าอี้พลาสติก 50 ตัว</td>
-                      <td>09-11 ต.ค. 2568</td>
-                      <td>
-                        <select class="staff-status-select is-approved" aria-label="จัดการสถานะคำขอ">
-                          <option value="pending">รออนุมัติ</option>
-                          <option value="approved" selected>อนุมัติแล้ว</option>
-                          <option value="received">รับของแล้ว</option>
-                          <option value="rejected">ไม่อนุมัติ</option>
-                          <option value="cancelled">ยกเลิก</option>
-                          <option value="returned">คืนแล้ว</option>
-                          <option value="delete">ลบคำขอ</option>
-                        </select>
-                      </td>
-                    </tr>
-                    <!-- ตัวอย่างเท่านั้น: ผูกข้อมูลจริงด้วย JS -->
-                  </tbody>
+<tr class="staff-request-loading-status"><td colspan="5"><span role="status">กำลังโหลดรายการคำขอ…</span></td></tr>
+<tr class="staff-request-skeleton-row borrow-staff-row" aria-hidden="true"><td colspan="5"><article class="borrow-staff-request-card">
+  <header class="borrow-queue-card-header"><div class="borrow-staff-card-topline"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div><div class="borrow-queue-badges"><span class="staff-request-skeleton-action"></span></div></header>
+  <div class="borrow-staff-card-main"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+  <div class="borrow-staff-card-assets"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+  <div class="borrow-staff-card-period"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-action"></span></div>
+</article></td></tr>
+<tr class="staff-request-skeleton-row borrow-staff-row" aria-hidden="true"><td colspan="5"><article class="borrow-staff-request-card">
+  <header class="borrow-queue-card-header"><div class="borrow-staff-card-topline"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div><div class="borrow-queue-badges"><span class="staff-request-skeleton-action"></span></div></header>
+  <div class="borrow-staff-card-main"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+  <div class="borrow-staff-card-assets"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+  <div class="borrow-staff-card-period"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-action"></span></div>
+</article></td></tr>
+<tr class="staff-request-skeleton-row borrow-staff-row" aria-hidden="true"><td colspan="5"><article class="borrow-staff-request-card">
+  <header class="borrow-queue-card-header"><div class="borrow-staff-card-topline"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div><div class="borrow-queue-badges"><span class="staff-request-skeleton-action"></span></div></header>
+  <div class="borrow-staff-card-main"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+  <div class="borrow-staff-card-assets"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+  <div class="borrow-staff-card-period"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-action"></span></div>
+</article></td></tr>
+</tbody>
                 </table>
               </div>
             </div>

@@ -1788,3 +1788,37 @@
   border-top-right-radius: 0;
   padding-top: 12px;
 }
+
+/* A failed route keeps its own page layout and offers an inline retry. */
+.page-route-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--preview-border, var(--theme-pink-200, #fecdd3));
+  border-radius: 12px;
+  background: var(--preview-surface, var(--theme-pink-50, #fff1f2));
+  color: var(--preview-text, var(--theme-pink-800, #9d174d));
+}
+
+.page-route-error button {
+  padding: 8px 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.page-route-error button:hover {
+  background: var(--preview-raised, var(--theme-pink-100, #ffe4f1));
+}
+
+.page-route-error button:focus-visible {
+  outline: 2px solid var(--color-accent, #be185d);
+  outline-offset: 3px;
+}

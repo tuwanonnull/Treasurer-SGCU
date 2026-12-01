@@ -1,3 +1,4 @@
+@import url("./table-pagination.css");
 /* Opt-in layout primitives: content roles are independent of the dataset. */
 .layout-lab { background: var(--color-surface-muted); color: var(--color-text); font-size: 16px; line-height: 1.65; }
 .layout-lab [hidden] { display: none !important; }
@@ -149,9 +150,6 @@ html[data-theme="dark"] .pattern-table-panel { border-color: var(--color-border)
 .pattern-button:hover:not(:disabled) { border-color:var(--color-accent); background:var(--color-surface-muted); }
 .pattern-button:disabled { opacity:.45; cursor:not-allowed; }
 .pattern-button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
-.pattern-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px; margin-top:2px; font-size:12px; }
-.pattern-pagination label, .pattern-pagination nav { display:flex; align-items:center; gap:2px; }
-.pattern-pagination .sg-input { width:auto; min-height:36px; padding:6px 10px; font-size:12px; }
 @media(max-width:640px) { .pattern-panel-actions { width:100%; justify-content:flex-start; } .pattern-panel-actions .sg-segment-field { width:100%; } .pattern-pagination nav { margin-left:auto; } }
 
 /* Secondary actions use the segmented control's typography and palette. */
@@ -162,12 +160,6 @@ html[data-theme="dark"] .pattern-button-secondary:hover:not(:disabled) { backgro
 @media(prefers-reduced-motion:reduce) { .pattern-button-secondary { transition:none; } }
 
 /* Borderless pagination retains a generous target and keyboard focus. */
-.pattern-page-button { display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px; width:32px; min-height:32px; padding:0; border:0; background:transparent; color:var(--color-text-muted); font-size:24px; font-weight:300; line-height:1; }
-.pattern-page-button:hover:not(:disabled) { background:var(--color-surface-muted); color:var(--color-accent); }
-.pattern-pagination nav { font-weight:400; }
-.pattern-table-total { color:#15803d; font-size:12px; font-weight:600; }
-html[data-theme="dark"] .pattern-table-total { color:#86efac; }
-@media(pointer:coarse) { .pattern-page-button { flex-basis:44px; width:44px; min-height:44px; } }
 /* Anatomy labels share the same slots as cards, without changing table semantics. */
 .layout-lab[data-anatomy="true"] .pattern-table :is(th,td) { outline:1px dashed var(--color-border); outline-offset:-2px; }
 .layout-lab[data-anatomy="true"] :is(.pattern-panel-actions, .pattern-pagination label, .pattern-pagination nav) { flex-wrap:wrap; }
@@ -192,14 +184,12 @@ html[data-theme="dark"] .pattern-table-total { color:#86efac; }
 .pattern-empty { color:var(--color-text); }
 .pattern-empty p { color:var(--color-text-muted); font-size:14px; }
 .pattern-grid > .pattern-empty { grid-column:1 / -1; }
-.pattern-table-total.is-loading { color:var(--color-text-muted); font-weight:400; }
 @keyframes pattern-loading { from { opacity:.35; } to { opacity:.8; } }
 @media(prefers-reduced-motion:reduce) { .pattern-skeleton { animation:none; opacity:.6; } }
 
 /* All rows remain in a bounded scroll area, with column labels kept visible. */
 .pattern-table-scroll.is-scrollable { max-height:min(520px, 60dvh); }
 .pattern-table-scroll.is-scrollable th { position:sticky; top:0; z-index:1; }
-.pattern-pagination:has(nav[hidden]) { min-height:28px; }
 .layout-lab .pattern-empty strong { color:var(--color-text); }
 html[data-theme="dark"] .layout-lab .pattern-empty { background:var(--color-surface-muted); border-color:var(--color-border); }
 

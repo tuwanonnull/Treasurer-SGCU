@@ -160,6 +160,9 @@
       return;
     }
 
+    const pendingSnapshots = new Set(BORROW_REQUEST_COLLECTIONS.flatMap((name) =>
+      (shouldReadAllRequests ? ["active", "history"] : ["mine"]).map((scope) => `${name}:${scope}`)
+    ));
     BORROW_REQUEST_COLLECTIONS.forEach((collectionName) => {
       const colRef = firestore.collection(firestore.db, collectionName);
       const querySpecs = shouldReadAllRequests
@@ -206,8 +209,10 @@
           if (accessCheckSeq !== borrowStaffAccessCheckSeq) return;
           collectionSnapshotErrors.set(snapshotKey, "");
           collectionSnapshotCounts.set(snapshotKey, Number(snapshot.size || 0));
-          myRequestsLoadState = "loaded";
-          myRequestsLoadError = "";
+          pendingSnapshots.delete(snapshotKey);
+          const hasSnapshotError = Array.from(collectionSnapshotErrors.values()).some(Boolean);
+          myRequestsLoadState = hasSnapshotError ? "error" : pendingSnapshots.size ? "loading" : "loaded";
+          if (!hasSnapshotError) myRequestsLoadError = "";
           const normalized = [];
           const badDocIds = [];
           snapshot.docs.forEach((docSnap) => {
@@ -222,12 +227,7 @@
           });
           collectionSnapshotRows.set(snapshotKey, normalized);
           mergeAndRender();
-          const visibleCount = borrowRequestsSnapshotCount;
-          if (visibleCount > 0) {
-            setStaffQueueMessage(`โหลดคำขอสำเร็จ ${visibleCount} รายการ`, "#047857");
-          } else {
-            setStaffQueueMessage("", "#374151");
-          }
+          setStaffQueueMessage("");
           if (badDocIds.length) {
             setStaffQueueStatusMessage(
               `ข้ามข้อมูลที่รูปแบบผิด ${badDocIds.length} รายการ (ID: ${badDocIds.join(", ")})`
@@ -241,6 +241,7 @@
           collectionSnapshotErrors.set(snapshotKey, code || "unknown");
           collectionSnapshotRows.set(snapshotKey, []);
           collectionSnapshotCounts.set(snapshotKey, 0);
+          pendingSnapshots.delete(snapshotKey);
           myRequestsLoadState = "error";
           myRequestsLoadError = code === "permission-denied"
             ? (shouldReadAllRequests

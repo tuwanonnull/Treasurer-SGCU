@@ -130,6 +130,9 @@ function initMeetingRoomBookingApp() {
   const NO_SHOW_LOOKBACK_DAYS = 90;
   const NO_SHOW_BLOCK_THRESHOLD = 3;
   const NO_SHOW_BLOCK_DAYS = 30;
+  // Hide the legacy status marker in UI/export text; retain raw values for writes.
+  const formatBookingReason = (reason) =>
+    (reason || "").toString().replace(/^\s*\[NO_SHOW\]\s*/i, "").trim();
   const NO_SHOW_REASON_MARKER = "[NO_SHOW]";
   let projectLookupPromise = null;
   let projectLookupReady = false;
@@ -208,7 +211,7 @@ function initMeetingRoomBookingApp() {
   const buildNoShowReason = (reason = "") => {
     const text = (reason || "").toString().trim();
     if (isNoShowReason(text)) return text;
-    return `${NO_SHOW_REASON_MARKER} ไม่มาใช้ห้องตามเวลาจอง`;
+    return `${NO_SHOW_REASON_MARKER} ไม่พบการเข้าใช้ห้องตามวันและเวลาที่จอง`;
   };
 
   const normalizeRoomBookingAccess = (value) =>
@@ -730,8 +733,8 @@ function initMeetingRoomBookingApp() {
     }
     if (rejectedCount) {
       const isNoShow = latest.status === "no_show";
-      const statusLabel = isNoShow ? "ถูกบันทึกเป็น No-show" : "ถูกไม่อนุมัติ/ยกเลิก";
-      const reasonText = latest.rejectionReason;
+      const statusLabel = isNoShow ? "ถูกบันทึกว่าไม่ได้เข้าใช้ห้อง" : "ถูกไม่อนุมัติ/ยกเลิก";
+      const reasonText = formatBookingReason(latest.rejectionReason);
       const title = `คำขอห้องประชุม${statusLabel} (${rejectedCount})`;
       const body = `${latest.room} • ${schedule}${reasonText ? ` • เหตุผล: ${reasonText}` : ""}`;
       maybeSendBrowserNotification(
@@ -1340,7 +1343,7 @@ function initMeetingRoomBookingApp() {
               ? `<div class="meeting-row-meta">ติดต่อ: ${escapeText(item.contactPhone || "-")}${item.contactInfo ? ` / ${escapeText(item.contactInfo)}` : ""}</div>`
               : "";
             const rejectedLine = item.status === "rejected" && item.rejectionReason
-              ? `<div class="meeting-row-meta">เหตุผล/หมายเหตุ: ${escapeText(item.rejectionReason)}</div>`
+              ? `<div class="meeting-row-meta">เหตุผล/หมายเหตุ: ${escapeText(formatBookingReason(item.rejectionReason))}</div>`
               : "";
             return `
               <tr>
@@ -1543,7 +1546,7 @@ function initMeetingRoomBookingApp() {
     const editableBookingIds = new Set(ownReschedulableBookings().map((item) => item.id));
     myRequestsBody.innerHTML = own.map((item) => {
       const notes = [];
-      if (item.rejectionReason) notes.push(`หมายเหตุจาก Staff: ${item.rejectionReason}`);
+      if (item.rejectionReason) notes.push(`หมายเหตุจาก Staff: ${formatBookingReason(item.rejectionReason)}`);
       if (item.status === "cancel_requested" && item.cancelRequestReason) notes.push(`เหตุผลขอยกเลิก: ${item.cancelRequestReason}`);
       if (item.status === "reschedule_requested") {
         notes.push(`เวลาเดิม: ${formatDate(item.date)} ${item.startTime || "-"}–${item.endTime || "-"} → ขอเปลี่ยนเป็น: ${normalizeRoomDisplay(item.rescheduleRequestedRoomId, item.rescheduleRequestedRoomName)} · ${formatDate(item.rescheduleRequestedDate)} ${item.rescheduleRequestedStartTime || "-"}–${item.rescheduleRequestedEndTime || "-"}`);
@@ -1796,7 +1799,7 @@ function initMeetingRoomBookingApp() {
     if (normalized === "rejected") return "ไม่อนุมัติ / ยกเลิกแล้ว";
     if (normalized === "cancel_requested") return "ขอยกเลิก (รออนุมัติ)";
     if (normalized === "reschedule_requested") return "ขอเปลี่ยนห้อง/เวลา (รออนุมัติ)";
-    if (normalized === "no_show") return "ไม่มาใช้ห้อง (No-show)";
+    if (normalized === "no_show") return "ไม่ได้เข้าใช้ห้อง";
     return "รออนุมัติ";
   };
 
@@ -1815,7 +1818,7 @@ function initMeetingRoomBookingApp() {
     if (value === "rejected") return "ไม่อนุมัติ";
     if (value === "cancel_requested") return "ขอยกเลิก";
     if (value === "reschedule_requested") return "ขอเปลี่ยนห้อง/เวลา";
-    if (value === "no_show") return "ไม่มาใช้ห้อง (No-show)";
+    if (value === "no_show") return "ไม่ได้เข้าใช้ห้อง";
     if (value === "pending") return "รออนุมัติ";
     return value;
   };
@@ -1964,7 +1967,7 @@ function initMeetingRoomBookingApp() {
       payload.rejectionReason = buildNoShowReason(booking.rejectionReason || "");
     }
     if (booking.status !== "reschedule_requested" && booking.status !== "cancel_requested" && nextStatus === "rejected") {
-      let rejectionReason = (await askRejectionReason(booking.rejectionReason || "")) || "";
+      let rejectionReason = (await askRejectionReason(formatBookingReason(booking.rejectionReason))) || "";
       if (!rejectionReason) {
         setBookingDetailStatusMessage("กรุณาระบุเหตุผลที่ไม่อนุมัติ", "#b91c1c");
         return;
@@ -2080,7 +2083,7 @@ function initMeetingRoomBookingApp() {
       : "ประชุมทั่วไป";
     const cancelReason = booking.cancelRequestReason || "-";
     const rescheduleReason = booking.rescheduleRequestReason || "-";
-    const rejectionReason = booking.rejectionReason || "-";
+    const rejectionReason = formatBookingReason(booking.rejectionReason) || "-";
     const requestedDate = booking.rescheduleRequestedDate || "-";
     const requestedTime = booking.rescheduleRequestedDate
       ? `${booking.rescheduleRequestedStartTime || "-"} - ${booking.rescheduleRequestedEndTime || "-"}`
@@ -2120,7 +2123,7 @@ function initMeetingRoomBookingApp() {
         : (booking.status === "rejected" || booking.status === "no_show")
           ? rejectionReason
           : [cancelReason, rescheduleReason, rejectionReason].find((value) => value !== "-") || "-";
-    if (reasonNote !== "-") rows.push(["เหตุผล/หมายเหตุ", reasonNote]);
+    if (reasonNote !== "-") rows.push(["เหตุผล/หมายเหตุ", formatBookingReason(reasonNote)]);
     const selectOptions = [
       "pending",
       "approved",
@@ -2318,7 +2321,7 @@ function initMeetingRoomBookingApp() {
                     ? item.rejectionReason
                     : item.cancelRequestReason || item.rescheduleRequestReason || item.rejectionReason;
               const desktopReason = reasonNote
-                ? `<div class="meeting-row-meta meeting-reason-meta"><strong>เหตุผล/หมายเหตุ:</strong> ${escapeText(reasonNote)}</div>`
+                ? `<div class="meeting-row-meta meeting-reason-meta"><strong>เหตุผล/หมายเหตุ:</strong> ${escapeText(formatBookingReason(reasonNote))}</div>`
                 : "";
               return `
                 <tr data-booking-id="${escapeText(item.id || "")}">
@@ -2326,7 +2329,7 @@ function initMeetingRoomBookingApp() {
                   <td data-label="ห้อง">${escapeText(normalizeRoomDisplay(item.roomId, item.roomName))}</td>
                   <td data-label="ผู้ขอ">${escapeText(formatRequesterDisplay(item))}</td>
                   <td data-label="วัตถุประสงค์">${escapeText(item.purpose || "-")}${desktopReason}</td>
-                  ${reasonNote ? `<td class="meeting-day-reason-row" data-label="เหตุผล/หมายเหตุ"><span class="meeting-day-reason-value">${escapeText(reasonNote)}</span></td>` : ""}
+                  ${reasonNote ? `<td class="meeting-day-reason-row" data-label="เหตุผล/หมายเหตุ"><span class="meeting-day-reason-value">${escapeText(formatBookingReason(reasonNote))}</span></td>` : ""}
                   <td data-label="สถานะ">
                     <span class="status-pill ${statusBadgeClass(item.status)}">${escapeText(statusText(item.status))}</span>
                   </td>
@@ -2982,7 +2985,7 @@ function initMeetingRoomBookingApp() {
         ? restriction.blockedUntil.toLocaleDateString("th-TH", { day: "2-digit", month: "short", year: "numeric" })
         : "-";
       setMessage(
-        `บัญชีนี้ถูกจำกัดสิทธิ์ชั่วคราวจากประวัติ No-show (${restriction.noShowCount} ครั้ง) ใช้งานใหม่ได้หลัง ${blockedUntilText}`,
+        `บัญชีนี้ถูกจำกัดสิทธิ์ชั่วคราวจากประวัติไม่ได้เข้าใช้ห้อง (${restriction.noShowCount} ครั้ง) ใช้งานใหม่ได้หลัง ${blockedUntilText}`,
         "#b91c1c"
       );
       return;
@@ -3102,7 +3105,7 @@ function initMeetingRoomBookingApp() {
       return;
     }
     if (booking.status === "no_show") {
-      setCancelMessage("คำขอนี้ถูกบันทึกเป็น No-show แล้ว", "#6b7280");
+      setCancelMessage("คำขอนี้ถูกบันทึกว่าไม่ได้เข้าใช้ห้อง แล้ว", "#6b7280");
       return;
     }
     if (booking.status === "cancel_requested") {
@@ -3216,7 +3219,7 @@ function initMeetingRoomBookingApp() {
       return;
     }
     if (booking.status === "no_show") {
-      setRescheduleMessage("คำขอนี้ถูกบันทึกเป็น No-show แล้ว", "#6b7280");
+      setRescheduleMessage("คำขอนี้ถูกบันทึกว่าไม่ได้เข้าใช้ห้อง แล้ว", "#6b7280");
       return;
     }
     if (booking.status === "cancel_requested") {
@@ -3277,7 +3280,7 @@ function initMeetingRoomBookingApp() {
         ? restriction.blockedUntil.toLocaleDateString("th-TH", { day: "2-digit", month: "short", year: "numeric" })
         : "-";
       setRescheduleMessage(
-        `บัญชีนี้ถูกจำกัดสิทธิ์ชั่วคราวจากประวัติ No-show (${restriction.noShowCount} ครั้ง) ใช้งานใหม่ได้หลัง ${blockedUntilText}`,
+        `บัญชีนี้ถูกจำกัดสิทธิ์ชั่วคราวจากประวัติไม่ได้เข้าใช้ห้อง (${restriction.noShowCount} ครั้ง) ใช้งานใหม่ได้หลัง ${blockedUntilText}`,
         "#b91c1c"
       );
       return;

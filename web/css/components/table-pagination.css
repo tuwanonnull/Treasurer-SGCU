@@ -1,0 +1,17 @@
+/* Shared table pagination used by the design system and application. */
+.pattern-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px; margin-top:2px; font-size:12px; }
+.pattern-pagination label, .pattern-pagination nav { display:flex; align-items:center; gap:2px; }
+.pattern-pagination .sg-input { width:auto; min-height:36px; padding:6px 10px; font-size:12px; }
+.pattern-pagination .pattern-page-button { display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px; width:32px; min-height:32px; padding:0; border:0; background:transparent; color:var(--color-text-muted); font-size:24px; font-weight:300; line-height:1; }
+.pattern-pagination .pattern-page-button:hover:not(:disabled) { background:var(--color-surface-muted); color:var(--color-accent); }
+.pattern-pagination nav { font-weight:400; }
+.pattern-table-total { color:#15803d; font-size:12px; font-weight:600; }
+html[data-theme="dark"] .pattern-table-total { color:#86efac; }
+@media(pointer:coarse) { .pattern-pagination .pattern-page-button { flex-basis:44px; width:44px; min-height:44px; } }
+.pattern-table-total.is-loading { color:var(--color-text-muted); font-weight:400; }
+.pattern-pagination:has(nav[hidden]) { min-height:28px; }
+.pattern-pagination[hidden], .pattern-pagination nav[hidden] { display: none; }
+.pattern-pagination .pattern-page-button { border-radius:var(--radius-pill); font-family:inherit; cursor:pointer; }
+.pattern-pagination .pattern-page-button:disabled { opacity:.45; cursor:not-allowed; }
+.pattern-pagination .pattern-page-button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+@media(max-width:640px) { .pattern-pagination nav { margin-left:auto; } }

@@ -198,6 +198,7 @@ function initBorrowAssetsApp() {
   let borrowRequests = [];
   let borrowRequestsSnapshotCount = 0;
   let currentUserEmail = "";
+  const staffRequestSkeletonHtml = staffQueueTableBody?.innerHTML || "";
   let myRequestsLoadState = "idle";
   let myRequestsLoadError = "";
   const assetMap = new Map();
@@ -283,7 +284,7 @@ function initBorrowAssetsApp() {
     if (existing) return existing;
     const pager = document.createElement("div");
     pager.id = "borrowStaffRequestPager";
-    pager.className = "list-pagination-controls";
+    pager.className = "pattern-pagination";
     pager.setAttribute("aria-live", "polite");
     wrapper.insertAdjacentElement("afterend", pager);
     return pager;
@@ -305,29 +306,25 @@ function initBorrowAssetsApp() {
 
   const renderStaffRequestPager = (meta) => {
     if (!staffRequestPagerEl) return;
-    if (!meta || meta.total <= STAFF_REQUEST_PAGE_SIZE) {
+    if (!meta) {
       staffRequestPagerEl.innerHTML = "";
       staffRequestPagerEl.hidden = true;
       return;
     }
     staffRequestPagerEl.hidden = false;
     staffRequestPagerEl.innerHTML = `
-      <span class="list-pagination-summary">
-        แสดง ${safeEscape(meta.startIndex + 1)}-${safeEscape(meta.endIndex)} จาก ${safeEscape(meta.total)} รายการ
-      </span>
-      <button
-        class="btn-ghost list-pagination-btn"
-        type="button"
-        data-borrow-page-action="prev"
-        ${meta.currentPage <= 1 ? "disabled" : ""}
-      >ก่อนหน้า</button>
-      <span class="list-pagination-page">หน้า ${safeEscape(meta.currentPage)} / ${safeEscape(meta.totalPages)}</span>
-      <button
-        class="btn-ghost list-pagination-btn"
-        type="button"
-        data-borrow-page-action="next"
-        ${meta.currentPage >= meta.totalPages ? "disabled" : ""}
-      >ถัดไป</button>
+      <strong class="pattern-table-total">ทั้งหมด ${safeEscape(meta.total)} รายการ</strong>
+      <nav aria-label="เปลี่ยนหน้ารายการขอยืมพัสดุ" ${meta.total <= STAFF_REQUEST_PAGE_SIZE ? "hidden" : ""}>
+        <button class="pattern-page-button" type="button" data-borrow-page-action="prev"
+          aria-label="ก่อนหน้า" title="ก่อนหน้า" ${meta.currentPage <= 1 ? "disabled" : ""}>
+          <span aria-hidden="true">‹</span>
+        </button>
+        <span role="status" aria-live="polite">หน้า ${safeEscape(meta.currentPage || 0)} / ${safeEscape(meta.totalPages || 0)}</span>
+        <button class="pattern-page-button" type="button" data-borrow-page-action="next"
+          aria-label="ถัดไป" title="ถัดไป" ${meta.currentPage >= meta.totalPages ? "disabled" : ""}>
+          <span aria-hidden="true">›</span>
+        </button>
+      </nav>
     `;
   };
 

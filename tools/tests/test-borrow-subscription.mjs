@@ -56,6 +56,10 @@ assert.equal(accessChecks, 1);
 assert.equal(unsubscribed, 1);
 assert.equal(listeners.length, 3, 'Authorized staff page should subscribe to active and history');
 assert.equal(context.borrowRequests.length, 0, 'Previous scope must be cleared');
+listeners[1].success({ size: 0, docs: [] });
+assert.equal(context.myRequestsLoadState, 'loading', 'Keep skeleton until both active and history queries respond');
+listeners[2].success({ size: 0, docs: [] });
+assert.equal(context.myRequestsLoadState, 'loaded', 'Both empty snapshots finish loading');
 listeners[1].error({ code: 'permission-denied' });
 assert.equal(context.myRequestsLoadState, 'error', 'A denied staff query must not remain loading');
 

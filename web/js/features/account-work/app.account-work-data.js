@@ -127,7 +127,7 @@
   if(service==='budget' && status==='approved') bucket='action';
   let org=d.organizationName || d.projectDept || d.organization || d.requester?.organizationName || (typeof d.requester==='string'?d.requester:'') || 'ไม่ระบุหน่วยงาน';
   if(service==='budget' && d.estimatedExpense!==undefined && Number.isFinite(Number(d.estimatedExpense))) org+=` · ${Number(d.estimatedExpense).toLocaleString('th-TH')} บาท`;
-  const serviceStatus = service === 'budget' ? ({pending:'รออนุมัติ', reviewing:'กำลังพิจารณา', approved:'ผ่านที่ประชุมนายกหรืออนุกรรมการ', cancelled:'ยกเลิกหรือเลื่อนไปผ่านครั้งอื่น'})[status] : service === 'borrow' ? ({approved:'พร้อมรับพัสดุ', received:'รอคืนพัสดุ'})[status] : status === 'no_show' ? 'ไม่มาใช้ห้อง' : status === 'rejected' && d.cancelledByRequester ? 'ยกเลิกแล้ว' : null;
+  const serviceStatus = service === 'budget' ? ({pending:'รออนุมัติ', reviewing:'กำลังพิจารณา', approved:'ผ่านที่ประชุมนายกหรืออนุกรรมการ', cancelled:'ยกเลิกหรือเลื่อนไปผ่านครั้งอื่น'})[status] : service === 'borrow' ? ({approved:'พร้อมรับพัสดุ', received:'รอคืนพัสดุ'})[status] : status === 'no_show' ? 'ไม่ได้เข้าใช้ห้อง' : status === 'rejected' && d.cancelledByRequester ? 'ยกเลิกแล้ว' : null;
   const displayStatus = serviceStatus || statusNames[status] || status;
   const badgeTone = status === 'rejected' && !d.cancelledByRequester ? 'rejected' : ['cancelled','no_show'].includes(status) || d.cancelledByRequester ? 'warning' : ['approved','returned','completed'].includes(status) ? 'approved' : status === 'reviewing' ? 'reviewing' : 'pending';
   const roomId = String(d.roomId || '').trim();
@@ -138,7 +138,7 @@
   const steps=[created?'ยื่นคำขอ · '+created:null,`${displayStatus}${updated?' · '+updated:''}`].filter(Boolean);
   return {id:`${mode}-${service}-${encodeURIComponent(doc.id)}`,recordId:doc.id,requestNo:String(d.requestNo || d.projectCodeGenerated || d.bookingNo || '').trim(),purpose:service==='meeting'?String(d.purpose || d.projectName || '').trim():'',mode,service,badgeTone,organization:org.split(' · ')[0],title:title || 'รายการไม่ระบุชื่อ',org,status:bucket==='done' && status==='approved'?'สิ้นสุดเวลาจอง':displayStatus,bucket,due,
    deadline:date?`${dateText(date)}${service==='meeting'?' · '+(d.startTime || '—')+'–'+(d.endTime || '—')+' น.':''}`:updated?'อัปเดต '+updated:'ไม่ระบุกำหนดการ',
-   next, note:d.staffNote || d.reviewReason || d.rejectionReason || '',steps};
+   next, note:service === 'meeting' ? String(d.staffNote || d.reviewReason || d.rejectionReason || '').replace(/^\s*\[NO_SHOW\]\s*/i, '').trim() : d.staffNote || d.reviewReason || d.rejectionReason || '',steps};
  }
  window.sgcuWorkPaintCounts = (mode = window.sgcuTourAccount?.().mode || 'normal') => {
   const data=[...results.values()].flat();

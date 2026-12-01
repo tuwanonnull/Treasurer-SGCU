@@ -2447,3 +2447,38 @@ th.sortable.sort-desc::after {
 .calendar-filter-notice[hidden] {
   display: none;
 }
+
+/* Request skeletons retain the table/card geometry on desktop and mobile. */
+.staff-request-loading-status td {
+  padding: 10px 16px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.staff-request-skeleton-row { pointer-events: none; }
+.staff-request-skeleton-row td { padding: 18px 16px; }
+.staff-request-skeleton-line,
+.staff-request-skeleton-action {
+  display: block;
+  height: 12px;
+  width: 85%;
+  margin: 6px 0;
+  border-radius: 6px;
+  background-color: var(--color-surface-muted);
+  background-image: linear-gradient(100deg, transparent 20%, var(--color-surface) 50%, transparent 80%);
+  background-size: 240% 100%;
+  animation: staff-request-shimmer 1.6s ease-in-out infinite;
+}
+.staff-request-skeleton-line.is-short { width: 55%; height: 10px; }
+.staff-request-skeleton-action { width: min(100%, 120px); height: 34px; border-radius: 9px; }
+
+@keyframes staff-request-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-request-skeleton-line,
+  .staff-request-skeleton-action { animation: none; }
+}
+
+.staff-request-skeleton-row .borrow-staff-card-topline { min-width: 160px; }
+.staff-request-skeleton-row .borrow-queue-badges { min-width: 110px; }

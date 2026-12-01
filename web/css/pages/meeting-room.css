@@ -2588,3 +2588,8 @@
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* A single compact count remains below the table. */
+#meetingRoomStaffActionMessage:empty { display: none; }
+#staffMeetingAll > .panel-header { margin-bottom: var(--space-2); }
+#staffMeetingAll .meeting-request-footer { margin-top: var(--space-1); }

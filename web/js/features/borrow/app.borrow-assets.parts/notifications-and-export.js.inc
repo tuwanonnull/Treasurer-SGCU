@@ -150,7 +150,8 @@
 
   const setStaffBorrowNotificationStatus = (text = "", color = "#6b7280") => {
     if (!staffBorrowNotificationStatusEl) return;
-    staffBorrowNotificationStatusEl.textContent = text;
+    staffBorrowNotificationStatusEl.textContent = staffRequestTabMode === "history" ? "" : text;
+    staffBorrowNotificationStatusEl.hidden = staffRequestTabMode === "history" || !text;
     staffBorrowNotificationStatusEl.style.color = color;
   };
 
@@ -205,7 +206,7 @@
     const map = new Map();
     if (!hasStaffPermission()) return map;
     list
-      .filter((item) => !item.isDeleted)
+      .filter((item) => !item.isDeleted && isStaffBorrowQueueItem(item))
       .forEach((item) => {
         const key = getStaffBorrowNotificationKey(item);
         if (key.endsWith(":")) return;

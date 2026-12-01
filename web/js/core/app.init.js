@@ -1131,7 +1131,85 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  async function switchPage(page, { fromHash = false, bypassConsent = false } = {}) {
+  let navigationRequest = 0;
+  let navigationPending = false;
+  const pendingPageFeatures = new Map();
+
+  function clearPendingPageFeatures() {
+    pendingPageFeatures.forEach((state, section) => {
+      section.inert = state.inert;
+      if (state.busy === null) section.removeAttribute("aria-busy");
+      else section.setAttribute("aria-busy", state.busy);
+    });
+    pendingPageFeatures.clear();
+  }
+
+  function preparePageShell(page) {
+    clearPendingPageFeatures();
+    const section = Array.from(pageViews).find((view) => view.dataset.page === page);
+    section.querySelector(".page-route-error")?.remove();
+    pendingPageFeatures.set(section, { inert: section.inert, busy: section.getAttribute("aria-busy") });
+    section.inert = true;
+    section.setAttribute("aria-busy", "true");
+
+    // Reuse each page's own loading layout before its lazy scripts arrive.
+    if (["project-status", "dashboard-staff"].includes(page) && !projectsLoaded) {
+      setLoading(true, page === "project-status" ? "public" : "staff");
+    }
+    const listLoading = {
+      news: ["newsList", "newsListSkeleton"],
+      "financial-docs": ["downloadList", "downloadSkeleton"]
+    }[page];
+    if (listLoading) {
+      const [listId, skeletonId] = listLoading;
+      const list = document.getElementById(listId);
+      const skeleton = document.getElementById(skeletonId);
+      if (list && !list.childElementCount && skeleton) skeleton.style.display = "grid";
+    }
+  }
+
+  function showPageLoadError(page) {
+    const section = Array.from(pageViews).find((view) => view.dataset.page === page);
+    section.querySelector(".page-route-error")?.remove();
+    const message = document.createElement("div");
+    message.className = "page-route-error";
+    message.setAttribute("role", "alert");
+    const text = document.createElement("span");
+    text.textContent = "โหลดหน้านี้ไม่สำเร็จ กรุณาลองอีกครั้ง";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "ลองอีกครั้ง";
+    retry.addEventListener("click", () => void switchPage(page));
+    message.appendChild(text);
+    message.appendChild(retry);
+    section.prepend(message);
+  }
+
+  async function switchPage(page, options = {}) {
+    const targetPage = page === "project-status-staff" ? "treasurer-handover-staff" : page;
+    if (!Array.from(pageViews).some((section) => section.dataset.page === targetPage)) return;
+    const request = ++navigationRequest;
+    navigationPending = true;
+    try {
+      await performPageSwitch(page, options, request);
+      if (request === navigationRequest) {
+        clearPendingPageFeatures();
+        window.sgcuScheduleVisibleChartsRefresh?.(currentPage);
+      }
+    } catch (error) {
+      if (request !== navigationRequest) return;
+      console.error("Page failed to load", targetPage, error);
+      recordLoadError("feature-loader", "ไม่สามารถโหลดหน้านี้ได้", { showRetry: true });
+      showPageLoadError(targetPage);
+    } finally {
+      if (request === navigationRequest) {
+        navigationPending = false;
+        clearPendingPageFeatures();
+      }
+    }
+  }
+
+  async function performPageSwitch(page, { fromHash = false, bypassConsent = false } = {}, request) {
     const previousPage = currentPage;
     const targetPage = page === "project-status-staff" ? "treasurer-handover-staff" : page;
     const pageExists = Array.from(pageViews).some((section) => section.dataset.page === targetPage);
@@ -1187,6 +1265,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     let consentAccepted = true;
     if (!bypassConsent && consentRequiredPages.has(targetPage) && isConsentCheckReady()) {
       consentAccepted = await ensureGlobalConsentAccepted();
+      if (request !== navigationRequest) return;
     }
     if (!consentAccepted) {
       pendingConsentPage = targetPage;
@@ -1209,15 +1288,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    try {
-      await ensurePageFeatureLoaded(targetPage);
-      clearLoadError("feature-loader");
-    } catch (error) {
-      console.error("page feature script failed to load - app.init.js:686", targetPage, error);
-      recordLoadError("feature-loader", "ไม่สามารถโหลดฟีเจอร์ของหน้านี้ได้", { showRetry: true });
-      return;
-    }
-
+    preparePageShell(targetPage);
     pageViews.forEach((section) => {
       const isTarget = section.dataset.page === targetPage;
       if (isTarget) {
@@ -1226,6 +1297,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         section.classList.remove("section-visible");
         section.classList.add("section-appear");
         requestAnimationFrame(() => {
+          if (request !== navigationRequest) return;
           section.classList.add("section-visible");
         });
       } else {
@@ -1235,15 +1307,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     navLinks.forEach((link) => {
-      link.classList.toggle("active", link.dataset.page === page);
+      link.classList.toggle("active", link.dataset.page === targetPage);
     });
     scheduleMobileBottomIndicatorSync();
 
-    if (page === "home") {
-      scrollPageToTop(page, "auto");
-    }
+    scrollPageToTop(targetPage, "auto");
 
     page = targetPage;
+
+    // sync URL hash กับ page ปัจจุบัน (ไม่ทำตอนมาจาก hashchange)
+    if (!fromHash) {
+      if (history.replaceState) {
+        history.replaceState(null, "", "#" + page);
+      } else {
+        window.location.hash = "#" + page;
+      }
+    }
+
+    currentPage = page;
+    // Reveal the actual page and its native skeleton before waiting for scripts.
+    refreshMotionForActivePage();
+    await ensurePageFeatureLoaded(targetPage);
+    if (request !== navigationRequest) return;
+    clearPendingPageFeatures();
+    clearLoadError("feature-loader");
 
     if (page === "project-status") {
       setActiveProjectStatusContext("public");
@@ -1252,9 +1339,38 @@ document.addEventListener("DOMContentLoaded", async () => {
       window.sgcuSetStaffProjectWorkflowTab?.("checks");
     }
 
+    const filterBar = document.getElementById("filterBarStaff");
+    if (filterBar) {
+      const hostStatus = document.getElementById("filterBarHostStaff");
+      const hostDashboard = document.getElementById("filterBarHostDashboardStaff");
+      if (page === "dashboard-staff" && hostDashboard) {
+        hostDashboard.appendChild(filterBar);
+        filterBar.style.display = "grid";
+      } else if (hostStatus) {
+        hostStatus.appendChild(filterBar);
+      }
+    }
+
+    window.sgcuVisitorCounter?.trackPageVisit?.(page)?.catch((error) => console.warn("Page visitor count unavailable", error));
+    if (window.localStorage) {
+      localStorage.setItem("lastActivePage", page);
+    }
+    if (typeof window.syncProjectMobileActionBar === "function") {
+      window.syncProjectMobileActionBar();
+    }
+    if (typeof window.syncDashboardMobileActionBar === "function") {
+      window.syncDashboardMobileActionBar();
+    }
+    window.sgcuScheduleVisibleChartsRefresh?.(page);
+
+    if (previousPage && previousPage !== page) {
+      window.sgcuAnalytics?.trackPageView?.(page);
+    }
+
     refreshMotionForActivePage();
     window.dispatchEvent(new CustomEvent("sgcu:page-active", { detail: { page: targetPage } }));
     requestAnimationFrame(() => {
+      if (request !== navigationRequest) return;
       window.dispatchEvent(new CustomEvent("sgcu:page-active", { detail: { page: targetPage } }));
       window.sgcuScheduleVisibleChartsRefresh?.(targetPage);
     });
@@ -1284,6 +1400,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       window.sgcuAuditLog?.initDashboard?.();
     }
 
+    if (request !== navigationRequest) return;
     if (typeof shouldLoadProjectDataForPage === "function" && shouldLoadProjectDataForPage(page)) {
       const projectStatusCtxKey = page === "project-status" ? "public" : "staff";
       if (typeof ensureProjectStatusChartShell === "function") {
@@ -1300,46 +1417,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         ), 100);
       } else {
         await ensureProjectDataLoaded();
-        finishProjectStatusPageLoad(page);
+        if (request !== navigationRequest) return;
+        await finishProjectStatusPageLoad(page);
       }
-    }
-
-    const filterBar = document.getElementById("filterBarStaff");
-    if (filterBar) {
-      const hostStatus = document.getElementById("filterBarHostStaff");
-      const hostDashboard = document.getElementById("filterBarHostDashboardStaff");
-      if (page === "dashboard-staff" && hostDashboard) {
-        hostDashboard.appendChild(filterBar);
-        filterBar.style.display = "grid";
-      } else if (hostStatus) {
-        hostStatus.appendChild(filterBar);
-      }
-    }
-
-    // sync URL hash กับ page ปัจจุบัน (ไม่ทำตอนมาจาก hashchange)
-    if (!fromHash) {
-      if (history.replaceState) {
-        history.replaceState(null, "", "#" + page);
-      } else {
-        window.location.hash = "#" + page;
-      }
-    }
-
-    currentPage = page;
-    window.sgcuVisitorCounter?.trackPageVisit?.(page)?.catch((error) => console.warn("Page visitor count unavailable", error));
-    if (window.localStorage) {
-      localStorage.setItem("lastActivePage", page);
-    }
-    if (typeof window.syncProjectMobileActionBar === "function") {
-      window.syncProjectMobileActionBar();
-    }
-    if (typeof window.syncDashboardMobileActionBar === "function") {
-      window.syncDashboardMobileActionBar();
-    }
-    window.sgcuScheduleVisibleChartsRefresh?.(page);
-
-    if (previousPage && previousPage !== page) {
-      window.sgcuAnalytics?.trackPageView?.(page);
     }
   }
 
@@ -1350,7 +1430,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const page = link.dataset.page;
       if (!page) return;
       const activePage = document.querySelector(".page-view.active")?.dataset.page || "";
-      if (page === currentPage || page === activePage) {
+      if (!navigationPending && (page === currentPage || page === activePage)) {
         scrollPageToTop(page);
         return;
       }

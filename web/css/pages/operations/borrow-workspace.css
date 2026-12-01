@@ -1634,3 +1634,11 @@
   }
 }
 
+
+/* Use the shared pagination without a duplicate successful-load count. */
+#borrowStaffQueueMessage:empty { display: none; }
+#borrowStaffRequestPager { margin-top: var(--space-1); }
+
+/* Do not reserve a blank notification row above the request list. */
+#staffBorrowNotificationStatus:empty { display: none; }
+#staffBorrowQueue > .panel > .panel-header { margin-bottom: var(--space-2); }
