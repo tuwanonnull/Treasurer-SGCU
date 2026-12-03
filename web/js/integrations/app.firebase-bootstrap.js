@@ -29,6 +29,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
   setDoc,
   onSnapshot,
   query,
@@ -153,12 +154,14 @@ function getAuthEmailRequirementMessage(email) {
 }
 
 window.sgcuFirestore = {
+  getDocFromServer,
   db,
   doc,
   collection,
   addDoc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   setDoc,
   onSnapshot,
   query,

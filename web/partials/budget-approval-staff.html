@@ -1,5 +1,5 @@
       <!-- ============ BUDGET APPROVAL STAFF ============ -->
-      <section class="page-view" data-page="budget-approval-staff">
+      <section class="page-view is-budget-loading" data-page="budget-approval-staff">
         <div class="page">
           <div class="page-header-flex">
             <div>
@@ -50,7 +50,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="cards budget-staff-summary-cards">
+                <div class="cards budget-staff-summary-cards" aria-busy="true">
                   <article class="card card-hover budget-staff-summary-card is-count">
                     <div class="card-title">จำนวนองค์กรที่ยื่นขอ</div>
                     <div id="budgetStaffOrgCount" class="card-value">0</div>
@@ -89,6 +89,12 @@
                   </div>
                   <div class="budget-staff-chart-card">
                     <div class="chart-inner">
+                      <div id="budgetStaffChartSkeleton" class="budget-staff-chart-skeleton" role="status" aria-label="กำลังโหลดข้อมูลคำของบ">
+                        <div class="skeleton-line" style="width:75%"></div>
+                        <div class="skeleton-line" style="width:92%"></div>
+                        <div class="skeleton-line" style="width:60%"></div>
+                        <div class="skeleton-line" style="width:82%"></div>
+                      </div>
                       <canvas id="budgetStaffOrgChart"></canvas>
                     </div>
                   </div>
@@ -197,17 +203,30 @@
                         <div class="budget-staff-setting-heading">
                           <div class="budget-staff-setting-subhead">
                             <div class="card-title">รหัสโครงการ</div>
-                            <div class="card-caption">เติมรหัสให้รายการที่ยังไม่มี โดยต่อเลขจากรหัสเดิมและ Project Status ปีเดียวกัน</div>
+                            <div class="card-caption">เติมรหัสให้รายการที่ยังไม่มีในปีปัจจุบันทุกรอบ ยกเว้นรายการยกเลิกหรือไม่อนุมัติ โดยต่อเลขจากรหัสเดิมและสถานะโครงการปีเดียวกัน</div>
                           </div>
                         </div>
                         <div class="staff-access-actions budget-staff-control-actions">
                           <button id="budgetRunProjectCodeBtn" class="btn-ghost" type="button">รันรหัสโครงการ</button>
                           <button id="budgetClearProjectCodeBtn" class="btn-ghost" type="button">ยกเลิกรหัสที่รันแล้ว</button>
                         </div>
+                        <div id="budgetProjectCodeRunResult" class="section-text-sm" role="status" aria-live="polite"></div>
                       </div>
                     </div>
                   </div>
                 </div>
+              </section>
+              <section id="budgetCodePreview" class="panel budget-code-preview" hidden aria-labelledby="budgetCodePreviewTitle">
+                <div class="budget-code-preview-heading"><div><span class="budget-code-preview-eyebrow">ตรวจสอบก่อนบันทึก</span><h3 id="budgetCodePreviewTitle" tabindex="-1">พรีวิวรหัสโครงการ</h3></div><span class="budget-code-preview-tag">ยังไม่ได้บันทึก</span></div>
+                <p id="budgetCodePreviewSummary" class="panel-caption"></p>
+                <p class="section-text-sm budget-code-preview-help">ตรวจรายการและรหัสใหม่ก่อนยืนยัน หากข้อมูลเปลี่ยน ระบบจะให้ตรวจอีกครั้ง</p>
+                <p id="budgetCodePreviewNotice" role="status" aria-live="polite"></p>
+                <div class="budget-code-preview-toolbar"><label class="budget-code-preview-search" for="budgetCodePreviewSearch"><span>ค้นหาในพรีวิว</span><input id="budgetCodePreviewSearch" type="search" placeholder="ชื่อโครงการ องค์กร หรือรหัส" autocomplete="off"></label><span id="budgetCodePreviewCount" aria-live="polite"></span></div>
+                <div class="budget-code-preview-scroll" role="region" aria-label="รายการที่จะเพิ่มรหัส" tabindex="0">
+                  <table class="budget-code-preview-table"><thead><tr><th scope="col" class="preview-index">ลำดับ</th><th scope="col">โครงการ / องค์กร</th><th scope="col">รหัสเดิม</th><th scope="col" class="preview-new-code">รหัสที่จะได้รับ</th><th scope="col">ผลลัพธ์</th></tr></thead><tbody id="budgetCodePreviewRows"></tbody></table>
+                </div>
+                <details><summary id="budgetCodePreviewUnchangedSummary">รายการที่ไม่เปลี่ยนรหัส</summary><div class="budget-code-preview-scroll" role="region" aria-label="รายการที่ไม่เปลี่ยนรหัส" tabindex="0"><table class="budget-code-preview-table"><thead><tr><th scope="col" class="preview-index">ลำดับ</th><th scope="col">โครงการ / องค์กร</th><th scope="col">รหัสเดิม</th><th scope="col">ผลลัพธ์</th></tr></thead><tbody id="budgetCodePreviewUnchanged"></tbody></table></div></details>
+                <div class="staff-access-actions budget-code-preview-actions"><span>กดยืนยันเพื่อบันทึกรหัสให้รายการที่แสดงในพรีวิวทั้งหมด</span><button id="budgetCodePreviewCancel" class="btn-ghost" type="button">ยกเลิก</button><button id="budgetCodePreviewConfirm" class="btn-primary" type="button">ยืนยันรันรหัส</button></div>
               </section>
             </div>
 
@@ -355,8 +374,8 @@
                       <th class="col-status">สถานะ</th>
 	                    </tr>
 	                  </thead>
-	                  <tbody id="budgetStaffRequestsBody">
-                    <tr><td colspan="5">กำลังโหลดข้อมูล...</td></tr>
+	                  <tbody id="budgetStaffRequestsBody" aria-busy="true" aria-label="รายการคำขออนุมัติงบประมาณ">
+                    <tr class="budget-request-history-row budget-staff-request-row" aria-hidden="true"><td class="col-code" data-label="รหัสโครงการ"><div class="skeleton-line"></div></td><td class="col-project" data-label="รายการโครงการ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดขอ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดอนุมัติ"><div class="skeleton-line"></div></td><td class="col-status" data-label="สถานะ"><div class="skeleton-line"></div></td></tr><tr class="budget-request-history-row budget-staff-request-row" aria-hidden="true"><td class="col-code" data-label="รหัสโครงการ"><div class="skeleton-line"></div></td><td class="col-project" data-label="รายการโครงการ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดขอ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดอนุมัติ"><div class="skeleton-line"></div></td><td class="col-status" data-label="สถานะ"><div class="skeleton-line"></div></td></tr><tr class="budget-request-history-row budget-staff-request-row" aria-hidden="true"><td class="col-code" data-label="รหัสโครงการ"><div class="skeleton-line"></div></td><td class="col-project" data-label="รายการโครงการ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดขอ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดอนุมัติ"><div class="skeleton-line"></div></td><td class="col-status" data-label="สถานะ"><div class="skeleton-line"></div></td></tr><tr class="budget-request-history-row budget-staff-request-row" aria-hidden="true"><td class="col-code" data-label="รหัสโครงการ"><div class="skeleton-line"></div></td><td class="col-project" data-label="รายการโครงการ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดขอ"><div class="skeleton-line"></div></td><td class="col-money" data-label="ยอดอนุมัติ"><div class="skeleton-line"></div></td><td class="col-status" data-label="สถานะ"><div class="skeleton-line"></div></td></tr>
 	                  </tbody>
                 </table>
               </div>
@@ -465,7 +484,7 @@
                 <div class="budget-code-clear-mark" aria-hidden="true">!</div>
                 <div>
                   <div id="budgetProjectCodeClearCount" class="budget-code-clear-count">-</div>
-                  <div class="budget-code-clear-copy">หลังยืนยันแล้ว ต้องกด “รันรหัสโครงการ” ใหม่หากต้องการจัดลำดับรหัสอีกครั้ง</div>
+                  <div class="budget-code-clear-copy">หลังยืนยันแล้ว ต้องกด “รันรหัสโครงการ” ใหม่เพื่อรับรหัสใหม่ เลขที่เคยจองจะไม่ถูกนำกลับมาใช้</div>
                 </div>
               </div>
               <div class="budget-code-clear-preview">

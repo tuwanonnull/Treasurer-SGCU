@@ -202,6 +202,31 @@
   let unsubscribeRequests = null;
   let unsubscribeSettings = null;
   let requestRows = [];
+  let requestsLoadState = "loading";
+  let settingsLoading = true;
+  let orgFiltersLoading = true;
+  let orgFiltersLoadPromise = null;
+  let orgFiltersRefreshVersion = 0;
+  let cachedRequestsTimer = null;
+  let pendingCachedSnapshot = null;
+  let chartRenderVersion = 0;
+  let codeActionBusy = false;
+  const requestSkeletonHtml = tableBodyEl.innerHTML;
+  const syncBudgetLoading = () => {
+    const loading = requestsLoadState === "loading" || settingsLoading || orgFiltersLoading;
+    pageRootEl?.classList.toggle("is-budget-loading", loading);
+    pageRootEl?.querySelector(".budget-staff-summary-cards")?.setAttribute("aria-busy", String(loading));
+    const skeleton = document.getElementById("budgetStaffChartSkeleton");
+    if (skeleton) skeleton.hidden = !loading;
+    tableBodyEl.setAttribute("aria-busy", String(requestsLoadState === "loading"));
+  };
+  const showRequestsError = (message) => {
+    requestsLoadState = "error";
+    syncBudgetLoading();
+    tableBodyEl.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#b91c1c;">${message}</td></tr>`;
+    orgSummaryCaptionEl.textContent = message;
+    [orgCountEl, projectCountEl, requestedTotalEl, approvedTotalEl, ceilingTotalEl, reductionNeededEl, reductionCaptionEl].forEach((el) => { el.textContent = "—"; });
+  };
   let editingId = "";
   let chartInstance = null;
   let budgetCeiling = 0;
@@ -1233,9 +1258,16 @@
   };
 
   const refreshOrgSummaryFilters = async () => {
-    if (typeof loadOrgFilters === "function") {
-      try { await loadOrgFilters(); } catch (_) {}
+    const refreshVersion = ++orgFiltersRefreshVersion;
+    orgFiltersLoading = true;
+    syncBudgetLoading();
+    if (!orgFiltersLoadPromise) {
+      orgFiltersLoadPromise = Promise.resolve().then(() => {
+        if (typeof loadOrgFilters === "function") return loadOrgFilters();
+      }).catch(() => {}).finally(() => { orgFiltersLoadPromise = null; });
     }
+    await orgFiltersLoadPromise;
+    if (refreshVersion !== orgFiltersRefreshVersion) return;
     populateRoundOptions(orgSummaryRoundEl, { includeRequestRows: false });
     populateRoundOptions(reviewRoundEl);
     populateStaffRoundOptions();
@@ -1246,6 +1278,8 @@
     populateReviewGroupOptions();
     populateReviewOrgOptions();
     renderBudgetGroupCeilingInputs();
+    orgFiltersLoading = false;
+    syncBudgetLoading();
     updateSummary();
     void renderOrgSummaryChart();
   };
@@ -1275,6 +1309,7 @@
   };
 
   const setCodeActionBusy = (isBusy) => {
+    codeActionBusy = isBusy;
     runCodeBtnEl.disabled = isBusy;
     clearCodeBtnEl.disabled = isBusy;
   };
@@ -1816,6 +1851,7 @@
   };
 
   const updateSummary = () => {
+    if (requestsLoadState !== "ready" || settingsLoading || orgFiltersLoading) return;
     const activeRows = getOverviewFilteredRows();
     const orgSet = new Set(activeRows.map((item) => `${normalizeText(item.organizationType)}::${normalizeText(item.organizationName)}`).filter((key) => key !== "::"));
     const requestedSum = activeRows.reduce((sum, item) => sum + Number(item.estimatedExpense || 0), 0);
@@ -2032,7 +2068,11 @@
   };
 
   const renderOrgSummaryChart = async () => {
+    const renderVersion = ++chartRenderVersion;
+    if (requestsLoadState !== "ready" || settingsLoading || orgFiltersLoading) return;
     await window.sgcuVendorLoader?.ensureChart?.();
+    if (renderVersion !== chartRenderVersion) return;
+    if (requestsLoadState !== "ready" || settingsLoading || orgFiltersLoading) return;
     const groupFilter = normalizeText(orgSummaryGroupEl.value) || "all";
     const orgFilter = normalizeText(orgSummaryOrgEl.value) || "all";
     const isGroupSummary = groupFilter === "all" && orgFilter === "all";
@@ -2260,6 +2300,11 @@
   };
 
   const renderRows = () => {
+    if (requestsLoadState === "loading") {
+      tableBodyEl.innerHTML = requestSkeletonHtml;
+      return;
+    }
+    if (requestsLoadState === "error") return;
     if (!requestRows.length) {
       tableBodyEl.innerHTML = `<tr><td colspan="5" class="list-empty-cell">${renderListEmptyState("ยังไม่มีรายการคำของบ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "document")}</td></tr>`;
       updateSummary();
@@ -2314,7 +2359,7 @@
     const firestore = getFirestore();
     const canRead = !!(firestore.db && firestore.collection && firestore.query && firestore.orderBy && firestore.onSnapshot);
     if (!canRead) {
-      tableBodyEl.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#6b7280;">ระบบฐานข้อมูลยังไม่พร้อมใช้งาน</td></tr>';
+      showRequestsError("ระบบฐานข้อมูลยังไม่พร้อมใช้งาน");
       return;
     }
 
@@ -2324,7 +2369,7 @@
       ...(firestore.limit ? [firestore.limit(REQUEST_LIST_LIMIT)] : [])
     );
 
-    unsubscribeRequests = firestore.onSnapshot(listQuery, (snapshot) => {
+    const applyRequestSnapshot = (snapshot) => {
       meetingSourceTruncated = snapshot.size >= REQUEST_LIST_LIMIT;
       const rows = [];
       snapshot.forEach((docSnap) => {
@@ -2333,16 +2378,42 @@
         rows.push({ id: docSnap.id, ...data });
       });
       requestRows = rows;
+      requestsLoadState = "ready";
+      syncBudgetLoading();
       meetingSourceReady = true;
       void refreshOrgSummaryFilters();
       renderRows();
+    };
+    unsubscribeRequests = firestore.onSnapshot(listQuery, { includeMetadataChanges: true }, (snapshot) => {
+      // A first local snapshot may contain only the organizations visited before.
+      // Prefer the server result, but keep cached data usable when offline.
+      if (snapshot.metadata?.fromCache && requestsLoadState === "loading") {
+        pendingCachedSnapshot = snapshot;
+        if (cachedRequestsTimer === null) {
+          cachedRequestsTimer = window.setTimeout(() => {
+            cachedRequestsTimer = null;
+            if (pendingCachedSnapshot) applyRequestSnapshot(pendingCachedSnapshot);
+            pendingCachedSnapshot = null;
+          }, 8000);
+        }
+        return;
+      }
+      window.clearTimeout(cachedRequestsTimer);
+      cachedRequestsTimer = null;
+      pendingCachedSnapshot = null;
+      applyRequestSnapshot(snapshot);
     }, () => {
+      window.clearTimeout(cachedRequestsTimer);
+      cachedRequestsTimer = null;
+      pendingCachedSnapshot = null;
       meetingSourceReady = false;
-      tableBodyEl.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#b91c1c;">โหลดรายการไม่สำเร็จ</td></tr>';
+      showRequestsError("โหลดรายการไม่สำเร็จ");
     });
   };
 
   const applyBudgetSettings = (data = {}) => {
+    settingsLoading = false;
+    syncBudgetLoading();
     budgetSettingsRoundYear = normalizeAcademicYearText(data.budgetRoundYear) || getCurrentBudgetAcademicYear();
     budgetRoundYear = budgetSettingsRoundYear;
     budgetRoundNo = normalizeRoundName(data.budgetRoundNo) || budgetRoundNo;
@@ -2371,6 +2442,9 @@
     const firestore = getFirestore();
     const canRead = !!(firestore.db && firestore.doc && firestore.onSnapshot);
     if (!canRead) {
+      settingsLoading = false;
+      syncBudgetLoading();
+      renderRows();
       setMessage(deadlineStatusEl, "ระบบฐานข้อมูลยังไม่พร้อมใช้งาน", "#b91c1c");
       return;
     }
@@ -2382,12 +2456,15 @@
         applyBudgetSettings(data);
       },
       () => {
+        settingsLoading = false;
+        syncBudgetLoading();
         budgetCeiling = readLocalBudgetCeiling();
         budgetGroupCeilings = readLocalBudgetGroupCeilings();
         ceilingInputEl.value = budgetCeiling > 0 ? formatMoneyInputValue(budgetCeiling) : "";
         renderBudgetGroupCeilingInputs();
         updateSummary();
         syncRoundStatus();
+        void renderOrgSummaryChart();
         setMessage(deadlineStatusEl, "โหลดการตั้งค่าไม่สำเร็จ", "#b91c1c");
       }
     );
@@ -2478,7 +2555,7 @@
         const syncedRequestCount = await syncBudgetRoundRequestMetadata(firestore, roundId, requestRoundPatch);
         return { syncedRequestCount, syncWarning: "" };
       } catch (syncError) {
-        console.error("sync budget round request metadata failed - app.budget-staff.js", syncError);
+        console.error("sync budget round request metadata failed - app.budget-staff.js:2558", syncError);
         const code = normalizeText(syncError?.code || syncError?.message);
         const detail = code ? ` (${code})` : "";
         return {
@@ -2675,22 +2752,24 @@
   };
 
   const openClearCodeModal = (rows) => {
-    clearCodeContext = { rows: Array.isArray(rows) ? rows : [] };
-    const count = clearCodeContext.rows.length;
+    const sortedRows = [...(Array.isArray(rows) ? rows : [])].sort((a, b) =>
+      normalizeText(a.projectCodeGenerated).localeCompare(normalizeText(b.projectCodeGenerated), "en", { numeric: true, sensitivity: "base" }) ||
+      normalizeText(a.id).localeCompare(normalizeText(b.id)));
+    clearCodeContext = { rows: sortedRows };
+    const count = sortedRows.length;
     clearCodeCountEl.textContent = `จะยกเลิกรหัสโครงการ ${count.toLocaleString("th-TH")} รายการ`;
     clearCodeMessageEl.textContent = "";
-    const previewRows = clearCodeContext.rows.slice(0, 5);
-    clearCodeListEl.innerHTML = previewRows.map((row) => {
+    clearCodeModalEl.querySelector(".budget-code-clear-preview-title").textContent = "รายการทั้งหมด • เรียงตามรหัสโครงการ";
+    clearCodeConfirmBtnEl.textContent = `ยืนยันล้าง ${count.toLocaleString("th-TH")} รหัส`;
+    clearCodeListEl.tabIndex = 0;
+    clearCodeListEl.setAttribute("aria-label", "รายการรหัสที่จะยกเลิก เรียงตามรหัสโครงการ");
+    clearCodeListEl.innerHTML = sortedRows.map((row, index) => {
       const code = escapeHtml(normalizeText(row.projectCodeGenerated) || "-");
       const name = escapeHtml(normalizeText(row.projectName) || normalizeText(row.organizationName) || "-");
-      return `<li><code>${code}</code><span>${name}</span></li>`;
+      const org = escapeHtml(normalizeText(row.organizationName));
+      return `<li><span class="clear-code-index">${index + 1}</span><code>${code}</code><span class="clear-code-project">${name}<small>${org}</small></span></li>`;
     }).join("");
-    if (count > previewRows.length) {
-      clearCodeListEl.insertAdjacentHTML(
-        "beforeend",
-        `<li><code>+${(count - previewRows.length).toLocaleString("th-TH")}</code><span>รายการอื่นที่มีรหัสโครงการแล้ว</span></li>`
-      );
-    }
+    clearCodeListEl.scrollTop = 0;
     openDialog(clearCodeModalEl, { focusSelector: "#budgetProjectCodeClearCancelBtn" });
     return new Promise((resolve) => {
       clearCodeResolve = resolve;
@@ -2892,7 +2971,7 @@
       (resolvedOrgId && orgCodeMap.get(`id:${resolvedOrgId}`)) ||
       (resolvedBaseOrgId && orgCodeMap.get(`base:${resolvedBaseOrgId}`)) ||
       orgCodeMap.get(orgName)
-    ) || "ORG";
+    );
     const keyPart = resolvedCode || (resolvedOrgId && `id:${resolvedOrgId}`) || (resolvedBaseOrgId && `base:${resolvedBaseOrgId}`) || orgName;
     return {
       name: orgName,
@@ -2901,217 +2980,427 @@
     };
   };
 
-  const getProjectCodeSequence = (value) => {
-    const code = normalizeText(value);
-    if (!code) return 0;
-    const match = code.match(/(?:^|[.-])([0-9]+)$/);
-    const sequence = match ? Number(match[1]) : 0;
-    return Number.isFinite(sequence) && sequence > 0 ? sequence : 0;
-  };
+  const openProjectCodePreview = ({ rows, plan, academicYear }, notice = "") => new Promise((resolve) => {
+    const panel = document.getElementById("budgetCodePreview");
+    if (!panel.querySelector(".budget-code-preview-dialog")) {
+      panel.querySelectorAll(".budget-code-preview-eyebrow, .budget-code-preview-tag, .budget-code-preview-help").forEach((el) => el.remove());
+      panel.querySelector(".budget-code-preview-actions > span").textContent = "บันทึกทุกรายการในพรีวิว แม้ใช้คำค้น";
+      const plannedHeader = panel.querySelector(".budget-code-preview-table thead tr");
+      plannedHeader.children[4].remove();
+      plannedHeader.children[2].remove();
+      const keptHeader = panel.querySelector("#budgetCodePreviewUnchanged").closest("table").querySelector("thead tr");
+      keptHeader.children[3].remove();
+      keptHeader.children[2].classList.add("preview-kept-code");
+      const typeLabel = document.createElement("label");
+      typeLabel.className = "budget-code-preview-type";
+      typeLabel.innerHTML = '<span>ประเภทองค์กร</span><select id="budgetCodePreviewType" aria-label="ประเภทองค์กร"></select>';
+      panel.querySelector(".budget-code-preview-search").after(typeLabel);
+      panel.classList.remove("panel");
+      panel.classList.add("modal");
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-modal", "true");
+      panel.setAttribute("aria-describedby", "budgetCodePreviewSummary");
+      const dialog = document.createElement("div");
+      dialog.className = "modal-dialog budget-code-preview-dialog";
+      const header = document.createElement("div");
+      header.className = "budget-code-preview-modal-header";
+      header.append(panel.querySelector(".budget-code-preview-heading"), document.getElementById("budgetCodePreviewSummary"));
+      const close = document.createElement("button");
+      close.id = "budgetCodePreviewClose";
+      close.className = "modal-close";
+      close.type = "button";
+      close.setAttribute("aria-label", "ปิดพรีวิวโดยไม่บันทึก");
+      close.textContent = "×";
+      header.querySelector(".budget-code-preview-heading").append(close);
+      const footer = panel.querySelector(".budget-code-preview-actions");
+      const body = document.createElement("div");
+      body.className = "budget-code-preview-modal-body";
+      Array.from(panel.children).filter((child) => child !== footer).forEach((child) => body.append(child));
+      dialog.append(header, body, footer);
+      panel.append(dialog);
+      document.body.append(panel);
+    }
+    const close = document.getElementById("budgetCodePreviewClose");
+    const confirm = document.getElementById("budgetCodePreviewConfirm");
+    const cancel = document.getElementById("budgetCodePreviewCancel");
+    if (!panel || !confirm || !cancel) throw new Error("หน้าพรีวิวยังไม่พร้อม กรุณารีเฟรชหน้าเว็บ");
+    const planned = new Set(plan.map((item) => item.row.id));
+    const unchanged = rows.filter((row) => !planned.has(row.id));
+    const kept = unchanged.filter((row) => normalizeText(row.projectCodeGenerated)).length;
+    document.getElementById("budgetCodePreviewSummary").textContent = `ปี ${academicYear} • ทุกรอบ • เพิ่ม ${plan.length} รายการ • คงรหัสเดิม ${kept} รายการ • ข้าม ${unchanged.length - kept} รายการ`;
+    const noticeEl = document.getElementById("budgetCodePreviewNotice");
+    noticeEl.hidden = !notice;
+    noticeEl.tabIndex = -1;
+    noticeEl.innerHTML = notice ? `<span class="preview-notice-icon" aria-hidden="true">↻</span><span class="preview-notice-content"><strong>พรีวิวมีการอัปเดต</strong><span>${escapeHtml(notice)}</span><span class="preview-notice-hint">ตรวจรหัสในตารางด้านล่างก่อนกดยืนยัน • ยังไม่มีการบันทึก</span></span>` : "";
+    const search = document.getElementById("budgetCodePreviewSearch");
+    search.value = "";
+    const typeFilter = document.getElementById("budgetCodePreviewType");
+    const orgType = (row) => normalizeText(row.organizationType) || "ไม่ระบุประเภทองค์กร";
+    typeFilter.replaceChildren(new Option("ทุกประเภทองค์กร", ""), ...Array.from(new Set(rows.map(orgType))).sort((a,b) => a.localeCompare(b,"th")).map((type) => new Option(type, type)));
+    typeFilter.value = "";
+    const projectCell = (row) => `<div class="preview-project-name">${escapeHtml(row.projectName || "-")}</div><div class="preview-project-org">${escapeHtml(row.organizationName || "-")}</div>`;
+    const renderPreview = () => {
+      const query = search.value.trim().toLocaleLowerCase("th");
+      const matches = (row, code = "") => (!typeFilter.value || orgType(row) === typeFilter.value) && [row.projectName, row.organizationName, row.projectCodeGenerated, code].join(" ").toLocaleLowerCase("th").includes(query);
+      const shown = plan.map((item, index) => ({ item, index })).filter(({ item }) => matches(item.row, item.proposedCode));
+      const retained = unchanged.map((row, index) => ({ row, index })).filter(({ row }) => matches(row));
+      document.getElementById("budgetCodePreviewCount").textContent = (query || typeFilter.value) ? `พบ ${shown.length} / ${plan.length} รายการ` : "";
+      document.getElementById("budgetCodePreviewRows").innerHTML = shown.length ? shown.map(({ item, index }) => `
+        <tr><td class="preview-index">${String(index + 1).padStart(2, "0")}</td><td>${projectCell(item.row)}</td><td class="preview-new-code"><code>${escapeHtml(item.proposedCode)}</code></td></tr>
+      `).join("") : `<tr><td colspan="3" class="preview-no-results">${plan.length ? "ไม่พบรายการตามคำค้น" : "ไม่มีรายการที่ต้องเติมรหัส"}</td></tr>`;
+      document.getElementById("budgetCodePreviewUnchangedSummary").textContent = (query || typeFilter.value) ? `คงรหัสเดิม ${retained.length} / ${unchanged.length} รายการ` : `คงรหัสเดิม ${unchanged.length} รายการ`;
+      document.getElementById("budgetCodePreviewUnchanged").innerHTML = retained.length ? retained.map(({ row, index }) => `
+        <tr><td class="preview-index">${String(index + 1).padStart(2, "0")}</td><td>${projectCell(row)}</td><td class="preview-kept-code"><code>${escapeHtml(row.projectCodeGenerated || "—")}</code></td></tr>
+      `).join("") : '<tr><td colspan="3" class="preview-no-results">ไม่พบรายการตามคำค้น</td></tr>';
+    };
+    const filterAnimations = [];
+    const applyPreviewFilters = () => {
+      filterAnimations.splice(0).forEach((animation) => animation.cancel());
+      renderPreview();
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      panel.querySelectorAll(".budget-code-preview-scroll").forEach((table) => {
+        filterAnimations.push(table.animate(
+          [{ opacity: 0.45, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }],
+          { duration: 180, easing: "ease-out" }
+        ));
+      });
+    };
+    search.oninput = applyPreviewFilters;
+    typeFilter.onchange = applyPreviewFilters;
+    renderPreview();
+    confirm.disabled = !plan.length;
+    confirm.textContent = `ยืนยันรันรหัส ${plan.length} รายการ`;
+    const finish = (accepted) => {
+      closeDialog(panel);
+      panel.hidden = true;
+      close.onclick = null;
+      confirm.onclick = null;
+      cancel.onclick = null;
+      search.oninput = null;
+      typeFilter.onchange = null;
+      filterAnimations.splice(0).forEach((animation) => animation.cancel());
+      panel.removeEventListener("keydown", onKeydown);
+      resolve(accepted);
+    };
+    const onKeydown = (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(false); } };
+    confirm.onclick = () => finish(true);
+    cancel.onclick = () => finish(false);
+    cancel.hidden = true;
+    close.onclick = () => finish(false);
+    panel.addEventListener("keydown", onKeydown);
+    panel.hidden = false;
+    setActiveTab("overview");
+    panel.querySelector(".budget-code-preview-modal-body").scrollTop = 0;
+    openDialog(panel, { focusSelector: notice ? "#budgetCodePreviewNotice" : "#budgetCodePreviewClose" });
+  });
 
-  const getLoadedProjectRowsForYear = (academicYear) => {
-    const year = normalizeAcademicYearText(academicYear);
-    if (!year || typeof projects === "undefined" || !Array.isArray(projects)) return [];
-    return projects.filter((project) => normalizeAcademicYearText(project?.year) === year);
-  };
-
-  const resolveExactProjectSourceConfigForYear = async (academicYear) => {
-    const year = normalizeAcademicYearText(academicYear);
-    if (!year || typeof loadProjectSourceConfigs !== "function") return null;
-    const sources = await loadProjectSourceConfigs();
-    return Array.isArray(sources)
-      ? sources.find((source) => normalizeAcademicYearText(source?.year) === year) || null
-      : null;
+  // Code allocation always uses fresh, complete sources, never the display cache.
+  const loadCodeRunRequests = async (firestore, academicYear) => {
+    const snapshot = await firestore.getDocsFromServer(firestore.collection(firestore.db, COLLECTION_REQUESTS));
+    return snapshot.docs.map((docSnap) => ({ ...docSnap.data(), id: docSnap.id }))
+      .filter((row) => normalizeText(row.requestType || "budget_approval") === "budget_approval" &&
+        normalizeAcademicYearText(row.budgetRoundYear) === academicYear);
   };
 
   const loadProjectStatusRowsForYear = async (academicYear) => {
     const year = normalizeAcademicYearText(academicYear);
-    if (!year) return [];
-
-    try {
-      if (
-        typeof loadProjectSourceConfigs !== "function" ||
-        typeof isPublishedHtmlSheetUrl !== "function" ||
-        typeof loadRowsFromPublishedHtmlWorkbook !== "function" ||
-        typeof fetchTextWithProgress !== "function" ||
-        typeof parseCsvRows !== "function" ||
-        typeof extractProjectsFromRows !== "function"
-      ) {
-        return getLoadedProjectRowsForYear(year);
-      }
-
-      const sourceConfig = await resolveExactProjectSourceConfigForYear(year);
-      const projectUrl = normalizeText(sourceConfig?.projectUrl);
-      if (!projectUrl) return getLoadedProjectRowsForYear(year);
-
-      let rows = [];
-      if (isPublishedHtmlSheetUrl(projectUrl)) {
-        const workbookRows = await loadRowsFromPublishedHtmlWorkbook(projectUrl, null, { cache: "no-store" });
-        rows = workbookRows.projectRows || [];
-      } else {
-        await window.sgcuVendorLoader?.ensurePapa?.();
-        const csvText = await fetchTextWithProgress(projectUrl, null, { cache: "no-store" });
-        rows = parseCsvRows(csvText);
-      }
-
-      if (!Array.isArray(rows) || rows.length < 2) return getLoadedProjectRowsForYear(year);
-      return extractProjectsFromRows(rows.slice(2), rows[1] || [], year)
-        .filter((project) => normalizeAcademicYearText(project?.year) === year);
-    } catch (error) {
-      console.error("load project status rows for budget codes failed - app.budget-staff.js", error);
-      return getLoadedProjectRowsForYear(year);
+    if (!year || typeof loadProjectSourceConfigs !== "function" || typeof findColIndex !== "function") {
+      throw new Error("ระบบตรวจสอบรหัสเดิมยังไม่พร้อม กรุณารีเฟรชแล้วลองอีกครั้ง");
     }
+    const sources = await loadProjectSourceConfigs({ force: true, strict: true });
+    const source = sources.find((item) => normalizeAcademicYearText(item.year) === year);
+    if (!source?.projectUrl) throw new Error(`ยังไม่ได้ตั้งค่าแหล่งข้อมูลสถานะโครงการปี ${year}`);
+    let rows;
+    if (isPublishedHtmlSheetUrl(source.projectUrl)) {
+      rows = (await loadRowsFromPublishedHtmlWorkbook(source.projectUrl, null, { cache: "no-store" })).projectRows;
+    } else {
+      await window.sgcuVendorLoader?.ensurePapa?.();
+      const csv = await fetchTextWithProgress(source.projectUrl, null, { cache: "no-store" });
+      rows = parseCsvRows(csv);
+    }
+    const codeColumn = findColIndex(rows?.[1], [["รหัส", "โครงการ"], ["Project", "Code"], ["Code"]]);
+    if (!Array.isArray(rows) || rows.length < 2 || codeColumn < 0) {
+      throw new Error(`ข้อมูลสถานะโครงการปี ${year} ไม่มีหัวคอลัมน์รหัสโครงการที่ถูกต้อง`);
+    }
+    // Include every code, even rows without a project name or budget.
+    return rows.slice(2).map((row) => ({ code: normalizeText(row[codeColumn]).toUpperCase(), orgName: normalizeText(row[4]) }));
   };
 
-  const getProjectStatusMaxSequence = async (academicYear, orgName, orgCode) => {
-    const rows = await loadProjectStatusRowsForYear(academicYear);
-    const targetOrg = normalizeText(orgName);
-    const codePrefix = normalizeText(orgCode).toUpperCase();
-    return rows.reduce((max, project) => {
-      const projectOrg = normalizeText(project?.orgName);
-      const projectCode = normalizeText(project?.code).toUpperCase();
-      const orgMatches =
-        (targetOrg && projectOrg === targetOrg) ||
-        (codePrefix && projectCode.startsWith(`${codePrefix}.`));
-      if (!orgMatches) return max;
-      return Math.max(max, getProjectCodeSequence(project?.code));
-    }, 0);
+  const codeRunFingerprint = (row) => JSON.stringify([
+    normalizeAcademicYearText(row.budgetRoundYear), row.organizationId || "", row.organizationCatalogId || "",
+    row.baseOrganizationId || "", row.baseOrgId || "", row.rootOrganizationId || "",
+    row.organizationName || "", row.organizationType || "", row.organizationCode || "",
+    row.prepStartDate || "", row.operationEndDate || "", row.projectName || "", row.status || ""
+  ]);
+
+  const buildProjectCodePlan = (rows, projectRows, academicYear, orgCodeMap) => {
+    const existingCodes = new Set();
+    const maxByPrefix = new Map();
+    const maxByOrg = new Map();
+    const recordCode = (value) => {
+      const code = normalizeText(value).toUpperCase();
+      if (!code || code === "-" || code === "—") return 0;
+      const match = code.match(/^(.*)[.-]([0-9]+)$/);
+      if (!match || !Number.isSafeInteger(Number(match[2]))) {
+        throw new Error(`ตรวจพบรหัสเดิมรูปแบบไม่ถูกต้อง: ${code}`);
+      }
+      maxByPrefix.set(match[1], Math.max(maxByPrefix.get(match[1]) || 0, Number(match[2])));
+      return Number(match[2]);
+    };
+    rows.forEach((row) => {
+      const code = normalizeText(row.projectCodeGenerated).toUpperCase();
+      if (!code) return;
+      if (existingCodes.has(code)) throw new Error(`พบรหัสซ้ำในคำของบ: ${code} กรุณาตรวจสอบก่อนรัน`);
+      existingCodes.add(code);
+      const sequence = recordCode(code);
+      const org = resolveProjectCodeOrg(row, academicYear, orgCodeMap);
+      if (org.code) maxByPrefix.set(org.code, Math.max(maxByPrefix.get(org.code) || 0, sequence));
+    });
+    projectRows.forEach((row) => {
+      const sequence = recordCode(row.code);
+      if (row.orgName) maxByOrg.set(row.orgName, Math.max(maxByOrg.get(row.orgName) || 0, sequence));
+    });
+    const plan = rows.filter((row) => !normalizeText(row.projectCodeGenerated))
+      .map((row) => {
+        const org = resolveProjectCodeOrg(row, academicYear, orgCodeMap);
+        if (!org.code) throw new Error(`ไม่พบรหัสองค์กรของ ${row.organizationName || row.projectName || row.id}`);
+        return { row, prefix: org.code, academicYear, floor: Math.max(maxByPrefix.get(org.code) || 0, maxByOrg.get(org.name) || 0) };
+      });
+    return plan.sort((a, b) => a.prefix.localeCompare(b.prefix, "th") ||
+      getDateOnlyTime(a.row.operationEndDate) - getDateOnlyTime(b.row.operationEndDate) ||
+      getDateOnlyTime(a.row.prepStartDate, Infinity) - getDateOnlyTime(b.row.prepStartDate, Infinity) ||
+      getCreatedAtTime(a.row) - getCreatedAtTime(b.row) || a.row.id.localeCompare(b.row.id));
+  };
+
+  const proposeProjectCodes = async (firestore, plan) => {
+    const nextByPrefix = new Map();
+    await Promise.all(Array.from(new Set(plan.map((item) => item.prefix))).map(async (prefix) => {
+      const item = plan.find((entry) => entry.prefix === prefix);
+      const ref = firestore.doc(firestore.db, COLLECTION_SETTINGS, `project-code-counter:${item.academicYear}:${encodeURIComponent(prefix)}`);
+      const snapshot = await firestore.getDocFromServer(ref);
+      const last = snapshot.exists() ? snapshot.data().lastSequence : 0;
+      if (!Number.isSafeInteger(last) || last < 0) throw new Error("ตัวนับรหัสโครงการไม่ถูกต้อง");
+      nextByPrefix.set(prefix, last);
+    }));
+    return plan.map((item) => {
+      const sequence = Math.max(nextByPrefix.get(item.prefix), item.floor) + 1;
+      if (!Number.isSafeInteger(sequence)) throw new Error("เลขลำดับโครงการเกินขอบเขตที่รองรับ");
+      nextByPrefix.set(item.prefix, sequence);
+      return { ...item, proposedCode: `${item.prefix}.${String(sequence).padStart(3, "0")}` };
+    });
+  };
+
+  const projectCodePreviewSignature = ({ rows, plan }) => JSON.stringify({
+    rows: rows.map((row) => [row.id, codeRunFingerprint(row), row.projectCodeGenerated || ""]).sort((a, b) => a[0].localeCompare(b[0])),
+    plan: plan.map((item) => [item.row.id, item.proposedCode])
+  });
+
+  const prepareProjectCodePreview = async (firestore, academicYear, initialRows) => {
+    const rows = initialRows || await loadCodeRunRequests(firestore, academicYear);
+    const projectRows = await loadProjectStatusRowsForYear(academicYear);
+    const orgCodeMap = await getOrgCodeMap();
+    const plan = await proposeProjectCodes(firestore, buildProjectCodePlan(rows, projectRows, academicYear, orgCodeMap));
+    return { rows, plan, academicYear };
+  };
+
+  const allocateProjectCode = async (firestore, item) => {
+    const requestRef = firestore.doc(firestore.db, COLLECTION_REQUESTS, item.row.id);
+    const counterRef = firestore.doc(firestore.db, COLLECTION_SETTINGS,
+      `project-code-counter:${item.academicYear}:${encodeURIComponent(item.prefix)}`);
+    return firestore.runTransaction(firestore.db, async (transaction) => {
+      const requestSnap = await transaction.get(requestRef);
+      if (!requestSnap.exists()) return { status: "skipped", id: item.row.id };
+      const row = requestSnap.data();
+      if (normalizeText(row.projectCodeGenerated)) {
+        return { status: "skipped", id: item.row.id };
+      }
+      if (normalizeText(row.requestType || "budget_approval") !== "budget_approval" ||
+          codeRunFingerprint(row) !== codeRunFingerprint(item.row)) {
+        throw new Error("ข้อมูลโครงการเปลี่ยนระหว่างรัน กรุณาตรวจสอบแล้วกดทำต่อ");
+      }
+      const counterSnap = await transaction.get(counterRef);
+      const lastSequence = counterSnap.exists() ? counterSnap.data().lastSequence : 0;
+      if (!Number.isSafeInteger(lastSequence) || lastSequence < 0) throw new Error("ตัวนับรหัสโครงการไม่ถูกต้อง");
+      const sequence = Math.max(lastSequence, item.floor) + 1;
+      if (!Number.isSafeInteger(sequence)) throw new Error("เลขลำดับโครงการเกินขอบเขตที่รองรับ");
+      const code = `${item.prefix}.${String(sequence).padStart(3, "0")}`;
+      if (item.proposedCode && code !== item.proposedCode) {
+        throw new Error("เลขที่เสนอเปลี่ยนระหว่างบันทึก กรุณากดทำต่อเพื่อตรวจพรีวิวใหม่");
+      }
+      const reservationRef = firestore.doc(firestore.db, COLLECTION_SETTINGS,
+        `project-code-reservation:${item.academicYear}:${encodeURIComponent(code)}`);
+      const reservation = await transaction.get(reservationRef);
+      if (reservation.exists()) throw new Error(`รหัส ${code} ถูกจองแล้ว กรุณาตรวจสอบตัวนับก่อนทำต่อ`);
+      const timestamp = firestore.serverTimestamp();
+      transaction.set(counterRef, { academicYear: item.academicYear, prefix: item.prefix, lastSequence: sequence, updatedAt: timestamp });
+      transaction.set(reservationRef, { academicYear: item.academicYear, code, requestId: item.row.id, createdAt: timestamp });
+      transaction.update(requestRef, { projectCodeGenerated: code, projectCodeAssignedAt: timestamp, updatedAt: timestamp });
+      return { status: "assigned", id: item.row.id, code };
+    });
+  };
+
+  const executeProjectCodePlan = async (firestore, plan, onProgress = () => {}) => {
+    const result = { total: plan.length, assigned: [], skipped: 0, failed: [], remaining: 0 };
+    for (const item of plan) {
+      try {
+        const outcome = await allocateProjectCode(firestore, item);
+        if (outcome.status === "assigned") result.assigned.push(outcome);
+        else result.skipped += 1;
+        onProgress(result);
+      } catch (error) {
+        result.failed.push({ id: item.row.id, projectName: item.row.projectName || item.row.id, message: getCodeRunErrorMessage(error) });
+        result.remaining = result.total - result.assigned.length - result.skipped - result.failed.length;
+        break;
+      }
+    }
+    return result;
+  };
+
+  const getCodeRunErrorMessage = (error) => {
+    const message = String(error?.message || "");
+    if (/Fetch failed:\s*(502|503|504)\b/i.test(message)) return "บริการข้อมูลอ้างอิงไม่พร้อมใช้งานชั่วคราว กรุณารอสักครู่แล้วกดรันรหัสโครงการอีกครั้ง";
+    if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return "โหลดข้อมูลอ้างอิงไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง";
+    if (error?.code === "permission-denied") return "ไม่มีสิทธิ์อ่านหรือบันทึกข้อมูล กรุณาตรวจสอบสิทธิ์เจ้าหน้าที่";
+    if (["unavailable", "deadline-exceeded"].includes(error?.code)) return "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่เมื่อเชื่อมต่อได้";
+    return error?.message || "ไม่สามารถยืนยันข้อมูลหรือบันทึกรหัสได้";
   };
 
   const runProjectCodes = async () => {
+    if (codeActionBusy) return;
     const firestore = getFirestore();
-    const canWrite = !!(firestore.db && firestore.doc && firestore.updateDoc && firestore.serverTimestamp);
-    if (!canWrite) {
-      setMessage(actionMessageEl, "ระบบฐานข้อมูลยังไม่พร้อมใช้งาน", "#b91c1c");
+    const resultEl = document.getElementById("budgetProjectCodeRunResult");
+    if (!(firestore.db && firestore.doc && firestore.collection && firestore.getDocsFromServer && firestore.getDocFromServer && firestore.runTransaction && firestore.serverTimestamp)) {
+      setMessage(actionMessageEl, "ระบบรันรหัสยังไม่พร้อม กรุณารีเฟรชแล้วลองใหม่", "#b91c1c");
       return;
     }
-
-    setMessage(actionMessageEl, "กำลังรันรหัสโครงการ...", "#1d4ed8");
+    if (requestsLoadState !== "ready" || settingsLoading || orgFiltersLoading) {
+      setMessage(actionMessageEl, "กรุณารอให้ข้อมูลคำขอและการตั้งค่าโหลดเสร็จก่อนรันรหัส", "#b45309");
+      return;
+    }
     setCodeActionBusy(true);
+    if (resultEl) resultEl.textContent = "";
+    setMessage(actionMessageEl, "กำลังตรวจสอบรายการทั้งหมดและรหัสเดิมจากเซิร์ฟเวอร์...", "#1d4ed8");
+    let result;
+    const academicYear = getCurrentBudgetAcademicYear();
     try {
-      const orgCodeMap = await getOrgCodeMap();
-      const byOrgYear = new Map();
-      const currentYear = getCurrentBudgetAcademicYear();
-      requestRows.forEach((row) => {
-        const status = normalizeText(row.status || "pending").toLowerCase();
-        if (status === "cancelled" || status === "rejected") return;
-        const academicYear = normalizeAcademicYearText(row.budgetRoundYear);
-        if (academicYear !== currentYear) return;
-        const org = resolveProjectCodeOrg(row, academicYear, orgCodeMap);
-        if (!org.name && !org.code) return;
-        const key = org.key;
-        const list = byOrgYear.get(key) || [];
-        list.push(row);
-        byOrgYear.set(key, list);
-      });
-
-      const updates = [];
-      for (const [key, rows] of byOrgYear.entries()) {
-        const [, academicYear] = key.split("||");
-        const firstOrg = resolveProjectCodeOrg(rows[0], academicYear, orgCodeMap);
-        const orgName = firstOrg.name;
-        const code = firstOrg.code;
-        const sortedRows = rows
-          .sort((a, b) => {
-            const da = getDateOnlyTime(a.operationEndDate);
-            const db = getDateOnlyTime(b.operationEndDate);
-            if (da !== db) return da - db;
-            const sa = getDateOnlyTime(a.prepStartDate, Number.POSITIVE_INFINITY);
-            const sb = getDateOnlyTime(b.prepStartDate, Number.POSITIVE_INFINITY);
-            if (sa !== sb) return sa - sb;
-            return getCreatedAtTime(a) - getCreatedAtTime(b);
-          });
-        const maxExistingSequence = sortedRows.reduce((max, row) => {
-          const existing = normalizeText(row.projectCodeGenerated);
-          if (!existing) return max;
-          return Math.max(max, getProjectCodeSequence(existing));
-        }, 0);
-        const maxProjectStatusSequence = await getProjectStatusMaxSequence(academicYear, orgName, code);
-        let nextSequence = Math.max(maxExistingSequence, maxProjectStatusSequence) + 1;
-        sortedRows
-          .filter((row) => !normalizeText(row.projectCodeGenerated))
-          .forEach((row) => {
-            const sequence = String(nextSequence).padStart(3, "0");
-            nextSequence += 1;
-            const generated = `${code}.${sequence}`;
-            updates.push({ id: row.id, code: generated });
-          });
+      const rows = await loadCodeRunRequests(firestore, academicYear);
+      const candidates = rows.filter((row) => !normalizeText(row.projectCodeGenerated));
+      if (!candidates.length) {
+        runCodeBtnEl.textContent = "รันรหัสโครงการ";
+        setMessage(actionMessageEl, `ปี ${academicYear} ไม่มีรายการที่ต้องเติมรหัส`, "#047857");
+        return;
       }
-
-      for (const item of updates) {
-        await firestore.updateDoc(
-          firestore.doc(firestore.db, COLLECTION_REQUESTS, item.id),
-          {
-            projectCodeGenerated: item.code,
-            updatedAt: firestore.serverTimestamp()
-          }
-        );
+      let preview = await prepareProjectCodePreview(firestore, academicYear, rows);
+      let notice = "";
+      while (true) {
+        setMessage(actionMessageEl, "ตรวจสอบพรีวิวก่อนยืนยันรันรหัส", "#1d4ed8");
+        if (!await openProjectCodePreview(preview, notice)) {
+          setMessage(actionMessageEl, "ยกเลิกแล้ว ยังไม่ได้บันทึกรหัส", "#6b7280");
+          return;
+        }
+        setMessage(actionMessageEl, "กำลังตรวจสอบข้อมูลล่าสุดก่อนบันทึก...", "#1d4ed8");
+        const latest = await prepareProjectCodePreview(firestore, academicYear);
+        if (projectCodePreviewSignature(latest) !== projectCodePreviewSignature(preview)) {
+          preview = latest;
+          notice = "ข้อมูลหรือเลขลำดับเปลี่ยนจากพรีวิวเดิม กรุณาตรวจรายการล่าสุดและยืนยันอีกครั้ง";
+          continue;
+        }
+        result = await executeProjectCodePlan(firestore, latest.plan, (progress) => {
+          setMessage(actionMessageEl, `กำลังรันรหัส ${progress.assigned.length + progress.skipped}/${progress.total} รายการ`, "#1d4ed8");
+        });
+        break;
       }
-
-      setMessage(actionMessageEl, `รันรหัสโครงการสำเร็จ ${updates.length} รายการ`, "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "budget.project_codes.run",
-        entityType: "budgetApprovalRequest",
-        entityId: "bulk",
-        after: { updates },
-        metadata: { count: updates.length },
-        source: "web_app_staff"
-      });
+      const summary = `ปี ${academicYear}: บันทึกสำเร็จ ${result.assigned.length} รายการ • ข้าม ${result.skipped} รายการ • ไม่สำเร็จ ${result.failed.length} รายการ • ยังไม่ได้ดำเนินการ ${result.remaining} รายการ`;
+      setMessage(actionMessageEl, summary, result.failed.length ? "#b45309" : "#047857");
+      runCodeBtnEl.textContent = result.failed.length ? "ทำต่อรายการที่เหลือ" : "รันรหัสโครงการ";
+      if (resultEl && result.failed.length) {
+        resultEl.textContent = result.failed.map((item) => `${item.projectName} (${item.id}): ${item.message}`).join("\n") +
+          " — กดทำต่อเพื่อตรวจสอบข้อมูลใหม่และเติมเฉพาะรายการที่ยังไม่มีรหัส";
+      }
     } catch (error) {
-      console.error("run budget consideration code failed - app.budget-staff.js", error);
-      setMessage(actionMessageEl, "รันรหัสโครงการไม่สำเร็จ", "#b91c1c");
+      setMessage(actionMessageEl, `ยังไม่ได้บันทึกรหัส: ${getCodeRunErrorMessage(error)}`, "#b91c1c");
     } finally {
+      if (result) {
+        void window.sgcuAuditLog?.write?.({
+          action: "budget.project_codes.run",
+          entityType: "budgetApprovalRequest",
+          entityId: "bulk",
+          after: { updates: result.assigned.map(({ id, code }) => ({ id, code })) },
+          metadata: { academicYear, count: result.assigned.length, skipped: result.skipped, failed: result.failed, remaining: result.remaining },
+          source: "web_app_staff"
+        });
+      }
       setCodeActionBusy(false);
     }
   };
 
+  // Read every document before writing, so concurrent code changes are preserved.
+  const clearProjectCodeBatch = async (firestore, rows, academicYear) => firestore.runTransaction(firestore.db, async (transaction) => {
+    const refs = rows.map((row) => firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id));
+    const snapshots = await Promise.all(refs.map((ref) => transaction.get(ref)));
+    const cleared = [];
+    snapshots.forEach((snapshot, index) => {
+      if (!snapshot.exists()) return;
+      const current = snapshot.data();
+      const expected = normalizeText(rows[index].projectCodeGenerated);
+      if (!expected || normalizeText(current.projectCodeGenerated) !== expected ||
+          normalizeAcademicYearText(current.budgetRoundYear) !== academicYear ||
+          normalizeText(current.requestType || "budget_approval") !== "budget_approval") return;
+      transaction.update(refs[index], {
+        projectCodeGenerated: "",
+        projectCodeClearedAt: firestore.serverTimestamp(),
+        updatedAt: firestore.serverTimestamp()
+      });
+      cleared.push(rows[index]);
+    });
+    return cleared;
+  });
+
   const clearProjectCodes = async () => {
+    if (codeActionBusy) return;
     const firestore = getFirestore();
-    const canWrite = !!(firestore.db && firestore.doc && firestore.updateDoc && firestore.serverTimestamp);
-    if (!canWrite) {
+    if (!(firestore.db && firestore.doc && firestore.runTransaction && firestore.getDocsFromServer && firestore.serverTimestamp)) {
       setMessage(actionMessageEl, "ระบบฐานข้อมูลยังไม่พร้อมใช้งาน", "#b91c1c");
       return;
     }
-
     const currentYear = getCurrentBudgetAcademicYear();
-    const rowsToClear = requestRows.filter((row) =>
-      normalizeAcademicYearText(row.budgetRoundYear) === currentYear &&
-      normalizeText(row.projectCodeGenerated)
-    );
-    if (!rowsToClear.length) {
-      setMessage(actionMessageEl, "ยังไม่มีรหัสโครงการที่ต้องยกเลิก", "#6b7280");
-      return;
-    }
-
-    const ok = await openClearCodeModal(rowsToClear);
-    if (!ok) return;
-
-    setMessage(actionMessageEl, "กำลังยกเลิกรหัสโครงการ...", "#1d4ed8");
+    const cleared = [];
+    let processed = 0;
+    let total = 0;
     setCodeActionBusy(true);
     try {
-      for (const row of rowsToClear) {
-        await firestore.updateDoc(
-          firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id),
-          {
-            projectCodeGenerated: "",
-            projectCodeClearedAt: firestore.serverTimestamp(),
-            updatedAt: firestore.serverTimestamp()
-          }
-        );
+      setMessage(actionMessageEl, "กำลังตรวจสอบรหัสโครงการทั้งหมดของปีนี้...", "#1d4ed8");
+      const rowsToClear = (await loadCodeRunRequests(firestore, currentYear)).filter((row) => normalizeText(row.projectCodeGenerated));
+      total = rowsToClear.length;
+      if (!total) {
+        setMessage(actionMessageEl, "ยังไม่มีรหัสโครงการที่ต้องยกเลิก", "#6b7280");
+        return;
       }
-      setMessage(actionMessageEl, `ยกเลิกรหัสโครงการสำเร็จ ${rowsToClear.length} รายการ`, "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "budget.project_codes.clear",
-        entityType: "budgetApprovalRequest",
-        entityId: "bulk",
-        before: rowsToClear.map((row) => ({ id: row.id, projectCodeGenerated: row.projectCodeGenerated })),
-        metadata: { count: rowsToClear.length },
-        source: "web_app_staff"
-      });
+      if (!await openClearCodeModal(rowsToClear)) {
+        setMessage(actionMessageEl, "ยกเลิกแล้ว ยังไม่ได้ล้างรหัสโครงการ", "#6b7280");
+        return;
+      }
+      for (let offset = 0; offset < total; offset += 50) {
+        setMessage(actionMessageEl, `กำลังยกเลิกรหัสโครงการ ${processed}/${total} รายการ`, "#1d4ed8");
+        const batch = rowsToClear.slice(offset, offset + 50);
+        cleared.push(...await clearProjectCodeBatch(firestore, batch, currentYear));
+        processed += batch.length;
+      }
+      setMessage(actionMessageEl, `ยกเลิกรหัสโครงการสำเร็จ ${cleared.length} รายการ • ข้ามข้อมูลที่เปลี่ยนแปลง ${processed - cleared.length} รายการ`, "#047857");
     } catch (error) {
-      console.error("clear budget consideration code failed - app.budget-staff.js", error);
-      setMessage(actionMessageEl, "ยกเลิกรหัสโครงการไม่สำเร็จ", "#b91c1c");
+      console.error("clear budget project codes failed", error);
+      setMessage(actionMessageEl, `ล้างรหัสแล้ว ${cleared.length} รายการ • ข้าม ${processed - cleared.length} รายการ • ยังไม่ได้ดำเนินการ ${total - processed} รายการ: ${getCodeRunErrorMessage(error)} — กดอีกครั้งเพื่อตรวจสอบและทำต่อ`, "#b91c1c");
     } finally {
+      if (cleared.length) {
+        void window.sgcuAuditLog?.write?.({
+          action: "budget.project_codes.clear",
+          entityType: "budgetApprovalRequest",
+          entityId: "bulk",
+          before: cleared.map((row) => ({ id: row.id, projectCodeGenerated: row.projectCodeGenerated })),
+          metadata: { academicYear: currentYear, count: cleared.length, skipped: processed - cleared.length, remaining: total - processed },
+          source: "web_app_staff"
+        });
+      }
       setCodeActionBusy(false);
     }
   };
@@ -3200,7 +3489,7 @@
       }
       resetForm();
     } catch (error) {
-      console.error("save budget staff request failed - app.budget-staff.js", error);
+      console.error("save budget staff request failed - app.budget-staff.js:3308", error);
       setMessage(formMessageEl, "บันทึกรายการไม่สำเร็จ", "#b91c1c");
     } finally {
       saveBtnEl.disabled = false;
@@ -3234,7 +3523,7 @@
       });
       closeRequestDeleteModal();
     } catch (error) {
-      console.error("delete budget request failed - app.budget-staff.js", error);
+      console.error("delete budget request failed - app.budget-staff.js:3342", error);
       const code = normalizeText(error?.code);
       const detail = code ? ` (${code})` : "";
       setMessage(requestDeleteMessageEl, `ลบรายการไม่สำเร็จ${detail}`, "#b91c1c");
@@ -3441,6 +3730,7 @@
   void loadDeadline();
 
   window.addEventListener("beforeunload", () => {
+    window.clearTimeout(cachedRequestsTimer);
     if (typeof unsubscribeRequests === "function") {
       try { unsubscribeRequests(); } catch (_) {}
       unsubscribeRequests = null;

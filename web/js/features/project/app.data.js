@@ -240,6 +240,17 @@ function syncProjectYearSelects(selectedYear = selectedProjectSourceYear) {
 }
 
 async function loadProjectSourceConfigs(options = {}) {
+  if (options.strict) {
+    const sourceUrl = (PROJECT_SOURCES_CSV_URL || "").toString().trim();
+    if (!sourceUrl) throw new Error("ยังไม่ได้ตั้งค่าแหล่งข้อมูลสถานะโครงการแยกตามปี");
+    await window.sgcuVendorLoader?.ensurePapa?.();
+    const csvText = await fetchTextWithProgress(sourceUrl, null, { cache: "no-store" });
+    const parsed = Papa.parse(csvText, { header: false, skipEmptyLines: false });
+    if (parsed.errors?.length) throw new Error("อ่านรายการแหล่งข้อมูลสถานะโครงการไม่สำเร็จ");
+    const sources = parseProjectSourceList(parsed.data || []);
+    if (!sources.length) throw new Error("ไม่พบรายการแหล่งข้อมูลสถานะโครงการ");
+    return sources;
+  }
   const force = Boolean(options.force);
   const fetchOptions = force ? { cache: "no-store" } : {};
   if (projectSourceLoadPromise && !force) return projectSourceLoadPromise;
