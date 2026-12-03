@@ -299,7 +299,6 @@
             <div>${toSafeText(entry.orgName || "-")}</div>
             <div class="section-text-sm">${toSafeText(entry.orgType || "-")}</div>
             ${entry.rejected.length ? `<div class="representative-status-summary"><span class="badge badge-rejected representative-status-badge">ไม่อนุมัติ ${entry.rejected.length} คน</span></div>` : ""}
-            ${!entry.applications.length ? '<div class="representative-status-summary"><span class="badge badge-draft representative-status-badge">ยังไม่มีคำขอ</span></div>' : ""}
           </td>
           <td data-label="ตัวแทนอนุมัติแล้ว">
             <span class="badge badge-${entry.approved.length ? "approved" : "draft"} representative-status-badge">${entry.approved.length ? `อนุมัติแล้ว ${entry.approved.length} คน` : "ยังไม่มีผู้ได้รับอนุมัติ"}</span>
