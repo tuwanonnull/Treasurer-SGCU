@@ -229,7 +229,9 @@ function openProjectModal(project) {
         </button>
       `;
       closeCheckerContactHtml = `
-        <div id="projectCheckerContact" class="assistant-contact-box project-close-contact-card">
+        <div id="projectCheckerContact" class="assistant-contact-reveal" inert>
+          <div class="assistant-contact-reveal-inner">
+          <div class="assistant-contact-box project-close-contact-card">
           <div class="assistant-contact-box-header">
             <div class="assistant-contact-profile">
               <span class="assistant-contact-avatar" aria-hidden="true">👤</span>
@@ -242,6 +244,8 @@ function openProjectModal(project) {
           </div>
           <div class="assistant-contact-box-body">
             ${bodyLines.join("")}
+          </div>
+          </div>
           </div>
         </div>
       `;
@@ -495,17 +499,45 @@ function openProjectModal(project) {
   // toggle กล่อง contact ผู้ช่วยเหรัญญิก
   const links = projectModalBodyEl.querySelectorAll(".assistant-contact-link");
   links.forEach((link) => {
+    let scrollFrame;
+    const cancelScroll = () => {
+      window.cancelAnimationFrame(scrollFrame);
+      projectModalBodyEl.removeEventListener("wheel", cancelScroll);
+      projectModalBodyEl.removeEventListener("touchstart", cancelScroll);
+    };
     link.addEventListener("click", () => {
       const box = projectModalBodyEl.querySelector("#projectCheckerContact");
       if (box) {
         box.classList.toggle("show");
         const isOpen = box.classList.contains("show");
+        box.inert = !isOpen;
         link.setAttribute("aria-expanded", isOpen ? "true" : "false");
-        if (isOpen) {
-          window.requestAnimationFrame(() => {
-            box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        cancelScroll();
+        projectModalBodyEl.addEventListener("wheel", cancelScroll, { passive: true });
+        projectModalBodyEl.addEventListener("touchstart", cancelScroll, { passive: true });
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const target = isOpen ? box : link;
+        const startTop = projectModalBodyEl.scrollTop;
+        const targetTop = Math.max(0, startTop
+          + target.getBoundingClientRect().top
+          - projectModalBodyEl.getBoundingClientRect().top - 16);
+        const startedAt = performance.now();
+        // Move with the expanding panel instead of pausing before a second animation.
+        const animateScroll = (now) => {
+          if (!box.isConnected || !projectModalEl.classList.contains("show")) {
+            cancelScroll();
+            return;
+          }
+          const progress = reduceMotion ? 1 : Math.min(1, (now - startedAt) / 420);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          projectModalBodyEl.scrollTo({
+            top: startTop + (targetTop - startTop) * eased,
+            behavior: "instant"
           });
-        }
+          if (progress < 1) scrollFrame = window.requestAnimationFrame(animateScroll);
+          else cancelScroll();
+        };
+        scrollFrame = window.requestAnimationFrame(animateScroll);
       }
     });
   });

@@ -573,6 +573,32 @@
   display: block;
 }
 
+.assistant-contact-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+}
+
+.assistant-contact-reveal.show {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.assistant-contact-reveal-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.assistant-contact-reveal .assistant-contact-box {
+  display: block;
+  margin-bottom: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-contact-reveal { transition: none; }
+}
+
 .assistant-contact-box-header {
   display: flex;
   align-items: flex-start;

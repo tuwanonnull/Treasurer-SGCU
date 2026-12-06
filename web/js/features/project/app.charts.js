@@ -204,14 +204,15 @@ function initCharts(ctxKey = activeProjectStatusContext) {
         labels: [],
         datasets: [
           makeStackDataset(PROJECT_PENDING_APPROVAL_STATUS, "#d1d5db", 0),
-          makeStackDataset("ไม่อนุมัติ / ไม่ผ่าน", "#be123c", 1),
-          makeStackDataset("โครงการที่อนุมัติแล้ว", "#fbbf24", 2),
-          makeStackDataset("โครงการที่วันเลยจัดแล้ว", "#f97316", 3),
-          makeStackDataset("โครงการที่เลยกำหนดส่งปิดแล้ว", "#ef4444", 4),
-          makeStackDataset("ปิดโครงการแล้ว (ส่วน อบจ.)", "#86efac", 5),
-          makeStackDataset("ปิดโครงการสมบูรณ์", "#22c55e", 6),
-          makeStackDataset("ยกเลิกโครงการ", "#6b7280", 7),
-          makeStackDataset("ไม่ส่งปิดโครงการ", "#111827", 8)
+          makeStackDataset("เลยวันจัดกิจกรรม ยังไม่อนุมัติ", "#b91c1c", 1),
+          makeStackDataset("ไม่อนุมัติ / ไม่ผ่าน", "#be123c", 2),
+          makeStackDataset("โครงการที่อนุมัติแล้ว", "#fbbf24", 3),
+          makeStackDataset("โครงการที่วันเลยจัดแล้ว", "#f97316", 4),
+          makeStackDataset("โครงการที่เลยกำหนดส่งปิดแล้ว", "#ef4444", 5),
+          makeStackDataset("ปิดโครงการแล้ว (ส่วน อบจ.)", "#86efac", 6),
+          makeStackDataset("ปิดโครงการสมบูรณ์", "#22c55e", 7),
+          makeStackDataset("ยกเลิกโครงการ", "#6b7280", 8),
+          makeStackDataset("ไม่ส่งปิดโครงการ", "#111827", 9)
         ]
       },
       options: {
@@ -832,6 +833,9 @@ function updateClosureStatusChart(filtered) {
     ((p.statusMain || "").trim()) !== "" || isProjectNoClose(p) || !isProjectTerminalWithoutClosure(p)
   );
 
+  const pastUnapprovedProjects = new Set(
+    getPastUnapprovedProjects(closureTrackedProjects).map(({ project }) => project)
+  );
   const isNoCloseSubmission = (p) => isProjectNoClose(p);
   const isRejectedApprovalStatus = (p) => {
     const mainStatus = (p.statusMain || p.approvalStatus || "").toString().trim();
@@ -850,7 +854,7 @@ function updateClosureStatusChart(filtered) {
     if (isProjectCancelled(p)) return "gray";
     if (isRejectedApprovalStatus(p)) return "rejected";
     if (mainStatus !== "อนุมัติโครงการ" && mainStatus !== "ยกเลิกโครงการ") {
-      return "pending";
+      return pastUnapprovedProjects.has(p) ? "pastUnapproved" : "pending";
     }
     if (isProjectFullyClosed(p)) return "greenDark";
     if (isProjectStudentClosed(p)) return "greenLight";
@@ -866,6 +870,7 @@ function updateClosureStatusChart(filtered) {
 
   const createClosureStats = () => ({
     pending: 0,
+    pastUnapproved: 0,
     rejected: 0,
     yellow: 0,
     orange: 0,
@@ -885,6 +890,7 @@ function updateClosureStatusChart(filtered) {
 
   const applyClosureChartData = (labels, statsByLabel) => {
     const pendingData = [];
+    const pastUnapprovedData = [];
     const rejectedData = [];
     const yellowData = [];
     const orangeData = [];
@@ -897,6 +903,7 @@ function updateClosureStatusChart(filtered) {
     labels.forEach((label) => {
       const stats = statsByLabel[label] || createClosureStats();
       pendingData.push(stats.pending);
+      pastUnapprovedData.push(stats.pastUnapproved);
       rejectedData.push(stats.rejected);
       yellowData.push(stats.yellow);
       orangeData.push(stats.orange);
@@ -909,14 +916,15 @@ function updateClosureStatusChart(filtered) {
 
     budgetByMonthChart.data.labels = labels;
     budgetByMonthChart.data.datasets[0].data = pendingData;
-    budgetByMonthChart.data.datasets[1].data = rejectedData;
-    budgetByMonthChart.data.datasets[2].data = yellowData;
-    budgetByMonthChart.data.datasets[3].data = orangeData;
-    budgetByMonthChart.data.datasets[4].data = redData;
-    budgetByMonthChart.data.datasets[5].data = greenLightData;
-    budgetByMonthChart.data.datasets[6].data = greenDarkData;
-    budgetByMonthChart.data.datasets[7].data = grayData;
-    budgetByMonthChart.data.datasets[8].data = blackData;
+    budgetByMonthChart.data.datasets[1].data = pastUnapprovedData;
+    budgetByMonthChart.data.datasets[2].data = rejectedData;
+    budgetByMonthChart.data.datasets[3].data = yellowData;
+    budgetByMonthChart.data.datasets[4].data = orangeData;
+    budgetByMonthChart.data.datasets[5].data = redData;
+    budgetByMonthChart.data.datasets[6].data = greenLightData;
+    budgetByMonthChart.data.datasets[7].data = greenDarkData;
+    budgetByMonthChart.data.datasets[8].data = grayData;
+    budgetByMonthChart.data.datasets[9].data = blackData;
 
     updateClosureXAxisMax();
     resizeClosureChart(labels.length);
