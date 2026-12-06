@@ -102,7 +102,7 @@
 
   const isSuperStaff = () => {
     const currentUserEmail = getCurrentAuthEmail();
-    if (currentUserEmail && STAFF_HEAD_EMAIL_OVERRIDES.has(currentUserEmail)) return true;
+    if (currentUserEmail && (window.sgcuSystemAdminAccess?.isAdmin(currentUserEmail) || window.sgcuSystemAdminAccess?.isLegacyHead(currentUserEmail))) return true;
     const profiles = [];
     if (typeof staffAuthUser !== "undefined" && staffAuthUser) profiles.push(staffAuthUser);
     if (currentAccessProfile && currentAccessProfileEmail === currentUserEmail) profiles.push(currentAccessProfile);
@@ -120,7 +120,7 @@
   const isHeadStaffProfileData = (profile = {}) => {
     if (!profile || typeof profile !== "object") return false;
     const profileEmail = (profile.email || "").toString().trim().toLowerCase();
-    if (profileEmail && STAFF_HEAD_EMAIL_OVERRIDES.has(profileEmail)) return true;
+    if (profileEmail && (window.sgcuSystemAdminAccess?.isAdmin(profileEmail) || window.sgcuSystemAdminAccess?.isLegacyHead(profileEmail))) return true;
     if (hasRoleToken(profile.role, "0")) return true;
 
     const yyList = new Set();

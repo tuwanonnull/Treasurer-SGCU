@@ -420,10 +420,6 @@
 
   const STAFF_PROFILE_COLLECTION =
     appConfig.firestore?.collections?.staffProfiles || "staffProfiles";
-  const STAFF_HEAD_EMAILS = new Set([
-    "tuwanon.kimchiang@gmail.com",
-    "treasurer.sgcu68@gmail.com"
-  ]);
   const BORROW_STAFF_PAGE_ALIASES = new Set([
     "borrow-assets-staff",
     "borrow-assets",
@@ -491,7 +487,7 @@
   const readBorrowStaffProfileAccess = async (email) => {
     const normalizedEmail = (email || "").toString().trim().toLowerCase();
     if (!normalizedEmail) return { ok: false, reason: "no-email" };
-    if (STAFF_HEAD_EMAILS.has(normalizedEmail)) return { ok: true, reason: "head-override" };
+    if ((window.sgcuSystemAdminAccess?.isAdmin(normalizedEmail) || window.sgcuSystemAdminAccess?.isLegacyHead(normalizedEmail))) return { ok: true, reason: "head-override" };
     if (!firestore.db || !firestore.doc || !firestore.getDoc) return { ok: false, reason: "store-not-ready" };
 
     try {

@@ -237,10 +237,6 @@ function initStaffAccessPages() {
     firestoreCollections.staffPositionCodeCounters || "staffPositionCodeCounters";
   const STAFF_APPLICATION_LIST_LIMIT = 500;
   const ORG_REPRESENTATIVE_LIST_LIMIT = 500;
-  const STAFF_HEAD_EMAIL_OVERRIDES = new Set([
-    "tuwanon.kimchiang@gmail.com",
-    "treasurer.sgcu68@gmail.com"
-  ]);
   const LOGIN_PROFILE_STORAGE_KEY = "sgcu_user_profile_by_email_v1";
   const LEGACY_LOGIN_PROFILE_STORAGE_KEY = "sgcu_borrow_profile_by_email_v1";
   const STUDENT_FACULTY_MAP = {

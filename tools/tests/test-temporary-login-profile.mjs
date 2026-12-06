@@ -7,7 +7,7 @@ const source = fs.readFileSync('web/js/features/project/app.sorting-auth.js', 'u
 let access = { email: 'guest@example.com', active: true, startsAt: new Date(Date.now() - 10000), endsAt: new Date(Date.now() + 60000) };
 let failRead = false;
 const context = vm.createContext({
-  console: { warn() {} }, Date,
+  console: { warn() {} }, Date, auth: { currentUser: null },
   ALLOWED_AUTH_EMAIL_DOMAIN: 'chula.ac.th', AUTH_EMAIL_EXCEPTIONS: new Set(['admin@example.com']),
   db: {}, AUTH_EMAIL_ACCESS_COLLECTION: 'authEmailAccess', doc: () => ({}),
   getDoc: async () => { if (failRead) throw Error('offline'); return { exists: () => !!access, data: () => access }; }

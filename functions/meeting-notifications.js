@@ -128,9 +128,11 @@ function hasExplicitPages(input) {
   );
 }
 
-export function canReceiveMeetingStaffPush(profile = {}, email = "") {
+export function canReceiveMeetingStaffPush(profile = {}, email = "", { legacyHeads = true } = {}) {
   const normalizedEmail = email.toString().trim().toLowerCase();
-  if (["tuwanon.kimchiang@gmail.com", "treasurer.sgcu68@gmail.com"].includes(normalizedEmail)) return true;
+  if (legacyHeads && ["tuwanon.kimchiang@gmail.com", "treasurer.sgcu68@gmail.com"].includes(normalizedEmail)) return true;
+  if (profile.active === false || profile.disabled === true) return false;
+  if (!legacyHeads && !profile.role && !profile.positionCodeYY && !profile.divisionCodeYY && !profile.positions?.length && !pageValues(profile).length) return false;
   const isHead = profile.role === "0" || profile.positionCodeYY === "00" || profile.divisionCodeYY === "00" ||
     (Array.isArray(profile.divisionCodesYY) && profile.divisionCodesYY.includes("00")) ||
     (profile.position || "").toString().includes("เหรัญญิก");

@@ -12,8 +12,18 @@ service cloud.firestore {
         : "";
     }
 
+    function systemAdminsInitialized() {
+      return exists(/databases/$(database)/documents/systemAccess/status) ||
+        exists(/databases/$(database)/documents/systemAccess/administrators);
+    }
+    function isSystemAdmin() {
+      let path = /databases/$(database)/documents/systemAdminGrants/$(request.auth.uid);
+      return request.auth != null && request.auth.token.email_verified == true &&
+        exists(path) && get(path).data.active == true &&
+        get(path).data.uid == request.auth.uid && get(path).data.email == rawAuthEmail();
+    }
     function allowedAuthenticatedEmail() {
-      return rawAuthEmail().matches(".*@([^@]+\\.)?chula\\.ac\\.th$") ||
+      return isSystemAdmin() || rawAuthEmail().matches(".*@([^@]+\\.)?chula\\.ac\\.th$") ||
         rawAuthEmail() in [
           "tuwanon.kimchiang@gmail.com"
         ] ||
@@ -50,10 +60,10 @@ service cloud.firestore {
     }
 
     function isBootstrapHeadStaff() {
-      return userEmail() in [
+      return isSystemAdmin() || (!systemAdminsInitialized() && userEmail() in [
         "tuwanon.kimchiang@gmail.com",
         "treasurer.sgcu68@gmail.com"
-      ];
+      ]);
     }
 
     function staffProfilePath() {
@@ -582,9 +592,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Protected system position: only the transactional Admin SDK service can assign it.
+    // Ordinary annual staff editors must preserve it and cannot delete its holder.
     match /staffProfiles/{email} {
       allow read: if isStaff() || isOwnerByEmail(email);
-      allow create, update, delete: if isHeadStaff();
+      allow create: if isHeadStaff() && !request.resource.data.keys().hasAny(["systemPosition"]);
+      allow update: if isHeadStaff() &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(["systemPosition"]) &&
+        (resource.data.get("systemPosition", null) == null ||
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["active", "disabled", "email"]));
+      allow delete: if isHeadStaff() && resource.data.get("systemPosition", null) == null;
+    }
+
+    match /systemAccess/{documentId} {
+      allow get: if request.auth != null && documentId == "status";
+      allow list, write: if false;
+    }
+    match /systemAdminGrants/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    match /systemAdminAudit/{eventId} {
+      allow read, write: if false;
     }
 
     match /staffApplications/{applicationId} {
@@ -611,7 +640,9 @@ service cloud.firestore {
 
     match /staffPositionCatalog/{positionId} {
       allow read: if signedIn();
-      allow create, update, delete: if isHeadStaff();
+      allow create, update: if isHeadStaff() && positionId != "system-admin" &&
+        request.resource.data.get("name", "") != "แอดมินระบบ";
+      allow delete: if isHeadStaff() && positionId != "system-admin";
     }
 
     match /staffPositionCodeCounters/{counterId} {

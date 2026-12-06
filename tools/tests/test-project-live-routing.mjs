@@ -13,7 +13,7 @@ for(const mode of ['normal','staff'])for(const staff of [false,true])for(const [
  ['6740193226@student.chula.ac.th',true,false],['other@student.chula.ac.th',true,false],
  ['tuwanon.kimchiang@gmail.com',false,false]
 ]){
- const context={window:{sgcuAuth:{auth:{currentUser:{email}}}},SGCU_APP_CONFIG:{projectLive:{enabled:true}},isUserAuthenticated:authenticated,currentUserProfileType:'staff',currentRepresentativeApprovalState:{hasApproved:false},staffAuthUser:staff?{}:null,staffViewMode:mode,getAllowedStaffPagesByProfile:()=>new Set(['home']),isHeadStaffProfile:()=>false,isSecretaryStaffProfile:()=>false,isAssistantStaffProfile:()=>false};
+ const context={window:{sgcuAuth:{auth:{currentUser:{email}}},sgcuSystemAdminAccess:{isAdmin:value=>value==='tuwanon.kimchiang@gmail.com'}},SGCU_APP_CONFIG:{projectLive:{enabled:true}},isUserAuthenticated:authenticated,currentUserProfileType:'staff',currentRepresentativeApprovalState:{hasApproved:false},staffAuthUser:staff?{}:null,staffViewMode:mode,getAllowedStaffPagesByProfile:()=>new Set(['home']),isHeadStaffProfile:()=>false,isSecretaryStaffProfile:()=>false,isAssistantStaffProfile:()=>false};
  const result=vm.runInNewContext(`${fn}\ngetAllowedPagesForCurrentState()`,context);
  const link={dataset:{page:'project-live-staff'},style:{display:allowed?'':'none'}};
  Object.assign(context,{navLinksAll:[link],document:{getElementById:()=>null},syncDesktopNavGroupVisibility:()=>{},syncMobileNavGroupVisibility:()=>{},syncMobileBottomNavVisibility:()=>{}});

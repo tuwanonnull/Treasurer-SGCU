@@ -1,3 +1,4 @@
+import { readSystemAdminAccess } from '../system-admin-access.js';
 import {createRecordStore,validateRecordBackup,restoreRecordBackup} from './record-store.mjs';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -6,16 +7,19 @@ import { createProjectAuthenticator, ADMIN_EMAIL } from './auth.mjs';
 import { PilotError } from './model.mjs';
 const fail = (ok,status,message) => { if(!ok)throw new PilotError(status,message); };
 export function createProjectService({ db, auth, loadOptions, saveBackup }) {
-  const authenticate = createProjectAuthenticator(auth);
+  const getSystemAccess = (uid, email) => readSystemAdminAccess(db, uid, email);
+  const authenticate = createProjectAuthenticator(auth, { getSystemAccess });
   const adminRef = uid => db.collection('projectSystemAdmins').doc(uid);
   const requireAdmin = async (uid,tx=null) => {
+    const access = await readSystemAdminAccess(db, uid, null, tx);
+    if (access.initialized) { fail(access.active,403,'เฉพาะแอดมินระบบ'); return; }
     const snap = tx ? await tx.get(adminRef(uid)) : await adminRef(uid).get(), data = snap.data();
     fail(data?.active === true && data.uid === uid && data.role === 'admin' && data.email === ADMIN_EMAIL,403,'เฉพาะแอดมินที่เปิดสิทธิ์แล้ว');
   };
   return {
     async handle({ authorization, method, action, body, params = new URLSearchParams() }) {
       const options = await loadOptions(), v2=options.recordSchemaVersion===2;
-      const actor = await (v2?createProjectAuthenticator(auth,{registry:options.users}):authenticate)(authorization), store = await (v2?createRecordStore:createLiveStore)({...options,db,auth});
+      const actor = await (v2?createProjectAuthenticator(auth,{registry:options.users,getSystemAccess}):authenticate)(authorization), store = await (v2?createRecordStore:createLiveStore)({...options,db,auth});
       if(method === 'GET') {
         if(action === '')return store.query(actor.id,params);
         if(v2 && ['followups','requests'].includes(action))return store.list(actor.id,action,params);

@@ -1,3 +1,4 @@
+import { readSystemAdminAccess } from '../system-admin-access.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {PilotError} from './model.mjs';
 import {recordChangeReason,recordView,previewRecord,applyRecord,assertVersion,makeFollowup,reviewStillMatches,seedRecord,calculateRecord,validateRecordState,validateStoredChanges,dateValid} from './record-model.mjs';
@@ -26,8 +27,9 @@ export async function createRecordStore(options){
   const account=users[uid];fail(account&&account.id===uid&&['head','admin','secretary','assistant'].includes(account.role),403,'บัญชีไม่อยู่ในทะเบียนโครงการ');
   const [meta,grant,admin]=await Promise.all([tx.get(c.root),tx.get(db.collection('projectAccess').doc('2568').collection('members').doc(uid)),tx.get(db.collection('projectSystemAdmins').doc(uid))]);
   const m=meta.data(),g=grant.data(),a=admin.data();fail(m?.schema==='project-record-v2'&&m.status==='ready'&&m.active===true,403,'ชุดข้อมูลยังไม่เปิดใช้');
-  const adminOK=account.role==='admin'&&a?.uid===uid&&a.active===true&&a.role==='admin'&&a.email==='tuwanon.kimchiang@gmail.com';
-  fail(adminOK||(account.role!=='admin'&&g?.uid===uid&&g.active===true&&g.academicYear===2568&&g.datasetId===options.datasetId&&g.projectRole===account.role),403,'ไม่มีสิทธิ์หรือสิทธิ์ถูกถอน');return account;
+  const access=await readSystemAdminAccess(db,uid,null,tx);
+  const adminOK=access.initialized ? access.active : account.role==='admin'&&a?.uid===uid&&a.active===true&&a.role==='admin'&&a.email==='tuwanon.kimchiang@gmail.com';
+  fail(adminOK||(account.role!=='admin'&&g?.uid===uid&&g.active===true&&g.academicYear===2568&&g.datasetId===options.datasetId&&g.projectRole===account.role),403,'ไม่มีสิทธิ์หรือสิทธิ์ถูกถอน');return adminOK ? {...account,role:'admin'} : account;
  };
  const visible=(p,actor)=>fail(actor.role!=='assistant'||p.assigneeUid===actor.id,403,'เข้าถึงได้เฉพาะโครงการที่รับผิดชอบ');
  return {

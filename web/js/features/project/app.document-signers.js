@@ -11,9 +11,10 @@
   if (!form || !yearInput || !viceRectorInput || !treasurerInput || !treasurerPhoneInput || !presidentInput || !saveButton || !message) return;
 
   if(form.dataset.signersMounted)return;form.dataset.signersMounted='true';
-  const canEdit=()=>['tuwanon.kimchiang@gmail.com','treasurer.sgcu68@gmail.com'].includes((window.sgcuAuth?.auth?.currentUser?.email||'').toLowerCase()) || (typeof isHeadStaffProfile==='function' && typeof staffAuthUser!=='undefined' && isHeadStaffProfile(staffAuthUser));
+  const canEdit=()=>(window.sgcuSystemAdminAccess?.isAdmin() || window.sgcuSystemAdminAccess?.isLegacyHead(window.sgcuAuth?.auth?.currentUser?.email)) || (typeof isHeadStaffProfile==='function' && typeof staffAuthUser!=='undefined' && isHeadStaffProfile(staffAuthUser));
   function refreshPermissions(){const allowed=canEdit();form.querySelectorAll('input:not(#documentSignerAcademicYear),button').forEach(el=>el.disabled=!allowed);if(!allowed)showMessage('ดูการตั้งค่ารายปีได้ การบันทึกต้องมีสิทธิ์หัวหน้าสตาฟ');}
   window.sgcuDocumentSigners={refreshPermissions};
+  window.addEventListener('sgcu:system-admin-updated', () => refreshPermissions());
   const defaults = {
     treasurerName: "นายธุวานนท์ กิ้มเฉี้ยง",
     treasurerPhone: "094-969-6495",

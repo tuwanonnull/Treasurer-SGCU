@@ -86,3 +86,11 @@ html[data-theme=dark] .staff-live-filter-dialog .mobile-filter-title{color:var(-
 html[data-theme=dark] .staff-live-filter-dialog .mobile-filter-caption{color:var(--preview-muted)}
 html[data-theme=dark] .staff-live-filter-dialog .mobile-filter-close{background:var(--preview-raised);color:var(--preview-accent);border-color:var(--preview-border)}
 @media(max-width:840px){.staff-live-filter-dialog[open]{position:fixed;inset:auto 10px max(10px,env(safe-area-inset-bottom,0px));width:auto;max-width:none;margin:0;border-radius:20px}}
+
+/* System position is displayed alongside annual Staff positions. */
+#systemAdminMembers { padding: 0; list-style: none; }
+#systemAdminMembers li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 0; }
+#systemAdminMembers span { overflow-wrap: anywhere; min-width: 0; }
+#systemAdminForm input { max-width: 100%; }
+
+#systemAdminPanel [hidden] { display: none !important; }

@@ -1,3 +1,4 @@
+import { readSystemAdminAccess, LEGACY_HEAD_EMAILS } from './system-admin-access.js';
 import { getApps, initializeApp } from "firebase-admin/app";
 import { authorizePushRequest, pushErrorResponse } from "./push-http.js";
 import { getAppCheck } from "firebase-admin/app-check";
@@ -195,20 +196,24 @@ async function sendPushToEmails(emails, notification) {
 
 async function getMeetingStaffEmails() {
   const profiles = await db.collection(STAFF_COLLECTION).get();
-  const emails = new Set(["tuwanon.kimchiang@gmail.com", "treasurer.sgcu68@gmail.com"]);
+  const access = await readSystemAdminAccess(db, '');
+  const emails = new Set(access.initialized ? access.members.map(member => member.email) : LEGACY_HEAD_EMAILS);
   profiles.docs.forEach((doc) => {
     const data = doc.data() || {};
     const email = (data.email || doc.id || "").toString().trim().toLowerCase();
-    if (email && canReceiveMeetingStaffPush(data, email)) emails.add(email);
+    if (email && canReceiveMeetingStaffPush(data, email, { legacyHeads: !access.initialized })) emails.add(email);
   });
   return emails;
 }
 
 async function isStaffUser(user) {
   const email = (user.email || "").toString().trim().toLowerCase();
-  if (["tuwanon.kimchiang@gmail.com", "treasurer.sgcu68@gmail.com"].includes(email)) return true;
+  const access = await readSystemAdminAccess(db, user.uid, email);
+  if ((user.email_verified === true && access.active) || (!access.initialized && LEGACY_HEAD_EMAILS.includes(email))) return true;
   const profile = await db.collection(STAFF_COLLECTION).doc(email).get();
-  return profile.exists;
+  const data = profile.data();
+  return profile.exists && data?.active !== false && data?.disabled !== true &&
+    !!(data.role || data.positionCodeYY || data.divisionCodeYY || data.positions?.length || data.allowedPages?.length);
 }
 
 function bookingVersionKey(bookingId, booking) {
@@ -323,3 +328,5 @@ export const sendMeetingReminders = onSchedule({
 export { projectLiveApi, projectLiveBackup } from './project-live/cloud.mjs';
 
 export { authDirectory } from './auth-directory-cloud.js';
+
+export { systemAdmins } from './system-admin-cloud.js';

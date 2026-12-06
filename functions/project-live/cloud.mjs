@@ -1,3 +1,4 @@
+import { readSystemAdminAccess } from '../system-admin-access.js';
 import {createRecordStore,validateRecordBackup} from './record-store.mjs';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -27,7 +28,8 @@ function runtime(){
       source=JSON.parse(bytes);if(!isDeepStrictEqual(acceptBaseline(source.candidate),source.acceptance))throw Error('Source approval mismatch');
       sourceCache.clear();sourceCache.set(config.sourceObjectSha256,source);
     }
-    return {...structuredClone(source),users:config.users,datasetId:config.datasetId,recordSchemaVersion:config.recordSchemaVersion,db};
+    const access = await readSystemAdminAccess(db, '');
+    return {...structuredClone(source),users:{...access.actors,...config.users},datasetId:config.datasetId,recordSchemaVersion:config.recordSchemaVersion,db};
   };
   const saveBackup=async(bundle,kind='scheduled')=>{
     const validate=bundle.format==='SGCU-record-backup'?validateRecordBackup:validateLiveBackup;
@@ -66,10 +68,15 @@ export const projectLiveBackup=onSchedule({region:'asia-southeast1',schedule:'0 
   const rt=runtime();
   try{
     const options=await rt.loadOptions(),store=await (options.recordSchemaVersion===2?createRecordStore:createLiveStore)(options);
-    const admin=Object.values(options.users).find(u=>u.role==='admin');
-    if(!admin)throw Error('Backup administrator unavailable');
-    const account=await rt.auth.getUser(admin.id);
-    if(account.disabled || !account.emailVerified || account.email?.toLowerCase()!=='tuwanon.kimchiang@gmail.com')throw Error('Backup administrator disabled');
-    await rt.saveBackup(await store.backup(admin.id));
+    const access = await readSystemAdminAccess(rt.db, '');
+    const candidates = access.initialized ? access.members : Object.values(options.users).filter(u=>u.role==='admin').map(u=>({uid:u.id,email:'tuwanon.kimchiang@gmail.com'}));
+    let administrator;
+    for (const member of candidates) {
+      try { const account = await rt.auth.getUser(member.uid);
+        if (!account.disabled && account.emailVerified && account.email?.toLowerCase() === member.email) { administrator = member; break; }
+      } catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
+    }
+    if(!administrator)throw Error('Backup administrator unavailable');
+    await rt.saveBackup(await store.backup(administrator.uid));
   }catch(error){await rt.db.collection('projectBackupStatus').doc('2568').set({failed:true,failureAt:new Date().toISOString()},{merge:true});throw error;}
 });

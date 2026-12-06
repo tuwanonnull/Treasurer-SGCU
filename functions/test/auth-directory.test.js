@@ -68,3 +68,11 @@ test('filtered pages fill exactly 50 without skipping the next Auth cursor',asyn
  }}));
  assert.equal(result.rows.length,50);assert.equal(result.cursor,'cursor-2');assert.equal(calls,2);
 });
+test('external system admin can read directory; revoked initial email loses its override',async()=>{
+ const external={uid:'backup',email:'backup@example.com',emailVerified:true};
+ const directory={...deps({verifyIdToken:async()=>external,getUser:async()=>external}),getSystemAccess:async()=>({initialized:true,active:true})};
+ assert.equal((await readAuthDirectory('Bearer token',{},directory)).rows.length,1);
+ directory.getSystemAccess=async()=>({initialized:true,active:false});
+ await assert.rejects(readAuthDirectory('Bearer token',{},directory),{status:403});
+ await assert.rejects(readAuthDirectory('Bearer token',{}, {...deps(),getSystemAccess:directory.getSystemAccess}),{status:403});
+});

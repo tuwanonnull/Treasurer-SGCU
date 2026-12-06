@@ -1468,7 +1468,7 @@ function initMeetingRoomBookingApp() {
     hasVerifiedMeetingRoomStaffAccess = false;
     setupRoomOptions();
     if (!email) return false;
-    if (email === "tuwanon.kimchiang@gmail.com" || email === "treasurer.sgcu68@gmail.com") {
+    if (window.sgcuSystemAdminAccess?.isAdmin(email) || window.sgcuSystemAdminAccess?.isLegacyHead(email)) {
       hasVerifiedMeetingRoomStaffAccess = true;
       setupRoomOptions();
       return true;

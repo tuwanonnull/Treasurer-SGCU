@@ -1,7 +1,7 @@
 const PAGE_KEYS = ['allowedPages', 'allowedPageIds', 'allowedStaffPages', 'staffPages', 'pages', 'pageAccess', 'pagePermissions'];
 const HEAD_EMAILS = new Set(['tuwanon.kimchiang@gmail.com', 'treasurer.sgcu68@gmail.com']);
-export function canReadAuthDirectory(email, profile, catalog = []) {
-  if (HEAD_EMAILS.has(email)) return true;
+export function canReadAuthDirectory(email, profile, catalog = [], { systemAdmin = false, initialized = false } = {}) {
+  if (systemAdmin || (!initialized && HEAD_EMAILS.has(email))) return true;
   if (!profile || profile.active === false || profile.disabled === true) return false;
   const head = value => String(value.role || '').split(',').some(role => role.trim() === '0') ||
     [value.positionCodeYY, value.divisionCodeYY, ...(value.divisionCodesYY || [])].includes('00') ||
@@ -27,20 +27,21 @@ export function authDirectoryRow(user) {
     disabled: !!user.disabled, emailVerified: !!user.emailVerified
   };
 }
-export async function readAuthDirectory(header, input, { auth, getProfile, getCatalog = async () => [], getAccess = async () => null, now = Date.now() }) {
+export async function readAuthDirectory(header, input, { auth, getProfile, getCatalog = async () => [], getAccess = async () => null, getSystemAccess = async () => ({ initialized: false, active: false }), now = Date.now() }) {
   if (!/^Bearer [^\s]+$/.test(header || '')) fail(401, 'กรุณาเข้าสู่ระบบใหม่');
   let token, caller;
   try { token = await auth.verifyIdToken(header.slice(7), true); caller = await auth.getUser(token.uid); }
   catch { fail(401, 'กรุณาเข้าสู่ระบบใหม่'); }
   if (caller.disabled || !caller.emailVerified || caller.email?.toLowerCase() !== token.email?.toLowerCase()) fail(403, 'ไม่มีสิทธิ์ดูรายชื่อบัญชี');
   const email = caller.email.toLowerCase();
-  if (!/^[^@]+@(?:[^@]+\.)?chula\.ac\.th$/.test(email) && email !== 'tuwanon.kimchiang@gmail.com') {
+  const systemAccess = await getSystemAccess(caller.uid, email);
+  if (!systemAccess.active && !/^[^@]+@(?:[^@]+\.)?chula\.ac\.th$/.test(email) && email !== 'tuwanon.kimchiang@gmail.com') {
     const access = await getAccess(email);
     const millis = value => value?.toMillis?.() ?? Date.parse(value);
     if (!access || access.active !== true || (access.status && access.status !== 'approved') ||
         access.email !== email || !(millis(access.startsAt) <= now && now < millis(access.endsAt))) fail(403, 'สิทธิ์เข้าใช้งานบัญชีนี้หมดอายุหรือยังไม่ได้รับอนุมัติ');
   }
-  if (!canReadAuthDirectory(caller.email.toLowerCase(), await getProfile(caller.email.toLowerCase()), await getCatalog())) fail(403, 'ไม่มีสิทธิ์ข้อมูลระบบ');
+  if (!canReadAuthDirectory(caller.email.toLowerCase(), await getProfile(caller.email.toLowerCase()), await getCatalog(), { systemAdmin: systemAccess.active, initialized: systemAccess.initialized })) fail(403, 'ไม่มีสิทธิ์ข้อมูลระบบ');
   const { search = '', provider = 'all', status = 'all', cursor = null, pageSize = 50, dateField = 'lastSignInAt', startDate = '', endDate = '' } = input || {};
   if (typeof search !== 'string' || search.length > 160 || !['all','google.com','password','phone','anonymous'].includes(provider) ||
       !['all','active','disabled'].includes(status) || (cursor !== null && (typeof cursor !== 'string' || cursor.length > 4096))) fail(400, 'ตัวกรองไม่ถูกต้อง');

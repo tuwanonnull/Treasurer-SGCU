@@ -4,10 +4,6 @@
   const CHECK_TIMEOUT_MS = 6000;
   const SHEET_TIMEOUT_MS = 8000;
   const AUTH_READY_TIMEOUT_MS = 4500;
-  const STAFF_HEAD_EMAIL_OVERRIDES = new Set([
-    "tuwanon.kimchiang@gmail.com",
-    "treasurer.sgcu68@gmail.com"
-  ]);
   const state = {
     rows: [],
     running: false,
@@ -253,7 +249,7 @@
     ].map((item) => normalizeText(item).padStart(2, "0"));
     const position = normalizeText(profile.position);
     return (
-      STAFF_HEAD_EMAIL_OVERRIDES.has(profileEmail) ||
+      (window.sgcuSystemAdminAccess?.isAdmin(profileEmail) || window.sgcuSystemAdminAccess?.isLegacyHead(profileEmail)) ||
       roleTokens.includes("0") ||
       yyCodes.includes("00") ||
       position.includes("เหรัญญิก")
@@ -273,7 +269,7 @@
       const ref = store.doc(store.db, collection, staffEmail);
       const snap = await withTimeout(store.getDoc(ref));
       if (!snap.exists()) {
-        if (STAFF_HEAD_EMAIL_OVERRIDES.has(staffEmail)) {
+        if ((window.sgcuSystemAdminAccess?.isAdmin(staffEmail) || window.sgcuSystemAdminAccess?.isLegacyHead(staffEmail))) {
           return makeRow("สิทธิ์ staff profile", "ok", `อีเมล ${staffEmail} อยู่ใน รายชื่อหัวหน้าสตาฟที่กำหนดไว้ในระบบ`, "ควรสร้าง staffProfiles ไว้ภายหลังถ้าต้องการ metadata/allowedPages");
         }
         return makeRow("สิทธิ์ staff profile", "warn", `อ่าน ${collection}/${staffEmail} ได้ แต่ยังไม่มี document`, "ให้หัวหน้าสตาฟตรวจ staffProfiles ของอีเมลนี้");

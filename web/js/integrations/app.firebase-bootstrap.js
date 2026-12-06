@@ -1,3 +1,4 @@
+import { setupSystemAdminAccess } from './app.system-admin-access.js';
 import { setupVisitorUsers } from "./app.visitor-users.js";
 import { setupAppCheck } from "./app.app-check.js";
 import { setupAccessRequests } from "./app.auth-access-requests.js";
@@ -65,6 +66,7 @@ if (meetingEmulator) {
   connectFirestoreEmulator(db, '127.0.0.1', 8089);
 }
 window.sgcuMeetingEmulator = meetingEmulator;
+setupSystemAdminAccess({ auth, db, doc, onSnapshot, onAuthStateChanged });
 const ALLOWED_AUTH_EMAIL_DOMAIN = "chula.ac.th";
 const AUTH_EMAIL_ACCESS_COLLECTION =
   globalThis.SGCU_APP_CONFIG?.firestore?.collections?.authEmailAccess || "authEmailAccess";
@@ -131,6 +133,11 @@ async function isAllowedAuthEmailAsync(email) {
   if (isAllowedAuthEmail(normalized)) return true;
   if (!normalized) return false;
   try {
+    const user = auth.currentUser;
+    if (user?.emailVerified && normalizeAuthEmail(user.email) === normalized) {
+      const grant = (await getDocFromServer(doc(db, 'systemAdminGrants', user.uid))).data();
+      if (auth.currentUser?.uid === user.uid && grant?.active === true && grant.uid === user.uid && grant.email === normalized) return true;
+    }
     const snap = await getDoc(doc(db, AUTH_EMAIL_ACCESS_COLLECTION, normalized));
     const data = snap.exists() ? snap.data() : null;
     const allowed = isTemporaryAuthAccessActive(data, normalized);

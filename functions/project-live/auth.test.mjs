@@ -15,3 +15,15 @@ test('v2 registers secretaries and assistants by UID without allowing an unliste
  await assert.rejects(createProjectAuthenticator(auth,{registry:{s:{role:'admin'}}})('Bearer signed'),e=>e.status===403);
  user.disabled=true;await assert.rejects(createProjectAuthenticator(auth,{registry:{s:{role:'secretary'}}})('Bearer signed'),e=>e.status===403);
 });
+
+test('system registry replaces legacy admin email and retains annual roles after revocation', async () => {
+ const user={uid:'backup',email:'backup@example.com',emailVerified:true};
+ const auth={verifyIdToken:async()=>({uid:user.uid,email:user.email,email_verified:true}),getUser:async()=>user};
+ let active=true;
+ const verify=createProjectAuthenticator(auth,{getSystemAccess:async()=>({initialized:true,active})});
+ assert.equal((await verify('Bearer signed')).role,'admin');
+ active=false;await assert.rejects(verify('Bearer signed'),e=>e.status===403);
+ user.email=ADMIN_EMAIL;await assert.rejects(verify('Bearer signed'),e=>e.status===403);
+ const annual=createProjectAuthenticator(auth,{registry:{backup:{role:'assistant'}},getSystemAccess:async()=>({initialized:true,active})});
+ assert.equal((await annual('Bearer signed')).role,'assistant');
+});

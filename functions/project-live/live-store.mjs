@@ -1,3 +1,4 @@
+import { readSystemAdminAccess } from '../system-admin-access.js';
 import { filterLiveProjects } from './query-filters.mjs';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -49,7 +50,8 @@ export async function createLiveStore(options) {
   const authorize = async (tx, uid) => {
     const [meta, grant, admin] = await Promise.all([tx.get(c.root), tx.get(c.grantRef(uid)), tx.get(db.collection('projectSystemAdmins').doc(uid))]);
     const m = meta.data(), g = grant.data(), a = admin.data();
-    const isAdmin = c.registry[uid]?.role === 'admin' && a?.uid === uid && a.active === true && a.role === 'admin' && a.email === 'tuwanon.kimchiang@gmail.com';
+    const access = await readSystemAdminAccess(db, uid, null, tx);
+    const isAdmin = access.initialized ? access.active : c.registry[uid]?.role === 'admin' && a?.uid === uid && a.active === true && a.role === 'admin' && a.email === 'tuwanon.kimchiang@gmail.com';
     fail(m?.signature === c.signature && m.status === 'ready' && m.active === true && (isAdmin || (m.headUid === uid &&
       g?.uid === uid && g.active === true && g.academicYear === 2568 && g.projectRole === 'head' && g.datasetId === options.datasetId && uid === c.headUid)),
       403, 'บัญชีหรือชุดข้อมูลนี้ยังไม่เปิดใช้งาน หรือสิทธิ์ถูกถอนแล้ว');

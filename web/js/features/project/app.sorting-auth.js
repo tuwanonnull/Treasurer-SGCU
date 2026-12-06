@@ -1145,10 +1145,6 @@ function hasStaffRoleToken(roleValue, roleToken) {
   return tokens.includes(target);
 }
 
-const STAFF_HEAD_OVERRIDES = new Set([
-  "tuwanon.kimchiang@gmail.com",
-  "treasurer.sgcu68@gmail.com"
-]);
 const STAFF_PAGE_OPTIONS = [
   "dashboard-staff",
   "project-live-staff",
@@ -1286,6 +1282,7 @@ function isCurrentRepresentativeAcademicYear(item = {}) {
 }
 
 function isHeadStaffProfile(profile) {
+  if (window.sgcuSystemAdminAccess?.isAdmin(profile?.email)) return true;
   const positionText = (profile?.position || "").toString().trim().replace(/\s+/g, " ");
   if (positionText === "เหรัญญิก" || positionText === "เลขานุการฝ่ายเหรัญญิก") return true;
   if (hasStaffRoleToken(profile?.role, "0")) return true;
@@ -1399,7 +1396,7 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
     }
     if (isUserAuthenticated) pages.add("account-work");
     const email = (window.sgcuAuth?.auth?.currentUser?.email || "").toLowerCase();
-    if (isUserAuthenticated && (pages.has("project-live-staff") || (globalThis.SGCU_APP_CONFIG?.projectLive?.enabled && (["6534324223@student.chula.ac.th", "tuwanon.kimchiang@gmail.com"].includes(email) || (globalThis.SGCU_APP_CONFIG?.projectLive?.recordV2===true && pages.has("dashboard-staff")))) || pages.has("system-data-staff"))) pages.add("project-live-staff");
+    if (isUserAuthenticated && (pages.has("project-live-staff") || (globalThis.SGCU_APP_CONFIG?.projectLive?.enabled && ((email === "6534324223@student.chula.ac.th" || window.sgcuSystemAdminAccess?.isAdmin(email)) || (globalThis.SGCU_APP_CONFIG?.projectLive?.recordV2===true && pages.has("dashboard-staff")))) || pages.has("system-data-staff"))) pages.add("project-live-staff");
     else pages.delete("project-live-staff");
     return pages;
   };
@@ -1478,7 +1475,7 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
 function getStaffProfileByEmail(email) {
   const normalized = (email || "").toString().trim().toLowerCase();
   if (!normalized) return null;
-  const isOverrideHead = STAFF_HEAD_OVERRIDES.has(normalized);
+  const isOverrideHead = (window.sgcuSystemAdminAccess?.isAdmin(normalized) || window.sgcuSystemAdminAccess?.isLegacyHead(normalized));
   const isCurrentUserApproved =
     currentStaffApprovalState.email === normalized && currentStaffApprovalState.hasApproved === true;
   const hasRealProfile = staffEmails.has(normalized);
@@ -1487,7 +1484,7 @@ function getStaffProfileByEmail(email) {
   if (isOverrideHead) {
     return {
       email: normalized,
-      position: profile.position || "เหรัญญิก",
+      position: profile.position || (window.sgcuSystemAdminAccess?.isAdmin(normalized) ? "แอดมินระบบ" : "เหรัญญิก"),
       nick: profile.nick || "",
       role: "0",
       divisionCodeYY: "00",
@@ -2302,7 +2299,7 @@ function initAuthUI() {
         if ((auth.currentUser?.email || "").toString().trim().toLowerCase() === normalizedEmail) {
           refreshAuthDisplay(auth.currentUser);
         }
-      } else if (!STAFF_HEAD_OVERRIDES.has(normalizedEmail)) {
+      } else if (!(window.sgcuSystemAdminAccess?.isAdmin(normalizedEmail) || window.sgcuSystemAdminAccess?.isLegacyHead(normalizedEmail))) {
         if (staffEmails instanceof Set) {
           staffEmails.delete(normalizedEmail);
         }
@@ -3133,6 +3130,9 @@ function initAuthUI() {
     );
   }
 
+  window.addEventListener('sgcu:system-admin-updated', () => {
+    refreshAuthDisplay(auth.currentUser);
+  });
   onAuthStateChanged(auth, (user) => {
     if (user && !isAllowedAuthEmail(user.email)) {
       isAllowedAuthEmailAsync(user.email).then((allowed) => {

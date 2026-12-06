@@ -511,6 +511,23 @@
           </div>
 
           <div id="staffPositionSettingsView" hidden data-view-transition>
+          <section id="systemAdminPanel" class="panel staff-access-panel" aria-labelledby="systemAdminTitle">
+            <div class="panel-header"><div><h3 id="systemAdminTitle" class="panel-title">แอดมินระบบ</h3>
+              <p class="panel-caption">ตำแหน่งระดับระบบ จัดการได้ทุกปี ไม่ผูกปีการศึกษา</p></div></div>
+            <div class="panel-body">
+              <p id="systemAdminMessage" class="section-text-sm" role="status" aria-live="polite">เฉพาะแอดมินระบบที่จัดการตำแหน่งนี้ได้</p>
+              <button id="systemAdminInitialize" type="button" class="btn-primary" hidden>ตั้งค่าแอดมินระบบเริ่มต้น</button>
+              <form id="systemAdminForm" class="staff-position-form" hidden>
+                <div class="staff-position-field"><label class="login-label" for="systemAdminEmail">อีเมลบัญชีที่ต้องการแต่งตั้ง</label>
+                  <input id="systemAdminEmail" class="login-input" type="email" autocomplete="off" maxlength="254" required aria-describedby="systemAdminEmailHint">
+                  <p id="systemAdminEmailHint" class="section-text-sm">บัญชีต้องลงทะเบียนและยืนยันอีเมลแล้ว</p></div>
+                <div class="staff-position-field"><button type="submit" class="btn-primary">เพิ่มแอดมินระบบ</button></div>
+              </form>
+              <ul id="systemAdminMembers" aria-label="ผู้ดำรงตำแหน่งแอดมินระบบ"></ul>
+              <button id="systemAdminRefresh" type="button" class="btn-secondary" hidden>รีเฟรชรายชื่อ</button>
+              <p class="section-text-sm">เฉพาะแอดมินระบบแต่งตั้งหรือถอนตำแหน่งนี้ได้ และไม่สามารถถอนแอดมินคนสุดท้าย</p>
+            </div>
+          </section>
           <div id="staffPositionManagePanel" class="panel panel-hover staff-access-panel">
             <div class="panel-header">
               <div>

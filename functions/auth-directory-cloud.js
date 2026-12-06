@@ -1,3 +1,4 @@
+import { readSystemAdminAccess } from './system-admin-access.js';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -22,6 +23,7 @@ export const authDirectory = onRequest({ region: 'asia-southeast1', maxInstances
     if (req.method !== 'POST') return res.status(405).json({ error: 'รองรับ POST เท่านั้น' });
     if (!req.is('application/json') || (req.rawBody?.length || 0) > 8192) return res.status(400).json({ error: 'คำขอไม่ถูกต้อง' });
     const result = await readAuthDirectory(req.get('authorization'), req.body, {
+      getSystemAccess: (uid, email) => readSystemAdminAccess(db, uid, email),
       auth: getAuth(), getProfile: async email => (await db.collection('staffProfiles').doc(email).get()).data(),
       getAccess: async email => (await db.collection('authEmailAccess').doc(email).get()).data(),
       getCatalog: async () => (await db.collection('staffPositionCatalog').get()).docs.map(doc => doc.data())
