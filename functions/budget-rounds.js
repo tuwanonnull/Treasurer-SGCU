@@ -1,3 +1,4 @@
+export const MAX_ATOMIC_ROUND_REQUESTS = 450;
 import {readSystemAdminAccess} from './system-admin-access.js';
 import {deriveBudgetAcademicYears} from './borrow-year-access.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
@@ -45,8 +46,8 @@ export async function mutateBudgetRound(header,input,{auth,db,timestamp,now=()=>
   let requests=[];
   const renamed=old&&next&&(normalizeBudgetRound(old).year!==next.year||normalizeBudgetRound(old).roundNo!==next.roundNo);
   if(input.action==='delete'||renamed){
-   const rows=await tx.get(db.collection('budgetApprovalRequests').where('budgetRoundId','==',input.id).limit(401));requests=rows.docs;
-   if(requests.length>400)fail(409,'รอบนี้มีคำขอเกิน 400 รายการ ต้องดำเนินการเป็นงานแยก ข้อมูลยังไม่ถูกแก้ไข');
+   const rows=await tx.get(db.collection('budgetApprovalRequests').where('budgetRoundId','==',input.id).limit(MAX_ATOMIC_ROUND_REQUESTS + 1));requests=rows.docs;
+   if(requests.length>MAX_ATOMIC_ROUND_REQUESTS)fail(409,`รอบนี้มีคำขอเกิน ${MAX_ATOMIC_ROUND_REQUESTS} รายการ ต้องดำเนินการเป็นงานแยก ข้อมูลยังไม่ถูกแก้ไข`);
    if(renamed&&normalizeBudgetRound(old).year!==next.year&&requests.length)fail(400,'รอบที่มีคำขอแล้วเปลี่ยนปีไม่ได้ กรุณาสร้างรอบใหม่');
    if(requests.some(doc=>text(doc.data().budgetRoundYear||doc.data().academicYear)!==normalizeBudgetRound(old).year))fail(409,'พบคำขอที่ปีไม่ตรงกับรอบ กรุณาให้แอดมินตรวจข้อมูล');
    if(input.action==='delete'){

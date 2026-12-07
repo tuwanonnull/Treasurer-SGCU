@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {prepareReviewedYearPatch,documentFingerprint} from '../release/year-repair-plan.mjs';
+const app={status:'approved',approvedPositionCode:'SGCU68.10.00.01-001'};
+const input={collection:'staffApplications',id:'a',academicYear:'2568',evidence:'approved-position-code'};
+const p=prepareReviewedYearPatch(input,app);assert.deepEqual(p.patch,{academicYear:'2568'});assert.equal(p.before.academicYearPresent,false);assert.equal(app.academicYear,undefined);assert.equal(prepareReviewedYearPatch(input,{...app,academicYear:'2568'}),null);
+assert.throws(()=>prepareReviewedYearPatch({...input,academicYear:'2569'},app),/changed/);
+assert.throws(()=>prepareReviewedYearPatch({collection:'borrowAssetRequests',id:'b',academicYear:'2568',evidence:'pickup-date'},{pickupDate:'2026-06-01'}),/changed/);
+assert.throws(()=>prepareReviewedYearPatch({collection:'budgetMeetings',id:'m',academicYear:'2569',evidence:'title'},{status:'closed'}),/review/);
+assert.throws(()=>prepareReviewedYearPatch({collection:'budgetMeetingPolls',id:'m',academicYear:'2569',evidence:'user-confirmed-2026-12-08'},{status:'open'}),/review/);
+assert.equal(documentFingerprint({b:2,a:1}),documentFingerprint({a:1,b:2}));assert.notEqual(documentFingerprint(app),documentFingerprint({...app,status:'rejected'}));
+console.log('Reviewed year plan: explicit evidence, changed-source refusal, closed-record confirmation, stable fingerprints and no source mutation passed.');

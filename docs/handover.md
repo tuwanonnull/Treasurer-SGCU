@@ -501,3 +501,12 @@ Validation: the full existing meeting rules suite plus annual cases passed on th
 The /budget guided preview now has cases 7–9 for owner opening/closing in year 2568, rejecting another year's chair, and admin control. The preview uses actual rules for these transitions; fixtures are reset after testing. It does not simulate voter interaction; those paths are covered by the rules suite and the existing dedicated voting emulator tests.
 
 Legacy meetings/polls missing academicYear require explicit source review before ordinary staff can resume management. Admins can still close legacy work; do not guess a migration year. No production deployment. This supersedes the remaining meeting/poll annual-control item in the preceding handover sections. Remaining rollout prerequisites are reviewed profile grants, legacy-year reconciliation, coordinated Functions/rules/frontend publication, and any needed large-round operation workflow; shared stock/catalog administration remains global as previously documented.
+
+
+### Annual access rollout audit and reviewed repairs (2026-12-08)
+
+- `tools/release/audit-production-annual-access.mjs` reads production only and saves private reports under ignored `.local/annual-access-release/`. Incomplete reads and ambiguous year evidence fail readiness checks. Never commit reports or user records.
+- `prepare-reviewed-year-plan.mjs` prepares reviewed year patches with document fingerprints and before-state; it does not apply changes. Legacy meeting/poll years require explicit confirmation, never inference from titles or creation dates. Revalidate fingerprints before any future application.
+- `backfill-service-year-access.mjs` remains dry-run by default; ambiguous assignments block initial application. Each applied profile is reread in a transaction and records before/after audit data. A later conflict stops remaining work; already completed profile transactions remain recorded.
+- Budget round atomic operations now support up to 450 requests (supersedes the earlier 400 limit). Emulator coverage verifies rejection above the limit and atomic deletion of a 436-request round.
+- These changes remain a draft release checkpoint. Production repairs, rules/Functions rollout and merge/deployment are separate outstanding steps.
