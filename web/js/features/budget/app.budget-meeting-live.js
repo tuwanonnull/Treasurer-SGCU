@@ -7,9 +7,10 @@
     return window.sgcuFirestore;
   };
   window.sgcuBudgetBallots = {
-    async createMeeting(title) {
+    async createMeeting(title, {academicYear, budgetRoundId} = {}) {
+      if (!/^25\d{2}$/.test(String(academicYear || ""))) throw Error("ไม่พบปีการศึกษาของการประชุม กรุณานำเข้าข้อมูลรอบที่ระบุปีให้ชัดเจน");
       const f = api(), ref = f.doc(f.collection(f.db, 'budgetMeetings'));
-      await f.setDoc(ref, {ownerUid: window.sgcuAuth.auth.currentUser.uid, title, status:'active', currentPollId:'', createdAt:f.serverTimestamp()});
+      await f.setDoc(ref, {ownerUid: window.sgcuAuth.auth.currentUser.uid, academicYear:String(academicYear), budgetRoundId:String(budgetRoundId || ""), title, status:'active', currentPollId:'', createdAt:f.serverTimestamp()});
       return ref.id;
     },
     meetingUrl(id) { return new URL(`budget-meeting-vote.html?meeting=${encodeURIComponent(id)}${window.sgcuMeetingEmulator ? '&meetingEmulator=1' : ''}`, location.href).href; },
@@ -18,14 +19,15 @@
       const f = api(), ref = f.doc(f.db, 'budgetMeetings', id);
       await f.runTransaction(f.db, async tx => {
         const meeting = (await tx.get(ref)).data();
-        if (!meeting || meeting.ownerUid !== window.sgcuAuth.auth.currentUser.uid) throw Error('เฉพาะประธานเจ้าของการประชุมเท่านั้น');
+        if (!meeting || meeting.ownerUid !== window.sgcuAuth.auth.currentUser.uid && !window.sgcuSystemAdminAccess?.isAdmin()) throw Error('เฉพาะประธานเจ้าของการประชุมเท่านั้น');
         if (meeting.status === 'closed') return;
         if (meeting.currentPollId) throw Error('กรุณาปิดรอบรับข้อมูลก่อนจบการประชุม');
         tx.update(ref, {status:'closed'});
       });
     },
-    async open({ title, kind, options, voters, summary, rankCount, meetingId }) {
+    async open({ title, kind, options, voters, summary, rankCount, meetingId, academicYear }) {
       const f = api();
+      if (!/^25\d{2}$/.test(String(academicYear || ''))) throw Error('กรุณาระบุปีการศึกษาของรอบลงคะแนน');
       if (!voters.length) throw Error('ไม่มีฝ่ายที่มีสิทธิ์ลงคะแนน');
       const emails = new Set(), codes = new Set();
       for (const voter of voters) {
@@ -35,7 +37,7 @@
       }
       const ref = f.doc(f.collection(f.db, 'budgetMeetingPolls'));
       if (rankCount !== undefined && (!Number.isInteger(rankCount) || rankCount < 1 || rankCount > options.length)) throw Error('จำนวนอันดับไม่ถูกต้อง');
-      await f.setDoc(ref, { ownerUid: window.sgcuAuth.auth.currentUser.uid, status: 'draft', ...(liveProgressEnabled ? { progressVersion: 1 } : {}), ...(meetingId ? {meetingId} : {}), title, kind, summary, options, optionIds: options.map(o => o.id), voterCount: voters.length, ...(rankCount === undefined ? {} : { rankCount }), createdAt: f.serverTimestamp() });
+      await f.setDoc(ref, { ownerUid: window.sgcuAuth.auth.currentUser.uid, academicYear:String(academicYear), status: 'draft', ...(liveProgressEnabled ? { progressVersion: 1 } : {}), ...(meetingId ? {meetingId} : {}), title, kind, summary, options, optionIds: options.map(o => o.id), voterCount: voters.length, ...(rankCount === undefined ? {} : { rankCount }), createdAt: f.serverTimestamp() });
       const batch = f.writeBatch(f.db);
       voters.forEach(v => batch.set(f.doc(ref, 'voters', v.code), { email: v.email, name: v.name, ...(kind === 'withdrawal' ? { allowedOptionIds: v.allowedOptionIds || [] } : {}) }));
       await batch.commit();
@@ -68,7 +70,7 @@
       const f = api(), ref = f.doc(f.db, 'budgetMeetingPolls', id);
       await f.runTransaction(f.db, async tx => {
         const poll = (await tx.get(ref)).data();
-        if (!poll || poll.ownerUid !== window.sgcuAuth.auth.currentUser.uid) throw Error('เฉพาะประธานผู้เปิดลงคะแนนเท่านั้น');
+        if (!poll || poll.ownerUid !== window.sgcuAuth.auth.currentUser.uid && !window.sgcuSystemAdminAccess?.isAdmin()) throw Error('เฉพาะประธานผู้เปิดลงคะแนนเท่านั้น');
         const meetingRef = poll.meetingId ? f.doc(f.db, 'budgetMeetings', poll.meetingId) : null;
         const meeting = meetingRef ? (await tx.get(meetingRef)).data() : null;
         if (poll.status === 'open') tx.update(ref, { status: 'closed', closedAt: f.serverTimestamp() });

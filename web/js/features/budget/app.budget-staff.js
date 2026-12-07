@@ -283,7 +283,7 @@
     return JSON.parse(JSON.stringify({
       version: 1,
       rounds: budgetActiveRounds.map(r => ({
-        id: r.id, label: r.label,
+        id: r.id, label: r.label, academicYear: r.year,
         sgcuBudgetCeiling: r.budgetGroupCeilings?.["องค์การบริหารสโมสรนิสิต"] ?? null,
         organizations: meetingOrganizations(r.year, members)
       })),

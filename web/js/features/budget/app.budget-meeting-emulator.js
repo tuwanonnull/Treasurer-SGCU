@@ -21,7 +21,7 @@ if (!local) {
   window.sgcuGetBudgetMeetingDefaults = () => { check(); return structuredClone(organizations); };
   window.sgcuGetBudgetMeetingSource = () => {
     check();
-    return { version: 1, rounds: [{ id: 'emulator-round', label: 'รอบทดสอบหลายบัญชี', sgcuBudgetCeiling: 150000, organizations }], requests: organizations.map((o, i) => ({ id: String(i), budgetRoundId: 'emulator-round', projectName: `โครงการทดสอบ ${i + 1}`, projectCodeGenerated: `${o.code}.001`, organizationCode: o.code, organizationName: o.name, estimatedExpense: 100000 })) };
+    return { version: 1, rounds: [{ id: 'emulator-round', academicYear:'2569', label: 'รอบทดสอบหลายบัญชี', sgcuBudgetCeiling: 150000, organizations }], requests: organizations.map((o, i) => ({ id: String(i), budgetRoundId: 'emulator-round', projectName: `โครงการทดสอบ ${i + 1}`, projectCodeGenerated: `${o.code}.001`, organizationCode: o.code, organizationName: o.name, estimatedExpense: 100000 })) };
   };
   await import('./app.budget-meeting.js');
   const login = document.getElementById('emulator-chair');

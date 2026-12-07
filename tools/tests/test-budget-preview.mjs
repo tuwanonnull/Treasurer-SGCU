@@ -12,4 +12,9 @@ r=await call({action:'approve',actor:'head69'});assert.equal(r.status,403);asser
 r=await call({action:'approve',actor:'head68'});assert.equal(r.status,200);assert.equal(r.request.status,'approved');
 r=await call({action:'edit',actor:'rep2',updatedAt:r.request.updatedAt,name:'แก้หลังอนุมัติ'});assert.equal(r.status,409);
 await call({action:'reset'});
-console.log('Guided budget preview: annual ceilings, other-year denial, admin, shared representative, different organization, approval and reset passed.');
+ r=await call({action:'meeting-open',actor:'head69'});assert.equal(r.status,403);assert.equal(r.poll.status,'draft');
+ r=await call({action:'meeting-open',actor:'head68'});assert.equal(r.status,200);assert.equal(r.poll.status,'open');
+ r=await call({action:'meeting-close',actor:'head69'});assert.equal(r.status,403);assert.equal(r.poll.status,'open');
+ r=await call({action:'meeting-close',actor:'admin'});assert.equal(r.status,200);assert.equal(r.poll.status,'closed');
+ await call({action:'reset'});
+ console.log('Guided budget preview: annual ceilings, other-year denial, admin, shared representative, different organization, approval and reset passed.');

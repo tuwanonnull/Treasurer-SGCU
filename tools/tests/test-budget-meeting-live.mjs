@@ -12,7 +12,7 @@ try {
   await page.evaluate(() => {
     const orgs = [1, 2, 3, 4].map(i => ({ code: `SGCU-0${i}.00`, name: `ฝ่าย ${i}`, defaultRepresentative: `voter${i}`, members: [{ id: `voter${i}`, email: `voter${i}@chula.ac.th`, name: `ประธาน ${i}`, role: 'ประธาน' }] }));
     window.sgcuGetBudgetMeetingDefaults = () => orgs;
-    window.sgcuGetBudgetMeetingSource = () => ({ version: 1, rounds: [{ id: 'r', label: 'ทดสอบ', sgcuBudgetCeiling: 200000, organizations: orgs }], requests: orgs.map((o, i) => ({ id: String(i), budgetRoundId: 'r', projectName: i ? `โครงการ ${i}` : 'ชื่อโครงการยาว'.repeat(30), organizationName: o.name, organizationCode: o.code, projectCodeGenerated: `SGCU-0${i + 1}.00.001`, estimatedExpense: 100000 })) });
+    window.sgcuGetBudgetMeetingSource = () => ({ version: 1, rounds: [{ id: 'r', academicYear:'2569', label: 'ทดสอบ', sgcuBudgetCeiling: 200000, organizations: orgs }], requests: orgs.map((o, i) => ({ id: String(i), budgetRoundId: 'r', projectName: i ? `โครงการ ${i}` : 'ชื่อโครงการยาว'.repeat(30), organizationName: o.name, organizationCode: o.code, projectCodeGenerated: `SGCU-0${i + 1}.00.001`, estimatedExpense: 100000 })) });
     window.sgcuAuth = { auth: { currentUser: { uid: 'host-test' } } };
     window.opened = [];
     window.sgcuBudgetBallots = {
