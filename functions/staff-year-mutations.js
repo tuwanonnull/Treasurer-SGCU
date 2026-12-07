@@ -11,7 +11,7 @@ export function positionYear(position={}){
 }
 const positionsOf=profile=>Array.isArray(profile?.positions)&&profile.positions.length?profile.positions:profile?.positionCode?[{name:profile.position||'',code:profile.positionCode,yy:profile.positionCodeYY||profile.divisionCodeYY||'',zz:profile.positionCodeZZ||'',allowedPages:profile.allowedPages||[],sourceApplicationId:profile.sourceApplicationId||'',...(profile.academicYear?{academicYear:profile.academicYear}:{})}]:[];
 const key=p=>String(p.sourceApplicationId||p.code||'');
-const authority=p=>({name:p.name||'',code:p.code||'',academicYear:positionYear(p),allowedPages:[...(p.allowedPages||[])].sort(),active:p.active!==false,revoked:!!p.revokedAt,sourceApplicationId:p.sourceApplicationId||''});
+const authority=p=>({name:p.name||'',code:p.code||'',academicYear:positionYear(p),allowedPages:[...(p.allowedPages||[])].sort(),active:p.active!==false,revoked:p.revoked===true||!!p.revokedAt,sourceApplicationId:p.sourceApplicationId||''});
 const comparable=value=>{
  if(value&&typeof value==='object'&&typeof value.seconds==='number')return {__seconds:value.seconds,__nanoseconds:value.nanoseconds||0};
  if(Array.isArray(value))return value.map(comparable);
@@ -24,7 +24,7 @@ function normalizePosition(p){
  const m=/^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-\d{3,}$/.exec(code);
  if(!name||name.length>160||!m||!Array.isArray(p.allowedPages)||p.allowedPages.length>80||p.allowedPages.some(v=>typeof v!=='string'||v.length>100))fail(400,'ชื่อ รหัส หรือสิทธิ์ตำแหน่งไม่ถูกต้อง');
  const year=positionYear(p);if(!year)fail(400,'กรุณาระบุปีตำแหน่ง');
- return {name,code,academicYear:year,yy:m[2],zz:m[3],allowedPages:[...new Set(p.allowedPages)],sourceApplicationId:String(p.sourceApplicationId||''),approvedAt:p.approvedAt||null,...(p.active===false?{active:false}:{}),...(p.revokedAt?{revokedAt:p.revokedAt}:{})};
+ return {name,code,academicYear:year,yy:m[2],zz:m[3],allowedPages:[...new Set(p.allowedPages)],sourceApplicationId:String(p.sourceApplicationId||''),approvedAt:p.approvedAt||null,...(p.active===false?{active:false}:{}),...(p.revoked===true?{revoked:true}:{}),...(p.revokedAt?{revokedAt:p.revokedAt}:{})};
 }
 const derive=rawPositions=>{
  const positions=rawPositions.map(p=>{const m=/^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-\d{3,}$/.exec(p.code||'');return m?{...p,yy:m[2],zz:m[3]}:p});

@@ -67,3 +67,16 @@ test('opening publishes only reviewed year; intervening signer edit requires re-
  await f.call('head69',{action:'open',year:'2569',version:2,reviewed:true});
  assert.deepEqual((await f.call('head69',{action:'getSigners',year:'2569'})).signers,signers);
 });
+
+test('revoked position flags immediately block year opening and signer changes',async()=>{
+ for(const revoked of [{revoked:true},{revokedAt:123},{active:false}]){
+  const f=createAcademicYearTestRuntime();
+  await f.call('head69',{action:'saveDraft',year:'2569',version:0,signers});
+  const row=await f.call('head69',{action:'getSigners',year:'2569'});
+  const path='staffProfiles/'+f.users.head69.email,profile=f.records.get(path);
+  f.records.set(path,{...profile,positions:profile.positions.map(p=>({...p,...revoked}))});
+  assert.equal((await f.call('head69',{action:'get',year:'2569'})).canManage,false);
+  await assert.rejects(f.call('head69',{action:'open',year:'2569',version:1,reviewed:true}),{status:403});
+  await assert.rejects(f.call('head69',{action:'saveSigners',year:'2569',revision:row.revision,signers}),{status:403});
+ }
+});

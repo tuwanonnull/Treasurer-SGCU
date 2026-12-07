@@ -50,3 +50,17 @@ test('status-only approval cannot create a misleading approved application',asyn
  await assert.rejects(f.mutate('head69',[f.op('staffApplications/request',{status:'approved',approvedPositionCode:position('2569').code})]),{status:409});
  assert.equal(f.records.get('staffApplications/request').status,'pending');
 });
+
+test('revoked flag blocks actor authority and cannot be cleared by another year head',async()=>{
+ const f=fixture(),actorPath='staffProfiles/'+f.users.head68.email;
+ const profile=f.records.get(actorPath);f.records.set(actorPath,{...profile,positions:profile.positions.map(p=>({...p,revoked:true}))});
+ await assert.rejects(f.mutate('head68',[f.op('staffProfiles/new@example.com',{positions:[position('2568')]})]),{status:403});
+ const path='staffProfiles/member@example.com',revoked={...position('2568'),revoked:true};
+ f.records.set(path,{positions:[revoked,position('2569')]});
+ await assert.rejects(f.mutate('head69',[f.op(path,{positions:[{...revoked,revoked:false},position('2569')]})]),{status:403});
+ await f.mutate('admin',[f.op(path,{positions:[{...revoked,name:'ชื่อแก้ไข'},position('2569')]})]);
+ assert.equal(f.records.get(path).positions[0].revoked,true);
+ assert.deepEqual(f.records.get(path).borrowAcademicYears,['2569']);
+ await f.mutate('admin',[f.op(path,{positions:[{...f.records.get(path).positions[0],revoked:false},position('2569')]})]);
+ assert.deepEqual(f.records.get(path).borrowAcademicYears,['2568','2569']);
+});
