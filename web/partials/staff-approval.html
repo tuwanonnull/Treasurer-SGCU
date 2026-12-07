@@ -364,6 +364,37 @@
           </div>
           <div id="staffApprovalStaffSection">
           <div id="staffApprovalMainPanel" class="staff-approval-main-panel" data-view-transition>
+            <label class="login-label" for="staffManagementAcademicYear">ปีที่จัดการตำแหน่ง (สำหรับคำขอเก่าที่ยังไม่มีปี ให้แอดมินตรวจและเลือกปีก่อน)</label>
+            <input id="staffManagementAcademicYear" class="login-input" type="number" min="2500" max="2599" step="1" />
+          <section id="systemAdminPanel" class="panel staff-access-panel system-admin-panel" aria-labelledby="systemAdminTitle">
+            <div class="panel-header"><div><h3 id="systemAdminTitle" class="panel-title">แอดมินระบบ</h3>
+              <p class="panel-caption">ตำแหน่งระดับระบบ จัดการได้ทุกปี ไม่ผูกปีการศึกษา</p></div></div>
+            <div class="panel-body">
+              <div class="system-admin-toolbar">
+              <p id="systemAdminMessage" class="section-text-sm" role="status" aria-live="polite">เฉพาะแอดมินระบบที่จัดการตำแหน่งนี้ได้</p>
+              <button id="systemAdminRefresh" type="button" class="btn-ghost" hidden>รีเฟรชรายชื่อ</button>
+              </div>
+              <button id="systemAdminInitialize" type="button" class="btn-primary" hidden>ตั้งค่าแอดมินระบบเริ่มต้น</button>
+              <form id="systemAdminForm" class="staff-position-form" hidden>
+                <div class="staff-position-field"><label class="login-label" for="systemAdminEmail">อีเมลบัญชีที่ต้องการเชิญ</label>
+                  <input id="systemAdminEmail" class="login-input" placeholder="name@example.com" type="email" autocomplete="off" maxlength="254" required aria-describedby="systemAdminEmailHint">
+                  <p id="systemAdminEmailHint" class="section-text-sm">ใช้ Gmail หรือ Mail CHULA ได้ แม้ยังไม่เคยเข้าเว็บ เจ้าของอีเมลต้องรับคำเชิญก่อนจึงได้สิทธิ์</p></div>
+                <div class="staff-position-field"><button type="submit" class="btn-primary">เชิญแอดมินระบบ</button></div>
+              </form>
+              <p class="section-text-sm">หลังสร้างคำเชิญ ให้เจ้าของอีเมลเปิดหน้าเข้าสู่ระบบ แล้วเลือก “รับคำเชิญแอดมิน” ระบบยังไม่ส่งอีเมลอัตโนมัติ</p>
+              <ul id="systemAdminInvitations" aria-label="คำเชิญแอดมินที่รอรับ"></ul>
+              <ul id="systemAdminMembers" aria-label="ผู้ดำรงตำแหน่งแอดมินระบบ"></ul>
+              <details id="systemAdminHistory" hidden>
+                <summary>ประวัติการจัดการแอดมิน</summary>
+                <p class="section-text-sm">แสดงรายการล่าสุดก่อน เวลาไทย</p>
+                <button id="systemAdminHistoryRefresh" class="btn-ghost" type="button">รีเฟรชประวัติ</button>
+                <p id="systemAdminHistoryStatus" class="section-text-sm" role="status" aria-live="polite"></p>
+                <ol id="systemAdminHistoryEvents" aria-label="ประวัติการจัดการแอดมิน"></ol>
+                <button id="systemAdminHistoryMore" class="btn-ghost" type="button" hidden>โหลดประวัติเพิ่ม</button>
+              </details>
+              <p class="section-text-sm system-admin-note">เฉพาะแอดมินระบบแต่งตั้งหรือถอนตำแหน่งนี้ได้ และไม่สามารถถอนแอดมินคนสุดท้าย</p>
+            </div>
+          </section>
             <div id="staffApprovalFilters" class="filter-bar staff-member-filter-bar" aria-label="ตัวกรองสมาชิกและคำขอ">
                 <div class="filter-group filter-year">
                   <label for="staffApprovalDivisionFilter">ฝ่าย</label>
@@ -443,7 +474,7 @@
             <div id="staffApprovalHistoryContent" style="display:none;" data-view-transition>
               <p id="staffApprovalHistoryCaption" class="panel-caption" style="display:none;">แสดงผล 0 รายการ</p>
               <div id="staffCurrentBulkBar" class="staff-bulk-action-bar" hidden>
-                <div><strong id="staffCurrentBulkCount">เลือกแล้ว 0 คน</strong><span>เพิกถอนตำแหน่งและสิทธิ์สตาฟทั้งหมด</span></div>
+                <div><strong id="staffCurrentBulkCount">เลือกแล้ว 0 คน</strong><span>ถอนตำแหน่งเฉพาะปีที่เลือก โดยเก็บปีอื่นไว้</span></div>
                 <div class="staff-bulk-action-buttons">
                   <button id="staffCurrentBulkClearBtn" class="btn-ghost" type="button">ยกเลิกการเลือก</button>
                   <button id="staffCurrentBulkRevokeBtn" class="btn-primary staff-bulk-delete-btn" type="button">เพิกถอนสิทธิ์</button>
@@ -511,23 +542,37 @@
           </div>
 
           <div id="staffPositionSettingsView" hidden data-view-transition>
-          <section id="systemAdminPanel" class="panel staff-access-panel" aria-labelledby="systemAdminTitle">
-            <div class="panel-header"><div><h3 id="systemAdminTitle" class="panel-title">แอดมินระบบ</h3>
-              <p class="panel-caption">ตำแหน่งระดับระบบ จัดการได้ทุกปี ไม่ผูกปีการศึกษา</p></div></div>
+          <section id="academicYearPanel" class="panel staff-access-panel" aria-labelledby="academicYearTitle">
+            <div class="panel-header"><h3 id="academicYearTitle" class="panel-title">เตรียมและเปิดปีการศึกษา</h3></div>
             <div class="panel-body">
-              <p id="systemAdminMessage" class="section-text-sm" role="status" aria-live="polite">เฉพาะแอดมินระบบที่จัดการตำแหน่งนี้ได้</p>
-              <button id="systemAdminInitialize" type="button" class="btn-primary" hidden>ตั้งค่าแอดมินระบบเริ่มต้น</button>
-              <form id="systemAdminForm" class="staff-position-form" hidden>
-                <div class="staff-position-field"><label class="login-label" for="systemAdminEmail">อีเมลบัญชีที่ต้องการแต่งตั้ง</label>
-                  <input id="systemAdminEmail" class="login-input" type="email" autocomplete="off" maxlength="254" required aria-describedby="systemAdminEmailHint">
-                  <p id="systemAdminEmailHint" class="section-text-sm">บัญชีต้องลงทะเบียนและยืนยันอีเมลแล้ว</p></div>
-                <div class="staff-position-field"><button type="submit" class="btn-primary">เพิ่มแอดมินระบบ</button></div>
+              <p class="section-text-sm">ปีการศึกษานับ 1 มิถุนายน–31 พฤษภาคม การเปิดปีใหม่ไม่ปิดงานหรือย้ายสิทธิ์ของปีเก่า</p>
+              <label class="login-label" for="academicYearValue">ปีการศึกษา (พ.ศ.)</label>
+              <input id="academicYearValue" class="login-input" type="number" min="2500" max="2999" step="1" />
+              <button id="academicYearLoad" class="btn-ghost" type="button">โหลดข้อมูลปี</button>
+              <p id="academicYearStatus" class="section-text-sm" role="status" aria-live="polite">เลือกปีแล้วโหลดข้อมูล</p>
+              <form id="academicYearForm" class="staff-access-form" hidden>
+                <p class="section-text-sm">ตรวจข้อมูลผู้ลงนามสำหรับปีนี้ก่อนเปิดปี</p>
+                <label class="login-label" for="academicYearViceRector">ชื่อรองอธิการบดี</label>
+                <input id="academicYearViceRector" name="viceRectorName" class="login-input" maxlength="160" required />
+                <label class="login-label" for="academicYearTreasurer">ชื่อเหรัญญิก</label>
+                <input id="academicYearTreasurer" name="treasurerName" class="login-input" maxlength="160" required />
+                <label class="login-label" for="academicYearPhone">เบอร์โทรเหรัญญิก</label>
+                <input id="academicYearPhone" name="treasurerPhone" class="login-input" type="tel" pattern="0[0-9]{9}" maxlength="10" required />
+                <label class="login-label" for="academicYearPresident">ชื่อนายกสโมสรนิสิต</label>
+                <input id="academicYearPresident" name="presidentName" class="login-input" maxlength="160" required />
+                <label class="login-label" for="academicYearMeetingBody">หน่วยงานอนุมัติ</label>
+                <select id="academicYearMeetingBody" name="approvalMeetingBody" class="login-input" required>
+                  <option value="">เลือกหน่วยงาน</option><option>สภานิสิต</option><option value="คณะกรรมการบริหารสโมสรนิสิตจุฬาลงกรณ์มหาวิทยาลัย">องค์การบริหารสโมสรนิสิต</option>
+                </select>
+                <button id="academicYearSave" type="submit" class="btn-primary">บันทึกข้อมูลเตรียมเปิดปี</button>
               </form>
-              <ul id="systemAdminMembers" aria-label="ผู้ดำรงตำแหน่งแอดมินระบบ"></ul>
-              <button id="systemAdminRefresh" type="button" class="btn-secondary" hidden>รีเฟรชรายชื่อ</button>
-              <p class="section-text-sm">เฉพาะแอดมินระบบแต่งตั้งหรือถอนตำแหน่งนี้ได้ และไม่สามารถถอนแอดมินคนสุดท้าย</p>
+              <div id="academicYearOpenControls" hidden>
+                <label><input id="academicYearReviewed" type="checkbox" /> ตรวจข้อมูลของปีนี้ครบแล้ว</label>
+                <button id="academicYearOpen" class="btn-primary" type="button" disabled>เปิดปีการศึกษา</button>
+              </div>
             </div>
           </section>
+
           <div id="staffPositionManagePanel" class="panel panel-hover staff-access-panel">
             <div class="panel-header">
               <div>

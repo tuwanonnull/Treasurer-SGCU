@@ -12,19 +12,21 @@ const fixture=`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="
 ${bridge}
 let user={uid:'primary',email:'primary@example.com',emailVerified:true,getIdToken:async()=>user.uid};
 const auth={currentUser:user,app:{options:{projectId:'demo-budget-meeting'}}};window.sgcuAuth={auth};
-const listeners=new Map();let changeUser;let initialized=true,members=[{uid:'primary',email:'primary@example.com'}],hold=false,release;
+const listeners=new Map();let changeUser;let initialized=true,invitations=[],members=[{uid:'primary',email:'primary@example.com'}],hold=false,release;
 const push=(path,data,cached=false)=>listeners.get(path)?.({exists:()=>data!==null,data:()=>data,metadata:{fromCache:cached}});
 setupSystemAdminAccess({auth,db:{},doc:(_db,...p)=>p.join('/'),onAuthStateChanged:(_auth,fn)=>{changeUser=fn;fn(user)},onSnapshot:(path,options,next)=>{listeners.set(path,next);return()=>listeners.delete(path)}});
 window.adminHarness={
  grant:(active,cached=false)=>push('systemAdminGrants/'+user.uid,{uid:user.uid,email:user.email,active},cached),
  switch:()=>{user={uid:'head',email:'head@example.com',emailVerified:true,getIdToken:async()=>user.uid};auth.currentUser=user;changeUser(user);push('systemAccess/status',{initialized:true});push('systemAdminGrants/head',null)},
- hold:()=>{hold=true},release:()=>{hold=false;release?.()},count:()=>members.length
+ accept:()=>{members.push({uid:'backup@example.com',email:'backup@example.com'});invitations=[]},hold:()=>{hold=true},release:()=>{hold=false;release?.()},count:()=>members.length
 };
 window.fetch=async (_url,options)=>{
  const body=JSON.parse(options.body);if(hold)await new Promise(resolve=>release=resolve);
- if(body.action==='grant')members.push({uid:body.email,email:body.email});
+ if(body.action==='history')return {ok:true,json:async()=>({events:[{id:'audit-1',action:'invite',actorEmail:'primary@example.com',targetEmail:'backup@example.com',at:'2026-12-07T01:00:00Z'}],nextCursor:body.cursor?null:'audit-1'})};
+ if(body.action==='invite')invitations.push({invitationId:'test',email:body.email});
+ if(body.action==='cancelInvite')invitations=[];
  if(body.action==='revoke')members=members.filter(m=>m.email!==body.email);
- return {ok:true,json:async()=>({initialized,members})};
+ return {ok:true,json:async()=>({initialized,members,invitations})};
 };
 push('systemAccess/status',{initialized:true});window.adminHarness.grant(true);
 </script><script defer src="/admin.js"></script></html>`;
@@ -36,8 +38,21 @@ try{
  await page.goto(`http://127.0.0.1:${server.address().port}`);
  await page.getByText('รายชื่อแอดมินระบบปัจจุบัน',{exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'ถอนตำแหน่งแอดมินของ primary@example.com'}).isDisabled(),true);
- await page.getByLabel('อีเมลบัญชีที่ต้องการแต่งตั้ง').fill('backup@example.com');
- await page.getByRole('button',{name:'เพิ่มแอดมินระบบ',exact:true}).click();
+ await page.locator('#systemAdminHistory summary').click();
+ await page.getByText('แสดง 1 รายการ',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'โหลดประวัติเพิ่ม',exact:true}).click();
+ await page.getByText('แสดง 1 รายการ · ครบแล้ว',{exact:true}).waitFor();
+ assert.equal(await page.locator('#systemAdminHistoryEvents li').count(),1);
+ await page.getByLabel('อีเมลบัญชีที่ต้องการเชิญ').fill('backup@example.com');
+ await page.getByRole('button',{name:'เชิญแอดมินระบบ',exact:true}).click();
+ await page.getByRole('button',{name:'ยกเลิกคำเชิญของ backup@example.com'}).waitFor();
+ assert.equal(await page.locator('#systemAdminMembers li').count(),1,'Invitation must not grant membership');
+ await page.getByRole('button',{name:'ยกเลิกคำเชิญของ backup@example.com'}).click();
+ assert.equal(await page.locator('#systemAdminInvitations li').count(),0);
+ await page.getByLabel('อีเมลบัญชีที่ต้องการเชิญ').fill('backup@example.com');
+ await page.getByRole('button',{name:'เชิญแอดมินระบบ',exact:true}).click();
+ await page.evaluate(()=>window.adminHarness.accept());
+ await page.getByRole('button',{name:'รีเฟรชรายชื่อ'}).click();
  await page.getByRole('button',{name:'ถอนตำแหน่งแอดมินของ backup@example.com'}).waitFor();
  assert.equal(await page.getByRole('button',{name:'ถอนตำแหน่งแอดมินของ primary@example.com'}).isEnabled(),true);
  await mkdir('.local/system-admin-qa',{recursive:true});await page.screenshot({path:'.local/system-admin-qa/desktop.png',fullPage:true});
@@ -48,6 +63,7 @@ try{
  await page.waitForFunction(()=>window.adminHarness.count()===1);
  await page.evaluate(()=>window.adminHarness.grant(false));
  assert.equal(await page.locator('#systemAdminForm').isVisible(),false);
+ assert.equal(await page.locator('#systemAdminHistoryEvents li').count(),0);
  assert.equal(await page.locator('#systemAdminMembers li').count(),0);
  await page.evaluate(()=>window.adminHarness.grant(true));
  await page.getByText('รายชื่อแอดมินระบบปัจจุบัน',{exact:true}).waitFor();
@@ -55,7 +71,7 @@ try{
  assert.equal(await page.locator('#systemAdminForm').isVisible(),false,'cached grant must fail closed');
  await page.evaluate(()=>window.adminHarness.grant(true));
  await page.getByText('รายชื่อแอดมินระบบปัจจุบัน',{exact:true}).waitFor();
- await page.evaluate(()=>window.adminHarness.hold());await page.getByRole('button',{name:'รีเฟรชรายชื่อ'}).click();
+ await page.evaluate(()=>window.adminHarness.hold());await page.locator('#systemAdminHistory summary').click();
  await page.evaluate(()=>{window.adminHarness.switch();window.adminHarness.release()});
  await page.waitForFunction(()=>document.getElementById('systemAdminMessage').textContent.includes('เฉพาะแอดมินระบบ'));
  assert.equal(await page.locator('#systemAdminMembers li').count(),0,'late response cannot leak old account list');

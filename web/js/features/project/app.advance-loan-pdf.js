@@ -8,14 +8,12 @@ const PDF_SIGNERS = {
 
 function getPdfSigners(project) {
   const year = getPdfDocumentYear(project);
-  const configured = globalThis.SGCU_APP_CONFIG?.documents?.signersByAcademicYear?.[year] || {};
-  return {
-    treasurerName: (configured.treasurerName || PDF_SIGNERS.treasurerName).toString().trim(),
-    treasurerPhone: (configured.treasurerPhone || PDF_SIGNERS.treasurerPhone).toString().trim(),
-    presidentName: (configured.presidentName || PDF_SIGNERS.presidentName).toString().trim(),
-    viceRectorName: (configured.viceRectorName || PDF_SIGNERS.viceRectorName).toString().trim(),
-    approvalMeetingBody: (configured.approvalMeetingBody || "สภานิสิต").toString().trim()
-  };
+  // Historical defaults belong to 2568 only, never to a new cohort.
+  const configured = globalThis.SGCU_APP_CONFIG?.documents?.signersByAcademicYear?.[year];
+  const row = configured || (year === '2568' ? {...PDF_SIGNERS,approvalMeetingBody:'สภานิสิต'} : null);
+  const keys=['treasurerName','treasurerPhone','presidentName','viceRectorName','approvalMeetingBody'];
+  if(!row || keys.some(key=>!String(row[key]||'').trim())) throw Error(`ยังไม่ได้ตั้งค่าผู้ลงนามให้ครบสำหรับปีการศึกษา ${year} กรุณาติดต่อผู้ดูแลปีนั้น`);
+  return Object.fromEntries(keys.map(key=>[key,String(row[key]).trim()]));
 }
 
 let orgAccountMap = null;
@@ -67,17 +65,12 @@ function buildPdfTitle(project) {
 }
 
 function getPdfDocumentYear(project) {
-  const candidates = [project?.year, project?.approveDate, project?.lastWorkDate];
-  for (const candidate of candidates) {
-    const text = (candidate ?? "").toString().trim();
-    if (!text) continue;
-    const years = text.match(/\d{4}/g);
-    if (!years?.length) continue;
-    const year = Number(years[years.length - 1]);
-    if (!Number.isFinite(year)) continue;
-    return String(year < 2400 ? year + 543 : year);
-  }
-  return String(new Date().getFullYear() + 543);
+  const raw=String(project?.academicYear || project?.year || '').trim();
+  const match=/^(?:ปีการศึกษา\s*)?(\d{4})$/.exec(raw);
+  if(!match)throw Error('ไม่พบปีการศึกษาของโครงการ กรุณาตรวจข้อมูลโครงการก่อนออกเอกสาร');
+  const value=Number(match[1]),year=value<2400?value+543:value;
+  if(year<2500||year>2999)throw Error('ปีการศึกษาของโครงการไม่ถูกต้อง');
+  return String(year);
 }
 
 function escapeHtml(text) {

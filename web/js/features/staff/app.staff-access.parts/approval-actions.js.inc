@@ -90,6 +90,7 @@
       return true;
     } catch (error) {
       console.error("update organization representative status failed - app.staff-access.js:7282", error);
+      if(error?.staffYearError){rowControls.forEach(control=>{control.disabled=false;});setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}
       const code = (error?.code || "unknown").toString();
       if (code === "permission-denied") {
         setMessage(orgRepresentativeMessageEl, "ไม่มีสิทธิ์อัปเดตคำขอตัวแทนองค์กร (permission-denied)", "#b91c1c");
@@ -160,6 +161,7 @@
       return true;
     } catch (error) {
       console.error("delete organization representative application failed - app.staff-access.js:7352", error);
+      if(error?.staffYearError){rowControls.forEach(control=>{control.disabled=false;});setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}
       const code = (error?.code || "unknown").toString();
       if (code === "permission-denied") {
         setMessage(orgRepresentativeMessageEl, "ไม่มีสิทธิ์ลบรายชื่อตัวแทนองค์กร (permission-denied)", "#b91c1c");
@@ -224,11 +226,13 @@
     });
 
     try {
+      const staffChanges=firestore.writeBatch(firestore.db);
+      const cacheAfterCommit=[];
       if (action === "approve") {
         const applicantEmail = (rowEl.getAttribute("data-applicant-email") || "").toString().trim().toLowerCase();
         const applicantName = (rowEl.getAttribute("data-applicant-name") || "").toString().trim();
         const applicantNick = (rowEl.getAttribute("data-applicant-nick") || "").toString().trim();
-        const approvedPositionCodeMeta = await buildApprovedPositionCode(approvedPosition);
+        const approvedPositionCodeMeta = await buildApprovedPositionCode(approvedPosition, getStaffApplicationYear(currentPendingApplications.find(item=>item.id===id)||{}));
         approvedPositionCode = approvedPositionCodeMeta.code;
         const positionMeta = findPositionAccessMeta(
           approvedPosition,
@@ -237,6 +241,7 @@
         );
         const nextPositionEntry = {
           name: approvedPosition,
+          academicYear:getStaffApplicationYear(currentPendingApplications.find(item=>item.id===id)||{}),
           code: approvedPositionCode,
           yy: approvedPositionCodeMeta.yy,
           zz: approvedPositionCodeMeta.zz,
@@ -252,13 +257,13 @@
           const profileRef = firestore.doc(firestore.db, COLLECTION_PROFILES, applicantEmail);
           const profileSnap = firestore.getDoc ? await firestore.getDoc(profileRef) : null;
           const profileData = profileSnap?.exists?.() ? (profileSnap.data() || {}) : {};
-          const existingPositions = normalizePositionsArray(profileData.positions || []);
+          const existingPositions = extractExistingPositionsFromProfile(profileData);
           const filteredPositions = existingPositions.filter(
             (entry) => (entry.sourceApplicationId || "") !== id
           );
           const nextPositions = [nextPositionEntry, ...filteredPositions];
           const nextProfile = buildProfileFieldsFromPositions(nextPositions);
-          await firestore.setDoc(
+          staffChanges.set(
             profileRef,
             {
               email: applicantEmail,
@@ -278,7 +283,7 @@
             { merge: true }
           );
 
-          refreshLocalStaffCache(applicantEmail, {
+          cacheAfterCommit.push(()=>refreshLocalStaffCache(applicantEmail, {
             position: nextProfile.position,
             nick: applicantNick,
             role: nextProfile.role,
@@ -286,7 +291,7 @@
             positionCodeYY: nextProfile.positionCodeYY,
             positionCode: nextProfile.positionCode,
             positions: nextProfile.positions
-          });
+          }));
 
           await ensurePositionExists(approvedPosition, currentUser, {
             divisionCodeYY: approvedPositionCodeMeta.yy,
@@ -313,7 +318,7 @@
               (entry) => (entry.sourceApplicationId || "") !== id
             );
             const nextProfile = buildProfileFieldsFromPositions(nextPositions);
-            await firestore.setDoc(
+            staffChanges.set(
               profileRef,
               {
                 ...nextProfile,
@@ -328,19 +333,20 @@
               { merge: true }
             );
             if (!nextPositions.length) {
-            clearLocalStaffCache(applicantEmail);
+            cacheAfterCommit.push(()=>clearLocalStaffCache(applicantEmail));
             } else {
-              refreshLocalStaffCache(applicantEmail, {
+              cacheAfterCommit.push(()=>refreshLocalStaffCache(applicantEmail, {
                 ...nextProfile,
                 nick: (profileData?.nick || "").toString()
-              });
+              }));
             }
           }
         }
       }
 
       const appRef = firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id);
-      await firestore.updateDoc(appRef, {
+      staffChanges.update(appRef, {
+        academicYear:getStaffApplicationYear(currentPendingApplications.find(item=>item.id===id)||{}),
         status: action === "approve" ? "approved" : "rejected",
         reviewedByUid: reviewerUid,
         reviewedByEmail: reviewerEmail,
@@ -350,6 +356,8 @@
         updatedAt: firestore.serverTimestamp()
       });
 
+      await staffChanges.commit();
+      cacheAfterCommit.forEach(update=>update());
       setMessage(
         approvalMessageEl,
         action === "approve" ? "อนุมัติคำขอเรียบร้อยแล้ว" : "ไม่อนุมัติคำขอเรียบร้อยแล้ว",
@@ -377,6 +385,11 @@
       return true;
     } catch (error) {
       console.error("update staff application status failed - app.staff-access.js:7569", error);
+      if(error?.staffYearError){
+        rowControls.forEach((control) => { control.disabled = false; });
+        setMessage(approvalMessageEl,error.message,"#b91c1c");
+        return false;
+      }
       const code = (error?.code || "unknown").toString();
       if (error?.message === "position-code-segment-unresolved") {
         setMessage(approvalMessageEl, "ไม่สามารถสร้างรหัสตำแหน่งได้: ตรวจชื่อตำแหน่งให้ตรงหมวดที่กำหนด", "#b91c1c");
@@ -427,6 +440,8 @@
     });
 
     try {
+      const staffChanges=firestore.writeBatch(firestore.db);
+      const cacheAfterCommit=[];
       if (applicantEmail && firestore.getDoc) {
         const profileRef = firestore.doc(firestore.db, COLLECTION_PROFILES, applicantEmail);
         const profileSnap = await firestore.getDoc(profileRef);
@@ -442,7 +457,7 @@
               (entry) => (entry.sourceApplicationId || "") !== id
             );
             const nextProfile = buildProfileFieldsFromPositions(nextPositions);
-            await firestore.setDoc(
+            staffChanges.set(
               profileRef,
               {
                 ...nextProfile,
@@ -458,18 +473,20 @@
               { merge: true }
             );
             if (!nextPositions.length) {
-              clearLocalStaffCache(applicantEmail);
+              cacheAfterCommit.push(()=>clearLocalStaffCache(applicantEmail));
             } else {
-              refreshLocalStaffCache(applicantEmail, {
+              cacheAfterCommit.push(()=>refreshLocalStaffCache(applicantEmail, {
                 ...nextProfile,
                 nick: (profileData.nick || "").toString()
-              });
+              }));
             }
           }
         }
       }
 
-      await firestore.deleteDoc(firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id));
+      staffChanges.delete(firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id));
+      await staffChanges.commit();
+      cacheAfterCommit.forEach(update=>update());
       setMessage(approvalMessageEl, "ลบคำขอสมาชิกสตาฟเรียบร้อยแล้ว", "#047857");
       void window.sgcuAuditLog?.write?.({
         action: "staff.application.delete",
@@ -481,6 +498,7 @@
       return true;
     } catch (error) {
       console.error("delete staff application failed - app.staff-access.js:7673", error);
+      if(error?.staffYearError){rowControls.forEach(control=>{control.disabled=false;});setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}
       const code = (error?.code || "unknown").toString();
       if (code === "permission-denied") {
         setMessage(approvalMessageEl, "ไม่มีสิทธิ์ลบคำขอ (permission-denied)", "#b91c1c");
@@ -549,6 +567,7 @@
       return true;
     } catch (error) {
       console.error("bulk delete pending staff applications failed - app.staff-access.js:7741", error);
+      if(error?.staffYearError){setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}
       const code = (error?.code || "unknown").toString();
       const message = code === "permission-denied"
         ? "ไม่มีสิทธิ์ลบคำขอที่เลือก (permission-denied)"
@@ -583,52 +602,47 @@
 
     if (staffCurrentBulkRevokeBtnEl) staffCurrentBulkRevokeBtnEl.disabled = true;
     try {
+      const selectedYear=document.getElementById('staffManagementAcademicYear')?.value || '';
+      if(!/^25\d{2}$/.test(selectedYear))throw Error('กรุณาเลือกปีที่จะถอนตำแหน่ง');
       const applicationIds = new Set();
       const profileEmails = new Set();
-      targets.forEach((target) => {
-        const email = (target.applicantEmail || "").toString().trim().toLowerCase();
-        if (email) profileEmails.add(email);
-        (Array.isArray(target.approvedItems) ? target.approvedItems : []).forEach((item) => {
-          const id = (item?.id || "").toString();
-          if (id) applicationIds.add(id);
-        });
-      });
-      const refs = [
-        ...Array.from(applicationIds, (id) => firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id)),
-        ...Array.from(profileEmails, (email) => firestore.doc(firestore.db, COLLECTION_PROFILES, email))
-      ];
-      for (let index = 0; index < refs.length; index += 400) {
-        const chunk = refs.slice(index, index + 400);
-        if (firestore.writeBatch) {
-          const batch = firestore.writeBatch(firestore.db);
-          chunk.forEach((ref) => batch.delete(ref));
-          await batch.commit();
-        } else {
-          await Promise.all(chunk.map((ref) => firestore.deleteDoc(ref)));
-        }
+      for (const target of targets) {
+        const email=(target.applicantEmail||'').trim().toLowerCase();if(!email)continue;
+        const profileRef=firestore.doc(firestore.db,COLLECTION_PROFILES,email);
+        const snapshot=await firestore.getDoc(profileRef),profile=snapshot.exists()?snapshot.data():null;
+        const before=extractExistingPositionsFromProfile(profile||{});
+        const remaining=before.filter(p=>getStaffApplicationYear({academicYear:p.academicYear,approvedPositionCode:p.code})!==selectedYear);
+        const items=(target.approvedItems||[]).filter(item=>getStaffApplicationYear(item)===selectedYear);
+        if(remaining.length===before.length&&!items.length)continue;
+        const batch=firestore.writeBatch(firestore.db),fields=buildProfileFieldsFromPositions(remaining);
+        if(profile)batch.set(profileRef,{...fields,revokedAt:firestore.serverTimestamp(),updatedAt:firestore.serverTimestamp()},{merge:true});
+        items.forEach(item=>batch.delete(firestore.doc(firestore.db,COLLECTION_APPLICATIONS,item.id)));
+        await batch.commit();items.forEach(item=>applicationIds.add(item.id));profileEmails.add(email);
+        if(profile){if(remaining.length)refreshLocalStaffCache(email,{...profile,...fields});else clearLocalStaffCache(email);}
       }
       targets.forEach((target) => {
-        (Array.isArray(target.approvedItems) ? target.approvedItems : []).forEach((item) => {
+        (Array.isArray(target.approvedItems) ? target.approvedItems : []).filter(item=>applicationIds.has(item.id)).forEach((item) => {
           void window.sgcuAuditLog?.write?.({
             action: "staff.application.delete",
             entityType: "staffApplication",
             entityId: (item?.id || "").toString(),
             before: { ...target, approvedItems: undefined },
-            metadata: { bulkRevoke: true, bulkStaffCount: targets.length },
+            metadata: { bulkRevoke: true, bulkStaffCount: profileEmails.size, academicYear:selectedYear },
             source: "web_app_staff"
           });
         });
       });
-      profileEmails.forEach(clearLocalStaffCache);
+
       currentApprovedHistory = currentApprovedHistory.filter((item) =>
         !applicationIds.has((item.id || "").toString())
       );
       clearCurrentStaffBulkSelection();
       renderApprovedHistory();
-      setMessage(approvalMessageEl, `เพิกถอนสิทธิ์สตาฟ ${targets.length} คนเรียบร้อยแล้ว`, "#047857");
+      setMessage(approvalMessageEl, `ถอนตำแหน่งปี ${selectedYear} ของสตาฟ ${profileEmails.size} คนแล้ว โดยเก็บตำแหน่งปีอื่นไว้`, "#047857");
       return true;
     } catch (error) {
       console.error("bulk revoke current staff failed - app.staff-access.js:7821", error);
+      if(error?.staffYearError){setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}
       const code = (error?.code || "unknown").toString();
       const message = code === "permission-denied"
         ? "ไม่มีสิทธิ์เพิกถอนสตาฟที่เลือก (permission-denied)"

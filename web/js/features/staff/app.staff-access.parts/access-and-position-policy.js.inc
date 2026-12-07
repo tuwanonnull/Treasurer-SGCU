@@ -1,5 +1,6 @@
   const resolveStore = () => {
-    firestore = window.sgcuFirestore || {};
+    const base = window.sgcuFirestore || {};
+    firestore = window.sgcuStaffYearStore ? window.sgcuStaffYearStore(base) : base;
     hasStore = !!(
       firestore.db &&
       firestore.collection &&
@@ -430,8 +431,19 @@
     return fallbackSeq;
   };
 
-  const buildApprovedPositionCode = async (positionText) => {
-    const xx = getAcademicYearCodeXX();
+  const getStaffApplicationYear = (item = {}) => {
+    const explicit = String(item.academicYear || "").trim();
+    const match = /^SGCU(\d{2})\./.exec(item.approvedPositionCode || "");
+    if (explicit) return explicit;
+    if (match) return '25' + match[1];
+    if (!window.sgcuSystemAdminAccess?.isAdmin()) throw Object.assign(Error('คำขอนี้ยังไม่มีปี ให้แอดมินตรวจและระบุปีก่อน'),{staffYearError:true});
+    const selected = document.getElementById('staffManagementAcademicYear')?.value || '';
+    if (!/^25\d{2}$/.test(selected)) throw Error('กรุณาระบุปีที่จะจัดการ');
+    return selected;
+  };
+  const buildApprovedPositionCode = async (positionText, academicYear) => {
+    if (!/^25\d{2}$/.test(academicYear || '')) throw Error('กรุณาระบุปีของคำขอให้ถูกต้อง');
+    const xx = academicYear.slice(-2);
     const catalogMeta = findPositionMetaByName(positionText);
     const normalizedPosition = normalizePositionText(positionText);
     const inferredYY = resolveDivisionCodeYY(positionText);
@@ -494,6 +506,7 @@
 
   const toPositionEntry = (entry = {}) => ({
     name: normalizePositionText(entry.name || entry.position || ""),
+    ...(entry.academicYear ? { academicYear: String(entry.academicYear).trim() } : {}),
     code: (entry.code || entry.positionCode || "").toString().trim(),
     yy: normalizeCode2(entry.yy || entry.positionCodeYY || entry.divisionCodeYY || ""),
     zz: normalizeCode2(entry.zz || entry.positionCodeZZ || entry.levelCodeZZ || ""),
@@ -567,7 +580,7 @@
   };
 
   const syncStaffProfilesWithPositionCatalog = async () => {
-    if (positionAccessSyncInFlight || !isSuperStaff() || !firestore.getDocs) return 0;
+    if (positionAccessSyncInFlight || !window.sgcuSystemAdminAccess?.isAdmin() || !firestore.getDocs) return 0;
     const signature = JSON.stringify(
       currentPositionCatalog.map((item) => [
         normalizePositionText(item.name).toLowerCase(),

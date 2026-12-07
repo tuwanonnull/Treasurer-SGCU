@@ -9,7 +9,7 @@ const fields=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,value(v)]))
 const write=(path,data,mask)=>({update:{name:`${root}/${path}`,fields:fields(data)},...(mask?{updateMask:{fieldPaths:mask}}:{})});
 async function commit(who,writes,status=200){const r=await fetch(`${base}:commit`,{method:'POST',headers:{Authorization:`Bearer ${who==='owner'?'owner':token(who)}`,'Content-Type':'application/json'},body:JSON.stringify({writes})});assert.equal(r.status,status,await r.text());}
 await commit('owner',[write(`staffProfiles/${head}`,{email:head,role:'0'})]);
-await commit(head,[write('staffProfiles/ordinary@chula.ac.th',{email:'ordinary@chula.ac.th',role:'1'})]);
+await commit(head,[write('staffProfiles/ordinary@chula.ac.th',{email:'ordinary@chula.ac.th',role:'1'})],403);
 for(const who of [head,admin]){
  await commit(who,[write('staffProfiles/forged@chula.ac.th',{email:'forged@chula.ac.th',systemPosition:{id:'system-admin'}})],403);
  await commit(who,[write('systemAccess/administrators',{members:'forged'})],403);
@@ -20,9 +20,9 @@ for(const who of [head,admin]){
  await commit(who,[write(`staffProfiles/${admin}`,{systemPosition:null},['systemPosition'])],403);
  await commit(who,[write(`staffProfiles/${admin}`,{disabled:true},['disabled'])],403);
  await commit(who,[{delete:`${root}/staffProfiles/${admin}`}],403);
- await commit(who,[write(`staffProfiles/${admin}`,{nick:'Nickname'},['nick'])]);
+ await commit(who,[write(`staffProfiles/${admin}`,{nick:'Nickname'},['nick'])],403);
 }
-console.log('System position rules: direct assignment, removal, disabling, deletion and registry/audit writes denied; ordinary staff edits preserved.');
+console.log('System position rules: direct assignment, removal, disabling, deletion and registry/audit writes denied; all staff writes now require the annual service.');
 // Migration ends all email-only overrides; grants are bound to UID and email.
 const backup='backup-admin@example.com';
 await commit('owner',[write('systemAccess/status',{initialized:true}),write(`systemAdminGrants/${backup}`,{uid:backup,email:backup,active:true})]);
@@ -33,3 +33,25 @@ await commit(head,[write(`systemAdminGrants/${head}`,{uid:head,email:head,active
 await commit('owner',[write(`systemAdminGrants/${backup}`,{active:false},['active'])]);
 await commit(backup,[write('appSettings/admin-test',{enabled:false})],403);
 console.log('Dynamic admin grant, legacy override removal, reserved role and revoked external account rules passed.');
+// Pending invitations never confer app access and are writable only by the service.
+const invited='pending-admin@example.com';
+await commit('owner',[write(`systemAdminInvitations/${invited}`,{email:invited,status:'pending',invitationId:'test'})]);
+await commit(invited,[write('appSettings/invite-test',{enabled:true})],403);
+await commit(invited,[write(`systemAdminGrants/${invited}`,{uid:invited,email:invited,active:true})],403);
+for(const who of [invited,head,admin]) await commit(who,[write(`systemAdminInvitations/${invited}`,{status:'accepted'},['status'])],403);
+console.log('Pending invitation grants no access; client acceptance and forged grant denied.');
+// Even privileged clients must use the year-scoped service to change signers.
+await commit('owner',[write('appSettings/global',{enabled:true,config:{documents:{signersByAcademicYear:{'2568':{treasurerName:'old'}}},other:'keep'}})]);
+await commit(head,[write('appSettings/global',{enabled:false},['enabled'])]);
+await commit(head,[write('appSettings/global',{config:{documents:{signersByAcademicYear:{'2569':{treasurerName:'forged'}}}}},['config.documents.signersByAcademicYear'])],403);
+await commit(head,[write('appSettings/global',{config:{}},['config'])],403);
+await commit(head,[{delete:`${root}/appSettings/global`}],403);
+await commit('owner',[write(`systemAdminGrants/${admin}`,{uid:admin,email:admin,active:true})]);
+await commit(admin,[write('appSettings/global',{config:{documents:{signersByAcademicYear:{}}}},['config.documents.signersByAcademicYear'])],403);
+console.log('Direct signer changes, map replacement and deletion denied; unrelated settings remain editable.');
+
+await commit('owner',[write('staffApplications/annual-request',{applicantEmail:head,academicYear:'2568',status:'pending'})]);
+await commit(head,[write('staffApplications/annual-request',{status:'approved'},['status'])],403);
+await commit(head,[write(`staffProfiles/${head}`,{positionCode:'SGCU69.10.00.01-001'},['positionCode'])],403);
+await commit(admin,[write(`staffProfiles/${head}`,{role:'0'},['role'])],403);
+console.log('Direct year-assignment escalation and application review bypass denied for heads and admins.');

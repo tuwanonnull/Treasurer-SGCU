@@ -374,7 +374,7 @@
     }
 
     const payload = {
-      academicYear: getBorrowAcademicYearBE(),
+      academicYear: selectedBorrowProject?.academicYear || getBorrowAcademicYearBE(borrowPickupDate?.value),
       firstName: requesterProfile.firstName,
       lastName: requesterProfile.lastName,
       nickname: requesterProfile.nickname,
@@ -489,6 +489,7 @@
     };
     if (hasPickupDatePatch && nextPickupDate && nextPickupDate !== requestItem?.pickupDate) {
       payload.pickupDate = nextPickupDate;
+      if (!requestItem?.borrowProjectId) payload.academicYear = getBorrowAcademicYearBE(nextPickupDate);
     }
     if (hasReturnDatePatch && nextReturnDate && nextReturnDate !== requestItem?.returnDate) {
       payload.returnDate = nextReturnDate;

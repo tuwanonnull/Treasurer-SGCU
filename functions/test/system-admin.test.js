@@ -33,18 +33,27 @@ function fixture() {
   return { users,records,call:(uid,input)=>manageSystemAdmins(`Bearer ${uid}`,input,{auth,db,timestamp:()=>123}) };
 }
 test('only verified initial account can initialize; reads do not initialize',async()=>{
-  const f=fixture();assert.deepEqual(await f.call('primary',{action:'list'}),{initialized:false,members:[]});assert.equal(f.records.size,0);
+  const f=fixture();assert.deepEqual(await f.call('primary',{action:'list'}),{initialized:false,members:[],invitations:[]});assert.equal(f.records.size,0);
   await assert.rejects(f.call('head',{action:'initialize'}),{status:403});
   f.users.primary.emailVerified=false;await assert.rejects(f.call('primary',{action:'initialize'}),{status:403});
   f.users.primary.emailVerified=true;await f.call('primary',{action:'initialize'});
   await assert.rejects(f.call('primary',{action:'initialize'}),{status:409});
   assert.equal(f.records.get(`staffProfiles/${INITIAL_ADMIN_EMAIL}`).systemPosition.id,'system-admin');
 });
-test('head cannot grant; invalid or unverified target cannot receive role',async()=>{
+const profile={firstName:'ทดสอบ',lastName:'ระบบ',nickname:'เทส',phone:'0812345678'};
+async function inviteAndAccept(f, uid='backup') {
+  await f.call('primary',{action:'invite',email:f.users[uid].email});
+  const state=await f.call(uid,{action:'invitation'});
+  return f.call(uid,{action:'acceptInvite',invitationId:state.invitationId,profile});
+}
+test('only admin can invite, no direct grant, unverified invitee cannot accept',async()=>{
   const f=fixture();await f.call('primary',{action:'initialize'});
-  await assert.rejects(f.call('head',{action:'grant',email:f.users.backup.email}),{status:403});
-  await assert.rejects(f.call('primary',{action:'grant',email:'missing@example.com'}),{status:400});
-  f.users.backup.emailVerified=false;await assert.rejects(f.call('primary',{action:'grant',email:f.users.backup.email}),{status:400});
+  await assert.rejects(f.call('head',{action:'invite',email:f.users.backup.email}),{status:403});
+  await assert.rejects(f.call('primary',{action:'grant',email:f.users.backup.email}),{status:400});
+  await f.call('primary',{action:'invite',email:f.users.backup.email});
+  const state=await f.call('backup',{action:'invitation'});
+  f.users.backup.emailVerified=false;
+  await assert.rejects(f.call('backup',{action:'acceptInvite',invitationId:state.invitationId,profile}),{status:403});
   assert.equal(f.records.get('systemAccess/administrators').members.length,1);
 });
 test('last admin protected; grant/revoke preserve annual positions and audit atomically',async()=>{
@@ -52,15 +61,15 @@ test('last admin protected; grant/revoke preserve annual positions and audit ato
   await assert.rejects(f.call('primary',{action:'revoke',email:INITIAL_ADMIN_EMAIL}),{status:409});
   const key=`staffProfiles/${f.users.backup.email}`;
   f.records.set(key,{positions:[{name:'เหรัญญิก',academicYear:'2568'}]});
-  await f.call('primary',{action:'grant',email:f.users.backup.email});
-  await assert.rejects(f.call('primary',{action:'grant',email:f.users.backup.email}),{status:409});
+  await inviteAndAccept(f);
+  await assert.rejects(f.call('primary',{action:'invite',email:f.users.backup.email}),{status:409});
   await f.call('backup',{action:'revoke',email:INITIAL_ADMIN_EMAIL});
   await assert.rejects(f.call('primary',{action:'list'}),{status:403});
   assert.deepEqual(f.records.get(key).positions,[{name:'เหรัญญิก',academicYear:'2568'}]);
-  assert.equal([...f.records.keys()].filter(key=>key.startsWith('systemAdminAudit/')).length,3);
+  assert.equal([...f.records.keys()].filter(key=>key.startsWith('systemAdminAudit/')).length,4);
 });
 test('concurrent self-removals cannot remove both administrators',async()=>{
-  const f=fixture();await f.call('primary',{action:'initialize'});await f.call('primary',{action:'grant',email:f.users.backup.email});
+  const f=fixture();await f.call('primary',{action:'initialize'});await inviteAndAccept(f);
   const results=await Promise.allSettled([
     f.call('primary',{action:'revoke',email:INITIAL_ADMIN_EMAIL}),f.call('backup',{action:'revoke',email:f.users.backup.email})
   ]);
@@ -68,7 +77,7 @@ test('concurrent self-removals cannot remove both administrators',async()=>{
   assert.equal(f.records.get('systemAccess/administrators').members.length,1);
 });
 test('revoking a deleted Auth account remains possible',async()=>{
-  const f=fixture();await f.call('primary',{action:'initialize'});await f.call('primary',{action:'grant',email:f.users.backup.email});
+  const f=fixture();await f.call('primary',{action:'initialize'});await inviteAndAccept(f);
   const email=f.users.backup.email;delete f.users.backup;
   await f.call('primary',{action:'revoke',email});
   assert.equal(f.records.get(`staffProfiles/${email}`).systemPosition,null);
@@ -78,4 +87,44 @@ test('missing registry after migration does not restore bootstrap privilege', as
  const f=fixture();await f.call('primary',{action:'initialize'});
  f.records.delete('systemAccess/administrators');
  await assert.rejects(f.call('primary',{action:'initialize'}),{status:403});
+});
+
+test('invite an email before registration; invitation alone grants no access', async()=>{
+ const f=fixture();await f.call('primary',{action:'initialize'});
+ const data=await f.call('primary',{action:'invite',email:'new@example.com'});
+ assert.equal(data.invitations.length,1);assert.equal(data.members.length,1);
+ assert.equal([...f.records.keys()].filter(k=>k.startsWith('systemAdminGrants/')).length,1);
+ f.users.new={uid:'new',email:'new@example.com',emailVerified:true};
+ const state=await f.call('new',{action:'invitation'});
+ await assert.rejects(f.call('head',{action:'acceptInvite',invitationId:state.invitationId,profile}),{status:409});
+ await assert.rejects(f.call('new',{action:'acceptInvite',invitationId:state.invitationId,profile:{...profile,phone:'123'}}),{status:400});
+ await f.call('new',{action:'acceptInvite',invitationId:state.invitationId,profile});
+ await f.call('new',{action:'acceptInvite',invitationId:state.invitationId,profile});
+ assert.equal(f.records.get('systemAccess/administrators').members.length,2);
+ assert.equal(f.records.get('userProfiles/new').firstName,profile.firstName);
+ assert.equal(f.records.get('systemAdminInvitations/new@example.com').status,'accepted');
+});
+test('cancel and re-invite reject stale acceptance; accept/cancel contention stays consistent', async()=>{
+ const f=fixture();await f.call('primary',{action:'initialize'});
+ await f.call('primary',{action:'invite',email:f.users.backup.email});
+ const old=await f.call('backup',{action:'invitation'});
+ await f.call('primary',{action:'cancelInvite',email:f.users.backup.email,invitationId:old.invitationId});
+ await assert.rejects(f.call('backup',{action:'acceptInvite',invitationId:old.invitationId,profile}),{status:409});
+ await f.call('primary',{action:'invite',email:f.users.backup.email});
+ const next=await f.call('backup',{action:'invitation'});
+ await assert.rejects(f.call('backup',{action:'acceptInvite',invitationId:old.invitationId,profile}),{status:409});
+ const outcomes=await Promise.allSettled([
+  f.call('backup',{action:'acceptInvite',invitationId:next.invitationId,profile}),
+  f.call('primary',{action:'cancelInvite',email:f.users.backup.email,invitationId:next.invitationId})]);
+ assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,1);
+ assert.equal(f.records.get('systemAccess/administrators').invitations.length,0);
+});
+test('disabled staff profile cannot accept; non-admin cannot cancel', async()=>{
+ const f=fixture();await f.call('primary',{action:'initialize'});
+ await f.call('primary',{action:'invite',email:f.users.backup.email});
+ const state=await f.call('backup',{action:'invitation'});
+ await assert.rejects(f.call('head',{action:'cancelInvite',email:f.users.backup.email,invitationId:state.invitationId}),{status:403});
+ f.records.set('staffProfiles/'+f.users.backup.email,{active:false});
+ await assert.rejects(f.call('backup',{action:'acceptInvite',invitationId:state.invitationId,profile}),{status:403});
+ assert.equal(f.records.get('systemAccess/administrators').members.length,1);
 });

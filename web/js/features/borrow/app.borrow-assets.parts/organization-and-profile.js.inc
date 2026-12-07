@@ -21,8 +21,9 @@
 
   const getBorrowAcademicYearBE = (referenceValue = new Date()) => {
     const referenceDate = parseBorrowAcademicReferenceDate(referenceValue) || new Date();
-    const yearCE = referenceDate.getFullYear();
-    const month = referenceDate.getMonth() + 1;
+    const parts = new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Bangkok", year:"numeric", month:"numeric"}).formatToParts(referenceDate);
+    const yearCE = Number(parts.find(part=>part.type === "year").value);
+    const month = Number(parts.find(part=>part.type === "month").value);
     return String((month >= 6 ? yearCE : yearCE - 1) + 543);
   };
 
@@ -50,9 +51,14 @@
     };
   };
 
+  const getBorrowSubmissionYear = () => {
+    const project = isBorrowProjectMode() ? managedBorrowProjects.find(item => item.id === borrowManagedProject?.value) : null;
+    return project?.academicYear || getBorrowAcademicYearBE(borrowPickupDate?.value || new Date());
+  };
+
   const updateBorrowAcademicYearDisplay = () => {
     if (borrowAcademicYearDisplayEl) {
-      borrowAcademicYearDisplayEl.textContent = `ปีการศึกษา ${getBorrowAcademicYearBE()}`;
+      borrowAcademicYearDisplayEl.textContent = `ปีการศึกษา ${getBorrowSubmissionYear()}`;
     }
   };
 
@@ -306,7 +312,7 @@
   const resolveBorrowOrgCode = () => {
     const selectedType = (borrowProjectName?.value || "").toString().trim();
     if (!selectedType || selectedType === OTHER_ORG_VALUE) return "CU.00";
-    const academicYear = getBorrowAcademicYearBE();
+    const academicYear = getBorrowSubmissionYear();
     const rows =
       typeof orgFilters !== "undefined" && Array.isArray(orgFilters) ? orgFilters : [];
     if (!rows.length) return "";
@@ -353,7 +359,7 @@
   };
 
   const getBorrowRequestNoParts = () => {
-    const termYY = getBorrowTermYearTwoDigits(new Date());
+    const termYY = getBorrowSubmissionYear().slice(-2);
     const orgCode = resolveBorrowOrgCode();
     if (!orgCode) return null;
     const prefix = `B${termYY}.${orgCode}`;

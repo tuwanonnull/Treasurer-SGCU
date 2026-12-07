@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('../../web/js/features/borrow/app.borrow-assets.parts/organization-and-profile.js.inc',import.meta.url),'utf8');
+const helper=source.slice(source.indexOf('  const parseBorrowAcademicReferenceDate'),source.indexOf('  const deriveBorrowStudentYearFromId'));
+const submit=source.slice(source.indexOf('  const getBorrowSubmissionYear'),source.indexOf('  const updateBorrowAcademicYearDisplay'));
+const context=vm.createContext({Date,Intl,borrowPickupDate:{value:'2026-05-31'},borrowManagedProject:{value:'old'},managedBorrowProjects:[{id:'old',academicYear:'2567'}],projectMode:false});
+vm.runInContext(helper+submit+'\nfunction isBorrowProjectMode(){return projectMode;} globalThis.year=getBorrowAcademicYearBE; globalThis.submissionYear=getBorrowSubmissionYear;',context);
+assert.equal(context.year('2026-05-31'),'2568');assert.equal(context.year('2026-06-01'),'2569');
+assert.equal(context.year('2026-05-31T16:59:59Z'),'2568');assert.equal(context.year('2026-05-31T17:00:00Z'),'2569');
+assert.equal(context.submissionYear(),'2568');context.projectMode=true;assert.equal(context.submissionYear(),'2567');
+console.log('Borrow academic year: May/June, Bangkok midnight, pickup date and older project year passed.');

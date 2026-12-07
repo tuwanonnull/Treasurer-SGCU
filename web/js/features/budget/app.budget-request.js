@@ -104,6 +104,7 @@ function initBudgetApprovalRequestPage() {
   let currentApprovedRepresentatives = [];
   let representativeApplicationsLoaded = false;
   let editingRequestId = "";
+  let editingRequestVersion = null;
   let latestMyBudgetRequests = [];
   let latestBudgetRequestRows = [];
   let latestOrgBudgetRows = [];
@@ -2064,6 +2065,27 @@ function initBudgetApprovalRequestPage() {
     return false;
   };
 
+  const mutateBudgetRequestOnServer = async (action, data, item = null) => {
+    const user = readCurrentUser();
+    if (!user) throw new Error("กรุณาเข้าสู่ระบบใหม่");
+    const token = await user.getIdToken();
+    if (readCurrentUser()?.uid !== user.uid) throw new Error("บัญชีเปลี่ยนแล้ว กรุณาโหลดข้อมูลใหม่");
+    const projectId = window.sgcuAuth.auth.app.options.projectId;
+    const endpoint = window.sgcuMeetingEmulator ? "http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/budgetRequests" : `https://asia-southeast1-${projectId}.cloudfunctions.net/budgetRequests`;
+    const revision = action === "update" ? editingRequestVersion : item?.updatedAt;
+    const expectedUpdatedAt = revision && typeof revision.seconds === "number" ? {seconds:revision.seconds,nanoseconds:revision.nanoseconds||0} : revision || null;
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(endpoint, {method:"POST", signal:controller.signal, headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({action,data:data||{},id:item?.id,expectedUpdatedAt})});
+      const result = await response.json();
+      if (!response.ok) throw Object.assign(new Error(result.error || "บันทึกไม่สำเร็จ"), {budgetRequestError:true});
+      return result;
+    } catch (error) {
+      if (error.name === "AbortError") throw Object.assign(new Error("ยังยืนยันผลไม่ได้ กรุณาโหลดรายการใหม่ก่อนทำซ้ำ"), {budgetRequestError:true});
+      throw error;
+    } finally { clearTimeout(timer); }
+  };
+
   const buildRequestPayload = () => {
     const user = readCurrentUser();
     const email = (user?.email || "").toString().trim().toLowerCase();
@@ -2122,7 +2144,7 @@ function initBudgetApprovalRequestPage() {
         };
     const selectedRound = findActiveRoundById(requestRoundSelectEl.value);
 
-    const selectedOrg = getResolvedRepresentativeOrganization({
+    const selectedOrg = editingItem || getResolvedRepresentativeOrganization({
       organizationType,
       organizationName
     });
@@ -2397,6 +2419,7 @@ function initBudgetApprovalRequestPage() {
 
   const fillFormFromRequest = (item) => {
     if (!item) return;
+    editingRequestVersion = item.updatedAt || null;
     projectNameEl.value = (item.projectName || "").toString();
     descriptionEl.value = (item.description || "").toString();
     locationEl.value = (item.activityLocation || "").toString();
@@ -2561,7 +2584,7 @@ function initBudgetApprovalRequestPage() {
     }
     setFormMessage("กำลังลบรายการ...", "#1d4ed8");
     try {
-      await firestore.deleteDoc(firestore.doc(firestore.db, REQUEST_COLLECTION, id));
+      await mutateBudgetRequestOnServer("delete", null, item);
       if (editingRequestId === id) {
         clearFormForCreate();
       }
@@ -2581,7 +2604,7 @@ function initBudgetApprovalRequestPage() {
       });
     } catch (error) {
       console.error("delete budget approval request failed - app.budget-request.js:2456", error);
-      setFormMessage("ลบรายการไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "#b91c1c");
+      setFormMessage(error?.budgetRequestError ? error.message : "ลบรายการไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "#b91c1c");
     }
   };
 
@@ -2773,13 +2796,7 @@ function initBudgetApprovalRequestPage() {
         const beforeItem = latestBudgetRequestRows.find((row) => row.id === editingRequestId) ||
           latestMyBudgetRequests.find((row) => row.id === editingRequestId) ||
           null;
-        await firestore.updateDoc(
-          firestore.doc(firestore.db, REQUEST_COLLECTION, editingRequestId),
-          {
-            ...payload,
-            updatedAt: firestore.serverTimestamp()
-          }
-        );
+        await mutateBudgetRequestOnServer("update", payload, beforeItem);
         clearFormForCreate();
         setFormMessage("บันทึกการแก้ไขคำขอเรียบร้อยแล้ว", "#047857");
         void window.sgcuAuditLog?.write?.({
@@ -2791,14 +2808,7 @@ function initBudgetApprovalRequestPage() {
           source: "web_app"
         });
       } else {
-        const docRef = await firestore.addDoc(
-          firestore.collection(firestore.db, REQUEST_COLLECTION),
-          {
-            ...payload,
-            createdAt: firestore.serverTimestamp(),
-            updatedAt: firestore.serverTimestamp()
-          }
-        );
+        const docRef = await mutateBudgetRequestOnServer("create", payload);
         clearFormForCreate();
         setFormMessage("ส่งคำขออนุมัติงบประมาณเรียบร้อยแล้ว", "#047857");
         void window.sgcuAuditLog?.write?.({
@@ -2812,7 +2822,9 @@ function initBudgetApprovalRequestPage() {
     } catch (error) {
       console.error("submit budget approval request failed - app.budget-request.js:2661", error);
       const code = (error?.code || "unknown").toString();
-      if (code === "permission-denied") {
+      if (error?.budgetRequestError) {
+        setFormMessage(error.message, "#b91c1c");
+      } else if (code === "permission-denied") {
         setFormMessage("ไม่สามารถส่งคำขอได้: บัญชีนี้ไม่มีสิทธิ์เขียนข้อมูล (permission-denied)", "#b91c1c");
       } else if (code === "unauthenticated") {
         setFormMessage("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง", "#b91c1c");

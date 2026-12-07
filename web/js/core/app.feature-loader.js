@@ -63,6 +63,7 @@
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",
         "js/features/staff/app.staff-access.catalog-view.js",
+        "js/features/staff/app.staff-year-store.js",
         "js/features/staff/app.staff-access.js",
         "js/features/budget/app.budget-request.js"
       ],
@@ -70,13 +71,16 @@
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",
         "js/features/staff/app.staff-access.catalog-view.js",
+        "js/features/staff/app.staff-year-store.js",
         "js/features/staff/app.staff-access.js"
       ],
       "staff-approval": [
         "js/features/staff/app.system-admin.js",
+        "js/features/staff/app.academic-years.js",
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",
         "js/features/staff/app.staff-access.catalog-view.js",
+        "js/features/staff/app.staff-year-store.js",
         "js/features/staff/app.staff-access.js",
         "js/features/budget/app.budget-staff.js"
       ],
@@ -84,18 +88,21 @@
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",
         "js/features/staff/app.staff-access.catalog-view.js",
+        "js/features/staff/app.staff-year-store.js",
         "js/features/staff/app.staff-access.js"
       ],
       "staff-temporary-access-staff": [
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",
         "js/features/staff/app.staff-access.catalog-view.js",
+        "js/features/staff/app.staff-year-store.js",
         "js/features/staff/app.staff-access.js"
       ],
       "org-representative-approval-staff": [
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",
         "js/features/staff/app.staff-access.catalog-view.js",
+        "js/features/staff/app.staff-year-store.js",
         "js/features/staff/app.staff-access.js"
       ],
       "content-management-staff": [

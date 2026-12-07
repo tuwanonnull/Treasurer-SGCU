@@ -441,11 +441,13 @@
       document.getElementById(id)?.addEventListener("change", () => {
         if (document.getElementById("borrowModeDepartment")?.checked && borrowManagedProject) borrowManagedProject.value = "";
         renderBorrowMode();
+        updateBorrowAcademicYearDisplay();
         populateBorrowProjectDeptOptions();
         renderBorrowSubmissionWindow();
       });
     });
     borrowManagedProject?.addEventListener("change", () => {
+      updateBorrowAcademicYearDisplay();
       renderBorrowMode();
       populateBorrowProjectDeptOptions();
       renderBorrowSubmissionWindow();

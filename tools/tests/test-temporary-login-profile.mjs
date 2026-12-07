@@ -41,7 +41,7 @@ assert.equal(run('isLoginProfileComplete({...profile, email: "student@chula.ac.t
 assert.equal(run('isLoginProfileComplete({...profile, email: "staff@chula.ac.th", profileType: "affairs"})'), true);
 const controls = new Map();
 const control = id => {
-  if (!controls.has(id)) controls.set(id, { value: '', style: {}, classList: { toggle() {} }, removeAttribute(key) { delete this[key]; } });
+  if (!controls.has(id)) controls.set(id, { value: '', style: {}, querySelector() { return control(id + '-child'); }, closest() { return control(id + '-parent'); }, toggleAttribute(key, value) { this[key] = value; }, classList: { toggle() {} }, removeAttribute(key) { delete this[key]; } });
   return controls.get(id);
 };
 context.document = { getElementById: control };
@@ -131,3 +131,12 @@ assert.equal(saved[access.email].lineId, '');
 control('loginProfileOrganization').value = '  ';
 assert.equal(await run('saveLoginProfile(auth.currentUser)'), false);
 console.log('Temporary profile save: organization persisted, no student ID or LINE required, blank organization rejected.');
+
+context.currentUserProfileType = 'personal';
+context.auth.currentUser = {email:'backup@example.com'};
+run('applyLoginProfileTypeUI()');
+assert.equal(control('loginProfileStudentId').required,false);
+assert.equal(control('loginProfileNickname').required,true);
+assert.equal(control('loginProfilePhone').required,true);
+assert.equal(control('loginProfileLineId').required,false);
+assert.equal(run('isLoginProfileComplete({email:"backup@example.com",profileType:"personal",firstName:"Test",lastName:"Admin",nickname:"Test",phone:"0812345678"})'),true);

@@ -633,6 +633,7 @@
           const previousPickupDate = targetItem.pickupDate || "";
           targetItem.status = nextStatus;
           targetItem.pickupDate = nextPickupDate;
+          if (!targetItem.borrowProjectId) targetItem.academicYear = getBorrowAcademicYearBE(nextPickupDate);
           targetItem.returnDate = nextReturnDate;
           targetItem.assets = nextAssets;
           targetItem.originalPickupDate = targetItem.originalPickupDate || previousPickupDate;

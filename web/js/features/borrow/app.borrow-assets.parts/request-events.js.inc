@@ -1,4 +1,5 @@
   if (hasBorrowFormSection) {
+    borrowPickupDate?.addEventListener("change", updateBorrowAcademicYearDisplay);
     updateBorrowAcademicYearDisplay();
     void ensureBorrowOrgCodeData().then(() => {
       updateBorrowAcademicYearDisplay();

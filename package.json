@@ -40,7 +40,8 @@
     "budget-codes:copy": "node tools/emulator/budget-codes/copy-production.mjs",
     "budget-codes:prepare": "node tools/emulator/budget-codes/prepare.mjs",
     "budget-codes:local": "node tools/emulator/budget-codes/start.mjs",
-    "test:budget-codes:local": "node tools/tests/test-budget-code-emulator.mjs"
+    "test:budget-codes:local": "node tools/tests/test-budget-code-emulator.mjs",
+    "preview:annual": "firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.annual-preview.json \"node tools/preview/serve-staff-years-preview.mjs\""
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1"

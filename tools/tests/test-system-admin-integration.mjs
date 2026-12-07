@@ -15,12 +15,14 @@ const app=initializeApp({projectId:'demo-budget-meeting'},'admin-integration-'+r
 const suffix=randomUUID(),primary={uid:'primary-'+suffix,email:INITIAL_ADMIN_EMAIL,emailVerified:true},backup={uid:'backup-'+suffix,email:'backup-'+suffix+'@example.com',emailVerified:true};
 const accounts={[primary.uid]:primary,[backup.uid]:backup};
 const auth={getUser:async uid=>accounts[uid],getUserByEmail:async email=>Object.values(accounts).find(user=>user.email===email),verifyIdToken:async uid=>({...accounts[uid],email_verified:true})};
-const call=(user,action,email)=>manageSystemAdmins('Bearer '+user.uid,{action,...(email?{email}:{})},{auth,db,timestamp:()=>FieldValue.serverTimestamp()});
+const call=(user,action,email,extra={})=>manageSystemAdmins('Bearer '+user.uid,{action,...(email?{email}:{}),...extra},{auth,db,timestamp:()=>FieldValue.serverTimestamp()});
 const datasetId='year2568-admin-integration-'+suffix,head={id:'head-'+suffix,role:'head',name:'เหรัญญิก'};
 try {
  await db.recursiveDelete(db.collection('systemAccess'));
  await db.doc(`staffProfiles/${primary.email}`).delete();
- await call(primary,'initialize');await call(primary,'grant',backup.email);
+ await call(primary,'initialize');await call(primary,'invite',backup.email);
+ const invitation=await call(backup,'invitation');
+ await call(backup,'acceptInvite',null,{invitationId:invitation.invitationId,profile:{firstName:'Test',lastName:'Admin',nickname:'Test',phone:'0812345678'}});
  const access=await readSystemAdminAccess(db,backup.uid,backup.email);
  assert.equal(access.active,true);
  assert.equal((await db.doc(`systemAdminGrants/${backup.uid}`).get()).data().active,true);
@@ -48,7 +50,7 @@ try {
  console.log('Real transactions: concurrent removals preserve one admin; new admin can edit projects; revoked cached actor/store denied; backups retain actor history.');
 } finally {
  await db.recursiveDelete(db.collection('projectRecordDatasets').doc(datasetId));
- for(const user of [primary,backup]){await db.doc(`staffProfiles/${user.email}`).delete();await db.doc(`systemAdminGrants/${user.uid}`).delete();}
+ for(const user of [primary,backup]){await db.doc(`systemAdminInvitations/${user.email}`).delete();await db.doc(`userProfiles/${user.uid}`).delete();await db.doc(`staffProfiles/${user.email}`).delete();await db.doc(`systemAdminGrants/${user.uid}`).delete();}
  await db.recursiveDelete(db.collection('systemAccess'));
  await deleteApp(app);
 }

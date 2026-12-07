@@ -1,137 +1,59 @@
-/* Staff settings: document signers by academic year */
-(function initDocumentSignerSettings() {
-  const form = document.getElementById("documentSignerSettingsForm");
-  const yearInput = document.getElementById("documentSignerAcademicYear");
-  const viceRectorInput = document.getElementById("documentSignerViceRectorName");
-  const treasurerInput = document.getElementById("documentSignerTreasurerName");
-  const treasurerPhoneInput = document.getElementById("documentSignerTreasurerPhone");
-  const presidentInput = document.getElementById("documentSignerPresidentName");
-  const saveButton = document.getElementById("documentSignerSaveBtn");
-  const message = document.getElementById("documentSignerSettingsMessage");
-  if (!form || !yearInput || !viceRectorInput || !treasurerInput || !treasurerPhoneInput || !presidentInput || !saveButton || !message) return;
-
-  if(form.dataset.signersMounted)return;form.dataset.signersMounted='true';
-  const canEdit=()=>(window.sgcuSystemAdminAccess?.isAdmin() || window.sgcuSystemAdminAccess?.isLegacyHead(window.sgcuAuth?.auth?.currentUser?.email)) || (typeof isHeadStaffProfile==='function' && typeof staffAuthUser!=='undefined' && isHeadStaffProfile(staffAuthUser));
-  function refreshPermissions(){const allowed=canEdit();form.querySelectorAll('input:not(#documentSignerAcademicYear),button').forEach(el=>el.disabled=!allowed);if(!allowed)showMessage('ดูการตั้งค่ารายปีได้ การบันทึกต้องมีสิทธิ์หัวหน้าสตาฟ');}
-  window.sgcuDocumentSigners={refreshPermissions};
-  window.addEventListener('sgcu:system-admin-updated', () => refreshPermissions());
-  const defaults = {
-    treasurerName: "นายธุวานนท์ กิ้มเฉี้ยง",
-    treasurerPhone: "094-969-6495",
-    presidentName: "นางสาวเกวลี เอกโยคยะ",
-    viceRectorName: "รองศาสตราจารย์ ดร.สุกัญญา สมไพบูลย์",
-    approvalMeetingBody: "สภานิสิต"
-  };
-
-  const getAcademicYear = () => {
-    const now = new Date();
-    const academicYearCE = now.getMonth() + 1 >= 6 ? now.getFullYear() : now.getFullYear() - 1;
-    return String(academicYearCE + 543);
-  };
-
-  const getRows = () => globalThis.SGCU_APP_CONFIG?.documents?.signersByAcademicYear || {};
-
-  const syncMeetingToggle = () => {
-    form.querySelectorAll('input[name="documentApprovalMeetingBody"]').forEach((input) => {
-      input.closest("label")?.classList.toggle("is-active", input.checked);
-    });
-  };
-
-  const showMessage = (text, color = "#6b7280") => {
-    message.textContent = text;
-    message.style.color = color;
-  };
-
-  const fillYear = () => {
-    const year = yearInput.value.trim();
-    const row = getRows()[year] || {};
-    viceRectorInput.value = row.viceRectorName || defaults.viceRectorName;
-    treasurerInput.value = row.treasurerName || defaults.treasurerName;
-    treasurerPhoneInput.value = row.treasurerPhone || defaults.treasurerPhone;
-    presidentInput.value = row.presidentName || defaults.presidentName;
-    const meetingBody = row.approvalMeetingBody || defaults.approvalMeetingBody;
-    const meetingInput = form.querySelector(`input[name="documentApprovalMeetingBody"][value="${meetingBody}"]`);
-    if (meetingInput) meetingInput.checked = true;
-    syncMeetingToggle();
-    showMessage(row.treasurerName || row.presidentName ? `กำลังแสดงข้อมูลปีการศึกษา ${year}` : `ยังไม่มีข้อมูลปี ${year} ระบบแสดงค่าตั้งต้น`);
-  };
-
-  let settingsLoaded=false;
-  const loadSettings = async () => {
-    if(settingsLoaded)return;
-    settingsLoaded=true;
-    showMessage("กำลังโหลดการตั้งค่า...", "#1d4ed8");
-    try {
-      await Promise.resolve(window.sgcuRuntimeConfigReady);
-      if (typeof window.sgcuRuntimeConfig?.loadRemoteConfig === "function") {
-        await window.sgcuRuntimeConfig.loadRemoteConfig();
-      }
-      fillYear();
-    } catch (error) {
-      console.error("document signer settings load failed", error);
-      fillYear();
-      showMessage("โหลดข้อมูลที่บันทึกไว้ไม่สำเร็จ ระบบแสดงค่าตั้งต้น", "#b45309");
-    }
-  };
-
-  const save = async (event) => {
-    event.preventDefault();
-    if(!canEdit()){showMessage('การบันทึกต้องมีสิทธิ์หัวหน้าสตาฟ','#b91c1c');return;}
-    const year = yearInput.value.trim();
-    const viceRectorName = viceRectorInput.value.trim();
-    const treasurerName = treasurerInput.value.trim();
-    const treasurerPhone = treasurerPhoneInput.value.trim();
-    const presidentName = presidentInput.value.trim();
-    const approvalMeetingBody = form.querySelector('input[name="documentApprovalMeetingBody"]:checked')?.value || defaults.approvalMeetingBody;
-    if (!/^\d{4}$/.test(year) || !viceRectorName || !treasurerName || !treasurerPhone || !presidentName) {
-      showMessage("กรุณากรอกปีการศึกษา ชื่อรองอธิการบดี ผู้ลงนาม และเบอร์โทรเหรัญญิกให้ครบ", "#b91c1c");
-      return;
-    }
-
-    const store = window.sgcuFirestore || {};
-    if (!store.db || !store.doc || !store.setDoc || !store.serverTimestamp) {
-      showMessage("ระบบฐานข้อมูลยังไม่พร้อม กรุณาลองใหม่อีกครั้ง", "#b91c1c");
-      return;
-    }
-
-    saveButton.disabled = true;
-    showMessage("กำลังบันทึก...", "#1d4ed8");
-    try {
-      const nextRows = {
-        ...getRows(),
-        [year]: { viceRectorName, treasurerName, treasurerPhone, presidentName, approvalMeetingBody }
-      };
-      await store.setDoc(
-        store.doc(store.db, "appSettings", "global"),
-        {
-          enabled: true,
-          config: { documents: { signersByAcademicYear: nextRows } },
-          updatedAt: store.serverTimestamp()
-        },
-        { merge: true }
-      );
-      window.sgcuRuntimeConfig?.applyConfig?.({
-        documents: { signersByAcademicYear: nextRows }
-      });
-      if (!globalThis.SGCU_APP_CONFIG.documents) globalThis.SGCU_APP_CONFIG.documents = {};
-      globalThis.SGCU_APP_CONFIG.documents.signersByAcademicYear = nextRows;
-      showMessage(`บันทึกการตั้งค่าเอกสารปีการศึกษา ${year} เรียบร้อย`, "#047857");
-    } catch (error) {
-      console.error("document signer settings save failed", error);
-      showMessage("บันทึกไม่สำเร็จ กรุณาตรวจสอบสิทธิ์หัวหน้าสตาฟ", "#b91c1c");
-    } finally {
-      refreshPermissions();
-    }
-  };
-
-  yearInput.value = form.closest('[data-page="project-live-staff"]')?'2568':getAcademicYear();
-  yearInput.addEventListener("change", fillYear);
-  form.querySelectorAll('input[name="documentApprovalMeetingBody"]').forEach((input) => {
-    input.addEventListener("change", syncMeetingToggle);
-  });
-  form.addEventListener("submit", save);
-  window.addEventListener('sgcu:project-hub-tab',e=>{if(e.detail?.tab==='documents')void loadSettings().finally(refreshPermissions);});
-  window.sgcuAuth?.onAuthStateChanged(window.sgcuAuth.auth,()=>refreshPermissions());
-  window.addEventListener('sgcu:page-active',e=>{if(e.detail?.page==='project-live-staff' && window.sgcuProjectHub?.selected==='documents')void loadSettings().finally(refreshPermissions);});
-  if(!window.sgcuProjectHub || window.sgcuProjectHub.selected==='documents')void loadSettings().finally(refreshPermissions);
+/* Year-scoped signer settings. All permissions are enforced by the server. */
+(function initDocumentSignerSettings(){
+ const $=id=>document.getElementById(id),form=$('documentSignerSettingsForm');
+ if(!form||form.dataset.signersMounted)return;form.dataset.signersMounted='true';
+ const year=$('documentSignerAcademicYear'),save=$('documentSignerSaveBtn'),reload=$('documentSignerReload'),message=$('documentSignerSettingsMessage');
+ const fields={viceRectorName:$('documentSignerViceRectorName'),treasurerName:$('documentSignerTreasurerName'),treasurerPhone:$('documentSignerTreasurerPhone'),presidentName:$('documentSignerPresidentName')};
+ let loaded=null,busy=false,generation=0;
+ const user=()=>window.sgcuAuth?.auth?.currentUser;
+ const visible=()=>!window.sgcuProjectHub||window.sgcuProjectHub.selected==='documents';
+ function controls(){
+  year.disabled=busy;reload.disabled=busy;
+  form.querySelectorAll('input:not(#documentSignerAcademicYear)').forEach(el=>el.disabled=busy||!loaded?.canManage||loaded.year!==year.value);
+  save.disabled=busy||!loaded?.canManage||loaded.year!==year.value;
+ }
+ function fill(row){
+  for(const [key,input] of Object.entries(fields))input.value=row?.[key]||'';
+  form.querySelectorAll('[name="documentApprovalMeetingBody"]').forEach(input=>{input.checked=input.value===row?.approvalMeetingBody;input.closest('label')?.classList.toggle('is-active',input.checked)});
+ }
+ function reset(){generation++;busy=false;loaded=null;fill(null);controls();}
+ async function run(action){
+  if(busy||!user()||!/^2[5-9]\d{2}$/.test(year.value)){message.textContent='กรุณาเข้าสู่ระบบและเลือกปีการศึกษา พ.ศ. 4 หลัก';return;}
+  if(action==='saveSigners'&&(!loaded?.canManage||loaded.year!==year.value||!form.reportValidity()))return;
+  const current=user(),selected=year.value,version=++generation;
+  const signers=Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value.trim()]));
+  signers.approvalMeetingBody=form.querySelector('[name="documentApprovalMeetingBody"]:checked')?.value||'';
+  const payload={action,year:selected,...(action==='saveSigners'?{revision:loaded.revision,signers}:{})};
+  busy=true;controls();message.textContent=action==='getSigners'?'กำลังโหลดผู้ลงนามของปีนี้...':'กำลังบันทึก...';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const token=await current.getIdToken();if(version!==generation||user()?.uid!==current.uid)return;
+   const projectId=window.sgcuAuth.auth.app.options.projectId;
+   const endpoint=window.sgcuMeetingEmulator?'http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/academicYears':`https://asia-southeast1-${projectId}.cloudfunctions.net/academicYears`;
+   const response=await fetch(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const data=await response.json();if(version!==generation||user()?.uid!==current.uid||year.value!==selected)return;
+   if(!response.ok)throw Error(data.error||'บันทึกไม่สำเร็จ');
+   loaded=data;fill(data.signers);
+   const rows={...(globalThis.SGCU_APP_CONFIG?.documents?.signersByAcademicYear||{})};
+   if(data.signers)rows[selected]=data.signers;else delete rows[selected];
+   if(!globalThis.SGCU_APP_CONFIG)globalThis.SGCU_APP_CONFIG={};
+   if(!globalThis.SGCU_APP_CONFIG.documents)globalThis.SGCU_APP_CONFIG.documents={};
+   globalThis.SGCU_APP_CONFIG.documents.signersByAcademicYear=rows;
+   message.textContent=(action==='saveSigners'?`บันทึกผู้ลงนามปี ${selected} แล้ว`:data.signers?`กำลังแสดงผู้ลงนามปี ${selected}`:`ยังไม่มีผู้ลงนามของปี ${selected} กรุณาตั้งค่าก่อนออกเอกสาร`)+(data.canManage?'':' · ดูได้อย่างเดียว คุณไม่มีสิทธิ์แก้ไขปีนี้');
+  }catch(error){if(version===generation){loaded=null;message.textContent=error.name==='AbortError'?'ยังยืนยันผลไม่ได้ กรุณาโหลดข้อมูลอีกครั้งก่อนบันทึกซ้ำ':error.message;}}
+  finally{clearTimeout(timer);if(version===generation){busy=false;controls();}}
+ }
+ year.value='2568';
+ year.addEventListener('input',()=>{reset();message.textContent='เลือกปีแล้วกดโหลดข้อมูลปี';});
+ year.addEventListener('change',()=>void run('getSigners'));
+ reload.addEventListener('click',()=>void run('getSigners'));
+ form.addEventListener('submit',event=>{event.preventDefault();void run('saveSigners')});
+ form.querySelectorAll('[name="documentApprovalMeetingBody"]').forEach(input=>input.addEventListener('change',()=>{form.querySelectorAll('[name="documentApprovalMeetingBody"]').forEach(r=>r.closest('label')?.classList.toggle('is-active',r.checked))}));
+ function reloadIfVisible(){reset();if(visible())void run('getSigners');}
+ window.sgcuDocumentSigners={refreshPermissions:controls};
+ window.addEventListener('sgcu:system-admin-updated',reloadIfVisible);
+ window.sgcuAuth?.onAuthStateChanged?.(window.sgcuAuth.auth,reloadIfVisible);
+ window.addEventListener('sgcu:project-hub-tab',e=>{if(e.detail?.tab==='documents')void run('getSigners')});
+ window.addEventListener('sgcu:page-active',e=>{if(e.detail?.page==='project-live-staff'&&visible())void run('getSigners')});
+ controls();if(visible())void run('getSigners');
 })();

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('../../web/js/features/budget/app.budget-request.js',import.meta.url),'utf8');
+const helper=source.slice(source.indexOf('  const mutateBudgetRequestOnServer ='),source.indexOf('  const buildRequestPayload ='));
+let sent,deny=false,current={uid:'rep',getIdToken:async()=> 'verified-token'};
+const context=vm.createContext({readCurrentUser:()=>current,editingRequestVersion:{seconds:123,nanoseconds:987},window:{sgcuAuth:{auth:{app:{options:{projectId:'demo-budget-meeting'}}}},sgcuMeetingEmulator:true},AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{sent={url,...options,body:JSON.parse(options.body)};return {ok:!deny,json:async()=>deny?{error:'ต้องเป็นตัวแทนของปีนี้'}:{id:'request'}};}});
+vm.runInContext(helper+'\nglobalThis.mutate=mutateBudgetRequestOnServer;',context);
+await context.mutate('update',{projectName:'Shared edit'},{id:'request',updatedAt:{seconds:999}});
+assert.equal(sent.url,'http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/budgetRequests');assert.equal(sent.headers.Authorization,'Bearer verified-token');assert.deepEqual(sent.body.expectedUpdatedAt,{seconds:123,nanoseconds:987});
+await context.mutate('delete',null,{id:'request',updatedAt:{seconds:456,nanoseconds:1}});assert.deepEqual(sent.body.expectedUpdatedAt,{seconds:456,nanoseconds:1});
+deny=true;await assert.rejects(context.mutate('create',{}),e=>e.budgetRequestError&&e.message==='ต้องเป็นตัวแทนของปีนี้');
+console.log('Budget browser transport: correct endpoint, verified token, edit-time revision, delete revision and actionable errors passed.');

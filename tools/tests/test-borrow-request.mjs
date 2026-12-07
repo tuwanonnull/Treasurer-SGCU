@@ -7,20 +7,20 @@ import vm from "node:vm";
 // FIRESTORE_EMULATOR_HOST=127.0.0.1:8185 node tools/tests/test-borrow-request.mjs
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 assert.match(host || "", /^(localhost|127\.0\.0\.1):\d+$/, "Use a local emulator");
-const project = "demo-borrow-rules";
+const project = "demo-budget-meeting";
 const root = `projects/${project}/databases/(default)/documents`;
 const base = `http://${host}/v1/${root}`;
 const email = "student@student.chula.ac.th";
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = (address) => `${encode({ alg: "none", typ: "JWT" })}.${encode({
-  sub: address, user_id: address, email: address, aud: project,
+  sub: address, user_id: address, email: address, email_verified: true, aud: project,
   iss: `https://securetoken.google.com/${project}`,
   iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600
 })}.`;
 const fields = (data) => Object.fromEntries(Object.entries(data).map(([key, value]) => [
   key, Array.isArray(value) ? { arrayValue: { values: value.map(day => ({ integerValue: String(day) })) } } : value === null ? { nullValue: null } : value instanceof Date ? { timestampValue: value.toISOString() } : typeof value === "boolean" ? { booleanValue: value } : typeof value === "number" ? { integerValue: String(value) } : { stringValue: value }
 ]));
-const write = (path, data) => ({ update: { name: `${root}/${path}`, fields: fields(data) } });
+const write = (path, data) => ({ update: { name: `${root}/${path}`, fields: fields(path.startsWith("borrowAssetRequests/") ? {pickupDate:"2026-10-05",academicYear:"2569",...data} : data) } });
 async function call(path, auth, body) {
   const response = await fetch(`${base}${path}`, {
     method: body ? "POST" : "GET",
@@ -68,6 +68,7 @@ await expectStatus(200, ":commit", student, { writes: [
   write(requestPath, { requesterEmail: email, status: "cancelled" })
 ] });
 const headStaff = token("tuwanon.kimchiang@gmail.com");
+await expectStatus(200, ":commit", "owner", { writes: [write("systemAdminGrants/tuwanon.kimchiang@gmail.com", {uid:"tuwanon.kimchiang@gmail.com",email:"tuwanon.kimchiang@gmail.com",active:true})] });
 await expectStatus(200, ":commit", headStaff, { writes: [
   write(requestPath, { requesterEmail: email, status: "approved" })
 ] });
@@ -107,7 +108,7 @@ await expectStatus(200, ":commit", student, { writes: [write(`${requestPath}-reo
 const staffEmail = "borrow-staff@student.chula.ac.th";
 await expectStatus(200, ":commit", "owner", { writes: [{ update: {
   name: `${root}/staffProfiles/${staffEmail}`,
-  fields: { role: { stringValue: "staff" }, positionCodeYY: { stringValue: "01" }, divisionCodeYY: { stringValue: "01" },
+  fields: { academicYear: {stringValue:"2569"}, positionCode: {stringValue:"SGCU69.10.01.04-001"}, role: { stringValue: "staff" }, positionCodeYY: { stringValue: "01" }, divisionCodeYY: { stringValue: "01" },
     divisionCodesYY: { arrayValue: { values: [] } }, position: { stringValue: "staff" },
     allowedPages: { arrayValue: { values: [{ stringValue: "borrow-assets-staff" }] } } }
 } }] });
