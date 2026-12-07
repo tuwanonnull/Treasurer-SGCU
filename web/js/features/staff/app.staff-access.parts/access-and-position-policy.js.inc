@@ -505,6 +505,9 @@
   };
 
   const toPositionEntry = (entry = {}) => ({
+    ...(entry.active === false ? { active: false } : {}),
+    ...(entry.revoked === true ? { revoked: true } : {}),
+    ...(entry.revokedAt ? { revokedAt: entry.revokedAt } : {}),
     name: normalizePositionText(entry.name || entry.position || ""),
     ...(entry.academicYear ? { academicYear: String(entry.academicYear).trim() } : {}),
     code: (entry.code || entry.positionCode || "").toString().trim(),
@@ -537,6 +540,7 @@
     if (!legacyName && !legacyCode) return [];
     return normalizePositionsArray([
       {
+        ...profileData,
         name: legacyName,
         code: legacyCode,
         yy: legacyYY,
