@@ -10,7 +10,7 @@ export function canManageAcademicYear(profile, year) {
   if (!profile || profile.active === false || profile.disabled === true) return false;
   const positions = Array.isArray(profile.positions) && profile.positions.length ? profile.positions : [{name:profile.position,code:profile.positionCode,academicYear:profile.academicYear}];
   return positions.some(position => {
-    if (position.active === false || position.revokedAt) return false;
+    if (position.active === false || position.revoked === true || position.revokedAt) return false;
     const code = /^(?:SGCU)(\d{2})\.10\.(\d{2})\.(\d{2})-\d{3,}$/.exec(position.code || position.positionCode || '');
     const fromCode = code ? '25' + code[1] : '';
     const explicit = position.academicYear;
