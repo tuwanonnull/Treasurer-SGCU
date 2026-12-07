@@ -10,6 +10,8 @@ for(const email of emails){
  const response=await fetch(`http://127.0.0.1:${authPort}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-budget-meeting`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:'Meeting-test-123!',returnSecureToken:true})});
  const result=await response.json();assert(response.ok || result.error?.message==='EMAIL_EXISTS');
 }
+const grantResponse=await fetch(`http://127.0.0.1:${firestorePort}/v1/projects/demo-budget-meeting/databases/(default)/documents/staffProfiles/tuwanon.kimchiang@gmail.com`,{method:'PATCH',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({fields:{role:{stringValue:'0'},budgetAcademicYears:{arrayValue:{values:[{stringValue:'2569'}]}}}})});
+assert(grantResponse.ok,'seed annual chair authority');
 const browser=await chromium.launch();
 const errors=[];
 async function newPage(){
@@ -32,12 +34,12 @@ async function login(page,url,email){
 try{
  const chair=await newPage();
  await login(chair,`${origin}/budget-meeting-vote.html?meetingEmulator=1`,emails[0]);
- const meetingId=await chair.evaluate(()=>window.sgcuBudgetBallots.createMeeting('ประชุมทดสอบลิงก์เดียว'));
+ const meetingId=await chair.evaluate(()=>window.sgcuBudgetBallots.createMeeting('ประชุมทดสอบลิงก์เดียว',{academicYear:'2569'}));
  const link=await chair.evaluate(id=>window.sgcuBudgetBallots.meetingUrl(id),meetingId);
  assert(link.includes(`meeting=${meetingId}`));
  const voter=await newPage();await login(voter,link,emails[1]);
  await voter.getByRole('heading',{name:'รอประธานเปิดขั้นตอนถัดไป'}).waitFor();
- const open=async(kind,voters,options)=>chair.evaluate(args=>window.sgcuBudgetBallots.open(args),{meetingId,title:kind,kind,summary:'ทดสอบการเปลี่ยนขั้นตอน',voters,options});
+ const open=async(kind,voters,options)=>chair.evaluate(args=>window.sgcuBudgetBallots.open(args),{academicYear:'2569',meetingId,title:kind,kind,summary:'ทดสอบการเปลี่ยนขั้นตอน',voters,options});
  const member={code:'SGCU-01.00',name:'ฝ่ายหนึ่ง',email:emails[1]};
  const other={code:'SGCU-02.00',name:'ฝ่ายสอง',email:emails[2]};
  const yesNo=[{id:'yes',label:'เห็นชอบ'},{id:'no',label:'ไม่เห็นชอบ'}];

@@ -3586,3 +3586,9 @@ html[data-theme="dark"] body .staff-auth-delete-dialog .meeting-delete-confirm-b
   #staffModeToggle { width: 100%; border-radius: 16px; }
   #staffModeToggle > .staff-mode-btn { min-height: 40px; padding: 8px 12px; }
 }
+
+/* Invitation entry is available before the Staff feature is loaded. */
+#adminInvitePanel[hidden], #adminInvitePanel [hidden] { display: none !important; }
+#adminInvitePanel .login-input { box-sizing: border-box; width: 100%; min-width: 0; }
+
+#loginProfileStudentFields [hidden] { display: none !important; }

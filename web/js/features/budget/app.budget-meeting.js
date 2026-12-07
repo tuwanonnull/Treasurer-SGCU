@@ -1,5 +1,9 @@
 /* Local budget workflow; opt-in account voting is handled by the ballot service. */
 (() => {
+  const meetingErrorMessage = error => String(error?.code || '').replace(/^firestore\//, '') === 'permission-denied'
+    ? 'ไม่มีสิทธิ์ดำเนินการกับการประชุมปีนี้ ต้องเป็นเจ้าของการประชุมที่ยังมีสิทธิ์ในปีนั้น หรือแอดมินระบบ'
+    : error.message;
+
   const money = n => new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const projectCode = value => String(value || '').trim().toUpperCase();
@@ -109,7 +113,7 @@
       const rounds = [...new Set(requests.map(r => r.budgetRoundId))].map(id => {
         const r = value.rounds.find(x => x.id === id);
         const organizations = (Array.isArray(r?.organizations) ? r.organizations : []).filter(o => /^SGCU-\d{2}\.00$/.test(projectCode(o?.code)) && typeof o.name === 'string' && o.name.trim()).map(o => ({ code: projectCode(o.code), name: o.name.trim(), members: Array.isArray(o.members) ? o.members : [], defaultRepresentative: String(o.defaultRepresentative || ''), representativeIssue: String(o.representativeIssue || '') }));
-        return { id, label: String(r?.label || id), sgcuBudgetCeiling: r?.sgcuBudgetCeiling ?? r?.budgetGroupCeilings?.['องค์การบริหารสโมสรนิสิต'] ?? null, organizations };
+        return { id, academicYear: String(r?.academicYear || r?.year || ""), label: String(r?.label || id), sgcuBudgetCeiling: r?.sgcuBudgetCeiling ?? r?.budgetGroupCeilings?.['องค์การบริหารสโมสรนิสิต'] ?? null, organizations };
       });
       source = { version: 1, requests, rounds };
       selectedImport = new Map(); ceilingDrafts = new Map(); importSearch = '';
@@ -272,8 +276,8 @@
         ? `${state.orgs[project().org].name}\nงบล่าสุด ${money(project().budget)} บาท\nฝ่ายขอรับ: ${state.recipients.map(i => state.orgs[i].name).join(', ')}\nเห็นชอบตั้งแต่ 60% ลด 25% · ตั้งแต่ 20% ลด 10% · ต่ำกว่า 20% ไม่ลด`
         : kind === 'nomination' ? `เรียงได้ไม่เกิน ${state.rankCount} อันดับ · คะแนน ${state.rankCount} ถึง 1`
           : state.orgs.map((o, i) => `${o.name}: ${money(orgTotal(i))} บาท`).join('\n');
-      if (!state.meetingId) state.meetingId = await window.sgcuBudgetBallots.createMeeting(state.sourceInfo?.roundLabel || 'ประชุมพิจารณางบประมาณ');
-      const id = await window.sgcuBudgetBallots.open({ title, kind, options, voters, summary, meetingId:state.meetingId, ...(kind === 'nomination' ? { rankCount: state.rankCount } : {}) });
+      if (!state.meetingId) state.meetingId = await window.sgcuBudgetBallots.createMeeting(state.sourceInfo?.roundLabel || 'ประชุมพิจารณางบประมาณ', {academicYear:state.sourceInfo?.academicYear,budgetRoundId:state.sourceInfo?.roundId});
+      const id = await window.sgcuBudgetBallots.open({ title, kind, options, voters, summary, meetingId:state.meetingId, academicYear:state.sourceInfo?.academicYear, ...(kind === 'nomination' ? { rankCount: state.rankCount } : {}) });
       state.poll = { id, kind, closed: false };
       log(`เปิด${['withdrawal', 'recipient'].includes(kind) ? 'รับข้อมูล' : 'ลงคะแนน'}ผ่านบัญชีผู้แทนฝ่าย: ${id}`);
     }
@@ -556,7 +560,7 @@ ${meetingLinkPanel()}<header class="bm-current"><div><span>ขั้นตอน
             }
             const ceilingText = String(data.get('meetingCeiling') ?? '').trim();
             const meetingCeiling = ceilingText ? amount(ceilingText) : null;
-            const sourceInfo = { roundId: importRound, roundLabel: source.rounds.find(r => r.id === importRound).label, basis: 'estimatedExpense', importedAt: new Date().toISOString(), meetingCeiling };
+            const sourceInfo = { academicYear: String(source.rounds.find(r => r.id === importRound).academicYear || source.rounds.find(r => r.id === importRound).year || ""), roundId: importRound, roundLabel: source.rounds.find(r => r.id === importRound).label, basis: 'estimatedExpense', importedAt: new Date().toISOString(), meetingCeiling };
             sourceInfo.initialCutPercent = applyInitialCeiling(projects, meetingCeiling);
             const imported = { orgs, projects, sourceInfo };
             if (state.sourceInfo && (state.step > 0 || state.logs.length > 1 || state.votes || state.ballots.length || state.closed)) {
@@ -573,6 +577,7 @@ ${meetingLinkPanel()}<header class="bm-current"><div><span>ขั้นตอน
             const emails = state.orgs.map(o => o.email || '');
             if (online) {
               if (!window.sgcuBudgetBallots || !window.sgcuAuth?.auth.currentUser) throw Error('กรุณาเข้าสู่ระบบเพื่อเปิดลงคะแนนผ่านบัญชี');
+              if (!/^25\d{2}$/.test(state.sourceInfo?.academicYear || '')) throw Error('ข้อมูลรอบนี้ไม่มีปีการศึกษา กรุณานำเข้าชุดข้อมูลที่ส่งออกจากระบบล่าสุดก่อนเปิดลงคะแนนผ่านบัญชี');
               if (counts.some(n => n > 1)) throw Error('ลงคะแนนผ่านบัญชีใช้ได้ฝ่ายละ 1 เสียงเท่านั้น');
               const selectedEmails = emails.filter((_, i) => counts[i] > 0);
               if (selectedEmails.some(email => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw Error('กรุณาระบุอีเมลบัญชีผู้แทนทุกฝ่ายที่มีสิทธิ์');
@@ -641,7 +646,7 @@ ${meetingLinkPanel()}<header class="bm-current"><div><span>ขั้นตอน
           }
         }
       } catch (error) {
-        state.error = error.message;
+        state.error = meetingErrorMessage(error);
         let alert = form.querySelector('.bm-error');
         if (!alert) { alert = document.createElement('div'); alert.className = 'bm-error'; alert.setAttribute('role', 'alert'); alert.tabIndex = -1; form.prepend(alert); }
         alert.textContent = state.error;
@@ -863,7 +868,7 @@ ${meetingLinkPanel()}<header class="bm-current"><div><span>ขั้นตอน
         if (['open-online-nomination', 'open-online-withdrawal', 'open-online-recipient', 'close-online'].includes(target.dataset.action)) undoStack.length = 0;
         else if (state.meetingId && state.step === 7) undoStack.length = 0;
         else if (undoable.includes(target.dataset.action)) remember(previous);
-      } catch (error) { state.error = error.message; state.errorSource = target.dataset.action === 'source-live'; }
+      } catch (error) { state.error = meetingErrorMessage(error); state.errorSource = target.dataset.action === 'source-live'; }
       finally { busy = false; }
       render();
       if (state.modal) root.querySelector('dialog input, dialog button, dialog select')?.focus();
@@ -968,7 +973,7 @@ ${meetingLinkPanel()}<header class="bm-current"><div><span>ขั้นตอน
         try {
           if (file.size > 5 * 1024 * 1024) throw Error('ไฟล์ต้องไม่เกิน 5 MB');
           setSource(JSON.parse(await file.text()));
-        } catch (error) { state.error = error.message; state.errorSource = true; }
+        } catch (error) { state.error = meetingErrorMessage(error); state.errorSource = true; }
         render();
       } else if (target.dataset.import) {
         if (target.dataset.import === 'round') { importRound = target.value; importSearch = ''; }
@@ -993,7 +998,7 @@ ${meetingLinkPanel()}<header class="bm-current"><div><span>ขั้นตอน
         if (saved) state = JSON.parse(saved);
         else await loadDefaultOrganizations();
       }
-      catch (error) { state.error = error.message; }
+      catch (error) { state.error = meetingErrorMessage(error); }
       render();
     });
     reset(); render();

@@ -14,3 +14,9 @@ for (const account of accounts) {
 }
 console.log('Created local-only emulator accounts. Password: Meeting-test-123!');
 console.log(accounts.map(a => `${a.displayName}: ${a.email}`).join('\n'));
+
+const staffResponse = await fetch('http://127.0.0.1:8089/v1/projects/demo-budget-meeting/databases/(default)/documents/staffProfiles/tuwanon.kimchiang@gmail.com', {
+  method:'PATCH', headers:{Authorization:'Bearer owner','Content-Type':'application/json'},
+  body:JSON.stringify({fields:{role:{stringValue:'0'},budgetAcademicYears:{arrayValue:{values:[{stringValue:'2569'}]}}}})
+});
+if (!staffResponse.ok) throw Error('Could not seed annual chair permissions in local emulator');

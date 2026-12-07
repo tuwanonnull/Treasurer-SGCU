@@ -342,3 +342,176 @@ HTML ระดับรากที่เพิ่มใหม่จะเข้
 `BUILD_VERSION` ยังใช้กำหนดรหัสเองได้สำหรับกรณีจำเป็น โดยใช้ตัวอักษร/ตัวเลข/จุด/ขีดกลาง/ขีดล่างไม่เกิน 80 ตัว ห้ามใช้รหัสซ้ำกับเนื้อหาคนละชุด เพราะจะทำให้ cache แยกไม่ออก แนะนำปล่อยให้ hash อัตโนมัติตามปกติ
 
 ข้อจำกัด: การใส่เวอร์ชันช่วยแยก URL ของ assets ไม่ได้บังคับรีโหลดแท็บที่เปิดอยู่ และไม่ได้รับประกันการสลับรุ่นแบบครบชุดขณะ offline; พฤติกรรม service worker เดิมยังคงอยู่
+
+## ตำแหน่งแอดมินระบบและการเปลี่ยนจากสิทธิ์เดิม
+
+ตำแหน่ง `แอดมินระบบ` อยู่ในหน้า Staff → จัดการตำแหน่ง แยกจากตำแหน่งประจำปี มีสิทธิ์ทุกปี เพิ่มแอดมินสำรองภายหลังได้ เฉพาะแอดมินระบบแต่งตั้ง/ถอนตำแหน่งนี้ได้ และห้ามถอนแอดมินคนสุดท้าย บัญชีเริ่มต้นคือ `tuwanon.kimchiang@gmail.com`
+
+### โครงสร้างและการตรวจสิทธิ์
+
+- `systemAccess/administrators`: ทะเบียนสมาชิกแอดมินสูงสุด 20 บัญชี และ `actors` ที่เก็บตัวตนย้อนหลังสำหรับประวัติ/สำรองข้อมูลโครงการ ไม่ลบประวัติเมื่อถอนสิทธิ์
+- `systemAccess/status`: ระบุว่าเปลี่ยนไปใช้ทะเบียนกลางแล้ว การหายไปของทะเบียนสมาชิกหลังเปลี่ยนระบบไม่ทำให้อีเมลเดิมกลับมามีสิทธิ์โดยอัตโนมัติ
+- `systemAdminGrants/{uid}`: สิทธิ์ปัจจุบันผูก UID และอีเมล เจ้าของอ่านได้ แต่แก้ไขเองไม่ได้ ใช้กับ Firestore rules และ listener หน้าเว็บ
+- `staffProfiles/{email}.systemPosition`: ข้อมูลแสดงตำแหน่ง `{id: 'system-admin', name: 'แอดมินระบบ', scope: 'system', uid}` แยกจาก `positions[]` ประจำปี ไม่ใช้ชื่อข้อความเป็นหลักฐานสิทธิ์ การถอนทำให้ค่าเป็น null โดยคงตำแหน่งประจำปีไว้
+- `systemAdminAudit`: ประวัติการตั้งค่า/แต่งตั้ง/ถอน ทั้งทะเบียน สิทธิ์ ตำแหน่ง และ audit บันทึกใน transaction เดียวกัน ป้องกันการถอนพร้อมกันจนไม่เหลือแอดมิน
+- API `systemAdmins` ตรวจ token ที่ถูกเพิกถอน บัญชีปัจจุบัน และอีเมลที่ยืนยันแล้วทั้งผู้ดำเนินการและผู้รับตำแหน่ง หน้าเว็บไม่อนุญาตให้ใช้ค่าจาก cache เป็นสิทธิ์แอดมิน และล้างรายชื่อเมื่อเปลี่ยนบัญชี/ถอนสิทธิ์
+- การเข้าสู่ระบบ บริการอ่านรายชื่อ Auth, Firestore, งานแจ้งเตือนห้องประชุม และ Project API ใช้ทะเบียนกลาง เมื่อถอนสิทธิ์ คำขอถัดไปถูกตรวจใหม่ ตำแหน่งประจำปีอื่นที่มีอยู่ยังใช้ได้ตามสิทธิ์ของตำแหน่งนั้น
+- Project API รวมตัวตนย้อนหลังของแอดมินเข้าทะเบียนสำหรับตรวจประวัติ/backup แต่ตรวจสมาชิกปัจจุบันอีกครั้งใน transaction ก่อนอ่านหรือแก้ข้อมูล ตาราง backup เลือกแอดมินปัจจุบันที่บัญชียังใช้งานได้ แทนการบังคับอีเมลเดียว
+
+### ลำดับนำขึ้นระบบ (ยังไม่ได้ดำเนินการในงานนี้)
+
+1. สำรองทะเบียน Staff และการตั้งค่าปัจจุบัน ตรวจผู้มีสิทธิ์ Firebase/Google Cloud สำหรับกู้คืน แอดมินในเว็บไม่ได้รับ IAM อัตโนมัติ
+2. เผยแพร่ Firestore rules ที่รองรับ status/grants ก่อน ตามด้วย Functions ที่เกี่ยวข้อง: `systemAdmins`, `authDirectory`, `projectLiveApi`, `projectLiveBackup`, `dispatchMeetingPush`, `sendMeetingReminders` แล้วจึงเผยแพร่เว็บที่ build แล้ว
+3. ก่อนตั้งค่าเริ่มต้น เงื่อนไขอีเมลพิเศษเดิมยังทำงานเป็นทางเปลี่ยนผ่าน ตรวจว่าเข้าหน้า Staff ได้ทั้งหน้าปกติและหน้าตำแหน่ง
+4. เข้าด้วยบัญชีเริ่มต้น กด **ตั้งค่าแอดมินระบบเริ่มต้น** และยืนยัน การตั้งค่านี้ไม่เกิดเองตอนโหลดเว็บ เมื่อสำเร็จ อีเมลพิเศษเดิมจะไม่ให้สิทธิ์ระดับระบบอีกต่อไป ให้สิทธิ์จากทะเบียนกลางหรือจากตำแหน่ง Staff ที่มีอยู่จริงเท่านั้น
+5. ตรวจเมนู งานโครงการ การตั้งค่าผู้ลงนาม และการสำรอง ถ้ามีบัญชีสำรองให้ทดลองเพิ่ม/เข้าใช้งานด้วยบัญชีที่สองก่อนถอนบัญชีแรก ไม่ต้องมีบัญชีสำรองเพื่อเริ่มระบบ
+
+หลัง initialization ห้าม rollback ไปใช้โค้ด/rules เก่าที่คืนสิทธิ์อีเมลโดยไม่ประเมินก่อน เพราะอาจคืนสิทธิ์ที่ถอนแล้ว กรณีบัญชีเข้าไม่ได้ ผู้มี IAM ที่ได้รับอนุญาตต้องกู้ผ่าน Admin SDK โดยปรับ registry/status/grants/profile/audit ให้สอดคล้องใน transaction เดียวและตรวจบัญชี Auth ก่อน ไม่เปิด recovery endpoint สาธารณะ การปิด/ลบบัญชีผ่าน Firebase Auth หรือ IAM อยู่คนละระบบกับ last-admin guard
+
+### การตรวจสอบ
+
+```sh
+npm run check
+npm --prefix functions test
+node tools/tests/test-system-admin-ui.mjs
+firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.budget-meeting-emulator.json 'node tools/tests/test-system-admin-rules.mjs && node tools/tests/test-system-admin-integration.mjs'
+firebase emulators:exec --only auth,firestore --project demo-project-pilot --config tools/project-pilot/firebase.emulator.json 'node tools/tests/test-project-record-store.mjs'
+```
+
+UI test ใช้ข้อมูลจำลองและตรวจเดสก์ท็อป/มือถือ การเพิ่ม/ถอน การเพิกถอนสด การสูญเสียการเชื่อมต่อ และผลลัพธ์เก่าหลังเปลี่ยนบัญชี ภาพอยู่ใน `.local/system-admin-qa/` Integration test ใช้ transaction ของ Firestore Emulator จริง ตรวจการถอนพร้อมกัน การแก้โครงการโดยแอดมินใหม่ การปฏิเสธ actor/store เดิมหลังถอน และความสมบูรณ์ของ backup
+
+### ขอบเขตงานรายปีที่ตกลงและต้องทำต่อ
+
+- ปีการศึกษา 1 มิถุนายน–31 พฤษภาคม คำของบ/พัสดุที่ผูกโครงการและผู้ลงนามยึดปีโครงการ แม้ยื่นหรือออกเอกสารภายหลัง
+- พัสดุที่ไม่ผูกโครงการยึดวันที่รับพัสดุ ห้องประชุมไม่แยกปี
+- เจ้าหน้าที่ดูข้ามปีได้ แต่แก้เฉพาะปีที่มีตำแหน่ง บัญชีเดียวมีหลายตำแหน่งหลายปีได้ งานค้างอยู่กับทีมปีเดิม
+- หัวหน้าสตาฟหรือเหรัญญิกเปิดปีใหม่เอง โดยหน้าจอเตรียม/เปิดปีใหม่ยังต้องกำหนดรายละเอียด
+- งานแอดมินนี้ยังไม่ใช่การปรับสิทธิ์เจ้าหน้าที่เดิมให้แยกปีครบทุกบริการ และยังไม่เปลี่ยนโครงการปี 2568 เป็นระบบหลายปี
+
+### Admin invitation flow — local review (2026-12-07)
+
+The new invitation flow is implemented locally, not deployed. Production remains on the previous direct-appointment release c818c4e. Do not use the full-site production-connected preview to test the new invitation endpoints until the updated systemAdmins function is deployed.
+
+- Admins invite any email, including an email without an Auth record. Invitations are stored by email in server-only systemAdminInvitations; pending summaries are kept on the admin registry. No email delivery is configured; the UI tells the admin to share the login page.
+- Recipients use the “รับคำเชิญแอดมิน” entry on login. A separate in-memory Google Auth session verifies identity without logging into the main application. They supply first name, last name, nickname, and a valid Thai phone number and explicitly accept the role.
+- Acceptance atomically records membership, UID/email-bound grant, personal profile, Staff system position, invitation state and audit. Annual positions are preserved. Direct grant is disabled server-side. Cancellation and reinvitation use invitation IDs to reject stale acceptance; retries of the same successful acceptance are idempotent while membership remains active.
+- Existing invitation documents remain denied by the catch-all Firestore rule. No new client access to the collection is required.
+- Guided data-only preview: PORT=4197 node tools/preview/serve-system-admin-preview.mjs. Choose primary, invite backup@example.com, switch to backup, open recipient form, fill fields, accept and continue. This preview does not call Firebase.
+- Validation: npm run check; npm --prefix functions test (48 passed, 1 existing skip); admin and recipient Playwright UI tests; Firestore transaction integration; Firestore rules tests including pending-invite denial; complete guided-preview acceptance. UI test files: tools/tests/test-system-admin-ui.mjs and tools/tests/test-admin-invitation-ui.mjs.
+- Deployment requires functions/system-admin-invitations.js plus updated system-admin.js and frontend files. Never deploy frontend invitations against the old service. No real invitation or role was created during this work.
+
+- Admin navigation updated: สตาฟและคำขอ → สมาชิกและคำขอ → แอดมินระบบ. The panel is inside staffApprovalMainPanel and is hidden automatically on the position-settings tab. Guided preview mirrors the same location. This move is local, not yet deployed.
+
+### Admin audit history — local review (2026-12-07)
+
+Added the history action to systemAdmins, served by functions/system-admin-history.js. Only a currently registered, verified system admin can read it. Each read checks membership and reads the audit page in the same Firestore transaction. Pages contain at most 20 entries; document snapshot cursors retain timestamp nanoseconds and implicit document-ID ordering. The response contains only event ID, action, actor email, target email and ISO timestamp. Legacy initialize/grant events are supported.
+
+The admin panel has a lazy-loading history disclosure, reload and load-more controls, and displays Bangkok time. Logout, role loss and account changes clear the history and discard late responses. Mutations invalidate history. Guided preview at port 4197 now records simulated invitation, acceptance, cancellation and revocation events. Production is unchanged.
+
+Validation passed: npm run check; functions test suite (48 passed, 1 existing skip); admin UI including history pagination/deduplication and account-switch response isolation; tools/tests/test-system-admin-history.mjs against Firestore emulator (empty history, tied timestamps, concurrent newer insert, cursor validation, pagination and revoked membership).
+
+### Academic year lifecycle — local review (2026-12-07)
+
+Implemented standalone preparation/opening registry, not deployed and not yet an enforcement gate for other services. New academicYears Function supports get, saveDraft and explicit reviewed open. Records live in academicYears/{BE year}; academicYearAudit records successful transitions. The interval is June 1 through May 31 in Bangkok. Existing years, project data, room bookings, annual assignments and appSettings/global signer configuration are not changed by opening a registry entry.
+
+Authorization is checked in the transaction against system admin registry and server staffProfiles. Staff can view other years; only target-year treasurer/head or a system admin can save/open. A full explicit academicYear or SGCUxx.10.yy.zz-nnn code must identify the assigned year; conflicting or absent years fail closed. Role 0 by itself is insufficient. Explicit academicYear now survives staff position normalization. Existing legacy profiles without a resolvable year need separate audited migration rather than a guessed assignment.
+
+Opening requires a saved draft with complete signer information, a reviewed flag and the same revision. Concurrent edits invalidate the old revision. Repeat opening of the same successful revision is idempotent. Opened preparation records are immutable; annual document signer editing remains separate pending integration.
+
+Local UI is in สตาฟและคำขอ → ตั้งค่าตำแหน่ง → เตรียมและเปิดปีการศึกษา. Safe standalone preview: node tools/preview/serve-academic-years-preview.mjs at port 4198; it uses the actual business logic with in-memory data and no production connection. Test accounts represent year 2568 head, year 2569 head, ordinary staff and system admin. Reset the preview process to clear simulated data.
+
+Validation passed: npm run check; Functions suite 52 passed/1 existing skip; tools/tests/test-academic-years-ui.mjs (review, dirty draft, wrong-year account, opening, mobile); tools/tests/test-academic-years-integration.mjs with Firestore emulator (transaction contention, wrong-year denial, single open audit and assignment changes).
+
+Next work: integrate reviewed annual registry with each service's authoritative year/permissions and signer settings, define safe legacy assignment migration, then deploy together. Do not present this lifecycle registry as complete cross-year enforcement or publish its frontend against an undeployed Function.
+
+### Year-scoped document signers — local review (2026-12-07)
+
+The academicYears endpoint now supports getSigners/saveSigners. It checks the current year assignment on every transaction, uses a per-year content revision to reject stale edits, and writes only the selected entry in appSettings/global.config.documents.signersByAcademicYear. Existing unrelated config and other years are preserved. Opening a year now atomically publishes the reviewed signer snapshot. A signer edit after draft preparation invalidates opening until the draft is saved and reviewed again.
+
+The signer settings UI now uses the endpoint instead of writing the complete signer map directly. It supports cross-year reading, server-provided canManage, retry/reload, and account/year response isolation. Firestore rules prevent direct client changes/removal of the signer map (including deleting the whole global document), while preserving unrelated head-managed settings. Deploy frontend, academicYears Function and rules together only after the annual assignment controls are complete.
+
+PDF signer selection now uses the explicit project academicYear/year; it does not infer a year from approval/work dates or today's year. Hardcoded historical defaults remain only for year 2568 when no configured row exists. Other missing years or incomplete configured rows fail with an actionable message. A configured old-year row is never replaced by a newer year.
+
+Validation: check/build passed; Functions 54 passed and 1 existing skip; PDF year-selection regression; combined year-opening and signer UI tests; real Firestore transaction tests (other-year/config preservation and stale signer revision); rules tests deny direct signer forgery, replacement and deletion. Preview: PORT=4199 node tools/preview/serve-academic-years-preview.mjs.
+
+Important remaining deployment prerequisite: staffProfiles creation/edit authorization is still the legacy head-managed policy. The new endpoint trusts server staffProfiles for annual assignments; year-scoped staff assignment approval/mutation rules must be implemented before claiming complete protection against an existing privileged head changing their own assignment. No new Functions, rules or signer UI have been deployed in this phase. Next work should close this assignment-management boundary, then connect borrowing/budget writes to the same authoritative years. Meeting rooms remain independent of academic year.
+
+### Annual staff assignment boundary — local review (2026-12-07)
+
+Implemented staffYears transactional endpoint and staff-year-store browser adapter. This closes the staffProfiles assignment-forgery prerequisite described above: client writes to staffProfiles and reviews/deletions of staffApplications are denied by rules. Server mutations validate the actor's original annual assignments, both old/new years of changed positions, current system-admin membership and expected document snapshots. System-admin grants remain exclusive to systemAdmins. Unknown-year legacy requests require an admin to select a year explicitly.
+
+Approval, position changes, revocation and request deletion now commit the profile and request together. Failed mutations leave caches unchanged; rejected approval/deletion restores row controls. Bulk revocation targets the selected year and preserves other years, with one transaction per member. Catalog-to-profile synchronization is admin-only. New requests include academicYear. Staff-year audit records are written in the same transaction.
+
+Validation passed: Functions suite (59 passed, 1 existing skip), npm run check/build, git diff --check, actual approval UI action plus adapter regression, Firestore rules and real transaction integration (atomic approval, stale concurrent edits, self-escalation rejection, signer boundary and preservation of another year). Safe functional preview: node tools/preview/serve-staff-years-preview.mjs at http://127.0.0.1:4200. Its HTTP checks cover allowed revocation, other-year denial, ordinary-staff denial and admin access; fixtures reset afterwards. This is a standalone functional test screen, not the production page.
+
+No deployment in this phase. Deploy staffYears, academicYears, the associated frontend assets and rules together after review. Existing budget/borrowing writes still need service-specific authoritative academic-year checks; meeting rooms remain year-independent. This section supersedes the earlier unresolved staffProfiles assignment-boundary prerequisite, not the remaining service work.
+
+### Borrow request academic years — local review (2026-12-08)
+
+Unlinked submissions now derive academicYear and request-number term from pickupDate; calendar boundaries use Asia/Bangkok. Linked submissions retain the selected project's academicYear snapshot. The snapshot is validated against borrowProjects at creation and cannot change later, so removing/editing a project catalog record does not move or strand existing work. Moving an unlinked pickup across June updates its year and requires authority for both the old and new year. Display and local detail cache follow the new value.
+
+Firestore rules check annual authority for request updates/deletes and borrow-project create/update/delete. Cross-year reads remain available under the existing read policy. Requester and project linkage cannot be forged through staff edits. The system admin can manage all years. Stock reservation writes in a denied request transaction roll back atomically; shared stock/catalog administration itself remains the existing global policy, not a completed service-side stock authorization redesign.
+
+staffYears now derives borrowAcademicYears from active, non-revoked positions with matching academicYear/code and borrow-page access or head/treasurer authority. Clients cannot supply this derived field or write staffProfiles directly. Rules use this server-owned summary to support up to 30 positions without exceeding Firestore's expression budget. Legacy single-position profiles with a valid code/year are supported; existing positions-array profiles MUST be backfilled before these rules go live. Other server-side profile writers must preserve or recompute the summary when changing positions.
+
+Backfill tool: node tools/migrations/backfill-borrow-year-access.mjs --project=PROJECT (dry-run); add --apply only after review. It uses ADC, re-reads each profile transactionally for writes, records staffYearAudit and logs counts only. Tested dry-run/apply/idempotence solely against the emulator. No production profiles have been backfilled.
+
+Validation: npm run check/build, Functions 61 passed / 1 existing skip, actual staff approval adapter regression, Bangkok/June/pickup/project year tests, existing borrowing request and numbering integration, annual Firestore tests (forged year, same/other-year updates and deletion, old/new year move, cross-year reading, 30 positions, disabled staff, linked old-year project and reservation rollback), and system-admin rules regression. No production deployment. Deploy the updated staffYears first, review/apply the profile backfill, then publish the borrow frontend and rules together. Budget-write annual guards and a unified server-side reservation mutation boundary remain separate follow-up work. Meeting rooms remain independent of year.
+
+### Guided annual preview (2026-12-08)
+
+The existing http://127.0.0.1:4200 link now opens a guided borrowing test screen with five selectable cases: own year, another year, system admin, June boundary, and an old project with a later pickup date. Each case states the expected outcome and displays status/year/reserved stock; selecting a case or resetting restores its fixtures. Staff assignment preview remains at /staff, linked from the new landing screen.
+
+Run npm run preview:annual. It starts a dedicated Firestore emulator on 8191 using the repository rules and serves the UI on 4200. Borrow mutations use emulator-only signed test identities and actual rules; owner credentials are limited to fixture setup and inspecting the result. The bridge rejects non-loopback emulator hosts and any project other than demo-budget-meeting. No production connection. This is a dedicated test interface, not a preview of the production site's complete UI. Restart the process after changing server modules/rules; HTML is read on each request.
+
+Validation: node tools/tests/test-annual-preview.mjs checks both routes, all five scenarios, failed cross-year mutation/stock rollback, date changes, preservation of an old project year, and reset. Tests leave the first scenario ready for the user.
+
+### Budget request annual authority and shared organization editing — local review (2026-12-08)
+
+User confirmed that approved representatives of the same organization may help edit pending requests. The new budgetRequests Function supports representative create/update/delete, checks fresh verified Auth and external-email access, and transactionally reads current approved representative applications for the actor, the request, and the active round settings. Membership must match the organization and explicit academic year. It preserves the original requester and original organization/year/round, allows only request content fields, and denies closed rounds, non-pending requests, revoked representatives, and stale updatedAt revisions. Server audit is committed atomically. New requests obtain canonical organization identity from the approved application. Representative mutations now use this endpoint in app.budget-request.js; editing captures the revision when the form is filled, not the latest realtime list revision.
+
+Firestore budgetApprovalRequests direct writes now require a server-derived budgetAcademicYears grant (or system admin); year moves require both old and new authority. Reads remain cross-year. Direct non-staff writes are denied; representatives use the Function. Representative-application approvals/deletions now require headAcademicYears for the old and new year, preventing a head from creating representative rights in another year as a bypass. Applicant identity is immutable on update. Legacy representative applications without explicit academicYear require admin review/migration; dates are not guessed.
+
+staffYears derives borrowAcademicYears, budgetAcademicYears and headAcademicYears from validated positions, removing rights on revocation. Use tools/migrations/backfill-service-year-access.mjs --project=PROJECT for a dry-run, then --apply after review. It supersedes the borrow-only migration for this combined release and was tested for idempotence in the emulator. Existing profiles with positions arrays need these summaries before the rules go live. Functions, both frontend features, backfill and rules must be coordinated; no production deployment or migration has occurred.
+
+Validation: npm run check/build; Functions 63 passed/1 existing skip; budget browser transport checks (token, endpoint, edit-time revision and surfaced server errors); actual staff approval adapter regression; real Firestore budget service tests for same-organization cooperation, other organization/year denial, status/amount forgery, stale edits, revoked representative, closed round; rules tests for own-year staff, cross-year read, year-move/delete denial and representative approval boundaries. Preview 4200 still contains staff and borrowing cases only; budget cases have not yet been added.
+
+Scope still pending: budgetApprovalSettings remains the legacy shared settings document. Annual round configuration/ceilings and meeting/poll management need their own mutation boundary; this change completes the request-operation boundary, not all budget administration. A head can still alter shared round settings, so do not describe the full budget subsystem as year-isolated or deploy before that remaining settings work is reviewed. Staff form messages/disabled controls remain basic; server rules are authoritative.
+
+### Budget round settings boundary and guided budget preview — local review (2026-12-08)
+
+budgetRounds now owns writes to budgetApprovalSettings/global. Its transaction checks fresh Auth, current system-admin registry and current annual budget positions, validates deadlines and total/group ceilings, and compares the selected round snapshot. Editing one year preserves other rounds and unrelated settings, including concurrent edits to another year. Legacy current-round mirror fields are kept coherent; group ceiling maps replace stale keys rather than recursively retaining removed groups. The UI no longer requires deleting previous-year rounds before opening a new year and no longer claims local success after a failed server save. Realtime settings updates preserve an open editing form and its original revision.
+
+Renaming a round updates request labels in the same transaction. A round with requests cannot move academic year. Deleting a round checks the exact request IDs and updatedAt revisions from the confirmation view, then deletes the requests and round together. Rename/delete operations affecting over 400 requests fail before any write and require a separate large-operation workflow; ceiling edits still work for large rounds. This limit is surfaced explicitly, not a partial batch fallback. Project-code counter/reservation settings remain client-accessible only for the corresponding budgetAcademicYears; direct global settings writes/deletion are denied even to system admins.
+
+The annual service derivation also excludes positions with revokedAt. Tests passed: npm check/build; Functions 63 passed/1 existing skip; actual round UI action test (no forced prior-year deletion, snapshot precondition, no raw Firestore fallback, no fake success, restored controls); real Firestore integration (different-year contention, same-round stale changes, invalid date/ceiling rejection, atomic rename/delete, updated confirmation rejection, disabled actor, large-round refusal); global settings and code-counter rules tests.
+
+npm run preview:annual now includes http://127.0.0.1:4200/budget, linked from the borrowing and staff previews. Six guided budget cases use real service logic and emulator rules: own-year ceiling, wrong-year denial, admin, same-organization representative edit, different organization denial and wrong-year approval. The emulator-only fixtures use an intentionally distant deadline to keep the old-year scenarios editable. tools/tests/test-budget-preview.mjs passed and resets the fixtures. Existing borrowing preview tests passed after adding this route.
+
+This supersedes the earlier unresolved budgetApprovalSettings round/ceiling boundary. Meeting/poll management remains separate follow-up work. No production deployment or backfill; include budgetRounds in the coordinated Functions/rules/frontend release. Keep Draft PR #85 open until rollout prerequisites and remaining work have been reviewed.
+
+### Budget meeting and poll annual authority — local review (2026-12-08)
+
+Budget meetings and polls now store explicit academicYear. Staff source exports include the selected round year; import parsing preserves it into sourceInfo and passes it to the live ballot bridge. Online voting refuses a missing year before writing anything; it does not infer from a label or today's date. Old JSON can still be used locally, but must be re-exported with an explicit year before starting online voting. Emulator fixtures and session test callers now provide annual grants and explicit years.
+
+Rules require annual budget authority when creating meetings/polls and while their owner manages them. System administrators may manage another owner's meeting/poll, including closing abandoned work; the client ownership prechecks now support that path. Poll-to-meeting links and current-poll publication require matching years. Years remain immutable after creation. Meeting/poll public metadata reads remain available to signed-in users; voter eligibility, immutable ballots, participation receipts, private choices until closure and atomic linked round publication remain unchanged. Meeting room booking rules were not changed.
+
+Validation: the full existing meeting rules suite plus annual cases passed on the Firestore emulator (vote eligibility, duplicate/forged ballots, privacy, participation receipts, withdrawal/recipient permissions, atomic publication, no overlap, annual creation, revoked owner, cross-year read, admin recovery, mismatched year linkage and revoked admin). A new VM test exercises the actual live bridge and source parser for explicit-year propagation, missing-year refusal and admin closure; it is included in npm run check. Check/build, Functions 63 passed/1 existing skip and guided budget/borrowing preview tests passed.
+
+The /budget guided preview now has cases 7–9 for owner opening/closing in year 2568, rejecting another year's chair, and admin control. The preview uses actual rules for these transitions; fixtures are reset after testing. It does not simulate voter interaction; those paths are covered by the rules suite and the existing dedicated voting emulator tests.
+
+Legacy meetings/polls missing academicYear require explicit source review before ordinary staff can resume management. Admins can still close legacy work; do not guess a migration year. No production deployment. This supersedes the remaining meeting/poll annual-control item in the preceding handover sections. Remaining rollout prerequisites are reviewed profile grants, legacy-year reconciliation, coordinated Functions/rules/frontend publication, and any needed large-round operation workflow; shared stock/catalog administration remains global as previously documented.
+
+
+### Annual access rollout audit and reviewed repairs (2026-12-08)
+
+- `tools/release/audit-production-annual-access.mjs` reads production only and saves private reports under ignored `.local/annual-access-release/`. Incomplete reads and ambiguous year evidence fail readiness checks. Never commit reports or user records.
+- `prepare-reviewed-year-plan.mjs` prepares reviewed year patches with document fingerprints and before-state; it does not apply changes. Legacy meeting/poll years require explicit confirmation, never inference from titles or creation dates. Revalidate fingerprints before any future application.
+- `backfill-service-year-access.mjs` remains dry-run by default; ambiguous assignments block initial application. Each applied profile is reread in a transaction and records before/after audit data. A later conflict stops remaining work; already completed profile transactions remain recorded.
+- Budget round atomic operations now support up to 450 requests (supersedes the earlier 400 limit). Emulator coverage verifies rejection above the limit and atomic deletion of a 436-request round.
+- These changes remain a draft release checkpoint. Production repairs, rules/Functions rollout and merge/deployment are separate outstanding steps.
+
+
+### Coordinated release preparation (2026-12-08)
+
+The user requested continuation of the production migration/publication plan. `tools/migrations/apply-reviewed-academic-years.mjs` defaults to dry-run and consumes the private reviewed plan. Apply validates every document fingerprint and source evidence in one transaction before any write; it stores the reviewed before-state in a deterministic audit record and recognizes repeats. The emulator verifies whole-batch refusal after a changed source, successful atomic application, audit before-state and idempotence. Release order: Functions, reviewed data and derived grants, rules, then Pages; rerun the read-only audit after migration.

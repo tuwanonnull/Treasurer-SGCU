@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+const source=await readFile('web/js/features/project/app.advance-loan-pdf.js','utf8');
+const context=vm.createContext({SGCU_APP_CONFIG:{documents:{signersByAcademicYear:{}}}});
+vm.runInContext(source.slice(0,source.indexOf('let orgAccountMap'))+source.slice(source.indexOf('function getPdfDocumentYear('),source.indexOf('function escapeHtml(')),context);
+const run=s=>vm.runInContext(s,context);
+run(`SGCU_APP_CONFIG.documents.signersByAcademicYear['2569']={treasurerName:'ใหม่',treasurerPhone:'0812345678',presidentName:'นายกใหม่',viceRectorName:'รองใหม่',approvalMeetingBody:'สภานิสิต'}`);
+assert.equal(run(`getPdfSigners({year:'2568',approveDate:'2030-06-01'}).treasurerName`),'นายธุวานนท์ กิ้มเฉี้ยง');
+assert.equal(run(`getPdfSigners({academicYear:'2569',year:'2568'}).treasurerName`),'ใหม่');
+assert.throws(()=>run(`getPdfSigners({year:'2570'})`),/2570/);
+assert.throws(()=>run(`getPdfSigners({approveDate:'2026-12-07'})`),/ไม่พบปีการศึกษา/);
+run(`SGCU_APP_CONFIG.documents.signersByAcademicYear['2568']={treasurerName:'ข้อมูลไม่ครบ'}`);
+assert.throws(()=>run(`getPdfSigners({year:'2568'})`),/ให้ครบ/);
+console.log('Document signers: explicit project year, no date/current-year fallback, legacy 2568 only and missing-year failure passed.');

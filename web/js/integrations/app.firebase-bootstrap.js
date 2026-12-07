@@ -1,3 +1,4 @@
+import { setupAdminInvitations } from './app.admin-invitations.js';
 import { setupSystemAdminAccess } from './app.system-admin-access.js';
 import { setupVisitorUsers } from "./app.visitor-users.js";
 import { setupAppCheck } from "./app.app-check.js";
@@ -368,4 +369,15 @@ setPersistence(applicantAuth, inMemoryPersistence).then(() => setupAccessRequest
   console.error('Access request initialization failed', error);
   const status = document.getElementById('authAccessStatus');
   if (status) status.textContent = 'เปิดระบบคำร้องไม่สำเร็จ กรุณาโหลดหน้าใหม่';
+});
+
+// Invitation verification never signs the invitee into the main application.
+const adminInviteApp = initializeApp(meetingEmulator ? { apiKey: 'demo-budget-meeting', projectId: 'demo-budget-meeting', authDomain: 'demo-budget-meeting.firebaseapp.com' } : firebaseConfig, 'admin-invitations');
+const adminInviteAuth = getAuth(adminInviteApp);
+if (meetingEmulator) connectAuthEmulator(adminInviteAuth, 'http://127.0.0.1:9098', { disableWarnings: true });
+setPersistence(adminInviteAuth, inMemoryPersistence).then(() => setupAdminInvitations({
+  auth:adminInviteAuth, mainAuth:auth, signInWithPopup, GoogleAuthProvider, signOut, updateCurrentUser, emulator:meetingEmulator
+})).catch(() => {
+  const status = document.getElementById('adminInviteStatus');
+  if (status) status.textContent = 'เปิดระบบคำเชิญไม่สำเร็จ กรุณาโหลดหน้าใหม่';
 });

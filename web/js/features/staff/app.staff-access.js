@@ -441,6 +441,8 @@ function initStaffAccessPages() {
     });
   }
 
+  const managementYearInput=document.getElementById('staffManagementAcademicYear');
+  if(managementYearInput&&!managementYearInput.value)managementYearInput.value='25'+getAcademicYearCodeXX();
   resolveStore();
   startPositionCatalogListener();
   renderApplicationPositionSelect();

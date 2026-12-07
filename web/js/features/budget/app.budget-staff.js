@@ -238,6 +238,7 @@
   let representativeApplicationYear = "";
   let budgetActiveRounds = [];
   let editingBudgetRoundId = "";
+  let editingBudgetRoundSnapshot = null;
   let requestDeleteContext = null;
   let roundDeleteResolve = null;
   let roundDeleteContext = null;
@@ -282,7 +283,7 @@
     return JSON.parse(JSON.stringify({
       version: 1,
       rounds: budgetActiveRounds.map(r => ({
-        id: r.id, label: r.label,
+        id: r.id, label: r.label, academicYear: r.year,
         sgcuBudgetCeiling: r.budgetGroupCeilings?.["องค์การบริหารสโมสรนิสิต"] ?? null,
         organizations: meetingOrganizations(r.year, members)
       })),
@@ -594,7 +595,7 @@
     });
     const previousYearRounds = getNonCurrentBudgetRounds();
     if (previousYearRounds.length) {
-      setMessage(deadlineStatusEl, `พบข้อมูลปีก่อน ${previousYearRounds.length} รอบ ควร Export CSV และลบรอบก่อนเปิดปีใหม่`, "#b45309");
+      setMessage(deadlineStatusEl, `มีรอบปีอื่น ${previousYearRounds.length} รอบ เก็บข้อมูลไว้ได้ และจัดการได้ตามสิทธิ์ของแต่ละปี`, "#b45309");
     } else if (!budgetActiveRounds.length) {
       setMessage(deadlineStatusEl, `ยังไม่มีรอบปีการศึกษา ${getCurrentBudgetAcademicYear()}`, "#6b7280");
     } else if (!openRounds.length) {
@@ -1212,6 +1213,7 @@
 
   const clearRoundSettingsForm = () => {
     editingBudgetRoundId = "";
+    editingBudgetRoundSnapshot = null;
     budgetRoundYear = getCurrentBudgetAcademicYear();
     budgetRoundNo = "";
     budgetCeiling = 0;
@@ -2424,7 +2426,7 @@
       data.representativeApplicationYear
     );
     budgetActiveRounds = normalizeBudgetActiveRounds(data.budgetActiveRounds, data);
-    clearRoundSettingsForm();
+    if (!editingBudgetRoundId) clearRoundSettingsForm();
     void refreshOrgSummaryFilters();
     renderRows();
   };
@@ -2470,6 +2472,31 @@
     );
   };
 
+  const mutateBudgetRoundOnServer = async (input) => {
+    const auth = window.sgcuAuth?.auth, user = auth?.currentUser;
+    if (!user) throw new Error("กรุณาเข้าสู่ระบบใหม่");
+    const token = await user.getIdToken();
+    if (auth.currentUser?.uid !== user.uid) throw new Error("บัญชีเปลี่ยนแล้ว กรุณาโหลดข้อมูลใหม่");
+    const serialize = value => {
+      if (value && typeof value === "object") {
+        if (typeof value.seconds === "number") return {seconds:value.seconds,nanoseconds:value.nanoseconds||0};
+        if (Array.isArray(value)) return value.map(serialize);
+        return Object.fromEntries(Object.entries(value).map(([key,value])=>[key,serialize(value)]));
+      } return value;
+    };
+    const endpoint = window.sgcuMeetingEmulator ? "http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/budgetRounds" : `https://asia-southeast1-${auth.app.options.projectId}.cloudfunctions.net/budgetRounds`;
+    const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),30000);
+    try {
+      const response = await fetch(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(serialize(input))});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "บันทึกรอบไม่สำเร็จ");
+      return result;
+    } catch (error) {
+      if (error.name === "AbortError") throw new Error("ยังยืนยันผลไม่ได้ กรุณาโหลดข้อมูลใหม่ก่อนทำรายการซ้ำ");
+      throw error;
+    } finally { clearTimeout(timer); }
+  };
+
   const saveDeadline = async () => {
     const firestore = getFirestore();
     const canWrite = !!(firestore.db && firestore.doc && firestore.setDoc && firestore.serverTimestamp);
@@ -2484,16 +2511,6 @@
     const roundId = existingEditingRound ? existingEditingRound.id : generatedRoundId;
     if (!roundId) {
       setMessage(actionMessageEl, "กรุณาระบุปีการศึกษาและชื่อรอบ", "#b91c1c");
-      return;
-    }
-    const currentYear = getCurrentBudgetAcademicYear();
-    if (year !== currentYear) {
-      setMessage(actionMessageEl, `ระบบเปิดรอบรับคำขอได้เฉพาะปีการศึกษา ${currentYear} กรุณา Export CSV และลบรอบปีก่อนแทนการแก้ไข`, "#b45309");
-      return;
-    }
-    const previousYearRounds = getNonCurrentBudgetRounds();
-    if (previousYearRounds.length) {
-      setMessage(actionMessageEl, `ยังมีรอบปีก่อนค้างอยู่ ${previousYearRounds.length} รอบ กรุณา Export CSV และลบรอบเดิมก่อนบันทึกรอบปี ${currentYear}`, "#b45309");
       return;
     }
     const deadline = toDateOnlyText(deadlineInputEl.value);
@@ -2528,123 +2545,22 @@
       setMessage(actionMessageEl, "มีรอบชื่อนี้ในปีการศึกษานี้แล้ว กรุณาใช้ชื่อรอบอื่น", "#b91c1c");
       return;
     }
-    const nextActiveRounds = [
-      ...budgetActiveRounds.filter((round) => round.id !== roundId && round.id !== editingBudgetRoundId),
-      { id: roundId, year, roundNo, deadline, deadlineTime, label: formatBudgetRoundLabel(year, roundNo), budgetCeiling: ceiling, budgetGroupCeilings: groupCeilings }
-    ].sort((a, b) => a.year.localeCompare(b.year, "th", { numeric: true }) || a.roundNo.localeCompare(b.roundNo, "th", { numeric: true }));
-    const shouldSyncRequestRoundMetadata = !!existingEditingRound && (
-      normalizeAcademicYearText(existingEditingRound.year) !== year ||
-      normalizeRoundName(existingEditingRound.roundNo) !== roundNo
-    );
-    const requestRoundPatch = { budgetRoundYear: year, budgetRoundNo: roundNo };
-    const applySavedDeadlineState = () => {
-      budgetCeiling = ceiling;
-      budgetGroupCeilings = groupCeilings;
-      budgetRoundYear = year;
-      budgetRoundNo = roundNo;
-      editingBudgetRoundId = roundId;
-      budgetActiveRounds = nextActiveRounds;
-      writeLocalBudgetCeiling(ceiling);
-      writeLocalBudgetGroupCeilings(groupCeilings);
-    };
-    const syncRequestMetadataAfterSettingsSave = async () => {
-      if (!shouldSyncRequestRoundMetadata) {
-        return { syncedRequestCount: 0, syncWarning: "" };
-      }
-      try {
-        const syncedRequestCount = await syncBudgetRoundRequestMetadata(firestore, roundId, requestRoundPatch);
-        return { syncedRequestCount, syncWarning: "" };
-      } catch (syncError) {
-        console.error("sync budget round request metadata failed - app.budget-staff.js:2558", syncError);
-        const code = normalizeText(syncError?.code || syncError?.message);
-        const detail = code ? ` (${code})` : "";
-        return {
-          syncedRequestCount: 0,
-          syncWarning: ` แต่ยังอัปเดตชื่อรอบในรายการเดิมไม่ครบ${detail}`
-        };
-      }
-    };
-    const getSavedMessage = (baseMessage, syncedRequestCount = 0, syncWarning = "") => {
-      if (syncWarning) return `${baseMessage}${syncWarning}`;
-      if (!syncedRequestCount) return baseMessage;
-      return `${baseMessage} และอัปเดตรายการเดิม ${syncedRequestCount.toLocaleString("th-TH")} รายการ`;
-    };
-    setMessage(actionMessageEl, "กำลังบันทึกการตั้งค่า...", "#1d4ed8");
+    const nextRound = {id:roundId,year,roundNo,deadline,deadlineTime,budgetCeiling:ceiling,budgetGroupCeilings:groupCeilings};
+    deadlineSaveBtnEl.disabled = true;
+    roundAddBtnEl.disabled = true;
+    setMessage(actionMessageEl, "กำลังบันทึกรอบและเพดานงบประมาณ...", "#1d4ed8");
     try {
-      await firestore.setDoc(
-        firestore.doc(firestore.db, COLLECTION_SETTINGS, SETTINGS_DOC_ID),
-        {
-          budgetRequestDeadline: deadline,
-          budgetRequestDeadlineTime: deadlineTime,
-          budgetRoundYear: year,
-          budgetRoundNo: roundNo,
-          currentBudgetRoundId: roundId,
-          budgetActiveRounds: nextActiveRounds,
-          budgetCeiling: ceiling,
-          budgetGroupCeilings: groupCeilings,
-          updatedAt: firestore.serverTimestamp()
-        },
-        { merge: true }
-      );
-      applySavedDeadlineState();
-      const { syncedRequestCount, syncWarning } = await syncRequestMetadataAfterSettingsSave();
+      const result = await mutateBudgetRoundOnServer({action:"save",id:roundId,round:nextRound,expectedRound:editingBudgetRoundSnapshot});
+      budgetActiveRounds = [...budgetActiveRounds.filter(round=>round.id!==roundId),result.round];
+      fillRoundSettings(roundId);
       updateSummary();
       syncRoundStatus();
-      if (syncedRequestCount) {
-        renderRows();
-        void refreshOrgSummaryFilters();
-      }
-      setMessage(actionMessageEl, getSavedMessage("บันทึกการตั้งค่าเรียบร้อย", syncedRequestCount, syncWarning), syncWarning ? "#b45309" : "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "budget.settings.update",
-        entityType: "budgetApprovalSettings",
-        entityId: SETTINGS_DOC_ID,
-        after: {
-          budgetRequestDeadline: deadline,
-          budgetRequestDeadlineTime: deadlineTime,
-          budgetRoundYear: year,
-          budgetRoundNo: roundNo,
-          currentBudgetRoundId: roundId,
-          budgetCeiling: ceiling,
-          budgetGroupCeilings: groupCeilings
-        },
-        metadata: { activeRoundCount: nextActiveRounds.length, syncedRequestCount },
-        source: "web_app_staff"
-      });
+      setMessage(actionMessageEl, `บันทึกรอบและเพดานงบประมาณเรียบร้อย${result.syncedRequestCount ? ` พร้อมอัปเดตชื่อรอบในคำขอ ${result.syncedRequestCount} รายการ` : ""}`, "#047857");
     } catch (error) {
-      try {
-        await firestore.setDoc(
-          firestore.doc(firestore.db, COLLECTION_SETTINGS, SETTINGS_DOC_ID),
-          {
-            budgetRequestDeadline: deadline,
-            budgetRequestDeadlineTime: deadlineTime,
-            budgetRoundYear: year,
-            budgetRoundNo: roundNo,
-            currentBudgetRoundId: roundId,
-            budgetActiveRounds: nextActiveRounds,
-            updatedAt: firestore.serverTimestamp()
-          },
-          { merge: true }
-        );
-        applySavedDeadlineState();
-        const { syncedRequestCount, syncWarning } = await syncRequestMetadataAfterSettingsSave();
-        updateSummary();
-        syncRoundStatus();
-        if (syncedRequestCount) {
-          renderRows();
-          void refreshOrgSummaryFilters();
-        }
-        const code = normalizeText(error?.code);
-        const detail = code ? ` (${code})` : "";
-        setMessage(actionMessageEl, getSavedMessage(`บันทึกเส้นตายแล้ว แต่เพดานงบบันทึกเฉพาะเครื่องนี้${detail}`, syncedRequestCount, syncWarning), "#b45309");
-      } catch (fallbackError) {
-        applySavedDeadlineState();
-        updateSummary();
-        syncRoundStatus();
-        const code = normalizeText(fallbackError?.code || error?.code);
-        const detail = code ? ` (${code})` : "";
-        setMessage(actionMessageEl, `บันทึกเพดานงบเฉพาะเครื่องนี้แล้ว แต่บันทึกเส้นตายไม่สำเร็จ${detail}`, "#b45309");
-      }
+      setMessage(actionMessageEl, error.message || "บันทึกไม่สำเร็จ กรุณาลองใหม่", "#b91c1c");
+    } finally {
+      deadlineSaveBtnEl.disabled = false;
+      roundAddBtnEl.disabled = false;
     }
   };
 
@@ -2652,37 +2568,6 @@
     const id = normalizeText(roundId);
     if (!id) return [];
     return requestRows.filter((item) => normalizeText(item.budgetRoundId) === id);
-  };
-
-  const syncBudgetRoundRequestMetadata = async (firestore, roundId = "", patch = {}) => {
-    const id = normalizeText(roundId);
-    const rowsForRound = getRowsForBudgetRound(id).filter((row) => normalizeText(row.id));
-    if (!id || !rowsForRound.length) return 0;
-    if (!firestore.doc || !firestore.updateDoc) {
-      throw new Error("updateDoc unavailable");
-    }
-    const payload = {
-      ...patch,
-      updatedAt: firestore.serverTimestamp()
-    };
-    if (firestore.writeBatch) {
-      for (let index = 0; index < rowsForRound.length; index += 450) {
-        const batch = firestore.writeBatch(firestore.db);
-        rowsForRound.slice(index, index + 450).forEach((row) => {
-          batch.update(firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id), payload);
-        });
-        await batch.commit();
-      }
-    } else {
-      for (const row of rowsForRound) {
-        await firestore.updateDoc(firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id), payload);
-      }
-    }
-    requestRows = requestRows.map((row) => normalizeText(row.budgetRoundId) === id
-      ? { ...row, ...patch }
-      : row
-    );
-    return rowsForRound.length;
   };
 
   const setRoundDeleteModalBusy = (isBusy) => {
@@ -2776,68 +2661,10 @@
     });
   };
 
-  const deleteRoundRequests = async (firestore, rows) => {
-    const requestRowsToDelete = (Array.isArray(rows) ? rows : []).filter((row) => normalizeText(row.id));
-    if (!requestRowsToDelete.length) return 0;
-    if (!firestore.deleteDoc || !firestore.doc) {
-      throw new Error("deleteDoc unavailable");
-    }
-    if (firestore.writeBatch) {
-      for (let index = 0; index < requestRowsToDelete.length; index += 450) {
-        const batch = firestore.writeBatch(firestore.db);
-        requestRowsToDelete.slice(index, index + 450).forEach((row) => {
-          batch.delete(firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id));
-        });
-        await batch.commit();
-      }
-      return requestRowsToDelete.length;
-    }
-    for (const row of requestRowsToDelete) {
-      await firestore.deleteDoc(firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id));
-    }
-    return requestRowsToDelete.length;
-  };
-
-  const persistRoundDeletion = async (firestore, nextActiveRounds, nextCurrent, rowsForRound) => {
-    const settingsPayload = {
-      budgetActiveRounds: nextActiveRounds,
-      budgetRoundYear: nextCurrent.year || "",
-      budgetRoundNo: nextCurrent.roundNo || "",
-      currentBudgetRoundId: nextCurrent.id || "",
-      budgetRequestDeadline: nextCurrent.deadline || "",
-      budgetRequestDeadlineTime: getRoundDeadlineTime(nextCurrent),
-      updatedAt: firestore.serverTimestamp()
-    };
-    const requestRowsToDelete = (Array.isArray(rowsForRound) ? rowsForRound : []).filter((row) => normalizeText(row.id));
-    if (firestore.writeBatch) {
-      const settingsRef = firestore.doc(firestore.db, COLLECTION_SETTINGS, SETTINGS_DOC_ID);
-      let deletedCount = 0;
-      let cursor = 0;
-      const firstBatch = firestore.writeBatch(firestore.db);
-      firstBatch.set(settingsRef, settingsPayload, { merge: true });
-      requestRowsToDelete.slice(0, 449).forEach((row) => {
-        firstBatch.delete(firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id));
-        deletedCount += 1;
-      });
-      await firstBatch.commit();
-      cursor = 449;
-      while (cursor < requestRowsToDelete.length) {
-        const batch = firestore.writeBatch(firestore.db);
-        requestRowsToDelete.slice(cursor, cursor + 450).forEach((row) => {
-          batch.delete(firestore.doc(firestore.db, COLLECTION_REQUESTS, row.id));
-          deletedCount += 1;
-        });
-        await batch.commit();
-        cursor += 450;
-      }
-      return deletedCount;
-    }
-    await firestore.setDoc(
-      firestore.doc(firestore.db, COLLECTION_SETTINGS, SETTINGS_DOC_ID),
-      settingsPayload,
-      { merge: true }
-    );
-    return deleteRoundRequests(firestore, requestRowsToDelete);
+  const persistRoundDeletion = async (firestore, nextActiveRounds, nextCurrent, rowsForRound, round) => {
+    const result = await mutateBudgetRoundOnServer({action:"delete",id:round.id,expectedRound:round,
+      expectedRequests:rowsForRound.map(row=>({id:row.id,updatedAt:row.updatedAt||null}))});
+    return result.deletedRequestCount;
   };
 
   const removeBudgetRound = async (roundId = "") => {
@@ -2858,8 +2685,8 @@
     }
     setMessage(actionMessageEl, `กำลังลบรอบและรายการคำขอ ${rowsForRound.length.toLocaleString("th-TH")} รายการ...`, "#1d4ed8");
     try {
-      const deletedRequestCount = await persistRoundDeletion(firestore, nextActiveRounds, nextCurrent, rowsForRound);
-      budgetActiveRounds = nextActiveRounds;
+      const deletedRequestCount = await persistRoundDeletion(firestore, nextActiveRounds, nextCurrent, rowsForRound, round);
+      budgetActiveRounds = budgetActiveRounds.filter(item => item.id !== id);
       clearRoundSettingsForm();
       setMessage(actionMessageEl, `ลบรอบและรายการคำขอ ${deletedRequestCount.toLocaleString("th-TH")} รายการเรียบร้อย`, "#047857");
       void window.sgcuAuditLog?.write?.({
@@ -2880,7 +2707,7 @@
     } catch (error) {
       const code = normalizeText(error?.code);
       const detail = code ? ` (${code})` : "";
-      setMessage(actionMessageEl, `ลบรอบไม่สำเร็จ${detail}`, "#b91c1c");
+      setMessage(actionMessageEl, error.message || `ลบรอบไม่สำเร็จ${detail}`, "#b91c1c");
     }
   };
 
@@ -2888,6 +2715,7 @@
     const round = budgetActiveRounds.find((item) => item.id === normalizeText(roundId));
     if (!round) return;
     editingBudgetRoundId = round.id;
+    editingBudgetRoundSnapshot = structuredClone(round);
     budgetRoundYear = round.year;
     budgetRoundNo = round.roundNo;
     budgetCeiling = Number(round.budgetCeiling || 0);

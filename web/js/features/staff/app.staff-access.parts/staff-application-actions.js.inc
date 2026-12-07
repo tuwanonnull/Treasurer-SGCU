@@ -18,8 +18,11 @@
     if (!ok) return;
 
     try {
+      const staffChanges=firestore.writeBatch(firestore.db);
+      const cacheAfterCommit=[];
       const appRef = firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id);
-      await firestore.updateDoc(appRef, {
+      staffChanges.update(appRef, {
+        academicYear:getStaffApplicationYear(target),
         status: nextStatus,
         reviewedByUid: "",
         reviewedByEmail: "",
@@ -41,7 +44,7 @@
           (entry) => (entry.sourceApplicationId || "") !== id
         );
         const nextProfile = buildProfileFieldsFromPositions(nextPositions);
-        await firestore.setDoc(
+        staffChanges.set(
           profileRef,
           {
             ...nextProfile,
@@ -56,15 +59,17 @@
           { merge: true }
         );
         if (!nextPositions.length) {
-        clearLocalStaffCache(applicantEmail);
+        cacheAfterCommit.push(()=>clearLocalStaffCache(applicantEmail));
         } else {
-          refreshLocalStaffCache(applicantEmail, {
+          cacheAfterCommit.push(()=>refreshLocalStaffCache(applicantEmail, {
             ...nextProfile,
             nick: (profileData.nick || "").toString()
-          });
+          }));
         }
       }
 
+      await staffChanges.commit();
+      cacheAfterCommit.forEach(update=>update());
       setMessage(
         approvalMessageEl,
         nextStatus === "rejected" ? "เปลี่ยนเป็นไม่อนุมัติเรียบร้อยแล้ว" : "คืนเป็นรออนุมัติเรียบร้อยแล้ว",
@@ -90,6 +95,7 @@
       });
     } catch (error) {
       console.error("revoke approved application failed - app.staff-access.js:6720", error);
+      if(error?.staffYearError){setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}
       const code = (error?.code || "unknown").toString();
       if (code === "permission-denied") {
         setMessage(approvalMessageEl, "ไม่มีสิทธิ์ยกเลิกอนุมัติ (permission-denied)", "#b91c1c");
@@ -127,7 +133,9 @@
     const reviewerEmail = (currentUser?.email || "").toString().trim().toLowerCase();
 
     try {
-      const approvedPositionCodeMeta = await buildApprovedPositionCode(nextPosition);
+      const staffChanges=firestore.writeBatch(firestore.db);
+      const cacheAfterCommit=[];
+      const approvedPositionCodeMeta = await buildApprovedPositionCode(nextPosition, getStaffApplicationYear(target));
       const approvedPositionCode = approvedPositionCodeMeta.code;
         const applicantEmail = (target.applicantEmail || "").toString().trim().toLowerCase();
         const applicantName = (target.applicantName || "").toString().trim();
@@ -135,6 +143,7 @@
         const positionMeta = findPositionAccessMeta(nextPosition, approvedPositionCodeMeta.yy, approvedPositionCodeMeta.zz);
         const nextPositionEntry = {
           name: nextPosition,
+          academicYear:getStaffApplicationYear(target),
           code: approvedPositionCode,
           yy: approvedPositionCodeMeta.yy,
           zz: approvedPositionCodeMeta.zz,
@@ -153,7 +162,7 @@
         );
         const nextPositions = [nextPositionEntry, ...filteredPositions];
         const nextProfile = buildProfileFieldsFromPositions(nextPositions);
-        await firestore.setDoc(
+        staffChanges.set(
           profileRef,
           {
             email: applicantEmail,
@@ -173,7 +182,7 @@
           { merge: true }
         );
 
-        refreshLocalStaffCache(applicantEmail, {
+        cacheAfterCommit.push(()=>refreshLocalStaffCache(applicantEmail, {
           position: nextProfile.position,
           nick: applicantNick,
           role: nextProfile.role,
@@ -181,7 +190,7 @@
           positionCodeYY: nextProfile.positionCodeYY,
           positionCode: nextProfile.positionCode,
           positions: nextProfile.positions
-        });
+        }));
       }
 
       await ensurePositionExists(nextPosition, currentUser, {
@@ -191,7 +200,8 @@
       });
 
       const appRef = firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id);
-      await firestore.updateDoc(appRef, {
+      staffChanges.update(appRef, {
+        academicYear:getStaffApplicationYear(target),
         reviewedByUid: reviewerUid,
         reviewedByEmail: reviewerEmail,
         reviewedNote: `ปรับตำแหน่งหลังอนุมัติเป็น ${nextPosition} รหัส ${approvedPositionCode}`,
@@ -200,6 +210,8 @@
         updatedAt: firestore.serverTimestamp()
       });
 
+      await staffChanges.commit();
+      cacheAfterCommit.forEach(update=>update());
       setMessage(approvalMessageEl, "ปรับตำแหน่งเรียบร้อยแล้ว", "#047857");
       void window.sgcuAuditLog?.write?.({
         action: "staff.application.position_update",
@@ -219,6 +231,7 @@
       return true;
     } catch (error) {
       console.error("update approved position failed - app.staff-access.js:6849", error);
+      if(error?.staffYearError){setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}
       const code = (error?.code || "unknown").toString();
       if (error?.message === "position-code-segment-unresolved") {
         setMessage(approvalMessageEl, "ไม่สามารถสร้างรหัสตำแหน่งได้: ตรวจชื่อตำแหน่งให้ตรงหมวดที่กำหนด", "#b91c1c");
@@ -266,6 +279,7 @@
   };
 
   const prefillApplicationForm = () => {
+    const input=document.getElementById('staffApplicationAcademicYear');if(input&&!input.value)input.value='25'+getAcademicYearCodeXX();
     renderApplicationPositionSelect();
   };
 
@@ -314,7 +328,10 @@
     const requestedDivisionCodeYY = profileType === "affairs" ? "09" : normalizeCode2(appDivisionEl?.value || "");
     const requestedLevelCodeZZ = profileType === "affairs" ? "04" : normalizeCode2(appLevelEl?.value || "");
 
+    const yearInput=document.getElementById('staffApplicationAcademicYear');
+    if(!yearInput?.reportValidity()||!/^25\d{2}$/.test(yearInput.value))return;
     const payload = {
+      academicYear:yearInput.value,
       requestType: "staff_application",
       applicantUid: (user.uid || "").toString(),
       applicantEmail,

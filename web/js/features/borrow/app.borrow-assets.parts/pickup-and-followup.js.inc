@@ -433,7 +433,7 @@
   const formatBorrowStatusUpdateError = (error, fallback = "อัปเดตสถานะไม่สำเร็จ กรุณาลองใหม่") => {
     const code = (error?.code || "").toString().trim().replace(/^firestore\//, "");
     const message = (error?.message || "").toString().trim();
-    if (code === "permission-denied") return "ไม่มีสิทธิ์ดำเนินการกับคำขอนี้ (Firestore Rules)";
+    if (code === "permission-denied") return "บันทึกไม่ได้ กรุณาตรวจสิทธิ์ตำแหน่งและปีของคำขอ หากเลื่อนวันรับข้ามปีต้องมีสิทธิ์ทั้งปีเดิมและปีใหม่";
     if (code === "borrow/insufficient-stock") return "อนุมัติไม่สำเร็จ: พัสดุคงเหลือไม่พอ";
     if (code === "resource-exhausted") return "โควตาฐานข้อมูลเต็ม ยังดำเนินการไม่ได้ (resource-exhausted)";
     if (code === "unavailable") return "เชื่อมต่อฐานข้อมูลไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";

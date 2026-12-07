@@ -62,6 +62,27 @@
                     </div>
                     <button id="loginPageGoogleBtn" type="button" class="btn-primary w-full">เข้าสู่ระบบด้วย Mail CHULA</button>
                     <button id="loginPageLogoutBtn" type="button" class="login-logout-btn" style="display:none;">ออกจากระบบ</button>
+                    <button id="adminInviteOpen" type="button" class="btn-ghost w-full">รับคำเชิญแอดมิน</button>
+                    <section id="adminInvitePanel" class="login-profile-block" aria-label="รับคำเชิญแอดมิน" hidden>
+                      <h3 class="login-title">รับคำเชิญแอดมินระบบ</h3>
+                      <p class="section-text-sm">ใช้บัญชี Google ที่ได้รับเชิญ ยืนยันตัวตนและกรอกข้อมูลก่อนรับตำแหน่ง</p>
+                      <button id="adminInviteVerify" class="btn-ghost" type="button">ยืนยันบัญชี Google ที่ได้รับเชิญ</button>
+                      <p id="adminInviteStatus" role="status" aria-live="polite"></p>
+                      <form id="adminInviteAcceptForm" class="staff-access-form" hidden>
+                        <label class="login-label" for="adminInviteFirstName">ชื่อ</label>
+                        <input id="adminInviteFirstName" name="firstName" class="login-input" autocomplete="given-name" maxlength="100" required />
+                        <label class="login-label" for="adminInviteLastName">นามสกุล</label>
+                        <input id="adminInviteLastName" name="lastName" class="login-input" autocomplete="family-name" maxlength="100" required />
+                        <label class="login-label" for="adminInviteNickname">ชื่อเล่น</label>
+                        <input id="adminInviteNickname" name="nickname" class="login-input" autocomplete="nickname" maxlength="100" required />
+                        <label class="login-label" for="adminInvitePhone">เบอร์โทร</label>
+                        <input id="adminInvitePhone" name="phone" class="login-input" type="tel" autocomplete="tel" pattern="0[0-9]{9}" maxlength="10" placeholder="เบอร์โทร 10 หลัก" required />
+                        <p class="section-text-sm">เมื่อยอมรับ คุณจะเป็นแอดมินระบบ มีสิทธิ์จัดการข้อมูลทุกปีการศึกษาและแต่งตั้งหรือถอนแอดมินคนอื่น</p>
+                        <button type="submit" class="btn-primary">ยอมรับตำแหน่งแอดมินระบบ</button>
+                      </form>
+                      <button id="adminInviteContinue" type="button" class="btn-primary" hidden>เข้าสู่ระบบด้วยบัญชีที่รับตำแหน่ง</button>
+                      <button id="adminInviteClose" class="btn-ghost" type="button">ปิด</button>
+                    </section>
                     <p class="login-access-note">สำหรับผู้ได้รับสิทธิ์ชั่วคราว: ใช้บัญชี Google ที่ตรงกับอีเมลที่ได้รับอนุญาต</p>
                     <div id="loginSettingsSection" class="login-notification-section" tabindex="-1">
                       <div class="login-notification-row">

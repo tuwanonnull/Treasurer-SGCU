@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {chromium} from '@playwright/test';
+const browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(10000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ await page.goto(process.env.YEAR_PREVIEW_URL||'http://127.0.0.1:4198/');
+ await page.locator('#academicYearValue').fill('2569');await page.locator('#academicYearLoad').click();
+ await page.getByText('ปีการศึกษา 2569 · ยังไม่เตรียมข้อมูล',{exact:true}).waitFor();
+ for(const [id,value] of Object.entries({academicYearViceRector:'รองอธิการบดีทดสอบ',academicYearTreasurer:'เหรัญญิกทดสอบ',academicYearPhone:'0812345678',academicYearPresident:'นายกทดสอบ'}))await page.locator('#'+id).fill(value);
+ await page.locator('#academicYearMeetingBody').selectOption('สภานิสิต');
+ await page.locator('#academicYearSave').click();await page.getByText('ปีการศึกษา 2569 · บันทึกข้อมูลเตรียมเปิดปีแล้ว',{exact:true}).waitFor();
+ assert.equal(await page.locator('#academicYearOpen').isDisabled(),true);
+ await page.locator('#academicYearReviewed').check();assert.equal(await page.locator('#academicYearOpen').isEnabled(),true);
+ await page.locator('#academicYearTreasurer').fill('แก้ชื่อเหรัญญิก');
+ assert.equal(await page.locator('#academicYearOpen').isDisabled(),true);
+ await page.locator('#academicYearSave').click();await page.getByText('ปีการศึกษา 2569 · บันทึกข้อมูลเตรียมเปิดปีแล้ว',{exact:true}).waitFor();
+ await page.locator('#testActor').selectOption('head68');await page.locator('#academicYearLoad').click();
+ await page.getByText(/จัดการได้เฉพาะหัวหน้าสตาฟหรือเหรัญญิกของปีนั้น/).waitFor();
+ assert.equal(await page.locator('#academicYearSave').isDisabled(),true);
+ await page.locator('#testActor').selectOption('head69');await page.locator('#academicYearLoad').click();
+ await page.getByText('ปีการศึกษา 2569 · บันทึกข้อมูลเตรียมเปิดปีแล้ว',{exact:true}).waitFor();
+ await page.locator('#academicYearReviewed').check();await page.locator('#academicYearOpen').click();
+ await page.getByText('ปีการศึกษา 2569 · เปิดปีแล้ว · เปิดโดย head69@example.com',{exact:true}).waitFor();
+ assert.equal(await page.locator('#academicYearSave').isDisabled(),true);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.locator('#testActor').selectOption('staff');await page.locator('#academicYearLoad').click();
+ await page.getByText(/จัดการได้เฉพาะหัวหน้าสตาฟหรือเหรัญญิกของปีนั้น/).waitFor();assert.equal(await page.locator('#academicYearOpenControls').isVisible(),false);
+ assert.deepEqual(errors,[]);console.log('Year UI: save, explicit review, dirty form reset, own-year permissions, account switch, open and mobile passed.');
+}finally{await browser.close()}

@@ -1,0 +1,38 @@
+// Guided budget tests use actual business services and Firestore rules in the local emulator only.
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {mutateBudgetRound} from '../../functions/budget-rounds.js';
+import {mutateBudgetRequest} from '../../functions/budget-requests.js';
+import {deriveBudgetAcademicYears} from '../../functions/borrow-year-access.js';
+const project='demo-budget-meeting',users=Object.fromEntries(['head68','head69','admin','rep1','rep2','outsider'].map(id=>[id,{uid:'budget-preview-'+id,email:'budget-preview-'+id+'@chula.ac.th',emailVerified:true}]));
+const auth={getUser:async uid=>Object.values(users).find(u=>u.uid===uid),verifyIdToken:async id=>({...users[id],email_verified:true})};
+let db,FieldValue,queue=Promise.resolve(),initialized=false;
+const round=y=>({id:'preview-budget-'+y,year:y,roundNo:'รอบทดลอง',deadline:'2099-12-31',deadlineTime:'23:59',budgetCeiling:100000,budgetGroupCeilings:{}});
+async function connect(){if(!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||'')||process.env.GCLOUD_PROJECT!==project)throw Error('ต้องเปิดผ่าน npm run preview:annual เท่านั้น');if(!db){const require=createRequire(new URL('../../functions/package.json',import.meta.url));const {initializeApp}=require('firebase-admin/app');const sdk=require('firebase-admin/firestore');FieldValue=sdk.FieldValue;db=sdk.getFirestore(initializeApp({projectId:project},'budget-preview'));}}
+async function seed(){const batch=db.batch();for(const id of ['head68','head69']){const positions=[{name:'เหรัญญิก',code:`SGCU${id.slice(-2)}.10.00.01-001`}];batch.set(db.doc('staffProfiles/'+users[id].email),{role:'0',positions,budgetAcademicYears:deriveBudgetAcademicYears(positions)});}batch.set(db.doc('systemAccess/administrators'),{members:[{uid:users.admin.uid,email:users.admin.email}]});batch.set(db.doc('systemAdminGrants/'+users.admin.uid),{uid:users.admin.uid,email:users.admin.email,active:true});batch.set(db.doc('budgetApprovalSettings/global'),{budgetActiveRounds:[round('2568'),round('2569')],currentBudgetRoundId:round('2569').id,budgetRoundYear:'2569',budgetCeiling:100000});for(const id of ['rep1','rep2','outsider'])batch.set(db.doc('organizationRepresentativeApplications/preview-budget-'+id),{applicantUid:users[id].uid,applicantEmail:users[id].email,status:'approved',academicYear:'2568',organizationId:id==='outsider'?'org-b':'org-a',organizationType:'ชมรม',organizationName:id==='outsider'?'ชมรม B':'ชมรม A'});batch.set(db.doc('budgetApprovalRequests/preview-budget-request'),{requestType:'budget_approval',budgetRoundId:round('2568').id,budgetRoundYear:'2568',budgetRoundNo:'รอบทดลอง',projectName:'โครงการตัวอย่าง',organizationId:'org-a',organizationType:'ชมรม',organizationName:'ชมรม A',requesterEmail:users.rep1.email,requester:{email:users.rep1.email,uid:users.rep1.uid},status:'pending',estimatedExpense:1000,updatedAt:FieldValue.serverTimestamp()});batch.set(db.doc('budgetMeetings/preview-budget-meeting'),{ownerUid:users.head68.uid,academicYear:'2568',title:'ประชุมปี 2568',status:'active',currentPollId:'',createdAt:FieldValue.serverTimestamp()});
+ batch.set(db.doc('budgetMeetingPolls/preview-budget-poll'),{ownerUid:users.head68.uid,academicYear:'2568',meetingId:'preview-budget-meeting',title:'มติทดลอง',kind:'satisfaction',summary:'ข้อมูลจำลอง',status:'draft',options:[{id:'yes',label:'เห็นชอบ'}],optionIds:['yes'],voterCount:1,createdAt:FieldValue.serverTimestamp()});
+ await batch.commit();}
+async function state(){const [s,r]=await Promise.all([db.doc('budgetApprovalSettings/global').get(),db.doc('budgetApprovalRequests/preview-budget-request').get()]);const request=r.data();const [meeting,poll]=await Promise.all([db.doc('budgetMeetings/preview-budget-meeting').get(),db.doc('budgetMeetingPolls/preview-budget-poll').get()]);return {meeting:meeting.data(),poll:poll.data(),rounds:s.data().budgetActiveRounds,request:{...request,updatedAt:request.updatedAt?{seconds:request.updatedAt.seconds,nanoseconds:request.updatedAt.nanoseconds}:null}};}
+async function rulesCommit(actor,writes){const u=users[actor],token=[{alg:'none',typ:'JWT'},{aud:project,iss:`https://securetoken.google.com/${project}`,sub:u.uid,user_id:u.uid,email:u.email,email_verified:true,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600}].map(v=>Buffer.from(JSON.stringify(v)).toString('base64url')).join('.')+'.';const root=`projects/${project}/databases/(default)/documents`;const response=await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/${root}:commit`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({writes})});if(!response.ok)throw Object.assign(Error('ไม่มีสิทธิ์ดำเนินการกับรายการปีนี้ ข้อมูลยังเหมือนเดิม'),{status:response.status});}
+const root='projects/demo-budget-meeting/databases/(default)/documents';
+const update=(path,fields,close=false)=>({update:{name:root+'/'+path,fields:Object.fromEntries(Object.entries(fields).map(([key,value])=>[key,{stringValue:value}]))},updateMask:{fieldPaths:Object.keys(fields)},...(close?{updateTransforms:[{fieldPath:'closedAt',setToServerValue:'REQUEST_TIME'}]}:{})});
+const approve=actor=>rulesCommit(actor,[update('budgetApprovalRequests/preview-budget-request',{status:'approved'})]);
+export async function budgetPreview(req,res){
+ if(req.url==='/budget'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(await readFile(new URL('./budget-years-preview.html',import.meta.url)));return true;}
+ if(req.url!=='/budget-api')return false;
+ const task=queue.then(async()=>{let status=200,message='พร้อมทดสอบ',result;try{
+ await connect();if(req.method!=='POST')throw Error('รองรับ POST เท่านั้น');let body='';for await(const chunk of req){body+=chunk;if(body.length>16000)throw Error('ข้อมูลมากเกินไป');}const input=JSON.parse(body);
+ if(!initialized){await seed();initialized=true;}if(!users[input.actor]&&input.action!=='read'&&input.action!=='reset')throw Error('บัญชีไม่ถูกต้อง');
+ const options={auth,db,timestamp:()=>FieldValue.serverTimestamp()};
+ if(input.action==='reset'){await seed();message='เริ่มทดสอบใหม่แล้ว';}
+ else if(input.action==='round'){await mutateBudgetRound('Bearer '+input.actor,{action:'save',id:input.round.id,round:{...input.round,budgetCeiling:input.ceiling},expectedRound:input.round},options);message='บันทึกเพดานงบสำเร็จ';}
+ else if(input.action==='edit'){await mutateBudgetRequest('Bearer '+input.actor,{action:'update',id:'preview-budget-request',expectedUpdatedAt:input.updatedAt,data:{projectName:input.name}},options);message='แก้คำขอสำเร็จ โดยผู้ยื่นเดิมยังเป็นคนเดิม';}
+ else if(input.action==='meeting-open'||input.action==='meeting-close'){
+ const close=input.action==='meeting-close';
+ await rulesCommit(input.actor,[update('budgetMeetingPolls/preview-budget-poll',{status:close?'closed':'open'},close),update('budgetMeetings/preview-budget-meeting',{currentPollId:close?'':'preview-budget-poll'})]);message=close?'ปิดรอบลงคะแนนแล้ว':'เปิดรอบลงคะแนนแล้ว';
+ }
+ else if(input.action==='approve'){await approve(input.actor);message='อนุมัติสำเร็จ';}
+ else if(input.action!=='read')throw Error('คำสั่งไม่ถูกต้อง');result=await state();
+ }catch(error){status=error.status||400;message=error.message;if(initialized)try{result=await state()}catch{message='ฐานข้อมูลจำลองไม่พร้อม กรุณาเปิดเซิร์ฟเวอร์ใหม่';}}
+ res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify({message,...result}));});queue=task.catch(()=>{});await task;return true;
+}

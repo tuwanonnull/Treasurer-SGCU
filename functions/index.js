@@ -330,3 +330,9 @@ export { projectLiveApi, projectLiveBackup } from './project-live/cloud.mjs';
 export { authDirectory } from './auth-directory-cloud.js';
 
 export { systemAdmins } from './system-admin-cloud.js';
+export { academicYears } from './academic-years-cloud.js';
+export { staffYears } from './staff-year-mutations-cloud.js';
+
+export {budgetRequests} from './budget-requests-cloud.js';
+
+export {budgetRounds} from './budget-rounds-cloud.js';
