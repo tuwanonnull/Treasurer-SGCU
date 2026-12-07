@@ -960,7 +960,14 @@ service cloud.firestore {
 
     match /budgetApprovalSettings/{settingsId} {
       allow read: if signedIn();
-      allow create, update, delete: if isStaff();
+      // Global rounds and ceilings are mutated only by budgetRounds.
+      allow create: if settingsId != "global" &&
+        canManageAnnualService(request.resource.data.get("academicYear", ""), "budgetAcademicYears");
+      allow update: if settingsId != "global" &&
+        canManageAnnualService(resource.data.get("academicYear", ""), "budgetAcademicYears") &&
+        canManageAnnualService(request.resource.data.get("academicYear", ""), "budgetAcademicYears");
+      allow delete: if settingsId != "global" &&
+        canManageAnnualService(resource.data.get("academicYear", ""), "budgetAcademicYears");
     }
 
     match /newsItems/{newsId} {

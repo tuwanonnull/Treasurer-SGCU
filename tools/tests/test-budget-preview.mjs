@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:4200';
+const call=async input=>{const r=await fetch(base+'/budget-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});return {status:r.status,...await r.json()}};
+assert.match(await(await fetch(base+'/budget')).text(),/ตัวแทนองค์กรเดียวกัน/);assert.match(await(await fetch(base)).text(),/href="\/budget"/);
+let r=await call({action:'reset'});assert.equal(r.status,200,JSON.stringify(r));
+r=await call({action:'round',actor:'head68',round:r.rounds.find(r=>r.year==='2568'),ceiling:120000});assert.equal(r.status,200);assert.equal(r.rounds.find(r=>r.year==='2569').budgetCeiling,100000);
+r=await call({action:'round',actor:'head68',round:r.rounds.find(r=>r.year==='2569'),ceiling:150000});assert.equal(r.status,403);assert.equal(r.rounds.find(r=>r.year==='2569').budgetCeiling,100000);
+r=await call({action:'round',actor:'admin',round:r.rounds.find(r=>r.year==='2569'),ceiling:150000});assert.equal(r.status,200);
+r=await call({action:'edit',actor:'rep2',updatedAt:r.request.updatedAt,name:'ช่วยแก้คำขอ'});assert.equal(r.status,200);assert.equal(r.request.projectName,'ช่วยแก้คำขอ');assert.equal(r.request.requesterEmail,'budget-preview-rep1@chula.ac.th');
+r=await call({action:'edit',actor:'outsider',updatedAt:r.request.updatedAt,name:'ปลอม'});assert.equal(r.status,403);assert.equal(r.request.projectName,'ช่วยแก้คำขอ');
+r=await call({action:'approve',actor:'head69'});assert.equal(r.status,403);assert.equal(r.request.status,'pending');
+r=await call({action:'approve',actor:'head68'});assert.equal(r.status,200);assert.equal(r.request.status,'approved');
+r=await call({action:'edit',actor:'rep2',updatedAt:r.request.updatedAt,name:'แก้หลังอนุมัติ'});assert.equal(r.status,409);
+await call({action:'reset'});
+console.log('Guided budget preview: annual ceilings, other-year denial, admin, shared representative, different organization, approval and reset passed.');

@@ -28,3 +28,12 @@ await commit(head,[write(rep,{status:'approved'},['status'])],403);
 await commit(other,[write(rep,{status:'approved'},['status'])]);
 const read=await fetch(`${base}/${path}`,{headers:{Authorization:'Bearer '+token(head)}});assert.equal(read.status,200);
 console.log('Budget rules: own-year authority, cross-year read, edit/delete/year-move denial, direct user bypass and representative approval year passed.');
+
+for(const who of [head,other,admin]){
+ await commit(who,[write('budgetApprovalSettings/global',{budgetCeiling:100})],403);
+ await commit(who,[{delete:`${root}/budgetApprovalSettings/global`}],403);
+}
+await commit(head,[write('budgetApprovalSettings/project-code-counter:2568:test',{academicYear:'2568',lastSequence:1})]);
+await commit(other,[write('budgetApprovalSettings/project-code-counter:2568:test',{lastSequence:2},['lastSequence'])],403);
+await commit(head,[write('budgetApprovalSettings/project-code-counter:2568:test',{academicYear:'2569'},['academicYear'])],403);
+console.log('Global round settings client bypass denied even for admins; project-code counters preserve annual authority.');
