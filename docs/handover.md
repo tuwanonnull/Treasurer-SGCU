@@ -510,3 +510,8 @@ Legacy meetings/polls missing academicYear require explicit source review before
 - `backfill-service-year-access.mjs` remains dry-run by default; ambiguous assignments block initial application. Each applied profile is reread in a transaction and records before/after audit data. A later conflict stops remaining work; already completed profile transactions remain recorded.
 - Budget round atomic operations now support up to 450 requests (supersedes the earlier 400 limit). Emulator coverage verifies rejection above the limit and atomic deletion of a 436-request round.
 - These changes remain a draft release checkpoint. Production repairs, rules/Functions rollout and merge/deployment are separate outstanding steps.
+
+
+### Coordinated release preparation (2026-12-08)
+
+The user requested continuation of the production migration/publication plan. `tools/migrations/apply-reviewed-academic-years.mjs` defaults to dry-run and consumes the private reviewed plan. Apply validates every document fingerprint and source evidence in one transaction before any write; it stores the reviewed before-state in a deterministic audit record and recognizes repeats. The emulator verifies whole-batch refusal after a changed source, successful atomic application, audit before-state and idempotence. Release order: Functions, reviewed data and derived grants, rules, then Pages; rerun the read-only audit after migration.
