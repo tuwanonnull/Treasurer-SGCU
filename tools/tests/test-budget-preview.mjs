@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const base='http://127.0.0.1:4200';
+const base=process.env.ANNUAL_PREVIEW_URL||'http://127.0.0.1:4200';
 const call=async input=>{const r=await fetch(base+'/budget-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});return {status:r.status,...await r.json()}};
 assert.match(await(await fetch(base+'/budget')).text(),/ตัวแทนองค์กรเดียวกัน/);assert.match(await(await fetch(base)).text(),/href="\/budget"/);
 let r=await call({action:'reset'});assert.equal(r.status,200,JSON.stringify(r));

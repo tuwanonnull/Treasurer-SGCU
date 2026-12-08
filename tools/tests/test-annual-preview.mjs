@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const base='http://127.0.0.1:4200';
+const base=process.env.ANNUAL_PREVIEW_URL||'http://127.0.0.1:4200';
 async function call(input){const r=await fetch(base+'/borrow-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});return {status:r.status,...await r.json()};}
 const root=await (await fetch(base)).text();assert.match(root,/5. โครงการเก่า/);assert.match(root,/href="\/staff"/);
 assert.match(await(await fetch(base+'/staff')).text(),/กลับไปทดสอบยืมพัสดุ/);
