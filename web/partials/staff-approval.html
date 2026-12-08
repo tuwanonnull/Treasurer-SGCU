@@ -551,20 +551,11 @@
               <button id="academicYearLoad" class="btn-ghost" type="button">โหลดข้อมูลปี</button>
               <p id="academicYearStatus" class="section-text-sm" role="status" aria-live="polite">เลือกปีแล้วโหลดข้อมูล</p>
               <form id="academicYearForm" class="staff-access-form" hidden>
-                <p class="section-text-sm">ตรวจข้อมูลผู้ลงนามสำหรับปีนี้ก่อนเปิดปี</p>
-                <label class="login-label" for="academicYearViceRector">ชื่อรองอธิการบดี</label>
-                <input id="academicYearViceRector" name="viceRectorName" class="login-input" maxlength="160" required />
-                <label class="login-label" for="academicYearTreasurer">ชื่อเหรัญญิก</label>
-                <input id="academicYearTreasurer" name="treasurerName" class="login-input" maxlength="160" required />
-                <label class="login-label" for="academicYearPhone">เบอร์โทรเหรัญญิก</label>
-                <input id="academicYearPhone" name="treasurerPhone" class="login-input" type="tel" pattern="0[0-9]{9}" maxlength="10" required />
-                <label class="login-label" for="academicYearPresident">ชื่อนายกสโมสรนิสิต</label>
-                <input id="academicYearPresident" name="presidentName" class="login-input" maxlength="160" required />
-                <label class="login-label" for="academicYearMeetingBody">หน่วยงานอนุมัติ</label>
-                <select id="academicYearMeetingBody" name="approvalMeetingBody" class="login-input" required>
-                  <option value="">เลือกหน่วยงาน</option><option>สภานิสิต</option><option value="คณะกรรมการบริหารสโมสรนิสิตจุฬาลงกรณ์มหาวิทยาลัย">องค์การบริหารสโมสรนิสิต</option>
-                </select>
-                <button id="academicYearSave" type="submit" class="btn-primary">บันทึกข้อมูลเตรียมเปิดปี</button>
+                <p class="section-text-sm">ข้อมูลด้านล่างมาจากตั้งค่าเอกสารยืมรองจ่ายของปีที่เลือก หากต้องการแก้ไข ให้ไปตั้งค่าที่หน้าเอกสารแล้วกลับมาโหลดข้อมูลปีใหม่</p>
+                <dl id="academicYearSigners" class="section-text-sm"></dl>
+                <p id="academicYearSignerNotice" class="section-text-sm" role="status"></p>
+                <a id="academicYearEditSigners" class="btn-ghost" href="#project-live-staff">ไปตั้งค่าเอกสารยืมรองจ่ายของปีนี้</a>
+                <button id="academicYearSave" type="submit" class="btn-primary">ใช้ข้อมูลนี้เตรียมเปิดปี</button>
               </form>
               <div id="academicYearOpenControls" hidden>
                 <label><input id="academicYearReviewed" type="checkbox" /> ตรวจข้อมูลของปีนี้ครบแล้ว</label>

@@ -42,11 +42,11 @@ export async function manageAcademicYears(header, input, {auth,db,timestamp}) {
   try {token=await auth.verifyIdToken(header.slice(7),true);user=await auth.getUser(token.uid);} catch {fail(401,'กรุณาเข้าสู่ระบบใหม่');}
   if (!user || user.disabled || !user.emailVerified || token.email_verified !== true || user.uid !== token.uid || user.email?.toLowerCase() !== token.email?.toLowerCase()) fail(403,'บัญชีไม่พร้อมใช้งาน');
   const {action,year,version}=input || {};
-  const fields={get:['action','year'],saveDraft:['action','year','version','signers'],open:['action','year','version','reviewed'],getSigners:['action','year'],saveSigners:['action','year','revision','signers']};
+  const fields={get:['action','year'],prepare:['action','year','version','revision'],saveDraft:['action','year','version','signers'],open:['action','year','version','reviewed'],getSigners:['action','year'],saveSigners:['action','year','revision','signers']};
   if (!fields[action] || Object.keys(input).some(k=>!fields[action].includes(k)) || !validAcademicYear(year)) fail(400,'คำขอหรือปีการศึกษาไม่ถูกต้อง');
-  if (['saveDraft','open'].includes(action) && (!Number.isSafeInteger(version) || version < 0)) fail(400,'กรุณาโหลดข้อมูลปีใหม่ก่อนบันทึก');
-  if(action==='saveSigners'&& !/^[a-f0-9]{64}$/.test(input.revision||''))fail(400,'กรุณาโหลดผู้ลงนามก่อนบันทึก');
-  const signers=['saveDraft','saveSigners'].includes(action)?cleanSigners(input.signers):null;
+  if (['saveDraft','prepare','open'].includes(action) && (!Number.isSafeInteger(version) || version < 0)) fail(400,'กรุณาโหลดข้อมูลปีใหม่ก่อนบันทึก');
+  if(['saveSigners','prepare'].includes(action)&& !/^[a-f0-9]{64}$/.test(input.revision||''))fail(400,'กรุณาโหลดผู้ลงนามก่อนบันทึก');
+  let signers=['saveDraft','saveSigners'].includes(action)?cleanSigners(input.signers):null;
   if (action==='open' && input.reviewed !== true) fail(400,'กรุณายืนยันว่าได้ตรวจข้อมูลของปีนี้แล้ว');
   const email=user.email.toLowerCase();
   return db.runTransaction(async tx=>{
@@ -65,6 +65,7 @@ export async function manageAcademicYears(header, input, {auth,db,timestamp}) {
     const signerDto=value=>({year,signers:signerRow(value),revision:signerRevision(value),canManage});
     const writeSigners=(value,at)=>tx.set(settingsRef,{config:{documents:{signersByAcademicYear:{[year]:value}}},updatedAt:at},{merge:true});
     if(action==='getSigners')return signerDto(currentSigners);
+    if(action==='prepare'){if(input.revision!==revision)fail(409,'ผู้ลงนามเปลี่ยนแล้ว กรุณาโหลดข้อมูลปีและตรวจใหม่');signers=cleanSigners(currentSigners);}
     if(action==='saveSigners'){
       if(input.revision!==revision)fail(409,'ข้อมูลผู้ลงนามเปลี่ยนแล้ว กรุณาโหลดและตรวจสอบใหม่');
       const at=timestamp();writeSigners(signers,at);
@@ -72,7 +73,7 @@ export async function manageAcademicYears(header, input, {auth,db,timestamp}) {
       return signerDto(signers);
     }
     const ref=db.collection('academicYears').doc(year),snap=await tx.get(ref),record=snap.data();
-    const dto=data=>({year,...academicYearPeriod(year),status:data?.status||'unprepared',version:data?.version||0,signers:data?.signers||null,openedBy:data?.openedBy||null,canManage});
+    const dto=data=>({year,...academicYearPeriod(year),status:data?.status||'unprepared',version:data?.version||0,signers:data?.signers||null,openedBy:data?.openedBy||null,currentSigners:signerRow(currentSigners),revision,reviewReady:data?.status==='draft'&&data.signerRevision===revision&&signerRevision(data.signers)===revision,canManage});
     if(action==='get')return dto(record);
     if(record?.status==='open') {
       if(action==='open'&&record.openedFromVersion===version)return dto(record);
@@ -87,6 +88,6 @@ export async function manageAcademicYears(header, input, {auth,db,timestamp}) {
     if(action==='open')writeSigners(record.signers,at);
     tx.set(ref,next);
     tx.create(db.collection('academicYearAudit').doc(),{action,year,actorUid:user.uid,actorEmail:email,version:next.version,at});
-    return dto(next);
+    return action==='open'?{...dto(next),currentSigners:signerRow(record.signers),revision:signerRevision(record.signers)}:dto(next);
   });
 }

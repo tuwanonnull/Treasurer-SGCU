@@ -34,6 +34,7 @@
    const data=await response.json();if(version!==generation||user()?.uid!==current.uid||year.value!==selected)return;
    if(!response.ok)throw Error(data.error||'บันทึกไม่สำเร็จ');
    loaded=data;fill(data.signers);
+   if(action==='saveSigners')window.dispatchEvent(new CustomEvent('sgcu:document-signers-updated',{detail:{year:selected}}));
    const rows={...(globalThis.SGCU_APP_CONFIG?.documents?.signersByAcademicYear||{})};
    if(data.signers)rows[selected]=data.signers;else delete rows[selected];
    if(!globalThis.SGCU_APP_CONFIG)globalThis.SGCU_APP_CONFIG={};
@@ -44,6 +45,8 @@
   finally{clearTimeout(timer);if(version===generation){busy=false;controls();}}
  }
  year.value='2568';
+ function consumeRequestedYear(){const requested=sessionStorage.getItem('sgcu:document-signer-year');if(!/^2[5-9]\d{2}$/.test(requested||''))return false;sessionStorage.removeItem('sgcu:document-signer-year');reset();year.value=requested;window.sgcuProjectHub?.select('documents');return true;}
+ consumeRequestedYear();
  year.addEventListener('input',()=>{reset();message.textContent='เลือกปีแล้วกดโหลดข้อมูลปี';});
  year.addEventListener('change',()=>void run('getSigners'));
  reload.addEventListener('click',()=>void run('getSigners'));
@@ -54,6 +57,6 @@
  window.addEventListener('sgcu:system-admin-updated',reloadIfVisible);
  window.sgcuAuth?.onAuthStateChanged?.(window.sgcuAuth.auth,reloadIfVisible);
  window.addEventListener('sgcu:project-hub-tab',e=>{if(e.detail?.tab==='documents')void run('getSigners')});
- window.addEventListener('sgcu:page-active',e=>{if(e.detail?.page==='project-live-staff'&&visible())void run('getSigners')});
+ window.addEventListener('sgcu:page-active',e=>{if(e.detail?.page==='project-live-staff'){const requested=consumeRequestedYear();if(requested||visible())void run('getSigners')}});
  controls();if(visible())void run('getSigners');
 })();
