@@ -99,3 +99,7 @@ test('prepare takes current document signers and rejects stale signer review',as
  await f.call('head69',{action:'open',year:'2569',version:2,reviewed:true});
  assert.equal((await f.call('head69',{action:'getSigners',year:'2569'})).signers.treasurerName,'ล่าสุด');
 });
+
+test('legacy single-position authority honors revoked flags and timestamps',()=>{
+ for(const flag of [{revoked:true},{revokedAt:123},{active:false}])assert.equal(canManageAcademicYear({position:'เหรัญญิก',positionCode:'SGCU69.10.00.01-001',...flag},'2569'),false);
+});

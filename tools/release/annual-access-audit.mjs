@@ -2,7 +2,7 @@ import {MAX_ATOMIC_ROUND_REQUESTS} from '../../functions/budget-rounds.js';
 import {deriveBorrowAcademicYears,deriveBudgetAcademicYears,deriveAnnualServiceYears} from '../../functions/borrow-year-access.js';
 const year=v=>typeof v==='string'&&/^25\d{2}$/.test(v)?v:'';
 const codedYear=code=>/^SGCU(\d{2})[.]10[.]\d{2}[.]\d{2}-\d{3,}$/.exec(code||'')?.[1];
-const positionsOf=p=>Array.isArray(p.positions)&&p.positions.length?p.positions:p.positionCode?[{code:p.positionCode,name:p.position,academicYear:p.academicYear,allowedPages:p.allowedPages||[]}]:[];
+const positionsOf=p=>Array.isArray(p.positions)&&p.positions.length?p.positions:p.positionCode?[{...(p.active===false?{active:false}:{}),...(p.revoked===true?{revoked:true}:{}),...(p.revokedAt?{revokedAt:p.revokedAt}:{}),code:p.positionCode,name:p.position,academicYear:p.academicYear,allowedPages:p.allowedPages||[]}]:[];
 const pickupYear=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return '';const date=new Date(value+'T00:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value)return '';const [y,m]=value.split('-').map(Number);return year(String(y+(m>=6?543:542)));};
 const same=(a,b)=>Array.isArray(a)&&JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 export function auditAnnualAccess(collections,{complete=true}={}){

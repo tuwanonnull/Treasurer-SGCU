@@ -14,6 +14,11 @@ try{
  await db.doc('systemAccess/administrators').set({members:[{uid:'admin',email:users.admin.email}]});
  for(const uid of ['head68','head69'])await db.doc('staffProfiles/'+users[uid].email).set({positions:[{name:'เหรัญญิก',code:`SGCU${uid.slice(-2)}.10.00.01-001`}]});
  await ref.set({budgetActiveRounds:[a,b],currentBudgetRoundId:a.id,budgetRoundYear:'2568',budgetCeiling:100,budgetGroupCeilings:{A:60,B:40},organizationRepresentativeAcademicYear:'2569',other:{preserve:true}});
+ for(const flag of [{revoked:true},{revokedAt:123},{active:false}]){
+  await db.doc('staffProfiles/'+users.head68.email).set({position:'เหรัญญิก',positionCode:'SGCU68.10.00.01-001',...flag});
+  await assert.rejects(call('head68',save({...a,budgetCeiling:200},a)),{status:403});
+ }
+ await db.doc('staffProfiles/'+users.head68.email).set({positions:[{name:'เหรัญญิก',code:'SGCU68.10.00.01-001'}]});
  await assert.rejects(call('head68',save({...b,budgetCeiling:200},b)),{status:403});
  await assert.rejects(call('staff',save({...a,budgetCeiling:200},a)),{status:403});
  await assert.rejects(call('head68',save({...a,budgetCeiling:50},a)),{status:400});
