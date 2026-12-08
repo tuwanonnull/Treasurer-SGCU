@@ -420,6 +420,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     "borrow-assets-staff": ["คำขอ", "ยืม-คืนพัสดุ"],
     "meeting-room-staff": ["คำขอ", "ห้องประชุม"],
     "staff-approval": ["ผู้ใช้งาน", "สตาฟและคำขอ"],
+    "system-admin-staff": ["ผู้ใช้งาน", "แอดมินระบบ"],
     "staff-directory-staff": ["ผู้ใช้งาน", "ทำเนียบรุ่น"],
     "staff-temporary-access-staff": ["ผู้ใช้งาน", "สิทธิ์ชั่วคราว"],
     "org-representative-approval-staff": ["ผู้ใช้งาน", "ตัวแทนองค์กร"],

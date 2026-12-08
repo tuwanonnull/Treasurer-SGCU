@@ -1,0 +1,6 @@
+#previewSiteBar { position: relative; display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:12px 24px; background:var(--theme-pink-50,#fff1f7); color:var(--theme-pink-800,#9d174d); border-bottom:1px solid var(--theme-border,#f3dce7); font-size:13px; }
+#previewSiteBar :is(select,button) { font:inherit; min-height:36px; border:1px solid currentColor; border-radius:8px; background:transparent; color:inherit; padding:4px 10px; }
+#previewSiteBar a { color:inherit; text-decoration:underline; }
+#previewSiteNotice { flex-basis:100%; }
+#staffApprovalStaffSection { display:block!important; }
+#staffApprovalMainPanel[hidden],#staffPositionSettingsView[hidden] { display:none!important; }

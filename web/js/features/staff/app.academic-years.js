@@ -11,18 +11,27 @@
  year.value=String(Number(parts.year)+543-(Number(parts.month)<6?1:0));
  function controls(){
   year.disabled=load.disabled=busy;
+  panel.setAttribute('aria-busy',String(busy));
   form.hidden=!record;
   form.querySelectorAll('input,select,button').forEach(el=>el.disabled=busy||!record?.canManage||record.status==='open');
   save.disabled=busy||!record?.canManage||record.status==='open'||!complete();
   openControls.hidden=!record?.canManage||record.status!=='draft';
   reviewed.disabled=busy||!record?.reviewReady;open.disabled=busy||!record?.reviewReady||!reviewed.checked;
  }
- function clear(){generation++;busy=false;record=null;reviewed.checked=false;form.reset();controls();}
+ function clear(){delete panel.dataset.yearStatus;generation++;busy=false;record=null;reviewed.checked=false;form.reset();controls();}
  function render(data){
   record=data;reviewed.checked=false;
   signerList.replaceChildren();
-  for(const [key,label] of Object.entries(labels)){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=data.currentSigners?.[key]||'ยังไม่ได้ตั้งค่า';signerList.append(dt,dd);}
-  notice.textContent=!complete()?'ยังตั้งค่าผู้ลงนามไม่ครบ กรุณาไปตั้งค่าเอกสารก่อน':data.status==='open'?'ปีนี้เปิดแล้ว การแก้ผู้ลงนามให้ทำที่ตั้งค่าเอกสาร':data.reviewReady?'ข้อมูลตรงกับที่เตรียมไว้ ตรวจทานแล้วจึงยืนยันเปิดปี':'กดใช้ข้อมูลนี้เตรียมเปิดปี เพื่อยืนยันข้อมูลผู้ลงนามชุดปัจจุบัน';
+  panel.dataset.yearStatus=data.status;
+  const count=Object.keys(labels).filter(key=>data.currentSigners?.[key]?.trim()).length;
+  $('academicYearSignerCount').textContent=`ครบ ${count}/${Object.keys(labels).length} รายการ`;
+  $('academicYearSignerCount').dataset.complete=String(complete());
+  save.hidden=data.status==='open'||data.reviewReady;
+  $('academicYearPrepareHint').hidden=save.hidden;
+  $('academicYearOpenHint').textContent=data.reviewReady?`กำลังจะเปิดปีการศึกษา ${data.year} กรุณาตรวจข้อมูลอีกครั้งก่อนยืนยัน`:'ข้อมูลผู้ลงนามมีการเปลี่ยนแปลง กรุณาเตรียมข้อมูลชุดปัจจุบันในขั้นตอนที่ 2 อีกครั้ง';
+  open.textContent=`เปิดปีการศึกษา ${data.year}`;
+  for(const [key,label] of Object.entries(labels)){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=data.currentSigners?.[key]||'ยังไม่ได้ตั้งค่า';dd.classList.toggle('is-missing',!data.currentSigners?.[key]?.trim());signerList.append(dt,dd);}
+  notice.textContent=!data.canManage?'บัญชีนี้ดูข้อมูลได้ หากต้องการเตรียมหรือเปิดปี ให้ใช้บัญชีหัวหน้าสตาฟ เหรัญญิกของปีนี้ หรือแอดมินระบบ':!complete()?'ยังตั้งค่าผู้ลงนามไม่ครบ กรุณาไปตั้งค่าเอกสารก่อน':data.status==='open'?'ปีนี้เปิดแล้ว การแก้ผู้ลงนามให้ทำที่ตั้งค่าเอกสาร':data.reviewReady?'ข้อมูลตรงกับที่เตรียมไว้ ตรวจทานแล้วจึงยืนยันเปิดปี':'กดใช้ข้อมูลนี้เตรียมเปิดปี เพื่อยืนยันข้อมูลผู้ลงนามชุดปัจจุบัน';
   const state={unprepared:'ยังไม่เตรียมข้อมูล',draft:'บันทึกข้อมูลเตรียมเปิดปีแล้ว',open:'เปิดปีแล้ว'}[data.status];
   status.textContent=`ปีการศึกษา ${data.year} · ${state}${data.openedBy?' · เปิดโดย '+data.openedBy:''}${!data.canManage?' · ดูข้อมูลได้ จัดการได้เฉพาะหัวหน้าสตาฟหรือเหรัญญิกของปีนั้น':''}`;
  }

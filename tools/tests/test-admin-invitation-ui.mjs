@@ -4,7 +4,7 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {chromium} from '@playwright/test';
 const login=await readFile('web/partials/login.html','utf8');
 const start=login.indexOf('<button id="adminInviteOpen"');
-const markup=login.slice(start,login.indexOf('</section>',start)+10);
+const markup=login.slice(start,login.indexOf('</button>',start)+9)+login.slice(login.indexOf('<dialog id="adminInvitePanel"'),login.indexOf('</dialog>',login.indexOf('<dialog id="adminInvitePanel"'))+9);
 const css=await readFile('dist/css/style.css','utf8');
 const module=await readFile('web/js/integrations/app.admin-invitations.js','utf8');
 const html=`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><main style="max-width:560px;margin:auto;padding:20px">${markup}</main><script type="module">
@@ -25,9 +25,10 @@ const browser=await chromium.launch({headless:true});
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}`);
- await page.getByRole('button',{name:'รับคำเชิญแอดมิน',exact:true}).click();
+ await page.getByRole('button',{name:'ได้รับคำเชิญเป็นแอดมิน?',exact:true}).click();
  await page.getByRole('button',{name:'ยืนยันบัญชี Google ที่ได้รับเชิญ'}).click();
- await page.getByText('บัญชี backup@example.com ได้รับคำเชิญจาก primary@example.com').waitFor();
+ await page.locator('#adminInviteEmail').filter({hasText:'backup@example.com'}).waitFor();
+ await page.locator('#adminInviteInviter').filter({hasText:'primary@example.com'}).waitFor();
  assert.equal(await page.evaluate(()=>harness.main()),null);
  await page.getByLabel('ชื่อ',{exact:true}).fill('สมชาย');await page.getByLabel('นามสกุล',{exact:true}).fill('ทดสอบ');
  await page.getByLabel('ชื่อเล่น',{exact:true}).fill('ชาย');await page.getByLabel('เบอร์โทร',{exact:true}).fill('0812345678');
@@ -42,7 +43,7 @@ try {
  assert.equal(await page.evaluate(()=>harness.promoted()),0);
  await page.getByRole('button',{name:'เข้าสู่ระบบด้วยบัญชีที่รับตำแหน่ง'}).click();
  assert.equal(await page.evaluate(()=>harness.promoted()),1);
- await page.getByRole('button',{name:'รับคำเชิญแอดมิน',exact:true}).click();
+ await page.getByRole('button',{name:'ได้รับคำเชิญเป็นแอดมิน?',exact:true}).click();
  await page.evaluate(()=>harness.state('none'));
  await page.getByRole('button',{name:'ยืนยันบัญชี Google ที่ได้รับเชิญ'}).click();
  await page.getByText('ไม่พบคำเชิญสำหรับบัญชีนี้ กรุณาติดต่อแอดมิน').waitFor();

@@ -1398,6 +1398,9 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
     const email = (window.sgcuAuth?.auth?.currentUser?.email || "").toLowerCase();
     if (isUserAuthenticated && (pages.has("project-live-staff") || (globalThis.SGCU_APP_CONFIG?.projectLive?.enabled && ((email === "6534324223@student.chula.ac.th" || window.sgcuSystemAdminAccess?.isAdmin(email)) || (globalThis.SGCU_APP_CONFIG?.projectLive?.recordV2===true && pages.has("dashboard-staff")))) || pages.has("system-data-staff"))) pages.add("project-live-staff");
     else pages.delete("project-live-staff");
+    // System administration cannot be granted through annual position allowlists.
+    if (isUserAuthenticated && mode === "staff" && window.sgcuSystemAdminAccess?.isAdmin(email)) pages.add("system-admin-staff");
+    else pages.delete("system-admin-staff");
     return pages;
   };
   const publicAllowed = new Set(["home", "about", "news", "login"]);

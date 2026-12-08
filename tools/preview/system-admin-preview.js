@@ -13,8 +13,8 @@ function emit(){const u=auth.currentUser;push('systemAccess/status',{initialized
 setupSystemAdminAccess({auth,db:{},doc:(_,...p)=>p.join('/'),onAuthStateChanged:(_,fn)=>{changeUser=fn;fn(auth.currentUser)},onSnapshot:(path,options,next)=>{listeners.set(path,next);return()=>listeners.delete(path)}});
 const steps=[null,
  ['เริ่มจากโหมดสตาฟ','บนเว็บจริง ให้เปลี่ยนจากโหมดทั่วไปเป็นโหมดสตาฟก่อน','เปิดโหมดสตาฟ →','สิ่งที่ควรเห็น: เมนู “สตาฟและคำขอ”','previewStaffMode'],
- ['เปิดหน้าสตาฟและคำขอ','กดเมนู “สตาฟและคำขอ” ที่เพิ่งปรากฏใต้ชื่อเว็บไซต์','เปิดสตาฟและคำขอ →','สิ่งที่ควรเห็น: หน้า Staff พร้อมแท็บ “สมาชิกและคำขอ” และ “ตั้งค่าตำแหน่ง”','previewStaffMenu'],
- ['เลือกสมาชิกและคำขอ','การเชิญและถอนแอดมินอยู่ในแท็บ “สมาชิกและคำขอ”','เปิดสมาชิกและคำขอ →','สิ่งที่ควรเห็น: ส่วน “แอดมินระบบ” อยู่เหนือรายชื่อสตาฟ','staffManagementPeopleTab'],
+ ['เปิดหน้าแอดมินระบบ','กดเมนู “ผู้ใช้งาน → แอดมินระบบ”','เปิดแอดมินระบบ →','สิ่งที่ควรเห็น: หน้าแอดมินแยกจากงานสตาฟ ไม่มีตัวเลือกปี','previewStaffMenu'],
+ ['เปิดแอดมินระบบ','การเชิญและถอนแอดมินอยู่ในหน้าแอดมินระบบ','เปิดแอดมินระบบ →','สิ่งที่ควรเห็น: รายชื่อแอดมินและปุ่มเชิญแอดมิน','staffManagementPeopleTab'],
  ['ลองเชิญแอดมินสำรอง','กรอก backup@example.com ในช่องอีเมล แล้วกด “เชิญแอดมินระบบ” ปุ่มด้านล่างช่วยกรอกอีเมลให้ แต่ยังไม่บันทึก','กรอกอีเมลตัวอย่างให้ →','สิ่งที่ควรเห็น: backup@example.com อยู่ในคำเชิญที่รอรับ จากนั้นสลับเป็นบัญชีสำรอง กดรับคำเชิญแอดมิน แล้วกรอกข้อมูลและยอมรับ','systemAdminEmail'],
  ['เพิ่มสำเร็จ — ลองตรวจสิทธิ์','กดปุ่มด้านล่างเพื่อลองเป็นหัวหน้าสตาฟ ฟอร์มเพิ่มและปุ่มถอนต้องหายไป จากนั้นสลับเป็น “บัญชีสำรอง” จากช่อง “บัญชีที่กำลังทดลอง” ด้านบนเพื่อลองจัดการด้วยบัญชีใหม่','ลองเป็นหัวหน้าสตาฟ →','สิ่งที่ควรเห็น: หัวหน้าสตาฟจัดการแอดมินไม่ได้ แต่บัญชีสำรองที่เพิ่งเพิ่มจัดการได้','systemAdminPanel']];
 function updateGuide(){
@@ -29,7 +29,7 @@ function navigate(){
  $('previewGeneralMode').setAttribute('aria-pressed',String(!staffMode));$('previewStaffMode').setAttribute('aria-pressed',String(staffMode));
  $('previewPeople').hidden=positions;$('previewPositions').hidden=!positions;
  for(const [id,on] of [['staffManagementPeopleTab',!positions],['staffManagementPositionTab',positions]]){$(id).setAttribute('aria-selected',String(on));$(id).classList.toggle('is-active',on)}
- $('previewBreadcrumb').textContent=!staffMode?'โหมดทั่วไป':'โหมดสตาฟ'+(workspace?' › สตาฟและคำขอ › '+(positions?'ตั้งค่าตำแหน่ง':'สมาชิกและคำขอ › แอดมินระบบ'):'');
+ $('previewBreadcrumb').textContent=!staffMode?'โหมดทั่วไป':'โหมดสตาฟ'+(workspace?' › ผู้ใช้งาน › '+(positions?'ตั้งค่าตำแหน่ง':'แอดมินระบบ'):'');
  step=!staffMode?1:!workspace?2:positions?3:members.some(m=>m.uid==='backup')?5:4;updateGuide();
 }
 function focusTarget(id){$(id).scrollIntoView({behavior:'smooth',block:'center'});$(id).focus({preventScroll:true});}
@@ -55,7 +55,7 @@ window.fetch=async (_url,options)=>{
 $('previewStaffMode').onclick=()=>{staffMode=true;navigate()};$('previewGeneralMode').onclick=()=>{staffMode=false;navigate()};
 $('previewStaffMenu').onclick=()=>{workspace=true;navigate()};
 $('staffManagementPositionTab').onclick=()=>{positions=true;navigate()};$('staffManagementPeopleTab').onclick=()=>{positions=false;navigate()};
-$('guideAction').onclick=()=>{if(step===1){$('previewStaffMode').click();focusTarget('previewStaffMenu')}else if(step===2){$('previewStaffMenu').click();focusTarget('staffManagementPositionTab')}else if(step===3){$('staffManagementPeopleTab').click();focusTarget('systemAdminEmail')}else if(step===4){if(!window.sgcuSystemAdminAccess.isAdmin()){offline=false;chooseAccount('primary')} $('systemAdminEmail').value='backup@example.com';focusTarget('systemAdminEmail')}else{chooseAccount('head');focusTarget('systemAdminPanel')}};
+$('guideAction').onclick=()=>{if(step===1){$('previewStaffMode').click();focusTarget('previewStaffMenu')}else if(step===2){$('previewStaffMenu').click();focusTarget('systemAdminInviteToggle')}else if(step===3){$('staffManagementPeopleTab').click();focusTarget('systemAdminEmail')}else if(step===4){if(!window.sgcuSystemAdminAccess.isAdmin()){offline=false;chooseAccount('primary')} if($('systemAdminForm').hidden)$('systemAdminInviteToggle').click(); $('systemAdminEmail').value='backup@example.com';focusTarget('systemAdminEmail')}else{chooseAccount('head');focusTarget('systemAdminPanel')}};
 $('previewIdentity').onchange=e=>chooseAccount(e.target.value);
 $('previewReturnPrimary').onclick=()=>{offline=false;$('previewOffline').textContent='จำลองออฟไลน์';chooseAccount('primary');if(!members.some(m=>m.uid==='primary')){$('previewAdvanced').open=true;$('previewFeedback').textContent='บัญชีหลักถูกถอนสิทธิ์ในการทดลองแล้ว ให้เลือกบัญชีสำรอง หรือกดเริ่มทดลองใหม่';}};
 $('previewRevoke').onclick=()=>{if(!members.some(m=>m.uid===selected)){$('previewFeedback').textContent='บัญชีนี้ไม่มีสิทธิ์แอดมินอยู่แล้ว';return}if(members.length===1){$('previewFeedback').textContent='เพิ่มบัญชีสำรองก่อน เพื่อไม่ถอนแอดมินคนสุดท้าย';return}members=members.filter(m=>m.uid!==selected);emit();$('previewFeedback').textContent='ถอนสิทธิ์บัญชีที่กำลังทดลองแล้ว — ฟอร์มและรายชื่อต้องหายไป';navigate()};

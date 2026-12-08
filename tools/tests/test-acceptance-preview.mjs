@@ -4,7 +4,7 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const url=new URL(r.url());if(['http:','https:'].includes(url.protocol)&&url.hostname!=='127.0.0.1')external.push(url.origin)});
- await page.goto('http://127.0.0.1:4300/');
+ await page.goto('http://127.0.0.1:4300/acceptance');
  await expect(page.locator('#modules button')).toHaveCount(5);
  await expect(page.locator('#progress')).toContainText('ผ่าน 0 / 5');
  const preview=page.frameLocator('#preview');

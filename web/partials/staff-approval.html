@@ -366,35 +366,7 @@
           <div id="staffApprovalMainPanel" class="staff-approval-main-panel" data-view-transition>
             <label class="login-label" for="staffManagementAcademicYear">ปีที่จัดการตำแหน่ง (สำหรับคำขอเก่าที่ยังไม่มีปี ให้แอดมินตรวจและเลือกปีก่อน)</label>
             <input id="staffManagementAcademicYear" class="login-input" type="number" min="2500" max="2599" step="1" />
-          <section id="systemAdminPanel" class="panel staff-access-panel system-admin-panel" aria-labelledby="systemAdminTitle">
-            <div class="panel-header"><div><h3 id="systemAdminTitle" class="panel-title">แอดมินระบบ</h3>
-              <p class="panel-caption">ตำแหน่งระดับระบบ จัดการได้ทุกปี ไม่ผูกปีการศึกษา</p></div></div>
-            <div class="panel-body">
-              <div class="system-admin-toolbar">
-              <p id="systemAdminMessage" class="section-text-sm" role="status" aria-live="polite">เฉพาะแอดมินระบบที่จัดการตำแหน่งนี้ได้</p>
-              <button id="systemAdminRefresh" type="button" class="btn-ghost" hidden>รีเฟรชรายชื่อ</button>
-              </div>
-              <button id="systemAdminInitialize" type="button" class="btn-primary" hidden>ตั้งค่าแอดมินระบบเริ่มต้น</button>
-              <form id="systemAdminForm" class="staff-position-form" hidden>
-                <div class="staff-position-field"><label class="login-label" for="systemAdminEmail">อีเมลบัญชีที่ต้องการเชิญ</label>
-                  <input id="systemAdminEmail" class="login-input" placeholder="name@example.com" type="email" autocomplete="off" maxlength="254" required aria-describedby="systemAdminEmailHint">
-                  <p id="systemAdminEmailHint" class="section-text-sm">ใช้ Gmail หรือ Mail CHULA ได้ แม้ยังไม่เคยเข้าเว็บ เจ้าของอีเมลต้องรับคำเชิญก่อนจึงได้สิทธิ์</p></div>
-                <div class="staff-position-field"><button type="submit" class="btn-primary">เชิญแอดมินระบบ</button></div>
-              </form>
-              <p class="section-text-sm">หลังสร้างคำเชิญ ให้เจ้าของอีเมลเปิดหน้าเข้าสู่ระบบ แล้วเลือก “รับคำเชิญแอดมิน” ระบบยังไม่ส่งอีเมลอัตโนมัติ</p>
-              <ul id="systemAdminInvitations" aria-label="คำเชิญแอดมินที่รอรับ"></ul>
-              <ul id="systemAdminMembers" aria-label="ผู้ดำรงตำแหน่งแอดมินระบบ"></ul>
-              <details id="systemAdminHistory" hidden>
-                <summary>ประวัติการจัดการแอดมิน</summary>
-                <p class="section-text-sm">แสดงรายการล่าสุดก่อน เวลาไทย</p>
-                <button id="systemAdminHistoryRefresh" class="btn-ghost" type="button">รีเฟรชประวัติ</button>
-                <p id="systemAdminHistoryStatus" class="section-text-sm" role="status" aria-live="polite"></p>
-                <ol id="systemAdminHistoryEvents" aria-label="ประวัติการจัดการแอดมิน"></ol>
-                <button id="systemAdminHistoryMore" class="btn-ghost" type="button" hidden>โหลดประวัติเพิ่ม</button>
-              </details>
-              <p class="section-text-sm system-admin-note">เฉพาะแอดมินระบบแต่งตั้งหรือถอนตำแหน่งนี้ได้ และไม่สามารถถอนแอดมินคนสุดท้าย</p>
-            </div>
-          </section>
+
             <div id="staffApprovalFilters" class="filter-bar staff-member-filter-bar" aria-label="ตัวกรองสมาชิกและคำขอ">
                 <div class="filter-group filter-year">
                   <label for="staffApprovalDivisionFilter">ฝ่าย</label>
@@ -545,20 +517,33 @@
           <section id="academicYearPanel" class="panel staff-access-panel" aria-labelledby="academicYearTitle">
             <div class="panel-header"><h3 id="academicYearTitle" class="panel-title">เตรียมและเปิดปีการศึกษา</h3></div>
             <div class="panel-body">
-              <p class="section-text-sm">ปีการศึกษานับ 1 มิถุนายน–31 พฤษภาคม การเปิดปีใหม่ไม่ปิดงานหรือย้ายสิทธิ์ของปีเก่า</p>
-              <label class="login-label" for="academicYearValue">ปีการศึกษา (พ.ศ.)</label>
-              <input id="academicYearValue" class="login-input" type="number" min="2500" max="2999" step="1" />
-              <button id="academicYearLoad" class="btn-ghost" type="button">โหลดข้อมูลปี</button>
-              <p id="academicYearStatus" class="section-text-sm" role="status" aria-live="polite">เลือกปีแล้วโหลดข้อมูล</p>
-              <form id="academicYearForm" class="staff-access-form" hidden>
-                <p class="section-text-sm">ข้อมูลด้านล่างมาจากตั้งค่าเอกสารยืมรองจ่ายของปีที่เลือก หากต้องการแก้ไข ให้ไปตั้งค่าที่หน้าเอกสารแล้วกลับมาโหลดข้อมูลปีใหม่</p>
-                <dl id="academicYearSigners" class="section-text-sm"></dl>
-                <p id="academicYearSignerNotice" class="section-text-sm" role="status"></p>
-                <a id="academicYearEditSigners" class="btn-ghost" href="#project-live-staff">ไปตั้งค่าเอกสารยืมรองจ่ายของปีนี้</a>
+              <p class="academic-year-intro">ตรวจผู้ลงนามของปีที่เลือกให้ครบ ก่อนยืนยันเปิดปีการศึกษา</p>
+              <p class="section-text-sm academic-year-note">ปีการศึกษานับ 1 มิถุนายน–31 พฤษภาคม · การเปิดปีใหม่ไม่ปิดงานหรือย้ายสิทธิ์ของปีเก่า</p>
+              <div class="academic-year-step">
+                <h4 class="academic-year-heading"><span class="academic-year-number" aria-hidden="true">1</span> เลือกปีการศึกษา</h4>
+                <div class="academic-year-picker">
+                  <div><label class="login-label" for="academicYearValue">ปีการศึกษา (พ.ศ.)</label>
+                  <input id="academicYearValue" class="login-input" type="number" min="2500" max="2999" step="1" /></div>
+                  <button id="academicYearLoad" class="btn-ghost" type="button">โหลดข้อมูลปี</button>
+                </div>
+                <p id="academicYearStatus" class="academic-year-status" role="status" aria-live="polite">เลือกปีแล้วโหลดข้อมูล</p>
+              </div>
+              <form id="academicYearForm" class="staff-access-form academic-year-step" hidden>
+                <div class="academic-year-review-heading">
+                  <h4 class="academic-year-heading"><span class="academic-year-number" aria-hidden="true">2</span> ตรวจผู้ลงนาม</h4>
+                  <span id="academicYearSignerCount" class="academic-year-count"></span>
+                </div>
+                <p class="section-text-sm">ข้อมูลจาก “ตั้งค่าเอกสารยืมรองจ่าย” ของปีนี้ หากต้องการแก้ไข ให้ไปตั้งค่าที่นั่นแล้วกลับมาโหลดข้อมูลปีอีกครั้ง</p>
+                <dl id="academicYearSigners" class="academic-year-signers"></dl>
+                <a id="academicYearEditSigners" class="academic-year-settings-link" href="#project-live-staff">ไปตั้งค่าเอกสารยืมรองจ่ายของปีนี้ →</a>
+                <p id="academicYearSignerNotice" class="academic-year-notice" role="status"></p>
                 <button id="academicYearSave" type="submit" class="btn-primary">ใช้ข้อมูลนี้เตรียมเปิดปี</button>
+                <p id="academicYearPrepareHint" class="section-text-sm academic-year-note">ขั้นตอนนี้บันทึกข้อมูลที่ตรวจทานไว้ ยังไม่เปิดปีการศึกษา</p>
               </form>
-              <div id="academicYearOpenControls" hidden>
-                <label><input id="academicYearReviewed" type="checkbox" /> ตรวจข้อมูลของปีนี้ครบแล้ว</label>
+              <div id="academicYearOpenControls" class="academic-year-step academic-year-confirm" hidden>
+                <h4 class="academic-year-heading"><span class="academic-year-number" aria-hidden="true">3</span> ยืนยันเปิดปีการศึกษา</h4>
+                <p id="academicYearOpenHint" class="section-text-sm"></p>
+                <label class="academic-year-checkbox"><input id="academicYearReviewed" type="checkbox" /> <span>ฉันตรวจปีการศึกษาและข้อมูลผู้ลงนามข้างต้นครบแล้ว</span></label>
                 <button id="academicYearOpen" class="btn-primary" type="button" disabled>เปิดปีการศึกษา</button>
               </div>
             </div>

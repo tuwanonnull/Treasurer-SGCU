@@ -87,43 +87,108 @@ html[data-theme=dark] .staff-live-filter-dialog .mobile-filter-caption{color:var
 html[data-theme=dark] .staff-live-filter-dialog .mobile-filter-close{background:var(--preview-raised);color:var(--preview-accent);border-color:var(--preview-border)}
 @media(max-width:840px){.staff-live-filter-dialog[open]{position:fixed;inset:auto 10px max(10px,env(safe-area-inset-bottom,0px));width:auto;max-width:none;margin:0;border-radius:20px}}
 
-/* System position follows the Staff settings theme and spacing. */
+/* System administration uses the site's standard panels and restrained list rows. */
+#systemAdminPanel { --admin-line: #edf0f3; --admin-muted: #64748b; --admin-tint: var(--theme-pink-50,#fff7fb); --admin-accent: var(--theme-pink-800,#9d174d); display: grid; gap: var(--space-5); }
 #systemAdminPanel [hidden] { display: none !important; }
-#systemAdminPanel { box-shadow: 0 8px 20px rgba(15,23,42,.05); }
-#systemAdminPanel .panel-body { display: grid; gap: 20px; }
+#systemAdminPanel .panel { margin: 0; min-width: 0; }
+#systemAdminPanel .panel-header { margin-bottom: var(--space-2); }
+#systemAdminPanel .panel-caption { margin: 0; }
+#systemAdminPanel .panel-title { display: flex; align-items: center; gap: 8px; margin: 0; }
 #systemAdminPanel .system-admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-#systemAdminMessage { margin: 0; flex: 1; min-width: 180px; }
-#systemAdminRefresh { flex-shrink: 0; }
-#systemAdminForm { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 16px; margin: 0; padding: 16px; border: 1px solid var(--theme-border,#f3e8ef); border-radius: 12px; background: var(--theme-pink-50,#fff7fb); box-shadow: none; }
-#systemAdminForm .staff-position-field { min-width: 0; grid-column: auto; }
-#systemAdminForm .staff-position-field:last-child { padding-top: 28px; }
-#systemAdminForm input { box-sizing: border-box; width: 100%; max-width: 100%; min-height: 44px; }
-#systemAdminForm button { min-height: 44px; white-space: nowrap; }
-#systemAdminEmailHint { margin: 8px 0 0; }
-#systemAdminMembers { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-#systemAdminMembers:empty { display: none; }
-#systemAdminMembers li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--theme-border,#f3e8ef); }
-#systemAdminMembers li:first-child { padding-top: 0; }
-#systemAdminMembers .system-admin-member { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
-#systemAdminMembers .system-admin-email { font-weight: 500; }
-#systemAdminMembers .system-admin-scope { font-size: 12px; color: var(--theme-pink-700,#9d3c70); }
-#systemAdminMembers button { flex-shrink: 0; min-height: 40px; }
-#systemAdminMembers button:disabled { opacity: .45; cursor: not-allowed; }
-#systemAdminPanel .system-admin-note { margin: 0; font-size: 12px; line-height: 1.7; }
-html[data-theme=dark] #systemAdminForm { background: var(--preview-raised); border-color: var(--preview-border); }
-html[data-theme=dark] #systemAdminMembers li { border-color: var(--preview-border); }
-html[data-theme=dark] #systemAdminMembers .system-admin-scope { color: var(--preview-accent); }
+#systemAdminPanel .system-admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#systemAdminMessage:empty { display: none; }
+#systemAdminPanel .system-admin-page-header { margin: 0 0 4px; align-items: flex-start; }
+#systemAdminPanel .system-admin-page-header .system-admin-actions { margin-left: auto; }
+#systemAdminMessage { margin: 0; flex: 1; min-width: 180px; color: var(--admin-muted); overflow-wrap: anywhere; }
+#systemAdminPanel button { flex: 0 0 auto; }
+#systemAdminPanel .system-admin-count { background: var(--admin-tint); color: var(--admin-accent); border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 400; white-space: nowrap; }
+#systemAdminPanel :is(.system-admin-scope-label,.system-admin-scope,.system-admin-protected) { font-size: 12px; font-weight: 400; color: var(--admin-muted); }
+#systemAdminPanel :is(#systemAdminMembers,#systemAdminInvitations) { list-style: none; margin: 0; padding: 0; }
+#systemAdminPanel :is(#systemAdminMembers,#systemAdminInvitations) li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--admin-line); }
+#systemAdminPanel :is(#systemAdminMembers,#systemAdminInvitations) li:last-child { border-bottom: 0; }
+#systemAdminPanel .system-admin-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#systemAdminPanel .system-admin-avatar { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; background: var(--admin-tint); color: var(--admin-accent); font-size: 16px; font-weight: 500; }
+#systemAdminPanel .system-admin-member { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+#systemAdminPanel .system-admin-email { font-size: 14px; font-weight: 400; }
+#systemAdminPanel .system-admin-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
+#systemAdminPanel .system-admin-remove { border-color: var(--admin-line); color: var(--admin-muted); background: transparent; }
+#systemAdminPanel .system-admin-remove:not(:disabled):hover { color: var(--admin-accent); border-color: currentColor; background: var(--admin-tint); }
+#systemAdminPanel .system-admin-note { margin: 0; border-top: 1px solid var(--admin-line); padding-top: 12px; font-size: 12px; font-weight: 400; color: var(--admin-muted); line-height: 1.7; }
+#systemAdminForm { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+#systemAdminPanel .system-admin-invite-row { display: flex; align-items: flex-end; gap: 12px; }
+#systemAdminPanel .system-admin-email-field { flex: 1; min-width: 0; }
+#systemAdminForm input { box-sizing: border-box; width: 100%; max-width: 100%; margin: 0; min-height: 44px; font: inherit; font-size: 16px; }
+#systemAdminForm p { margin: 0; line-height: 1.7; }
+#systemAdminPanel .system-admin-invite-hint { padding: 12px 14px; border-radius: 10px; background: var(--admin-tint); font-size: 13px; font-weight: 400; }
+#systemAdminPanel .system-admin-invite-hint span { display: block; color: var(--admin-muted); font-size: 12px; }
+#systemAdminPanel .system-admin-history-caption { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--admin-muted); }
+#systemAdminPanel .system-admin-history-body { padding-top: 0; }
+#systemAdminHistoryEvents { list-style: none; padding: 0; margin: 0; }
+#systemAdminHistoryEvents li { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 14px 0; border-bottom: 1px solid var(--admin-line); font-size: 13px; overflow-wrap: anywhere; }
+#systemAdminHistoryEvents strong { font-weight: 500; }
+#systemAdminPanel .system-admin-history-time { margin-left: auto; font-size: 12px; color: var(--admin-muted); }
+#systemAdminPanel .system-admin-history-detail { width: 100%; font-weight: 400; line-height: 1.7; }
+html[data-theme=dark] #systemAdminPanel { --admin-line: var(--preview-border,#493440); --admin-tint: var(--preview-raised,#30252c); --admin-accent: var(--preview-accent,#f9a8d4); --admin-muted: var(--preview-muted,#b8b8b8); }
 @media(max-width:600px) {
-  #systemAdminForm { grid-template-columns: minmax(0,1fr); padding: 14px; gap: 12px; }
-  #systemAdminForm .staff-position-field:last-child { padding-top: 0; }
-  #systemAdminForm button { width: 100%; }
-  #systemAdminForm input { font-size: 16px; }
-  #systemAdminMembers li { align-items: flex-start; flex-direction: column; gap: 10px; }
+  #systemAdminPanel { gap: var(--space-4); }
+  #systemAdminMessage { flex-basis: 100%; }
+  #systemAdminPanel .system-admin-actions { justify-content: flex-end; width: 100%; }
+  #systemAdminPanel .system-admin-scope-label { display: none; }
+  #systemAdminPanel .system-admin-invite-row { align-items: stretch; flex-direction: column; }
+  #systemAdminPanel :is(#systemAdminMembers,#systemAdminInvitations) li { align-items: stretch; flex-direction: column; gap: 12px; padding: 16px 0; }
+  #systemAdminPanel .system-admin-row-actions { justify-content: space-between; padding-left: 52px; }
+  #systemAdminPanel .system-admin-history-time { margin-left: 0; }
+  #systemAdminPanel #systemAdminInvitations button { align-self: flex-end; }
 }
 
-#systemAdminInvitations { list-style: none; margin: 0; padding: 0; }
-#systemAdminInvitations:empty { display: none; }
-#systemAdminInvitations li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--theme-border); }
-#systemAdminInvitations span { overflow-wrap: anywhere; min-width: 0; }
 #academicYearPanel [hidden] { display: none !important; }
 #academicYearPanel .login-input { box-sizing: border-box; max-width: 100%; }
+
+/* Annual setup: select the year, review shared document settings, then confirm. */
+#academicYearPanel { --year-border: var(--theme-border,#eadfe5); --year-surface: var(--theme-pink-50,#fff7fb); --year-accent: var(--theme-pink-800,#9d174d); }
+#academicYearPanel .panel-body { display: grid; gap: 18px; }
+#academicYearPanel .academic-year-intro { margin: 0; font-weight: 500; }
+#academicYearPanel .academic-year-note { margin: 0; line-height: 1.7; }
+#academicYearPanel .academic-year-step { display: grid; gap: 16px; padding: 20px; margin: 0; border: 1px solid var(--year-border); border-radius: 14px; background: transparent; box-shadow: none; min-width: 0; }
+#academicYearPanel .academic-year-heading { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; font-weight: 500; }
+#academicYearPanel .academic-year-number { display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: var(--year-surface); color: var(--year-accent); font-size: 14px; }
+#academicYearPanel .academic-year-picker { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+#academicYearPanel .academic-year-picker > div { flex: 1; min-width: 150px; max-width: 260px; }
+#academicYearPanel .login-input { width: 100%; min-height: 44px; margin: 0; font-size: 16px; }
+#academicYearPanel :is(button,.academic-year-settings-link) { min-height: 44px; }
+#academicYearPanel button { justify-self: start; white-space: normal; }
+#academicYearPanel button:disabled { opacity: .5; cursor: not-allowed; }
+#academicYearPanel .academic-year-status { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--year-surface); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+#academicYearPanel .academic-year-review-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+#academicYearPanel .academic-year-count { font-size: 12px; border: 1px solid var(--year-border); border-radius: 20px; padding: 4px 10px; }
+#academicYearPanel .academic-year-signers { display: grid; grid-template-columns: minmax(120px,1fr) minmax(0,2fr); margin: 0; font-size: 14px; }
+#academicYearPanel .academic-year-signers :is(dt,dd) { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--year-border); overflow-wrap: anywhere; }
+#academicYearPanel .academic-year-signers dt { padding-right: 16px; font-weight: 400; }
+#academicYearPanel .academic-year-signers dd { font-weight: 500; }
+#academicYearPanel .is-missing { color: var(--year-accent); }
+#academicYearPanel .academic-year-settings-link { display: flex; align-items: center; justify-self: start; color: var(--year-accent); text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
+#academicYearPanel .academic-year-notice { margin: 0; padding-left: 12px; border-left: 3px solid var(--year-accent); font-size: 14px; line-height: 1.7; }
+#academicYearPanel .academic-year-confirm { background: var(--year-surface); }
+#academicYearPanel .academic-year-checkbox { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; line-height: 1.7; }
+#academicYearReviewed { width: 20px; height: 20px; margin: 3px 0; flex-shrink: 0; accent-color: var(--year-accent); }
+#academicYearPanel[data-year-status=open] .academic-year-status { border-left: 3px solid var(--year-accent); font-weight: 500; }
+html[data-theme=dark] #academicYearPanel { --year-border: var(--preview-border,#493440); --year-surface: var(--preview-raised,#30252c); --year-accent: var(--preview-accent,#f9a8d4); }
+@media(max-width:600px) {
+  #academicYearPanel .academic-year-step { padding: 14px; }
+  #academicYearPanel .academic-year-signers { grid-template-columns: minmax(0,1fr); }
+  #academicYearPanel .academic-year-signers dt { padding: 12px 0 2px; border: 0; font-size: 12px; }
+  #academicYearPanel .academic-year-signers dd { padding: 0 0 12px; }
+  #academicYearPanel button { width: 100%; }
+  #academicYearPanel .academic-year-picker > div { max-width: none; }
+}
+
+#systemAdminHistoryStatus:empty { display: none; }
+#systemAdminHistoryEvents:empty { margin: 0; }
+
+#systemAdminHistoryStatus { margin: 0; padding-top: 12px; }
+
+/* Use the shared framed empty state and borrowing-queue header rhythm. */
+#systemAdminPanel .system-admin-empty { height: auto; }
+[data-page="staff-approval"] .panel > .panel-header { margin-bottom: var(--space-2); }
+[data-page="staff-approval"] .panel-header :is(.panel-title,.panel-caption) { margin: 0; }
+#staffApprovalMessage:empty { display: none; }
