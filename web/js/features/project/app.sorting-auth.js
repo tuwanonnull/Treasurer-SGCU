@@ -1715,18 +1715,8 @@ function updateNavForStaff(staffUser) {
   if (!navLinksAll.length || !staffUser) return;
   if (staffViewMode !== "staff") return;
 
-  const allowedStaffPages = getAllowedStaffPagesByProfile(staffUser);
-  if (getAllowedPagesForCurrentState().has("system-data-staff")) {
-    allowedStaffPages.add("activity-log-staff");
-    allowedStaffPages.add("visitor-stats-staff");
-  }
-  if (isUserAuthenticated) allowedStaffPages.add("account-work");
-  // This page is authorized independently of legacy staff position catalogs.
-  if (getAllowedPagesForCurrentState().has("project-live-staff")) {
-    allowedStaffPages.add("project-live-staff");
-  } else {
-    allowedStaffPages.delete("project-live-staff");
-  }
+  // Use the same effective permissions as routing, including system-admin grants.
+  const allowedStaffPages = getAllowedPagesForCurrentState();
 
   navLinksAll.forEach((link) => {
     const page = link.dataset.page || "";
