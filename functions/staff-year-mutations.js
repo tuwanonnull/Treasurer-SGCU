@@ -9,7 +9,7 @@ export function positionYear(position={}){
  if(explicit&&(!validAcademicYear(explicit)||(coded&&explicit!==coded)))fail(400,'ปีตำแหน่งไม่ตรงกับรหัสตำแหน่ง');
  return explicit||coded;
 }
-const positionsOf=profile=>Array.isArray(profile?.positions)&&profile.positions.length?profile.positions:profile?.positionCode?[{name:profile.position||'',code:profile.positionCode,yy:profile.positionCodeYY||profile.divisionCodeYY||'',zz:profile.positionCodeZZ||'',allowedPages:profile.allowedPages||[],sourceApplicationId:profile.sourceApplicationId||'',...(profile.academicYear?{academicYear:profile.academicYear}:{})}]:[];
+const positionsOf=profile=>Array.isArray(profile?.positions)&&profile.positions.length?profile.positions:profile?.positionCode?[{...(profile.active===false?{active:false}:{}),...(profile.revoked===true?{revoked:true}:{}),...(profile.revokedAt?{revokedAt:profile.revokedAt}:{}),name:profile.position||'',code:profile.positionCode,yy:profile.positionCodeYY||profile.divisionCodeYY||'',zz:profile.positionCodeZZ||'',allowedPages:profile.allowedPages||[],sourceApplicationId:profile.sourceApplicationId||'',...(profile.academicYear?{academicYear:profile.academicYear}:{})}]:[];
 const key=p=>String(p.sourceApplicationId||p.code||'');
 const authority=p=>({name:p.name||'',code:p.code||'',academicYear:positionYear(p),allowedPages:[...(p.allowedPages||[])].sort(),active:p.active!==false,revoked:p.revoked===true||!!p.revokedAt,sourceApplicationId:p.sourceApplicationId||''});
 const comparable=value=>{

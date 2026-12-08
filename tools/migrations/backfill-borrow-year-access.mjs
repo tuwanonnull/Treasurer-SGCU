@@ -8,7 +8,7 @@ const require=createRequire(new URL('../../functions/package.json',import.meta.u
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore,FieldValue}=require('firebase-admin/firestore');
 const app=initializeApp({projectId:project}),db=getFirestore(app);
-const positionsOf=p=>Array.isArray(p.positions)&&p.positions.length?p.positions:p.positionCode?[{code:p.positionCode,name:p.position,academicYear:p.academicYear,allowedPages:p.allowedPages||[]}]:[];
+const positionsOf=p=>Array.isArray(p.positions)&&p.positions.length?p.positions:p.positionCode?[{...(p.active===false?{active:false}:{}),...(p.revoked===true?{revoked:true}:{}),...(p.revokedAt?{revokedAt:p.revokedAt}:{}),code:p.positionCode,name:p.position,academicYear:p.academicYear,allowedPages:p.allowedPages||[]}]:[];
 let inspected=0,changed=0,unresolved=0;
 try{
  const refs=await db.collection('staffProfiles').listDocuments();

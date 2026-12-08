@@ -64,3 +64,13 @@ test('revoked flag blocks actor authority and cannot be cleared by another year 
  await f.mutate('admin',[f.op(path,{positions:[{...f.records.get(path).positions[0],revoked:false},position('2569')]})]);
  assert.deepEqual(f.records.get(path).borrowAcademicYears,['2568','2569']);
 });
+
+test('routine legacy profile edits preserve revocation and cannot rebuild grants',async()=>{
+ for(const flag of [{revoked:true},{revokedAt:123},{active:false}]){
+  const f=fixture(),path='staffProfiles/legacy@example.com';
+  f.records.set(path,{position:'เหรัญญิก',positionCode:'SGCU69.10.00.01-001',...flag});
+  await f.mutate('admin',[f.op(path,{name:'แก้ข้อมูลทั่วไป'})]);
+  assert.deepEqual(f.records.get(path).headAcademicYears,[]);
+  for(const [key,value] of Object.entries(flag))assert.equal(f.records.get(path).positions[0][key],value);
+ }
+});

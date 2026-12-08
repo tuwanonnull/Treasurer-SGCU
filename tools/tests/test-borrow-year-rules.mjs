@@ -44,4 +44,12 @@ await commit('owner',[write(`staffProfiles/${head}`,{role:'0',positions:Array.fr
 await commit(head,[write('borrowAssetRequests/boundary-june',{status:'rejected'},['status'])]);
 await commit('owner',[write(`staffProfiles/${head}`,{disabled:true},['disabled'])]);
 await commit(head,[write('borrowAssetRequests/boundary-june',{status:'approved'},['status'])],403);
+// Legacy single-position records must honor every revocation marker too.
+const legacy={role:'0',position:'เหรัญญิก',positionCode:'SGCU69.10.00.01-001'};
+await commit('owner',[write(`staffProfiles/${head}`,legacy)]);
+await commit(head,[write('borrowAssetRequests/boundary-june',{status:'approved'},['status'])]);
+for(const flag of [{revoked:true},{revokedAt:123},{active:false}]){
+ await commit('owner',[write(`staffProfiles/${head}`,{...legacy,...flag})]);
+ await commit(head,[write('borrowAssetRequests/boundary-june',{status:'rejected'},['status'])],403);
+}
 console.log('Borrow annual rules: June boundary, forgery, old/new year checks, delete, cross-year reads, conflict, 30th assignment and disabled actor passed.');

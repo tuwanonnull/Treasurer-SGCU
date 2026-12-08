@@ -37,7 +37,7 @@ export async function mutateBudgetRound(header,input,{auth,db,timestamp,now=()=>
    if(temporary.active!==true||(temporary.status&&temporary.status!=='approved')||temporary.email!==email||!temporary.startsAt?.toMillis||!temporary.endsAt?.toMillis||temporary.startsAt.toMillis()>now()||temporary.endsAt.toMillis()<=now())fail(403,'สิทธิ์เข้าระบบหมดอายุหรือถูกถอน');
   }
   const profileSnap=await tx.get(db.collection('staffProfiles').doc(user.email.toLowerCase())),p=profileSnap.exists?profileSnap.data():{};
-  const years=p.active===false||p.disabled===true?[]:deriveBudgetAcademicYears(p.positions?.length?p.positions:[{code:p.positionCode,name:p.position,academicYear:p.academicYear,allowedPages:p.allowedPages}]);
+  const years=p.active===false||p.disabled===true?[]:deriveBudgetAcademicYears(p.positions?.length?p.positions:[{...(p.active===false?{active:false}:{}),...(p.revoked===true?{revoked:true}:{}),...(p.revokedAt?{revokedAt:p.revokedAt}:{}),code:p.positionCode,name:p.position,academicYear:p.academicYear,allowedPages:p.allowedPages}]);
   const can=year=>access.active||years.includes(year);
   const snap=await tx.get(ref),settings=snap.exists?snap.data():{},rounds=roundsOf(settings),old=rounds.find(r=>r.id===input.id);
   if((old&&!can(normalizeBudgetRound(old).year))||(next&&!can(next.year))||(!old&&!next))fail(403,'ไม่มีสิทธิ์จัดการรอบของปีการศึกษานี้');
