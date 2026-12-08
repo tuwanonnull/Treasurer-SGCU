@@ -515,3 +515,8 @@ Legacy meetings/polls missing academicYear require explicit source review before
 ### Coordinated release preparation (2026-12-08)
 
 The user requested continuation of the production migration/publication plan. `tools/migrations/apply-reviewed-academic-years.mjs` defaults to dry-run and consumes the private reviewed plan. Apply validates every document fingerprint and source evidence in one transaction before any write; it stores the reviewed before-state in a deterministic audit record and recognizes repeats. The emulator verifies whole-batch refusal after a changed source, successful atomic application, audit before-state and idempotence. Release order: Functions, reviewed data and derived grants, rules, then Pages; rerun the read-only audit after migration.
+
+
+### Single signer settings entry point (2026-12-08)
+
+The year-opening panel now displays current document signers read-only and links to the document settings for that selected year. The new `prepare` action snapshots signers directly from the server settings after matching their revision; the browser does not submit signer fields. Missing signers block preparation, changed signers invalidate review, and manual opening still requires confirmation. Existing `saveDraft` remains for older clients during rollout. Deploy academicYears before the frontend. No record migration is needed. Functions, static checks/build and mobile UI flow tests passed.

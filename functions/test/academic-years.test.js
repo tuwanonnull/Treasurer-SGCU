@@ -80,3 +80,22 @@ test('revoked position flags immediately block year opening and signer changes',
   await assert.rejects(f.call('head69',{action:'saveSigners',year:'2569',revision:row.revision,signers}),{status:403});
  }
 });
+
+test('prepare takes current document signers and rejects stale signer review',async()=>{
+ const f=createAcademicYearTestRuntime();
+ let row=await f.call('head69',{action:'get',year:'2569'});
+ await assert.rejects(f.call('head69',{action:'prepare',year:'2569',version:0,revision:row.revision}),{status:400});
+ await f.call('head69',{action:'saveSigners',year:'2569',revision:row.revision,signers});
+ await assert.rejects(f.call('head69',{action:'prepare',year:'2569',version:0,revision:row.revision}),{status:409});
+ row=await f.call('head69',{action:'get',year:'2569'});
+ await assert.rejects(f.call('head68',{action:'prepare',year:'2569',version:0,revision:row.revision}),{status:403});
+ const draft=await f.call('head69',{action:'prepare',year:'2569',version:0,revision:row.revision});
+ assert.deepEqual(draft.signers,signers);assert.equal(draft.reviewReady,true);
+ await f.call('head69',{action:'saveSigners',year:'2569',revision:row.revision,signers:{...signers,treasurerName:'ล่าสุด'}});
+ assert.equal((await f.call('head69',{action:'get',year:'2569'})).reviewReady,false);
+ await assert.rejects(f.call('head69',{action:'open',year:'2569',version:1,reviewed:true}),{status:409});
+ row=await f.call('head69',{action:'get',year:'2569'});
+ await f.call('head69',{action:'prepare',year:'2569',version:1,revision:row.revision});
+ await f.call('head69',{action:'open',year:'2569',version:2,reviewed:true});
+ assert.equal((await f.call('head69',{action:'getSigners',year:'2569'})).signers.treasurerName,'ล่าสุด');
+});
