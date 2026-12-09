@@ -440,6 +440,24 @@
   html[data-theme="dark"] body .budget-round-delete-step-text { color: var(--preview-muted); }
   html[data-theme="dark"] body #budgetRepresentativeApplicationModal .budget-representative-modal-dialog,
   html[data-theme="dark"] body #staffApplicationModal .staff-application-modal-dialog { background: var(--preview-surface); }
+  html[data-theme="dark"] body #staffApplicationModal .staff-application-result-field {
+    background: transparent;
+    color: var(--preview-text);
+    border-color: var(--preview-border);
+  }
+  html[data-theme="dark"] body #staffApplicationModal .staff-application-result-field > .login-label {
+    color: var(--preview-muted);
+  }
+  html[data-theme="dark"] body #staffApplicationModal #staffApplicationResolvedPosition {
+    background: transparent;
+    color: var(--preview-text);
+    border: 0;
+    box-shadow: none;
+  }
+  html[data-theme="dark"] body #staffApplicationModal #staffApplicationResolvedPosition::placeholder {
+    color: var(--preview-muted);
+    opacity: 1;
+  }
   html[data-theme="dark"] body #budgetRepresentativeApplicationModal td { color: var(--preview-muted); }
   html[data-theme="dark"] body :is(#staffApplicationMyTableBody, #meetingRoomAllTableBody) tr { background: var(--preview-surface); }
   html[data-theme="dark"] body :is(.auth-alert-message, .budget-round-info) { background: var(--preview-raised); color: var(--preview-muted); border-color: var(--preview-border); }

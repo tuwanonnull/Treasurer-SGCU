@@ -1,9 +1,10 @@
 /* Authenticated work queue view. Data subscriptions are managed by app.account-work-data.js. */
 (() => {
-  const services = { budget: 'งบประมาณ', borrow: 'ยืม–คืนพัสดุ', meeting: 'ห้องประชุม', temporary: 'สิทธิ์ชั่วคราว', representative: 'ตัวแทนองค์กร' };
+  const services = { staff: 'สตาฟและคำขอ', budget: 'งบประมาณ', borrow: 'ยืม–คืนพัสดุ', meeting: 'ห้องประชุม', temporary: 'สิทธิ์ชั่วคราว', representative: 'ตัวแทนองค์กร' };
   const icons = {
+    staff: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 9-6"/><circle cx="18" cy="17" r="3"/><circle cx="18" cy="17" r="1"/><path d="M18 12v2m0 6v2m-5-5h2m6 0h2m-8.5-3.5 1.4 1.4m4.2 4.2 1.4 1.4m0-7-1.4 1.4m-4.2 4.2-1.4 1.4"/>',
     temporary: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
-    representative: '<circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>',
+    representative: '<path d="m3 9 9-6 9 6H3Zm2 0v11m5-11v11m4-11v11m5-11v11M3 21h18"/>',
     budget: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5M8 16h8"/>',
     borrow: '<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M7 5l9 4"/>',
     meeting: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 5h3"/>'

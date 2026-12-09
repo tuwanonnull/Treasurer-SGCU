@@ -304,7 +304,6 @@ function mountAdvanceLoanForm(panel, project) {
   const field = (name, label, type = "text") => `<label class="project-document-field" data-field="${name}">${escapeHtml(label)} *<input class="login-input" name="${name}" type="${type}" maxlength="150" required></label>`;
   panel.innerHTML = `<h3>สร้างเอกสารยืมรองจ่าย</h3>
     <p class="project-document-download-hint">แนะนำให้ดาวน์โหลดเอกสารผ่านคอมพิวเตอร์ (PC/Desktop)</p>
-    <p class="project-document-context">กรอกข้อมูลผู้ลงนามเพื่อตรวจสอบเอกสารก่อนพิมพ์</p>
     <form class="project-document-form" novalidate>
       <div class="receipt-live-workspace" data-view="edit">
         <div class="receipt-live-switch" role="group" aria-label="มุมมองเอกสาร">

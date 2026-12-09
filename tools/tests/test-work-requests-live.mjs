@@ -9,13 +9,20 @@ const window={sgcuFirestore:firestore,sgcuWork:{setLiveState:(rows,staff)=>{disp
 const context={window,document:{getElementById:node,querySelectorAll:()=>[],addEventListener:()=>{}},Intl,Date,console,SGCU_APP_CONFIG:{documents:{signersByAcademicYear:{2568:{approvalMeetingBody:'สภานิสิต'},2569:{approvalMeetingBody:'คณะกรรมการบริหารสโมสรนิสิตจุฬาลงกรณ์มหาวิทยาลัย'}}}}};
 vm.runInNewContext(await readFile(new URL('../../web/js/features/account-work/app.account-work-data.js',import.meta.url),'utf8'),context);
 const auth=detail=>events.get('sgcu:staff-auth-updated')({detail});
-const pages=['budget-approval-staff','borrow-assets-staff','meeting-room-staff','staff-temporary-access-staff','org-representative-approval-staff'];
+const pages=['budget-approval-staff','borrow-assets-staff','meeting-room-staff','staff-temporary-access-staff','org-representative-approval-staff','staff-approval'];
 auth({isAuthenticated:true,email:'1234567890@alumni.chula.ac.th',hasStaff:true,isHeadStaff:true,allowedPages:pages});
 const sub=(collection,mode)=>subscriptions.find(s=>!s.stopped && s.query.collection===collection && (mode==='normal' ? s.query.id || s.query.constraints?.some(c=>c.field && c.field!=='status') : !s.query.id && !s.query.constraints?.some(c=>c.field && c.field!=='status')));
 const doc=(id,data)=>({id,data:()=>data});
 const feed=(collection,mode,data)=>sub(collection,mode).success({size:1,docs:[doc('test',data)]});
 const row=(service,mode)=>displayed.find(r=>r.service===service && r.mode===mode);
 const wait='รอการดำเนินการจากผู้เกี่ยวข้อง';
+assert.equal(sub('staffApplications','normal'),undefined);
+for (const status of ['pending','approved','rejected']) {
+ feed('staffApplications','staff',{status,requestType:'staff_application',applicantName:'Applicant',requestedPosition:'Treasurer'});
+ assert.equal(row('staff','staff')?.next || null,status==='pending'?'รอพิจารณาคำขอสมัครสตาฟ':null);
+ if(status==='pending') { assert.equal(row('staff','staff').org,'Treasurer'); assert.equal(window.sgcuWorkAction(row('staff','staff')).page,'staff-approval'); }
+}
+
 assert.equal(sub('budgetApprovalRequests','normal').query.constraints[0].value,'1234567890@student.chula.ac.th');
 assert.equal(sub('authEmailAccess','normal').query.id,'1234567890@alumni.chula.ac.th');
 assert.equal(sub('organizationRepresentativeApplications','normal'),undefined);
@@ -80,7 +87,7 @@ const old=sub('budgetApprovalRequests','normal');const start=subscriptions.lengt
 auth({isAuthenticated:true,email:'other@example.com',hasStaff:true,isHeadStaff:false,allowedPages:pages});assert.ok(subscriptions.slice(0,start).every(s=>s.stopped));assert.equal(displayed.length,0);
 old.success({size:1,docs:[doc('stale',{status:'pending'})]});assert.equal(displayed.length,0);
 assert.equal(window.sgcuWorkAction({service:'temporary',recordId:'x',mode:'staff'}),null);
-assert.equal(sub('authEmailAccess','staff'),undefined);assert.equal(sub('organizationRepresentativeApplications','staff'),undefined);
+assert.equal(sub('staffApplications','staff'),undefined);assert.equal(sub('authEmailAccess','staff'),undefined);assert.equal(sub('organizationRepresentativeApplications','staff'),undefined);
 sub('budgetApprovalRequests','normal').failure({code:'permission-denied'});assert.match(node('live-work-status').textContent,/ไม่มีสิทธิ์/);
 events.get('sgcu:auth-state')({detail:{isAuthenticated:false}});assert.equal(displayed.length,0);assert.equal(hasStaff,false);assert.ok(subscriptions.every(s=>s.stopped));
 assert.equal(window.sgcuWorkAction(savedActionRow),null);

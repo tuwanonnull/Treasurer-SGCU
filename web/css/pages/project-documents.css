@@ -144,6 +144,16 @@ html[data-theme="dark"] .project-document-selector .project-document-types > but
 
 /* Use the available form width, including when a preview occupies half the modal. */
 .receipt-live-workspace > [data-receipt-fields] { container-type: inline-size; }
+@media (min-width: 701px) and (min-height: 600px) {
+  #advanceLoanPanel .receipt-live-workspace > [data-receipt-fields] {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+    max-height: calc(100dvh - 180px);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
 .receipt-live-workspace .project-document-grid { align-items: end; }
 @container (min-width: 360px) {
   .receipt-live-workspace .project-document-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

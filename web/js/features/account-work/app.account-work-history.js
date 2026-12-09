@@ -3,7 +3,7 @@
   const PAGE_SIZE = 20;
   // Bound scans for derived terminal states (expired bookings/access), even on busy collections.
   const MAX_QUERIES_PER_PAGE = 12;
-  const codeFields = {budget:['requestNo','projectCodeGenerated'],borrow:['requestNo'],meeting:['requestNo','bookingNo'],temporary:['requestNo'],representative:['requestNo']};
+  const codeFields = {staff:['requestNo'],budget:['requestNo','projectCodeGenerated'],borrow:['requestNo'],meeting:['requestNo','bookingNo'],temporary:['requestNo'],representative:['requestNo']};
   const millis = value => value?.toMillis?.() ?? (value?.seconds !== undefined ? value.seconds * 1000 : value ? new Date(value).getTime() : NaN);
   const dateText = value => Number.isFinite(millis(value)) ? new Date(millis(value)).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'}) : 'ไม่ระบุวันที่';
   const currentYear = () => {
@@ -26,7 +26,7 @@
       return d.active===false || millis(d.endsAt)<=now ? 'done' : null;
     }
     if (['returned','completed','no_show'].includes(status)) return 'done';
-    if (status==='approved' && (service==='representative' || service==='budget' && mode==='staff')) return 'done';
+    if (status==='approved' && (['representative','staff'].includes(service) || service==='budget' && mode==='staff')) return 'done';
     if (service==='meeting' && status==='approved' && Date.parse(`${d.date}T${d.endTime || '23:59'}:00+07:00`) < now) return 'done';
     return null;
   }
@@ -38,7 +38,7 @@
     const orgValue=d.organizationName || d.projectDept || d.organization || d.requester?.organizationName;
     let org=String(typeof orgValue==='object' ? orgValue?.organizationName || orgValue?.name || 'ไม่ระบุหน่วยงาน' : orgValue || 'ไม่ระบุหน่วยงาน');
     if (service==='budget' && d.estimatedExpense!==undefined && Number.isFinite(Number(d.estimatedExpense))) org+=` · ${Number(d.estimatedExpense).toLocaleString('th-TH')} บาท`;
-    const title=service==='meeting'?(ctx.roomName?.(d.roomId) || d.roomName || 'ห้องประชุม'):['temporary','representative'].includes(service)?(d.name || d.applicant?.displayName || d.applicant?.name || d.applicantName || d.applicantEmail || d.email):(d.projectName || d.borrowProjectName || (d.assets || []).map(a=>a.name).filter(Boolean).join(', '));
+    const title=service==='meeting'?(ctx.roomName?.(d.roomId) || d.roomName || 'ห้องประชุม'):['temporary','representative','staff'].includes(service)?(d.name || d.applicant?.displayName || d.applicant?.name || d.applicantName || d.applicantEmail || d.email):(d.projectName || d.borrowProjectName || (d.assets || []).map(a=>a.name).filter(Boolean).join(', '));
     return {id:`history-${mode}-${service}-${encodeURIComponent(doc.id)}`,recordId:doc.id,history:true,mode,service,title:String(title || 'รายการไม่ระบุชื่อ'),org,purpose:service==='meeting'?String(d.purpose || d.projectName || ''):'',requestNo:String(d.requestNo || d.projectCodeGenerated || d.bookingNo || ''),status,outcome,bucket:'done',due:null,badgeTone:outcome==='rejected'?'rejected':outcome==='cancelled' || raw==='no_show'?'warning':'approved',updatedMs:millis(d.updatedAt),deadline:'อัปเดต '+dateText(d.updatedAt),next:status,note:service === 'meeting' ? String(d.staffNote || d.reviewReason || d.rejectionReason || d.reason || '').replace(/^\s*\[NO_SHOW\]\s*/i, '').trim() : String(d.staffNote || d.reviewReason || d.rejectionReason || d.reason || ''),steps:[d.createdAt || d.requestedAt?'ยื่นคำขอ · '+dateText(d.createdAt || d.requestedAt):null,`${status} · อัปเดต ${dateText(d.updatedAt)}`].filter(Boolean)};
   }
   function bounds(filters) {
@@ -73,7 +73,7 @@
     if (!ctx.state.isAuthenticated || !ctx.state.email) return streams;
     for (const [service,collection,page,ownerField] of ctx.definitions) {
       if (filters.service!=='all' && filters.service!==service) continue;
-      if (mode==='staff' && !ctx.allowedServices.includes(service) || mode==='normal' && service==='representative') continue;
+      if (mode==='staff' && !ctx.allowedServices.includes(service) || mode==='normal' && ['representative','staff'].includes(service)) continue;
       const fields=filters.query?codeFields[service]:[null];
       for (const codeField of fields) {
         const constraints=[];

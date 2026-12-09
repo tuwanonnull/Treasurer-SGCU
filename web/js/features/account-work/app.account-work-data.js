@@ -4,14 +4,15 @@
  const $ = id => document.getElementById(id);
  $('work-panel').dataset.live = 'true';
  const definitions = [
+  ['staff','staffApplications','staff-approval','applicantEmail'],
   ['budget','budgetApprovalRequests','budget-approval-staff','requester.accountEmail'],
   ['borrow','borrowAssetRequests','borrow-assets-staff','requesterEmail'],
   ['meeting','meetingRoomBookings','meeting-room-staff','requesterEmail'],
   ['temporary','authEmailAccess','staff-temporary-access-staff','email'],
   ['representative','organizationRepresentativeApplications','org-representative-approval-staff','applicantEmail']
  ];
- const queueStatuses = {representative:['pending'],budget:['pending','reviewing'],borrow:['pending','approved','received'],meeting:['pending','cancel_requested','reschedule_requested']};
- const labels = {budget:'งบประมาณ',borrow:'พัสดุ',meeting:'ห้องประชุม',temporary:'สิทธิ์ชั่วคราว',representative:'ตัวแทนองค์กร'};
+ const queueStatuses = {staff:['pending'],representative:['pending'],budget:['pending','reviewing'],borrow:['pending','approved','received'],meeting:['pending','cancel_requested','reschedule_requested']};
+ const labels = {staff:'สตาฟและคำขอ',budget:'งบประมาณ',borrow:'พัสดุ',meeting:'ห้องประชุม',temporary:'สิทธิ์ชั่วคราว',representative:'ตัวแทนองค์กร'};
  let state = {}, signature = '', generation = 0, stops = [], results = new Map(), statuses = new Map(), roomNames = new Map(), meetingSnapshots = new Map(), adminSnapshots = new Map();
  window.sgcuWorkShell = { render(mode,role) {
   const toggle = document.querySelector('#work-panel .page-switch');
@@ -28,7 +29,7 @@
    return {page:definition[2], label:row.service === 'borrow' ? 'จัดการรายการยืม–คืน' : row.service === 'temporary' ? 'ตรวจสอบสิทธิ์' : 'ตรวจคำขอ'};
   }
   const pages = {budget:'budget-approval-request',borrow:'borrow-assets',meeting:'meeting-room-booking',temporary:'login'};
-  const labels = {budget:'เปิดรายการงบประมาณ',borrow:'เปิดรายละเอียดการยืม',meeting:'เปิดรายละเอียดการจอง',temporary:'เปิดข้อมูลสิทธิ์ของฉัน'};
+  const labels = {staff:'สตาฟและคำขอ',budget:'เปิดรายการงบประมาณ',borrow:'เปิดรายละเอียดการยืม',meeting:'เปิดรายละเอียดการจอง',temporary:'เปิดข้อมูลสิทธิ์ของฉัน'};
   return pages[row.service] ? {page:pages[row.service],label:labels[row.service]} : null;
  };
  window.sgcuWorkHistoryContext = () => ({
@@ -42,7 +43,7 @@
   const d = value.toDate?.() || (value.seconds ? new Date(value.seconds*1000) : new Date(value));
   return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'});
  }
- const isAdminService = service => ['temporary','representative'].includes(service);
+ const isAdminService = service => ['temporary','representative','staff'].includes(service);
  const allowedStaffService = (service,page) => state.hasStaff && (!isAdminService(service) || state.isHeadStaff) && (state.allowedPages || []).includes(page);
  const millis = value => value?.toMillis?.() ?? (value?.seconds !== undefined ? value.seconds*1000 : value ? new Date(value).getTime() : NaN);
  function nextStep(service,status,mode,data={}) {
@@ -76,6 +77,7 @@
    if(status==='ใช้งานได้' && mode==='normal') return 'ใช้งานได้ตามระยะเวลาที่ได้รับอนุมัติ';
    if(status==='ใกล้หมดอายุ') return mode==='staff'?'ตรวจสอบสิทธิ์ที่ใกล้หมดอายุ':'สิทธิ์กำลังจะหมดอายุ';
   }
+  if(service==='staff' && status==='pending' && mode==='staff') return 'รอพิจารณาคำขอสมัครสตาฟ';
   if(service==='representative' && status==='pending' && mode==='staff') return 'รอพิจารณาคำขอเป็นตัวแทนองค์กร';
   return null;
  }
@@ -95,12 +97,12 @@
    }
    deadline=Number.isFinite(end)?'สิ้นสุดสิทธิ์ '+dateText(d.endsAt):'ยังไม่กำหนดช่วงสิทธิ์';
   } else {
-   if(d.requestType!=='organization_representative') return null;
+   if(service==='staff' ? d.requestType && d.requestType!=='staff_application' : d.requestType!=='organization_representative') return null;
    if(mode==='staff' && status!=='pending') return null;
   }
   const next=nextStep(service,service==='temporary'?text:status,mode,d);
   if(!next) return null;
-  const org=String(d.organizationName || (typeof d.organization==='string'?d.organization:d.organization?.organizationName) || d.organization?.name || 'ไม่ระบุองค์กร');
+  const org=String((service==='staff' ? d.requestedPosition : '') || d.organizationName || (typeof d.organization==='string'?d.organization:d.organization?.organizationName) || d.organization?.name || 'ไม่ระบุองค์กร');
   const person=String(d.name || d.applicant?.displayName || d.applicant?.name || d.requester?.displayName || d.applicantName || d.applicantEmail || d.email || 'ไม่ระบุผู้ยื่น');
   return {id:`${mode}-${service}-${encodeURIComponent(doc.id)}`,recordId:doc.id,requestNo:d.requestNo || '',mode,service,title:person,org,status:text,bucket,due,badgeTone:tone,deadline,
    next, note:d.staffNote || d.reviewReason || d.rejectionReason || '',
@@ -181,7 +183,7 @@
   const collections=globalThis.SGCU_APP_CONFIG?.firestore?.collections || {};
   for(const [service,collection,page,ownerField] of definitions) {
    for(const mode of ['normal','staff']) {
-    if(service==='representative' && mode==='normal') continue;
+    if(['representative','staff'].includes(service) && mode==='normal') continue;
     if(mode==='staff' && !allowedStaffService(service,page)) continue;
     const id=`${service}:${mode}`;statuses.set(id,'กำลังโหลด');
     const ownerEmail = service === 'budget' ? (window.sgcuNormalizeAccountEmail?.(state.email) || state.email.replace(/^(\d{10})@alumni\.chula\.ac\.th$/, '$1@student.chula.ac.th')) : state.email;

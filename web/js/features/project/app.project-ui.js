@@ -859,12 +859,33 @@ function updateClubDebtSummary(filtered) {
   updateClubDebtAgeChart(filtered, ageCanvasEl, ageCaptionEl, ageLegendEl);
 }
 
+function renderInsightEmptyState(container, title) {
+  const filters = getStaffProjectTrackingFilters();
+  const filtered = filters.status !== "all" || filters.advance !== "all" ||
+    filters.monthFrom || filters.monthTo || filters.orgs.length ||
+    (orgTypeSelect?.value && orgTypeSelect.value !== "all") ||
+    (orgSelect?.value && orgSelect.value !== "all") || projectSearchInput?.value.trim();
+  container.innerHTML = renderListEmptyState(
+    filtered ? "ไม่พบรายการตามตัวกรองที่เลือก" : title,
+    filtered ? "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น" : "สำหรับปีการศึกษาที่เลือก",
+    filtered ? "search" : "document"
+  );
+  if (filtered) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn-ghost";
+    button.textContent = "ล้างตัวกรอง";
+    button.addEventListener("click", () => resetProjectFilters("staff"));
+    container.querySelector(".list-empty-state").append(button);
+  }
+  fitInsightChartViewport(container);
+}
+
 function renderCompactDebtRows(rows, container) {
   if (!container) return;
   const total = rows.reduce((sum, row) => sum + Math.abs(row.amount), 0);
   if (!rows.some((row) => row.count > 0)) {
-    container.innerHTML = '<p class="debt-compact-empty">ไม่มีเงินยืมค้างปิดตามตัวกรอง</p>';
-    fitInsightChartViewport(container);
+    renderInsightEmptyState(container, "ไม่มีเงินยืมค้างปิดโครงการ");
     return;
   }
   container.innerHTML = rows.map((row) => {
@@ -914,6 +935,7 @@ function initDashboardDebtToggle() {
     panels.forEach((panel) => {
       panel.hidden = panel.dataset.dashboardDebtPanel !== nextView;
     });
+    animateDashboardChartPanel(panels.find((panel) => !panel.hidden));
     window.requestAnimationFrame(() => {
       if (nextView === "age") {
         clubDebtAgeChart?.resize?.();
@@ -1273,12 +1295,17 @@ function renderPastUnapprovedChart(items) {
     button.onclick = () => {
       chart.dataset.view = button.dataset.pastUnapprovedView;
       renderPastUnapprovedChart(items);
+      animateDashboardChartPanel(chart);
     };
   });
   const total = document.getElementById("pastUnapprovedTotalStaff");
   const oldest = document.getElementById("pastUnapprovedOldestStaff");
   if (total) total.textContent = items.length.toLocaleString("th-TH");
   if (oldest) oldest.textContent = Math.max(0, ...items.map((item) => item.days)).toLocaleString("th-TH");
+  if (!items.length) {
+    renderInsightEmptyState(chart, "ไม่มีโครงการเลยกำหนดที่รออนุมัติ");
+    return;
+  }
   chart.innerHTML = items.length ? buckets.map((bucket) => {
     const percent = bucket.count / items.length * 100;
     return `<div class="debt-compact-row">
