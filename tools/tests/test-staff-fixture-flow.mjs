@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {chromium,expect} from '@playwright/test';
+const browser=await chromium.launch();
+try {
+ const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:4300/?previewStaff=1#staff-approval');
+ await expect(page.locator('.preview-staff-guide')).toHaveCount(0);await expect(page.locator('.staff-management-year-context')).toHaveCount(0);
+ const pending=page.locator('#staffApprovalPendingBody tr'),current=page.locator('#staffApprovalHistoryBody tr');
+ await expect(pending).toHaveCount(10);await expect(current).toHaveCount(15);
+ await expect(page.locator('#staffApprovalPendingTable thead th')).toHaveCount(4);
+ await pending.first().locator('td').last().click();
+ await page.locator('#previewStaffApprove').click();await expect(page.locator('#previewStaffFeedback')).toContainText('กรุณาระบุปี');
+ await page.locator('#previewStaffYear').fill('2568');await page.locator('#previewStaffApprove').click();
+ await page.locator('#previewStaffBack').click();await expect(pending).toHaveCount(10);
+ await page.locator('#previewStaffYear').fill('2568');await page.locator('#previewStaffApprove').click();await page.locator('#previewStaffConfirm').click();
+ await expect(pending).toHaveCount(9);await expect(current).toHaveCount(16);await expect(page.locator('#previewStaffResult')).toContainText('2568');
+ await page.locator('#staffApprovalShowPendingBtn').click();await pending.first().focus();await page.keyboard.press('Enter');
+ await page.locator('#previewStaffReject').click();await expect(page.locator('#previewStaffFeedback')).toContainText('เหตุผล');
+ await page.locator('#previewStaffReason').fill('ข้อมูลไม่ครบ');await page.locator('#previewStaffReject').click();await page.locator('#previewStaffConfirm').click();await expect(pending).toHaveCount(8);
+ await page.locator('#staffApprovalShowHistoryBtn').click();await page.locator('#staffApprovalSearchInput').fill('staff11@example.com');await expect(current).toHaveCount(1);
+ await current.filter({hasText:'SGCU68.03.012'}).locator('td').last().click();await expect(page.locator('.preview-staff-workspace .representative-person')).toHaveCount(2);await page.locator('.preview-staff-workspace [data-assignment-id="11"]').click();await page.locator('#previewStaffRevoke').click();await expect(page.locator('#previewStaffFeedback')).toContainText('ตำแหน่งปีอื่นยังคงอยู่');await page.locator('#previewStaffConfirm').click();
+ await page.locator('#staffApprovalSearchInput').fill('staff11@example.com');await expect(current).toHaveCount(1);await expect(current).toContainText('2569');
+ await page.locator('#previewSettings summary').click();await page.locator('#previewIdentity').selectOption('head');
+ await page.locator('#staffApprovalFilterResetBtn').click();await current.filter({hasText:'ปี 2568'}).first().getByRole('button').click();await expect(page.locator('#previewStaffRevoke')).toHaveCount(0);await expect(page.locator('#previewStaffFeedback')).toContainText('ไม่มีสิทธิ์');await page.locator('#previewStaffDetail > button').click();
+ await page.locator('#previewIdentity').selectOption('primary');await page.locator('#previewSettings summary').click();
+ await page.setViewportSize({width:390,height:844});await page.locator('.staff-live-nav [data-action=pending]').click();await pending.first().getByRole('button').click();await expect(page.locator('#previewStaffYear')).toBeDisabled();await page.screenshot({path:'.local/system-admin-qa/staff-action-mobile.png'});
+ await page.locator('#previewStaffApprove').click();await page.keyboard.press('Escape');await expect(pending).toHaveCount(8);
+ await page.reload();await expect(pending).toHaveCount(10);await expect(current).toHaveCount(15);await pending.first().getByRole('button').click();await page.locator('#previewStaffDelete').click();await page.locator('#previewStaffBack').click();await expect(pending).toHaveCount(10);await page.locator('#previewStaffDelete').click();await page.locator('#previewStaffConfirm').click();await expect(pending).toHaveCount(9);
+ await page.setViewportSize({width:1440,height:1000});await page.locator('#staffApprovalShowHistoryBtn').click();
+ await current.first().focus();await page.keyboard.press('Enter');await page.locator('#previewStaffPosition').fill('ตำแหน่งทดสอบแก้ไข');await page.locator('#previewStaffSave').click();await page.locator('#previewStaffConfirm').click();await expect(current.filter({hasText:'ตำแหน่งทดสอบแก้ไข'})).toHaveCount(1);
+ await current.filter({hasText:'ตำแหน่งทดสอบแก้ไข'}).getByRole('button').click();await page.locator('#previewStaffPending').click();await page.locator('#previewStaffConfirm').click();await expect(pending).toHaveCount(10);await expect(current).toHaveCount(15);
+ assert.deepEqual(errors,[]);
+ console.log('Staff mock: missing/fixed year, approve, reject reason, cancel, year-specific revoke, role guard, mobile and reset passed');
+} finally {await browser.close();}

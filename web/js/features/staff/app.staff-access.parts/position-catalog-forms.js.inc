@@ -299,9 +299,7 @@
       : "student";
 
     if (appProfileHintEl) {
-      appProfileHintEl.textContent = profileType === "affairs"
-        ? "ระบบกำหนดตำแหน่งสมัครได้เพียงรายการเดียวตามประเภทบัญชีผู้ใช้"
-        : "เลือกหมวดงานก่อน แล้วค่อยเลือกระดับตำแหน่ง";
+      appProfileHintEl.textContent = currentUserEmail ? `บัญชีที่สมัคร: ${currentUserEmail}` : "";
     }
     if (appDivisionLabelEl) {
       appDivisionLabelEl.textContent = profileType === "affairs" ? "หมวดงาน" : "ฝ่าย / หมวดงาน";

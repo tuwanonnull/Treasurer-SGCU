@@ -41,9 +41,11 @@ try{
  await page.screenshot({path:'.local/system-admin-qa/full-site-mobile.png',fullPage:true});
  await page.locator('#hamburgerBtn').click();await expect(page.locator('#mobileMenu')).toHaveClass(/show/);
  await page.locator('#hamburgerBtn').click();
+ if(!await page.locator('#previewIdentity').isVisible()) await page.locator('#previewSettings summary').click();
  await page.locator('#previewIdentity').selectOption('head');await expect(page.locator('#systemAdminForm')).toBeHidden();
  await expect(page).toHaveURL(/#staff-approval$/);
  assert.equal(await page.locator('a[data-page="system-admin-staff"]:visible').count(),0);
+ if(!await page.locator('#previewIdentity').isVisible()) await page.locator('#previewSettings summary').click();
  await page.locator('#previewIdentity').selectOption('primary');
  await page.goto('http://127.0.0.1:4300/#system-admin-staff');
  await page.locator('#systemAdminMobileInvitations').click();

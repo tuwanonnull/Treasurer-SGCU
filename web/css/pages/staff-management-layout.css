@@ -385,3 +385,27 @@ html[data-theme=dark] #systemAdminPanel .system-admin-dialog .modal-close:is(:ho
   color: var(--admin-accent);
 }
 #systemAdminPanel .system-admin-dialog .modal-close:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+
+/* Explicit-year fallback is an approval setting, not a roster filter. */
+.staff-management-year-context { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; padding: 16px; border: 1px solid var(--theme-border); border-radius: 16px; background: var(--theme-pink-50,#fff7fb); }
+.staff-management-year-copy { min-width: 0; }
+.staff-management-year-copy .login-label { display: block; margin: 0 0 4px; font-weight: 500; }
+.staff-management-year-copy p { margin: 0; line-height: 1.7; }
+.staff-management-year-input { display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 13px; }
+.staff-management-year-input .login-input { box-sizing: border-box; width: 110px; min-height: 44px; margin: 0; font: inherit; }
+html[data-theme=dark] .staff-management-year-context { background: var(--preview-raised); border-color: var(--preview-border); }
+@media(max-width:640px) {
+  .staff-management-year-context { flex-direction: column; align-items: stretch; padding: 14px; }
+  .staff-management-year-input .login-input { flex: 1; width: 100%; font-size: 16px; }
+}
+
+/* Keep each assignment paired with its own year and code within an account row. */
+.staff-account-assignments { display:grid; gap:8px; min-width:0; }
+.staff-account-assignment + .staff-account-assignment { padding-top:8px; border-top:1px solid var(--theme-border); }
+.staff-account-assignment-title { font-weight:500; overflow-wrap:anywhere; }
+.staff-account-assignment-meta { margin-top:2px; font-size:11px; color:var(--theme-text-muted,#64748b); overflow-wrap:anywhere; }
+.staff-account-assignment-more { font-size:11px; color:var(--theme-pink-700,#be185d); }
+#staffApprovalHistoryTable td[data-label="จำนวนตำแหน่ง"] { white-space:nowrap; }
+
+:is(#staffApprovalPendingTable, #staffApprovalHistoryTable) thead th { text-align:center; }
+#staffApprovalHistoryTable td[data-label="จำนวนตำแหน่ง"] { text-align:center; }

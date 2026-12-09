@@ -7,8 +7,10 @@ try {
  await page.goto('http://127.0.0.1:4300/#system-admin-staff');
  await page.locator('#systemAdminInviteToggle').click();await page.locator('#systemAdminEmail').fill('backup@example.com');await page.locator('#systemAdminForm button[type=submit]').click();
  await expect(page.locator('#systemAdminInvitations')).toContainText('backup@example.com');
+ if(!await page.locator('#previewIdentity').isVisible()) await page.locator('#previewSettings summary').click();
  await page.locator('#previewIdentity').selectOption('backup');
  await page.goto('http://127.0.0.1:4300/#login');
+ if(!await page.locator('#previewLoginState').isVisible()) await page.locator('#previewSettings summary').click();
  await page.locator('#previewLoginState').selectOption('signed-in');
  await expect(page.locator('#loginAccessSection #adminInviteOpen')).toBeVisible();
  await expect(page.locator('#loginHelpApplyBtn')).toBeVisible();
@@ -43,6 +45,7 @@ try {
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.locator('#adminInvitePanel').screenshot({path:'.local/system-admin-qa/invite-full-site-mobile.png'});
+ await page.locator('#adminInvitePanel').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished))});
  const sheet=await page.locator('#adminInvitePanel').boundingBox();
  assert.ok(Math.abs(sheet.x)<1 && Math.abs(sheet.width-390)<1 && Math.abs(sheet.y+sheet.height-844)<2,'Mobile dialog must sit flush at the bottom and fill width');
  await expect(page.locator('.admin-invite-steps')).toHaveCount(0);
@@ -66,6 +69,7 @@ try {
  await page.locator('#adminInviteContinue').click();await expect(page.locator('#adminInvitePanel')).toBeHidden();await expect(page.locator('#adminInviteOpen')).toHaveAttribute('aria-expanded','false');
  await page.goto('http://127.0.0.1:4300/#system-admin-staff');await expect(page.locator('#systemAdminMembers li')).toHaveCount(2);
  await page.reload();
+ if(!await page.locator('#previewInviteScenario').isVisible()) await page.locator('#previewSettings summary').click();
  await page.locator('#previewInviteScenario').click();
  await expect(page.locator('#adminInvitePanel')).toHaveAttribute('open','');
  await page.locator('#adminInviteVerify').click();
@@ -73,6 +77,7 @@ try {
  await page.locator('#adminInviteClose').click();
  await page.setViewportSize({width:1440,height:1000});
  await expect(page.locator('#adminInvitePanel')).toBeHidden();
+ if(!await page.locator('#previewLoginState').isVisible()) await page.locator('#previewSettings summary').click();
  await page.locator('#previewLoginState').selectOption('signed-out');
  await expect(page.locator('#loginHelpApplyBtn')).toBeHidden();
  await expect(page.locator('#budgetRepresentativeApplyBtn')).toBeHidden();
@@ -99,6 +104,7 @@ try {
  await page.mouse.click(8,8);
  await expect(page.locator('#adminInvitePanel')).toBeHidden();
  await expect(page.locator('#adminInviteOpen')).toBeFocused();
+ if(!await page.locator('#previewLoginState').isVisible()) await page.locator('#previewSettings summary').click();
  await page.locator('#previewLoginState').selectOption('signed-in');
  await expect(page.locator('#loginHelpApplyBtn')).toBeVisible();
  await expect(page.locator('#budgetRepresentativeApplyBtn')).toBeVisible();

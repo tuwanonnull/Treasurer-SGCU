@@ -594,6 +594,21 @@ service cloud.firestore {
 
     // Protected system position: only the transactional Admin SDK service can assign it.
     // Ordinary annual staff editors must preserve it and cannot delete its holder.
+    // Account view is written only by trusted migration/synchronization services.
+    // Legacy year-scoped authorization remains authoritative during transition.
+    match /staffAccounts/{uid} {
+      allow read: if isOwnerByUid(uid) || isStaff();
+      allow write: if false;
+      match /positions/{positionId} {
+        allow read: if isOwnerByUid(uid) || isStaff();
+        allow write: if false;
+      }
+      match /applications/{applicationId} {
+        allow read: if isOwnerByUid(uid) || isStaff();
+        allow write: if false;
+      }
+    }
+
     match /staffProfiles/{email} {
       allow read: if isStaff() || isOwnerByEmail(email);
       // Annual assignment changes are authorized and audited by staffYears.

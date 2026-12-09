@@ -3731,3 +3731,87 @@ html[data-theme=dark] #adminInvitePanel .admin-invite-welcome-icon { background:
 @media(max-width:600px) {
   #adminInvitePanel .admin-invite-verify-copy { padding: 20px 12px; }
 }
+
+/* Applicant-first form: year, selection, then a resolved-position review. */
+#staffApplicationModal .staff-application-modal-dialog { max-width: 720px; }
+#staffApplicationModal .staff-application-modal-body { gap: 16px; }
+#staffApplicationModal .staff-access-panel { margin: 0; box-shadow: none; }
+#staffApplicationModal .staff-access-panel > .panel-header { margin-bottom: 16px; }
+#staffApplicationModal .panel-title, #staffApplicationModal .panel-caption { margin: 0; }
+#staffApplicationModal .panel-caption { margin-top: 4px; }
+#staffApplicationModal .staff-access-form { display: grid; gap: 16px; }
+#staffApplicationModal .staff-application-year-field { display: grid; gap: 6px; max-width: 220px; }
+#staffApplicationModal .staff-application-position-grid { gap: 16px; }
+#staffApplicationModal .staff-application-result-field { order: 3; grid-column: 1 / -1; padding: 12px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-pink-50); }
+#staffApplicationModal .staff-position-result-input { background: transparent; border: 0; box-shadow: none; padding-inline: 0; }
+#staffApplicationModal .login-input { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
+#staffApplicationProfileHint:empty, #staffApplicationMessage:empty { display: none; }
+#staffApplicationModal .staff-access-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; }
+#staffApplicationModal .modal-close { border: 0; background: transparent; box-shadow: none; width: 44px; height: 44px; font-size: 22px; }
+html[data-theme=dark] #staffApplicationModal .staff-application-result-field { background: var(--preview-raised); border-color: var(--preview-border); }
+@media(max-width:640px) {
+  #staffApplicationModal .staff-application-modal-dialog { inset: auto 0 0; height: auto; max-height: calc(100dvh - 24px); border-radius: 24px 24px 0 0; overflow: hidden; }
+  #staffApplicationModal .staff-application-modal-body { max-height: calc(100dvh - 140px); }
+  #staffApplicationModal .staff-application-year-field { max-width: none; }
+  #staffApplicationModal .login-input { font-size: 16px; }
+  #staffApplicationModal .staff-access-actions .btn-primary { width: 100%; min-height: 48px; }
+}
+#staffApplicationModal .modal-header { background: transparent; border: 0; border-bottom: 1px solid var(--theme-border); border-radius: 0; box-shadow: none; }
+
+/* One continuous application form, with history separated below. */
+#staffApplicationModal .staff-application-modal-dialog { padding: 20px; }
+#staffApplicationModal .modal-header { padding: 0 0 16px; margin: 0; align-items: flex-start; }
+#staffApplicationModal .staff-application-modal-body { padding: 16px 0 0; gap: 24px; }
+#staffApplicationModal .staff-access-panel { border: 0; border-radius: 0; background: transparent; padding: 0; box-shadow: none; }
+#staffApplicationModal .staff-application-form-panel > .panel-header { margin-bottom: 12px; }
+#staffApplicationModal .staff-application-form-panel .panel-body { padding: 0; }
+#staffApplicationModal .staff-access-form { grid-template-columns: 140px minmax(0,1fr) minmax(0,1fr); gap: 16px 12px; align-items: start; }
+#staffApplicationModal #staffApplicationProfileHint { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
+#staffApplicationModal .staff-application-year-field { max-width: none; gap: 6px; }
+#staffApplicationModal #staffApplicationStudentFields { display: contents; }
+#staffApplicationModal #staffApplicationStudentFields[hidden] { display: none; }
+#staffApplicationModal .borrow-form-field { min-width: 0; }
+#staffApplicationModal .login-label { display: block; margin: 0 0 6px; line-height: 1.5; }
+#staffApplicationModal .staff-application-year-field .login-label { margin: 0; }
+#staffApplicationModal .staff-application-result-field { order: 0; padding: 12px 14px; }
+#staffApplicationModal .staff-access-actions { grid-column: 1 / -1; margin: 0; padding: 0; }
+#staffApplicationModal #staffApplicationMessage { flex: 1 1 100%; margin: 0; }
+#staffApplicationModal .staff-application-history-panel { border-top: 1px solid var(--theme-border); padding-top: 20px; }
+#staffApplicationModal .staff-application-history-panel .project-table-wrapper { box-shadow: none; margin: 0; }
+html[data-theme=dark] #staffApplicationModal .staff-access-panel { background: transparent; }
+@media(max-width:640px) {
+  #staffApplicationModal .staff-application-modal-dialog { padding: 16px 16px max(16px,env(safe-area-inset-bottom)); }
+  #staffApplicationModal .staff-application-modal-body { max-height: calc(100dvh - 164px); padding: 16px 0 0; }
+  #staffApplicationModal .staff-access-form { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  #staffApplicationModal .staff-application-form-panel > .panel-header { margin-bottom: 12px; }
+}
+#staffApplicationModal .borrow-form-field { display: grid; gap: 6px; }
+#staffApplicationModal .borrow-form-field > .login-label { margin: 0; }
+
+/* Borrowing-style sections with the submit action outside the form frame. */
+#staffApplicationModal .staff-application-modal-dialog { width: min(920px,calc(100% - 32px)); max-width: 920px; }
+#staffApplicationModal .staff-access-form { grid-template-columns: minmax(0,1fr); }
+#staffApplicationModal .staff-application-fields { display: grid; grid-template-columns: 150px minmax(0,1fr) minmax(0,1fr); gap: 16px 12px; align-items: start; }
+#staffApplicationModal .borrow-detail-section-head :is(h3,p) { margin: 0; }
+#staffApplicationModal .staff-application-details { gap: 16px; }
+#staffApplicationModal .staff-application-history-panel { padding: 12px; border: 1px solid #f3e3ea; }
+#staffApplicationModal .staff-application-result-field { background: transparent; border: 0; border-top: 1px solid var(--theme-border); border-radius: 0; padding: 12px 0 0; }
+html[data-theme=dark] #staffApplicationModal :is(.staff-application-details,.staff-application-history-panel) { background: var(--preview-surface); border-color: var(--preview-border); }
+html[data-theme=dark] #staffApplicationModal .borrow-detail-section-title { color: var(--preview-accent); }
+html[data-theme=dark] #staffApplicationModal .borrow-detail-section-caption { color: var(--preview-muted); }
+@media(max-width:640px) {
+  #staffApplicationModal .staff-application-modal-dialog { width: 100%; max-width: none; }
+  #staffApplicationModal .staff-application-fields { grid-template-columns: minmax(0,1fr); gap: 14px; }
+}
+#staffApplicationModal .staff-application-history-panel { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; justify-self: stretch; }
+
+/* Keep account context in the heading and the selected position as a compact summary. */
+#staffApplicationModal .staff-application-details > .borrow-detail-section-head { gap: 4px; }
+#staffApplicationModal .staff-application-result-field { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: baseline; gap: 8px 12px; }
+#staffApplicationModal .staff-application-result-field > .login-label { font-size: 12px; font-weight: 400; color: var(--theme-text-muted, #64748b); }
+#staffApplicationModal #staffApplicationResolvedPosition { min-height: 0; height: auto; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-family: inherit; font-size: 13px; line-height: 1.6; color: inherit; }
+@media(max-width:640px) {
+  #staffApplicationModal .staff-application-result-field { grid-template-columns: minmax(0,1fr); gap: 4px; }
+}
+
+#staffApplicationModal #staffApplicationMessage:empty { display: none; }

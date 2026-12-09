@@ -336,3 +336,5 @@ export { staffYears } from './staff-year-mutations-cloud.js';
 export {budgetRequests} from './budget-requests-cloud.js';
 
 export {budgetRounds} from './budget-rounds-cloud.js';
+
+export {syncStaffProfileAccount,syncStaffApplicationAccount} from './staff-accounts-cloud.js';

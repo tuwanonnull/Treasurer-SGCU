@@ -567,7 +567,7 @@
                   data-position="${toSafeText((entry.position || "").toString())}"
                   ${idx === 0 ? "selected" : ""}
                 >
-                  ${toSafeText(`${(entry.position || "-").toString()} (${(entry.code || "-").toString()})`)}
+                  ${toSafeText(`${(entry.position || "-").toString()} · ปี ${entry.academicYear || "ไม่ระบุ"} (${(entry.code || "-").toString()})`)}
                 </option>
               `).join("")}
             </select>

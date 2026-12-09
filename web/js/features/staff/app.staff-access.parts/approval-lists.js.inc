@@ -344,7 +344,7 @@
         const emailKey = (item.applicantEmail || "").toString().trim().toLowerCase();
         const uidKey = (item.applicantUid || "").toString().trim();
         const fallbackKey = (item.id || "").toString().trim();
-        const key = emailKey || uidKey || fallbackKey;
+        const key = uidKey || emailKey || fallbackKey;
         if (!key) return;
         if (!groupedMap.has(key)) {
           groupedMap.set(key, {
@@ -375,9 +375,11 @@
         if (!target.applicantNick && item.applicantNick) {
           target.applicantNick = item.applicantNick;
         }
+        const encodedYear = /^SGCU(\d{2})\./.exec(item.approvedPositionCode || "");
         target.approvedItems.push({
           id: (item.id || "").toString(),
           position: (item.approvedPosition || item.requestedPosition || "-").toString(),
+          academicYear: item.academicYear || (encodedYear ? "25" + encodedYear[1] : ""),
           code: (item.approvedPositionCode || "-").toString(),
           reviewedByEmail: (item.reviewedByEmail || "").toString(),
           reviewedNote: (item.reviewedNote || "").toString(),
@@ -434,16 +436,8 @@
           const approvedPosition = (item.approvedPosition || "-").toString();
           const applicantName = (item.applicantName || "-").toString();
           const applicantEmail = (item.applicantEmail || "-").toString();
-          const approvedCodes = Array.from(
-            new Set(
-              (Array.isArray(item.approvedItems) ? item.approvedItems : [])
-                .map((entry) => (entry?.code || "").toString().trim())
-                .filter(Boolean)
-            )
-          );
-          const approvedPositionCode = approvedCodes.length
-            ? approvedCodes.map((code) => `<span class="staff-approval-history-code">${toSafeText(code)}</span>`).join(" ")
-            : `<span class="staff-approval-history-code">-</span>`;
+          const assignments = item.approvedItems?.length ? item.approvedItems : [{position: approvedPosition, code: item.approvedPositionCode || "-"}];
+          const assignmentSummary = assignments.slice(0,2).map(entry => `<div class="staff-account-assignment"><div class="staff-account-assignment-title">${toSafeText(entry.position || "-")}</div><div class="staff-account-assignment-meta">ปี ${toSafeText(entry.academicYear || "ไม่ระบุ")} · ${toSafeText(entry.code || "-")}</div></div>`).join("") + (assignments.length > 2 ? `<div class="staff-account-assignment-more">อีก ${assignments.length - 2} ตำแหน่ง · กดรายการเพื่อดูทั้งหมด</div>` : "");
           return `
             <tr class="staff-approval-history-row" data-application-id="${toSafeText(id)}" data-staff-key="${toSafeText(item.key || "")}">
               <td class="staff-bulk-select-cell" data-label="เลือก">
@@ -453,8 +447,8 @@
                 <div>${toSafeText(applicantName)}</div>
                 <div class="section-text-sm">${toSafeText(applicantEmail)}</div>
               </td>
-              <td data-label="ตำแหน่ง">${toSafeText(approvedPosition)}</td>
-              <td data-label="รหัสตำแหน่ง">${approvedPositionCode}</td>
+              <td data-label="ตำแหน่ง"><div class="staff-account-assignments">${assignmentSummary}</div></td>
+              <td data-label="จำนวนตำแหน่ง">${assignments.length} ตำแหน่ง</td>
             </tr>
           `;
         })
