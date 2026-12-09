@@ -89,7 +89,7 @@ for(const [id,title,description] of [
  ['staffApprovalHistoryBody','ยังไม่มีสตาฟที่ได้รับอนุมัติ','เมื่ออนุมัติคำขอแล้ว รายชื่อสตาฟจะแสดงที่นี่']
 ]) {
  const row=document.createElement('tr'),cell=document.createElement('td'),empty=document.createElement('div');
- cell.colSpan=id==='staffApprovalPendingBody'?5:4;cell.className='list-empty-cell';empty.className='list-empty-state';
+ cell.colSpan=4;cell.className='list-empty-cell';empty.className='list-empty-state';
  const icon=$('systemAdminMembersEmpty').querySelector('.list-empty-state-icon').cloneNode(true),heading=document.createElement('strong'),text=document.createElement('p');
  heading.textContent=title;text.textContent=description;empty.append(icon,heading,text);cell.append(empty);row.append(cell);$(id).replaceChildren(row);
 }
@@ -171,7 +171,7 @@ $('previewSiteNotice').before(staffFixtureButton);
 staffFixtureButton.onclick=()=>{location.href='/?previewStaff=1#staff-approval'};
 let staffSimulation=null;
 if(new URLSearchParams(location.search).get('previewStaff')==='1'){
- $('staffApprovalPendingTable').querySelector('thead th:last-child').remove();
+ const oldActionHeader=$('staffApprovalPendingTable').querySelector('thead th:last-child');if(oldActionHeader?.textContent.trim()==='จัดการคำขอ')oldActionHeader.remove();
  $('staffApprovalPendingBody').querySelectorAll('[colspan]').forEach(cell=>cell.colSpan=4);
  const names=['กานต์ ธรรมรักษ์','ณัฐชา พัฒนกิจ','ธนภัทร วัฒนานนท์','พิมพ์ชนก สุขสวัสดิ์','ศุภกร จิตอาสา','อริสรา รัตนกุล'];
  const roles=[['ฝ่ายเหรัญญิก','ผู้ช่วยเหรัญญิก'],['ฝ่ายกิจการนิสิต','สตาฟกิจกรรม'],['ฝ่ายประชาสัมพันธ์','สตาฟสื่อสารองค์กร']];

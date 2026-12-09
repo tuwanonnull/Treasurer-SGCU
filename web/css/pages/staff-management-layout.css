@@ -409,3 +409,5 @@ html[data-theme=dark] .staff-management-year-context { background: var(--preview
 
 :is(#staffApprovalPendingTable, #staffApprovalHistoryTable) thead th { text-align:center; }
 #staffApprovalHistoryTable td[data-label="จำนวนตำแหน่ง"] { text-align:center; }
+
+.staff-management-year-context[hidden] { display:none; }

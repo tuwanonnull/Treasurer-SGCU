@@ -1,4 +1,4 @@
-  const revokeApprovedApplication = async (applicationId, targetStatus = "pending") => {
+  const revokeApprovedApplication = async (applicationId, targetStatus = "pending", options = {}) => {
     if (!resolveStore()) {
       setMessage(approvalMessageEl, "ระบบฐานข้อมูลยังไม่พร้อมใช้งาน", "#b91c1c");
       return;
@@ -14,7 +14,7 @@
 
     const nextStatus = targetStatus === "rejected" ? "rejected" : "pending";
     const statusLabel = nextStatus === "rejected" ? "ไม่อนุมัติ" : "รออนุมัติ";
-    const ok = window.confirm(`ยืนยันเปลี่ยนสถานะคำขอของ "${target.applicantName || target.applicantEmail || "-"}" เป็น "${statusLabel}" ?`);
+    const ok = options.confirmed === true || window.confirm(`ยืนยันเปลี่ยนสถานะคำขอของ "${target.applicantName || target.applicantEmail || "-"}" เป็น "${statusLabel}" ?`);
     if (!ok) return;
 
     try {
@@ -22,12 +22,12 @@
       const cacheAfterCommit=[];
       const appRef = firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id);
       staffChanges.update(appRef, {
-        academicYear:getStaffApplicationYear(target),
+        academicYear:getStaffApplicationYear({...target, ...(options.academicYear ? {academicYear:options.academicYear} : {})}),
         status: nextStatus,
         reviewedByUid: "",
         reviewedByEmail: "",
         reviewedNote: nextStatus === "rejected"
-          ? "ปรับสถานะเป็นไม่อนุมัติโดยหัวหน้าสตาฟ"
+          ? (options.reason || "ปรับสถานะเป็นไม่อนุมัติโดยหัวหน้าสตาฟ")
           : "ยกเลิกอนุมัติโดยหัวหน้าสตาฟ",
         approvedPosition: "",
         approvedPositionCode: "",
@@ -86,13 +86,14 @@
           reviewedByUid: "",
           reviewedByEmail: "",
           reviewedNote: nextStatus === "rejected"
-            ? "ปรับสถานะเป็นไม่อนุมัติโดยหัวหน้าสตาฟ"
+            ? (options.reason || "ปรับสถานะเป็นไม่อนุมัติโดยหัวหน้าสตาฟ")
             : "ยกเลิกอนุมัติโดยหัวหน้าสตาฟ",
           approvedPosition: "",
           approvedPositionCode: ""
         },
         source: "web_app_staff"
       });
+      return true;
     } catch (error) {
       console.error("revoke approved application failed - app.staff-access.js:6720", error);
       if(error?.staffYearError){setMessage(approvalMessageEl,error.message,"#b91c1c");return false;}

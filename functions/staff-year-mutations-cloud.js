@@ -2,6 +2,7 @@ import {getApps,initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore,FieldValue} from 'firebase-admin/firestore';
 import {onRequest} from 'firebase-functions/v2/https';
+import {syncStaffAccount} from './staff-accounts.js';
 import {mutateStaffYears} from './staff-year-mutations.js';
 if(!getApps().length)initializeApp();
 export const staffYears=onRequest({region:'asia-southeast1',maxInstances:2,concurrency:10,timeoutSeconds:60},async(req,res)=>{
@@ -9,6 +10,13 @@ export const staffYears=onRequest({region:'asia-southeast1',maxInstances:2,concu
  if(req.method==='OPTIONS')return res.status(204).send('');
  if(req.method!=='POST')return res.status(405).json({error:'รองรับ POST เท่านั้น'});
  if(!req.is('application/json')||(req.rawBody?.length||0)>512000)return res.status(400).json({error:'คำขอไม่ถูกต้องหรือใหญ่เกินไป'});
- try{res.json(await mutateStaffYears(req.get('authorization'),req.body,{auth:getAuth(),db:getFirestore(),timestamp:()=>FieldValue.serverTimestamp()}));}
+ try{
+  const runtime={auth:getAuth(),db:getFirestore(),timestamp:()=>FieldValue.serverTimestamp()};
+  const result=await mutateStaffYears(req.get('authorization'),req.body,runtime);
+  const emails=new Set(req.body.operations.map(op=>op.path.startsWith('staffProfiles/')?op.path.slice('staffProfiles/'.length):op.expected?.applicantEmail).filter(Boolean));
+  // Bound post-commit work for bulk operations; the sweep handles the rest.
+  for(const email of [...emails].slice(0,3)){try{await syncStaffAccount({...runtime,email});}catch(error){console.error('Account view sync deferred to scheduled reconciliation',error.code||error.message);}}
+  res.json(result);
+ }
  catch(error){res.status(error.status||500).json({error:error.status?error.message:'บันทึกตำแหน่งรายปีไม่สำเร็จ'});}
 });

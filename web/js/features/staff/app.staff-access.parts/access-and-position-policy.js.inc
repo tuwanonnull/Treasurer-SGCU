@@ -437,9 +437,7 @@
     if (explicit) return explicit;
     if (match) return '25' + match[1];
     if (!window.sgcuSystemAdminAccess?.isAdmin()) throw Object.assign(Error('คำขอนี้ยังไม่มีปี ให้แอดมินตรวจและระบุปีก่อน'),{staffYearError:true});
-    const selected = document.getElementById('staffManagementAcademicYear')?.value || '';
-    if (!/^25\d{2}$/.test(selected)) throw Error('กรุณาระบุปีที่จะจัดการ');
-    return selected;
+    throw Object.assign(Error('กรุณาระบุปีในรายละเอียดคำขอ'), {staffYearError:true});
   };
   const buildApprovedPositionCode = async (positionText, academicYear) => {
     if (!/^25\d{2}$/.test(academicYear || '')) throw Error('กรุณาระบุปีของคำขอให้ถูกต้อง');

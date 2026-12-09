@@ -461,6 +461,9 @@
   }
 
   if (approvalHistoryBodyEl) {
+    approvalHistoryBodyEl.addEventListener('keydown', event => {
+      if (event.target.matches('tr.staff-approval-history-row') && ['Enter',' '].includes(event.key)) { event.preventDefault(); event.target.click(); }
+    });
     approvalHistoryBodyEl.addEventListener("click", (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -472,7 +475,7 @@
       const item = groupKey
         ? currentApprovedHistoryGrouped.find((entry) => (entry.key || "").toString() === groupKey)
         : currentApprovedHistory.find((entry) => (entry.id || "").toString() === id);
-      if (item) openApprovalDetailModal(item);
+      if (item) openStaffAccountReview(item);
     });
     approvalHistoryBodyEl.addEventListener("change", (event) => {
       const target = event.target;

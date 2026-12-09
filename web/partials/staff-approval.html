@@ -364,13 +364,7 @@
           </div>
           <div id="staffApprovalStaffSection">
           <div id="staffApprovalMainPanel" class="staff-approval-main-panel" data-view-transition>
-            <div class="staff-management-year-context">
-              <div class="staff-management-year-copy">
-                <label class="login-label" for="staffManagementAcademicYear">ปีการศึกษาสำหรับคำขอที่ยังไม่ระบุปี</label>
-                <p id="staffManagementAcademicYearHint" class="section-text-sm">แอดมินตรวจสอบปีของคำขอเดิมก่อนอนุมัติ หากคำขอมีปีอยู่แล้ว ระบบจะใช้ปีของคำขอนั้น</p>
-              </div>
-              <div class="staff-management-year-input"><span aria-hidden="true">พ.ศ.</span><input id="staffManagementAcademicYear" class="login-input" type="number" min="2500" max="2599" step="1" inputmode="numeric" aria-describedby="staffManagementAcademicYearHint" /></div>
-            </div>
+
 
             <div id="staffApprovalFilters" class="filter-bar staff-member-filter-bar" aria-label="ตัวกรองสมาชิกและคำขอ">
                 <div class="filter-group filter-year">
@@ -439,11 +433,11 @@
                       <th>ผู้สมัคร</th>
                       <th>เวลายื่นคำขอ</th>
                       <th>ตำแหน่งที่ขอ</th>
-                      <th>จัดการคำขอ</th>
+
                     </tr>
                   </thead>
                   <tbody id="staffApprovalPendingBody">
-                    <tr><td colspan="5">กำลังโหลดข้อมูล...</td></tr>
+                    <tr><td colspan="4">กำลังโหลดข้อมูล...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -508,6 +502,13 @@
               <div class="modal-body">
                 <div class="modal-section">
                   <p id="staffBulkDeleteConfirmText">กำลังเตรียมรายการ...</p>
+                              <div class="staff-management-year-context" hidden>
+              <div class="staff-management-year-copy">
+                <label class="login-label" for="staffManagementAcademicYear">ปีการศึกษาที่ต้องการถอนตำแหน่ง</label>
+                <p id="staffManagementAcademicYearHint" class="section-text-sm">ถอนเฉพาะตำแหน่งของปีที่ระบุ ตำแหน่งปีอื่นยังคงอยู่</p>
+              </div>
+              <div class="staff-management-year-input"><span aria-hidden="true">พ.ศ.</span><input id="staffManagementAcademicYear" class="login-input" type="number" min="2500" max="2599" step="1" inputmode="numeric" aria-describedby="staffManagementAcademicYearHint" /></div>
+            </div>
                   <p id="staffBulkDeleteConfirmNote" class="section-text-sm">การดำเนินการนี้ลบเฉพาะใบสมัครที่รออนุมัติ และไม่กระทบบัญชีสตาฟที่อนุมัติแล้ว</p>
                 </div>
               </div>

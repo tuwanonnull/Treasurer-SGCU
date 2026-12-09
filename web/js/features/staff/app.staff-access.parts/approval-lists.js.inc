@@ -206,12 +206,14 @@
     const titleEl = document.getElementById("staffBulkDeleteConfirmTitle");
     const noteEl = document.getElementById("staffBulkDeleteConfirmNote");
     const isRevoke = mode === "revoke";
+    const yearContext = document.getElementById("staffManagementAcademicYear")?.closest(".staff-management-year-context");
+    if (yearContext) yearContext.hidden = !isRevoke;
     if (titleEl) titleEl.textContent = isRevoke ? "ยืนยันเพิกถอนสิทธิ์สตาฟ" : "ยืนยันลบคำขอ";
     if (textEl) textEl.textContent = isRevoke
       ? `ต้องการเพิกถอนสิทธิ์สตาฟของผู้ที่เลือก ${count} คนใช่หรือไม่`
       : `ต้องการลบคำขอที่เลือก ${count} รายการใช่หรือไม่`;
     if (noteEl) noteEl.textContent = isRevoke
-      ? "ตำแหน่งและสิทธิ์เข้าใช้ Staff ทั้งหมดของผู้ที่เลือกจะถูกลบ แต่ Activity Log จะยังคงอยู่"
+      ? "ถอนเฉพาะตำแหน่งในปีที่ระบุ ตำแหน่งปีอื่นและประวัติการจัดการยังคงอยู่"
       : "การดำเนินการนี้ลบเฉพาะใบสมัครที่รออนุมัติ และไม่กระทบบัญชีสตาฟที่อนุมัติแล้ว";
     if (submitEl) submitEl.textContent = isRevoke ? "ยืนยันเพิกถอนสิทธิ์" : "ยืนยันลบคำขอ";
     if (!modalEl || !(submitEl instanceof HTMLButtonElement) || !(cancelEl instanceof HTMLButtonElement) || !(closeEl instanceof HTMLButtonElement)) {
@@ -236,7 +238,10 @@
         }
         resolve(value);
       };
-      const onSubmit = () => finish(true);
+      const onSubmit = () => {
+        if(isRevoke){const year=document.getElementById('staffManagementAcademicYear');if(!/^25\d{2}$/.test(year?.value||'')){year?.setCustomValidity('กรุณาระบุปีการศึกษาที่ต้องการถอนตำแหน่ง');year?.reportValidity();year?.addEventListener('input',()=>year.setCustomValidity(''),{once:true});return;}}
+        finish(true);
+      };
       const onCancel = () => finish(false);
       const onBackdrop = (event) => { if (event.target === modalEl) onCancel(); };
       const onKeydown = (event) => { if (event.key === "Escape") onCancel(); };
@@ -266,7 +271,7 @@
       approvalCaptionEl.textContent = `แสดงผล ${filteredApplications.length} จาก ${currentPendingApplications.length} รายการ`;
       setMessage(approvalMessageEl, "", "#6b7280");
       if (!filteredApplications.length) {
-        approvalBodyEl.innerHTML = `<tr><td colspan="5" class="list-empty-cell">${renderListEmptyState(currentPendingApplications.length ? "ไม่พบรายการที่ตรงกับตัวกรอง" : "ไม่มีคำขอที่รออนุมัติ", "ตรวจสอบตัวกรองที่เลือก หรือกลับมาดูเมื่อมีรายการใหม่")}</td></tr>`;
+        approvalBodyEl.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState(currentPendingApplications.length ? "ไม่พบรายการที่ตรงกับตัวกรอง" : "ไม่มีคำขอที่รออนุมัติ", "ตรวจสอบตัวกรองที่เลือก หรือกลับมาดูเมื่อมีรายการใหม่")}</td></tr>`;
         syncPendingBulkSelectionUi();
         refreshSummaryCounts();
         syncApprovalPanelCaption();
@@ -284,7 +289,7 @@
             : "-";
           const requestedPosition = (item.requestedPosition || "").toString();
           return `
-            <tr
+            <tr class="staff-account-request-row" tabindex="0"
               data-application-id="${toSafeText(id)}"
               data-applicant-email="${toSafeText(applicantEmail)}"
               data-applicant-name="${toSafeText(applicantName)}"
@@ -298,29 +303,7 @@
                 <div class="section-text-sm">${toSafeText(applicantEmail || "-")}</div>
               </td>
               <td data-label="เวลายื่นคำขอ">${toSafeText(createdAtText)}</td>
-              <td data-label="ตำแหน่งที่ขอ">
-                <input
-                  type="text"
-                  class="login-input staff-approval-position-input"
-                  list="staffPositionOptionsList"
-                  data-application-id="${toSafeText(id)}"
-                  value="${toSafeText(requestedPosition)}"
-                  placeholder="ตำแหน่งที่อนุมัติ"
-                />
-              </td>
-              <td data-label="จัดการคำขอ">
-                <select
-                  class="staff-status-select is-pending staff-approval-action-select"
-                  data-role="status-select"
-                  data-application-id="${toSafeText(id)}"
-                  aria-label="จัดการคำขอสตาฟ"
-                >
-                  <option value="pending" selected>รออนุมัติ</option>
-                  <option value="approved">อนุมัติแล้ว</option>
-                  <option value="rejected">ไม่อนุมัติ</option>
-                  <option value="remove">ลบคำขอ</option>
-                </select>
-              </td>
+              <td data-label="ตำแหน่งที่ขอ">${toSafeText(requestedPosition)}<div class="section-text-sm">ปี ${toSafeText(item.academicYear || "ยังไม่ระบุ")}</div></td>
             </tr>
           `;
         })
@@ -330,7 +313,7 @@
       syncApprovalPanelCaption();
     } catch (error) {
       console.error("renderApprovalRows failed - app.staff-access.js:2991", error);
-      approvalBodyEl.innerHTML = `<tr><td colspan="5">แสดงผลคำขอไม่สำเร็จ: ${toSafeText(error?.message || "unknown")}</td></tr>`;
+      approvalBodyEl.innerHTML = `<tr><td colspan="4">แสดงผลคำขอไม่สำเร็จ: ${toSafeText(error?.message || "unknown")}</td></tr>`;
       setMessage(approvalMessageEl, "แสดงผลคำขอไม่สำเร็จ กรุณาลองใหม่", "#b91c1c");
     }
   };
@@ -439,7 +422,7 @@
           const assignments = item.approvedItems?.length ? item.approvedItems : [{position: approvedPosition, code: item.approvedPositionCode || "-"}];
           const assignmentSummary = assignments.slice(0,2).map(entry => `<div class="staff-account-assignment"><div class="staff-account-assignment-title">${toSafeText(entry.position || "-")}</div><div class="staff-account-assignment-meta">ปี ${toSafeText(entry.academicYear || "ไม่ระบุ")} · ${toSafeText(entry.code || "-")}</div></div>`).join("") + (assignments.length > 2 ? `<div class="staff-account-assignment-more">อีก ${assignments.length - 2} ตำแหน่ง · กดรายการเพื่อดูทั้งหมด</div>` : "");
           return `
-            <tr class="staff-approval-history-row" data-application-id="${toSafeText(id)}" data-staff-key="${toSafeText(item.key || "")}">
+            <tr class="staff-approval-history-row staff-account-request-row" tabindex="0" data-application-id="${toSafeText(id)}" data-staff-key="${toSafeText(item.key || "")}">
               <td class="staff-bulk-select-cell" data-label="เลือก">
                 <input class="staff-current-row-select" type="checkbox" data-staff-key="${toSafeText(item.key || "")}" aria-label="เลือกสตาฟ ${toSafeText(applicantName)}" ${selectedCurrentStaffKeys.has((item.key || "").toString()) ? "checked" : ""} />
               </td>

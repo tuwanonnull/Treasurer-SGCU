@@ -21,11 +21,16 @@ Raw legacy documents and Firestore timestamps are backed up in private `.local/s
 
 ## Synchronization and deployment boundary
 
-Two retryable Firestore triggers, `syncStaffProfileAccount` and `syncStaffApplicationAccount`, read the latest source state transactionally and synchronize the affected UID account. Event payloads are used only to identify the email, so duplicate/out-of-order events cannot restore stale state. Permanent identity/data problems go to `staffAccountMigrationIssues` for review rather than guessing ownership. Source collections are never written by the triggers, avoiding loops.
+Firestore in this project's `asia-southeast3` location rejected Eventarc trigger deployment. Synchronization therefore uses two supported paths:
+
+- `staffYears` synchronizes up to three affected accounts after its successful authorized transaction. Larger batches and transient sync failures are covered by the sweep; they do not invalidate a committed mutation.
+- Scheduled `syncStaffAccounts` runs every five minutes. It compares document update-time fingerprints for source profiles/requests and only synchronizes changed accounts. The previous fingerprint map identifies deletions as well. Repeated runs read current source data transactionally and cannot replay an old grant.
+
+Permanent identity/data problems go to `staffAccountMigrationIssues` for review. The source collections are never written by synchronization. New applications created directly by clients can take up to one scheduled interval to appear in the account view; the existing application UI continues to read its live source collection immediately.
 
 New Firestore rules allow account owners and the existing staff readership to read the account view; all client writes are denied. The view grants no additional permissions. The legacy year-scoped mutation checks remain authoritative.
 
-The triggers and rules require explicit publication approval under the user's existing review workflow. Until deployed, any copied account data is a migration snapshot and will not automatically follow new live changes. Re-run and verify migration after deploying the triggers, before switching readers to account collections. Neither the main branch nor the website is published by running the migration.
+The user explicitly approved publication on 2026-12-09. Account read rules and the scheduled synchronization backend were deployed, and the staff review view is connected to production UI and the existing year-authorized mutation services. Legacy year-scoped mutation authorization remains authoritative; this is not a UID-only write cutover.
 
 ## Commands
 
@@ -58,4 +63,4 @@ Apply refuses to start if preflight finds issues or unmatched applications. Each
 
 ## Rollback
 
-Before new readers are enabled, disable/remove the two synchronization triggers to stop account-view updates. Legacy collections continue serving the existing application unchanged. Keep the new collections and backups for inspection; do not delete source records or restore authorization from an old snapshot. A future conversion to UID-only writes is a separate cutover requiring changes to all legacy consumers.
+Before new readers are enabled, disable the scheduled sync job and the post-commit account-view synchronization to stop account-view updates. Legacy collections continue serving the existing application unchanged. Keep the new collections and backups for inspection; do not delete source records or restore authorization from an old snapshot. A future conversion to UID-only writes is a separate cutover requiring changes to all legacy consumers.

@@ -72,3 +72,27 @@ export async function syncStaffAccount({db,auth,email,timestamp,dryRun=false,ver
   return {uid:user.uid,positions:model.positions.size,applications:model.requests.size,writes:dryRun||verify?0:operations.length};
  });
 }
+
+export async function reconcileStaffAccounts({db,auth,timestamp}) {
+ const stateRef=db.collection('staffAccountSyncState').doc('source');
+ const [state,profiles,applications]=await Promise.all([stateRef.get(),db.collection('staffProfiles').get(),db.collection('staffApplications').get()]);
+ const previous=state.data()?.fingerprints||{},next={},changed=new Set();
+ for(const doc of [...profiles.docs,...applications.docs]){
+  const email=doc.ref.parent.id==='staffProfiles'?doc.id:doc.data().applicantEmail;
+  if(!email)continue;
+  const key=createHash('sha256').update(doc.ref.path).digest('hex');
+  next[key]={email,version:doc.updateTime.toDate().toISOString()+':'+doc.updateTime.nanoseconds};
+  if(JSON.stringify(previous[key])!==JSON.stringify(next[key]))changed.add(email);
+ }
+ for(const [key,item] of Object.entries(previous))if(!next[key])changed.add(item.email);
+ for(const email of changed){
+  try{await syncStaffAccount({db,auth,email,timestamp});}
+  catch(error){
+   const reason=error.code||error.message;
+   if(!['auth/user-not-found','application-uid-conflict','profile-email-conflict','account-email-change-needs-review','position-year-conflict','duplicate-position-source','position-without-stable-id','account-too-large-for-atomic-migration'].includes(reason))throw error;
+   await db.collection('staffAccountMigrationIssues').doc(encodeURIComponent(email)).set({email,reason,updatedAt:timestamp()});
+  }
+ }
+ await stateRef.set({fingerprints:next,updatedAt:timestamp(),changedAccounts:changed.size});
+ return {changedAccounts:changed.size};
+}

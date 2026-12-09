@@ -177,7 +177,7 @@
     }
   };
 
-  const updateApplicationStatus = async (applicationId, action) => {
+  const updateApplicationStatus = async (applicationId, action, options = {}) => {
     if (!resolveStore()) {
       setMessage(approvalMessageEl, "ระบบฐานข้อมูลยังไม่พร้อมใช้งาน", "#b91c1c");
       return false;
@@ -193,10 +193,12 @@
     const rowEl = approvalBodyEl
       ? Array.from(approvalBodyEl.querySelectorAll("tr")).find((tr) => tr.getAttribute("data-application-id") === id)
       : null;
-    if (!rowEl) return false;
+    const requestItem = currentPendingApplications.find(item => String(item.id) === id);
+    if (!requestItem) return false;
+    const requestYear = getStaffApplicationYear({...requestItem, ...(options.academicYear ? {academicYear:options.academicYear} : {})});
 
-    const positionInput = rowEl.querySelector(".staff-approval-position-input");
-    const approvedPosition = normalizePositionText(positionInput?.value || "");
+    const positionInput = rowEl?.querySelector(".staff-approval-position-input");
+    const approvedPosition = normalizePositionText(options.position ?? positionInput?.value ?? requestItem.requestedPosition ?? "");
 
     const currentUser = readCurrentUser();
     const reviewerUid = (currentUser?.uid || "").toString();
@@ -210,7 +212,7 @@
     let reviewedNote = "";
     let approvedPositionCode = "";
     if (action === "reject") {
-      const reason = await askStaffRejectionReason();
+      const reason = options.reason ?? await askStaffRejectionReason();
       if (reason === null) {
         setMessage(approvalMessageEl, "ยกเลิกการไม่อนุมัติ", "#6b7280");
         return false;
@@ -220,7 +222,7 @@
       reviewedNote = `อนุมัติเป็น ${approvedPosition}`;
     }
 
-    const rowControls = rowEl.querySelectorAll("button, select, input");
+    const rowControls = rowEl?.querySelectorAll("button, select, input") || [];
     rowControls.forEach((control) => {
       control.disabled = true;
     });
@@ -229,10 +231,10 @@
       const staffChanges=firestore.writeBatch(firestore.db);
       const cacheAfterCommit=[];
       if (action === "approve") {
-        const applicantEmail = (rowEl.getAttribute("data-applicant-email") || "").toString().trim().toLowerCase();
-        const applicantName = (rowEl.getAttribute("data-applicant-name") || "").toString().trim();
-        const applicantNick = (rowEl.getAttribute("data-applicant-nick") || "").toString().trim();
-        const approvedPositionCodeMeta = await buildApprovedPositionCode(approvedPosition, getStaffApplicationYear(currentPendingApplications.find(item=>item.id===id)||{}));
+        const applicantEmail = (requestItem.applicantEmail || "").toString().trim().toLowerCase();
+        const applicantName = (requestItem.applicantName || "").toString().trim();
+        const applicantNick = (requestItem.applicantNick || "").toString().trim();
+        const approvedPositionCodeMeta = await buildApprovedPositionCode(approvedPosition, requestYear);
         approvedPositionCode = approvedPositionCodeMeta.code;
         const positionMeta = findPositionAccessMeta(
           approvedPosition,
@@ -241,7 +243,7 @@
         );
         const nextPositionEntry = {
           name: approvedPosition,
-          academicYear:getStaffApplicationYear(currentPendingApplications.find(item=>item.id===id)||{}),
+          academicYear:requestYear,
           code: approvedPositionCode,
           yy: approvedPositionCodeMeta.yy,
           zz: approvedPositionCodeMeta.zz,
@@ -302,7 +304,7 @@
 
         reviewedNote = `อนุมัติเป็น ${approvedPosition} รหัส ${approvedPositionCode}`;
       } else {
-        const applicantEmail = (rowEl.getAttribute("data-applicant-email") || "").toString().trim().toLowerCase();
+        const applicantEmail = (requestItem.applicantEmail || "").toString().trim().toLowerCase();
         if (applicantEmail && firestore.getDoc) {
           const profileRef = firestore.doc(firestore.db, COLLECTION_PROFILES, applicantEmail);
           const profileSnap = await firestore.getDoc(profileRef);
@@ -346,7 +348,7 @@
 
       const appRef = firestore.doc(firestore.db, COLLECTION_APPLICATIONS, id);
       staffChanges.update(appRef, {
-        academicYear:getStaffApplicationYear(currentPendingApplications.find(item=>item.id===id)||{}),
+        academicYear:requestYear,
         status: action === "approve" ? "approved" : "rejected",
         reviewedByUid: reviewerUid,
         reviewedByEmail: reviewerEmail,
@@ -407,7 +409,7 @@
     }
   };
 
-  const deleteStaffApplication = async (applicationId) => {
+  const deleteStaffApplication = async (applicationId, options = {}) => {
     if (!resolveStore()) {
       setMessage(approvalMessageEl, "ระบบฐานข้อมูลยังไม่พร้อมใช้งาน", "#b91c1c");
       return false;
@@ -425,7 +427,7 @@
     ].find((item) => (item.id || "").toString() === id);
     const applicantEmail = (target?.applicantEmail || "").toString().trim().toLowerCase();
     const applicantName = (target?.applicantName || applicantEmail || "-").toString();
-    const ok = await SGCU_DIALOG.confirmDeletion({ title: "ยืนยันลบคำขอสมาชิกสตาฟ", message: `ยืนยันลบคำขอสมาชิกสตาฟของ "${applicantName}" ?`, confirmLabel: "ลบคำขอ" });
+    const ok = options.confirmed === true || await SGCU_DIALOG.confirmDeletion({ title: "ยืนยันลบคำขอสมาชิกสตาฟ", message: `ยืนยันลบคำขอสมาชิกสตาฟของ "${applicantName}" ?`, confirmLabel: "ลบคำขอ" });
     if (!ok) {
       setMessage(approvalMessageEl, "ยกเลิกการลบคำขอ", "#6b7280");
       return false;

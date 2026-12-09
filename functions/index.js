@@ -337,4 +337,4 @@ export {budgetRequests} from './budget-requests-cloud.js';
 
 export {budgetRounds} from './budget-rounds-cloud.js';
 
-export {syncStaffProfileAccount,syncStaffApplicationAccount} from './staff-accounts-cloud.js';
+export {syncStaffAccounts} from './staff-accounts-cloud.js';

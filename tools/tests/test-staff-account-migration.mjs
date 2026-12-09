@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {syncStaffAccount} from '../../functions/staff-accounts.js';
+import {syncStaffAccount,reconcileStaffAccounts} from '../../functions/staff-accounts.js';
 const require=createRequire(new URL('../../functions/package.json',import.meta.url));
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore,FieldValue}=require('firebase-admin/firestore');
@@ -36,5 +36,12 @@ try{
   assert.equal((await request(path,null)).status,403,'anonymous denied');
   assert.equal((await request(path,uid,'PATCH')).status,403,'owner cannot forge grants');
  }
+ await application('migration-b').update({applicantUid:uid});
+ const runtime={db,auth,timestamp:()=>FieldValue.serverTimestamp()};
+ assert.equal((await reconcileStaffAccounts(runtime)).changedAccounts,1);
+ assert.equal((await reconcileStaffAccounts(runtime)).changedAccounts,0);
+ await application('migration-b').delete();
+ assert.equal((await reconcileStaffAccounts(runtime)).changedAccounts,1);
+ assert.equal((await account.collection('applications').doc('migration-b').get()).data().deletedFromLegacy,true);
  console.log('Account migration: dry-run, multi-year retention, retry, removal history, identity conflict and rules passed');
 }finally{await db.terminate();await deleteApp(app);}

@@ -84,7 +84,14 @@
 
   if (approvalBodyEl) {
     approvalBodyEl.addEventListener("click", (event) => {
-      // no-op: ใช้ onChange แบบหน้าห้องประชุม
+      if (!(event.target instanceof Element) || event.target.closest('input,select,button,a')) return;
+      const row = event.target.closest('tr[data-application-id]');
+      const item = currentPendingApplications.find(entry => String(entry.id) === row?.dataset.applicationId);
+      if (item) openStaffAccountReview(item);
+    });
+
+    approvalBodyEl.addEventListener('keydown', event => {
+      if (event.target.matches('tr[data-application-id]') && ['Enter',' '].includes(event.key)) { event.preventDefault(); event.target.click(); }
     });
 
     approvalBodyEl.addEventListener("change", (event) => {

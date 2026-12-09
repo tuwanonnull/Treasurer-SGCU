@@ -1,0 +1,200 @@
+/* Account-centered staff review; shared representative roster and theme primitives. */
+.staff-account-detail { width:min(480px,calc(100% - 24px)); box-sizing:border-box; padding:20px; max-height:85dvh; overflow:auto; border:1px solid var(--theme-border); border-radius:20px; background:var(--preview-surface,#fff); color:var(--preview-text,#1f2937); }
+.staff-account-detail::backdrop { background:#0006; backdrop-filter:blur(6px); }
+.staff-account-detail h2 { font-size:18px; margin:0 0 16px; }
+.staff-account-detail button { margin-top:16px; }
+@media(max-width:640px) {
+.staff-account-detail { width:100%; max-width:none; margin:auto 0 0; border-radius:20px 20px 0 0; }
+}
+.staff-account-guide { padding:12px 14px; border:1px solid var(--theme-border); border-radius:12px; font-size:13px; line-height:1.7; background:var(--theme-pink-50); }
+#staffAccountReviewResult:empty { display:none; }
+.staff-account-detail label { display:block; margin-top:16px; font-size:13px; }
+.staff-account-detail .login-input { display:block; box-sizing:border-box; width:100%; min-height:44px; font:inherit; margin-top:6px; }
+.staff-account-detail [hidden] { display:none!important; }
+.staff-account-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+#staffAccountReviewFeedback { font-size:13px; line-height:1.7; }
+:is(#staffApprovalPendingBody,#staffApprovalHistoryBody) .staff-account-request-row { cursor: pointer; }
+:is(#staffApprovalPendingBody,#staffApprovalHistoryBody) .staff-account-request-row:hover { background: var(--theme-pink-50); }
+:is(#staffApprovalPendingBody,#staffApprovalHistoryBody) .staff-account-request-row:focus-visible { outline: 2px solid var(--theme-pink-500); outline-offset: -2px; }
+.staff-account-detail { width:min(720px,calc(100% - 32px)); padding:24px; font-family:inherit; }
+.staff-account-detail h2 { padding:0 36px 16px 0; border-bottom:1px solid var(--theme-border); }
+.staff-account-detail .staff-account-close { position:absolute; top:14px; right:14px; margin:0; padding:0; width:40px; height:40px; border:0; background:transparent; color:inherit; font:inherit; font-size:24px; cursor:pointer; }
+.staff-account-review-content { display:grid; gap:16px; }
+.staff-account-review-content h3 { margin:0; }
+.staff-account-review-content dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0; }
+.staff-account-review-content dt { font-size:12px; color:var(--theme-text-muted,#64748b); }
+.staff-account-review-content dd { margin:4px 0 0; font-size:14px; overflow-wrap:anywhere; }
+.staff-account-review-content dl > div:last-child { grid-column:1/-1; }
+.staff-account-detail .staff-account-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+.staff-account-detail .staff-account-actions button { margin:0; min-height:40px; padding:8px 18px; font:inherit; }
+#staffAccountReviewFeedback { margin:16px 0 0; font-size:13px; }
+#staffAccountReviewFeedback:empty { display:none; }
+.staff-account-detail[data-stage=confirm] #staffAccountReviewFeedback { padding:12px; border:1px solid var(--theme-border); border-radius:12px; background:var(--theme-pink-50); }
+.staff-account-journey { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 24px; border-bottom:1px solid var(--theme-border); font-size:12px; }
+.staff-account-journey button { min-height:36px; font:inherit; }
+.staff-account-journey span { color:var(--theme-text-muted,#64748b); }
+html[data-theme=dark] .staff-account-detail .borrow-detail-section { background:var(--preview-surface); border-color:var(--preview-border); }
+@media(max-width:640px) {
+.staff-account-detail { width:100%; max-height:calc(100dvh - 16px); padding:20px 16px max(20px,env(safe-area-inset-bottom)); }
+.staff-account-review-content dl { grid-template-columns:minmax(0,1fr); gap:12px; }
+.staff-account-detail .staff-account-actions button { flex:1; min-height:44px; }
+.staff-account-journey { padding:12px 16px; }
+.staff-account-journey strong,.staff-account-journey span { flex-basis:100%; }
+}
+.staff-account-detail { width:min(760px,calc(100% - 32px)); max-height:calc(100dvh - 40px); }
+.staff-account-review-identity { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:2px 0 4px; }
+.staff-account-review-identity > div { display:grid; gap:4px; min-width:0; }
+.staff-account-review-identity strong { font-size:18px; font-weight:600; overflow-wrap:anywhere; }
+.staff-account-review-identity div > span { font-size:13px; color:var(--theme-text-muted,#64748b); overflow-wrap:anywhere; }
+.staff-account-review-status { flex:none; padding:5px 10px; border-radius:999px; background:var(--theme-pink-50,#fff1f7); color:var(--theme-pink-800,#9d174d); font-size:12px; }
+.staff-account-review-content .borrow-detail-section { padding:16px; gap:14px; }
+.staff-account-review-content dl { gap:16px 24px; }
+.staff-account-review-content dl > div:last-child { grid-column:auto; }
+.staff-account-review-content dd { font-weight:500; line-height:1.6; }
+.staff-account-detail .staff-account-actions { position:sticky; bottom:-24px; padding:16px 0 0; margin-top:16px; border-top:1px solid var(--theme-border); background:var(--preview-surface,#fff); }
+@media(max-width:640px) {
+.staff-account-detail { width:100%; max-height:calc(100dvh - 16px); }
+.staff-account-review-identity { flex-wrap:wrap; gap:10px; }
+.staff-account-review-content dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px; }
+.staff-account-review-content .borrow-detail-section { padding:14px; }
+.staff-account-review-content dt { font-size:11px; }
+.staff-account-review-content dd { font-size:13px; }
+.staff-account-detail .staff-account-actions { bottom:-20px; padding-bottom:4px; }
+}
+.staff-account-detail {
+ padding:16px 18px 14px;
+ border:1px solid rgba(248,187,208,.6);
+ border-radius:26px;
+ background:radial-gradient(circle at top left,#fdf2ff,#fff);
+ color:var(--theme-text,#1f2937);
+ box-shadow:0 24px 70px rgba(15,23,42,.3);
+}
+.staff-account-detail h2.modal-title { font-size:16px; font-weight:600; margin:0 0 16px; padding:0 36px 12px 0; }
+.staff-account-detail .staff-account-close { top:8px; right:8px; width:36px; height:36px; font-size:22px; }
+.staff-account-review-content { gap:12px; }
+.staff-account-review-identity { padding:0 2px 4px; }
+.staff-account-review-identity strong { font-size:15px; font-weight:500; }
+.staff-account-review-identity div > span { font-size:12px; font-weight:400; }
+.staff-account-review-status { font-size:11px; padding:4px 10px; border:1px solid var(--theme-border); }
+.staff-account-review-content .borrow-detail-section { padding:12px; gap:10px; border-radius:14px; }
+.staff-account-review-content .borrow-detail-section-title { font-size:13px; }
+.staff-account-review-content .modal-section-grid { margin:0; gap:12px 18px; }
+.staff-account-review-content .modal-item-label { font-size:11px; margin:0 0 2px; font-weight:400; }
+.staff-account-review-content .modal-item-value { font-size:12px; margin:0; font-weight:500; line-height:1.6; }
+.staff-account-detail .staff-account-actions { position:static; margin-top:16px; padding:0; border:0; background:transparent; }
+.staff-account-detail .staff-account-actions button { min-height:36px; padding:7px 14px; font-size:var(--text-sm); font-weight:500; }
+.staff-account-detail[open] { animation:admin-invite-enter 180ms ease-out both; }
+body:has(#staffAccountReviewDialog[open]) { overflow:hidden; }
+html[data-theme=dark] .staff-account-detail { background:var(--preview-surface); color:var(--preview-text); border-color:var(--preview-border); }
+html[data-theme=dark] .staff-account-review-status { background:var(--preview-raised); color:var(--preview-accent); border-color:var(--preview-border); }
+@media(max-width:640px) {
+.staff-account-detail { border-radius:24px 24px 0 0; padding:16px 16px max(16px,env(safe-area-inset-bottom)); }
+.staff-account-detail .staff-account-actions button { min-height:44px; }
+}
+@media(prefers-reduced-motion:reduce) {
+.staff-account-detail[open] { animation:none; }
+}
+.staff-account-detail .staff-account-actions { flex-wrap:wrap; }
+#staffAccountReviewDelete { color:#b91c1c; margin-right:auto; }
+@media(max-width:640px) {
+.staff-account-detail .staff-account-actions button { flex:1 1 calc(50% - 8px); }
+}
+.staff-account-detail { width:min(1040px,calc(100% - 32px)); }
+.staff-account-review-content { min-width:0; }
+.staff-account-workspace { grid-template-columns:240px minmax(0,1fr); gap:20px; min-height:0; }
+.staff-account-selected { display:grid; align-content:start; gap:12px; min-width:0; }
+.staff-account-selected .representative-profile-header { padding:0 0 12px; }
+.staff-account-selected .representative-profile-header h3 { font-size:16px; }
+.staff-account-selected .representative-profile-header p { font-size:12px; }
+.staff-account-detail .representative-person { margin:0; padding:10px; }
+.staff-account-detail .representative-person-name { font-size:12px; font-weight:500; }
+.staff-account-assignment-status { font-size:11px; color:var(--theme-pink-700,#be185d); }
+.staff-account-workspace .representative-missing { font-size:11px; color:#64748b; }
+.staff-account-selected .staff-account-actions { margin:0; padding-top:12px; border-top:1px solid var(--theme-border); }
+@media(min-width:769px) {
+.staff-account-detail[open] { height:min(84dvh,800px); display:flex; flex-direction:column; overflow:hidden; }
+.staff-account-detail > h2 { flex:none; }
+.staff-account-review-content { flex:1; min-height:0; grid-template-rows:auto minmax(0,1fr); }
+.staff-account-workspace { overflow:hidden; }
+.staff-account-workspace .representative-roster { display:flex; flex-direction:column; min-height:0; }
+.staff-account-workspace .representative-roster-list { overflow-y:auto; min-height:0; }
+.staff-account-workspace .representative-person { flex-shrink:0; }
+.staff-account-selected { overflow-y:auto; overscroll-behavior:contain; padding-right:6px; }
+}
+@media(max-width:768px) {
+.staff-account-workspace { grid-template-columns:minmax(0,1fr); gap:12px; }
+.staff-account-workspace .representative-roster { padding:0 0 10px; }
+.staff-account-workspace .representative-roster-heading { padding-bottom:8px; }
+.staff-account-workspace .representative-person { flex:0 0 170px; }
+.staff-account-workspace .representative-missing { margin:6px 0 0; }
+.staff-account-selected { overflow:visible; }
+}
+html[data-theme=dark] .staff-account-workspace .representative-person { color:var(--preview-text); }
+html[data-theme=dark] .staff-account-workspace .representative-person[aria-pressed=true] { background:var(--preview-raised); border-color:var(--preview-accent); }
+@media(max-width:768px) {
+.staff-account-detail { width:100%; max-width:100%; margin:auto 0 0; border-radius:24px 24px 0 0; }
+.staff-account-selected .modal-section-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.staff-account-profile { min-width:0; }
+.staff-account-summary { display:grid; grid-template-columns:240px minmax(0,1fr); gap:20px; align-items:center; }
+.staff-account-profile .staff-account-review-identity { padding:0; }
+.staff-account-profile .modal-section-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.staff-account-selected .representative-profile-header { align-items:flex-start; }
+.staff-account-workspace { gap:0; }
+.staff-account-workspace .representative-roster { padding:12px; }
+.staff-account-workspace .representative-roster-heading { padding:0 0 10px; }
+.staff-account-selected { padding:16px 18px; gap:16px; }
+.staff-account-selected .borrow-detail-section { background:transparent; border:0; padding:0; border-radius:0; gap:12px; }
+.staff-account-selected .representative-profile-header { padding-bottom:12px; }
+.staff-account-selected .staff-account-actions { padding-top:14px; gap:8px; }
+.staff-account-selected .login-input { margin-top:0; }
+.staff-account-selected label { margin-top:6px; }
+@media(min-width:769px) {
+.staff-account-detail[open] { height:min(80dvh,740px); }
+}
+@media(min-width:769px) and (max-width:1000px) {
+.staff-account-profile .modal-section-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:768px) {
+.staff-account-summary { grid-template-columns:minmax(0,1fr); gap:12px; }
+.staff-account-profile .modal-section-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.staff-account-workspace .representative-roster { padding:12px; }
+.staff-account-workspace .representative-roster-list { gap:8px; padding-bottom:2px; }
+.staff-account-workspace .representative-person { flex-basis:160px; padding:8px 10px; }
+.staff-account-selected { padding:14px 12px; gap:14px; }
+.staff-account-selected .representative-profile-header { gap:8px; }
+.staff-account-selected .representative-profile-header h3 { font-size:15px; }
+}
+#staffAccountReviewDialog .staff-account-selected { padding:16px 18px; }
+@media(max-width:768px) {
+#staffAccountReviewDialog .staff-account-selected { padding:14px 12px; }
+}
+#staffAccountReviewDialog .staff-account-summary { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); align-items:start; gap:24px; }
+#staffAccountReviewDialog .staff-account-profile .modal-section-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:0; border:0; }
+#staffAccountReviewDialog .staff-account-profile .modal-section-grid > div { display:block; }
+#staffAccountReviewDialog .staff-account-profile .modal-item-label { margin:0 0 2px; }
+#staffAccountReviewDialog .staff-account-profile .modal-item-value { overflow-wrap:anywhere; }
+@media(max-width:768px) {
+#staffAccountReviewDialog .staff-account-summary { grid-template-columns:minmax(0,1fr); gap:12px; }
+#staffAccountReviewDialog .staff-account-profile .modal-section-grid { gap:12px; padding:0; border:0; }
+}
+@media(min-width:769px) {
+#staffAccountReviewDialog .staff-account-profile .modal-item-label { display:inline; margin:0 6px 0 0; font-size:12px; line-height:1.5; }
+#staffAccountReviewDialog .staff-account-profile .modal-item-label::after { content:" :"; white-space:pre; }
+#staffAccountReviewDialog .staff-account-profile .modal-item-value { display:inline; font-size:12px; line-height:1.5; font-weight:400; }
+}
+#staffAccountReviewDialog .staff-account-selected { display:flex; flex-direction:column; }
+#staffAccountReviewDialog .staff-account-selected > * { flex-shrink:0; }
+#staffAccountReviewDialog .staff-account-status-footer { display:flex; justify-content:flex-end; margin-top:auto; padding-top:12px; }
+#staffAccountReviewDialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+#staffAccountReviewDialog > h2 { flex-shrink:0; }
+#staffAccountReviewDialog > .staff-account-status-footer { flex:0 0 auto; margin:12px 0 0; padding:12px 0 0; border-top:1px solid var(--theme-border); }
+@media(max-width:768px) {
+#staffAccountReviewDialog[open] { max-height:calc(100dvh - 16px); }
+#staffAccountReviewDialog > .staff-account-review-content { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+#staffAccountReviewDialog > .staff-account-status-footer { margin-top:10px; padding-top:10px; }
+}
+#staffAccountReviewDialog .representative-person { grid-template-rows:auto 1fr; }
+#staffAccountReviewDialog .staff-account-record-meta { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:4px; }
+#staffAccountReviewDialog .staff-account-record-meta .representative-person-role { min-width:0; }
+#staffAccountReviewDialog .staff-account-record-meta .representative-status-badge { flex-shrink:0; margin-left:auto; align-self:flex-end; justify-self:end; }
