@@ -1,0 +1,35 @@
+<!-- Frozen compatibility fixture; not included in the production website. -->
+<section id="academicYearPanel" class="panel staff-access-panel" aria-labelledby="academicYearTitle">
+            <div class="panel-header"><h3 id="academicYearTitle" class="panel-title">เตรียมและเปิดปีการศึกษา</h3></div>
+            <div class="panel-body">
+              <p class="academic-year-intro">ตรวจผู้ลงนามของปีที่เลือกให้ครบ ก่อนยืนยันเปิดปีการศึกษา</p>
+              <p class="section-text-sm academic-year-note">ปีการศึกษานับ 1 มิถุนายน–31 พฤษภาคม · การเปิดปีใหม่ไม่ปิดงานหรือย้ายสิทธิ์ของปีเก่า</p>
+              <div class="academic-year-step">
+                <h4 class="academic-year-heading"><span class="academic-year-number" aria-hidden="true">1</span> เลือกปีการศึกษา</h4>
+                <div class="academic-year-picker">
+                  <div><label class="login-label" for="academicYearValue">ปีการศึกษา (พ.ศ.)</label>
+                  <input id="academicYearValue" class="login-input" type="number" min="2500" max="2999" step="1" /></div>
+                  <button id="academicYearLoad" class="btn-ghost" type="button">โหลดข้อมูลปี</button>
+                </div>
+                <p id="academicYearStatus" class="academic-year-status" role="status" aria-live="polite">เลือกปีแล้วโหลดข้อมูล</p>
+              </div>
+              <form id="academicYearForm" class="staff-access-form academic-year-step" hidden>
+                <div class="academic-year-review-heading">
+                  <h4 class="academic-year-heading"><span class="academic-year-number" aria-hidden="true">2</span> ตรวจผู้ลงนาม</h4>
+                  <span id="academicYearSignerCount" class="academic-year-count"></span>
+                </div>
+                <p class="section-text-sm">ข้อมูลจาก “ตั้งค่าเอกสารยืมรองจ่าย” ของปีนี้ หากต้องการแก้ไข ให้ไปตั้งค่าที่นั่นแล้วกลับมาโหลดข้อมูลปีอีกครั้ง</p>
+                <dl id="academicYearSigners" class="academic-year-signers"></dl>
+                <a id="academicYearEditSigners" class="academic-year-settings-link" href="#project-live-staff">ไปตั้งค่าเอกสารยืมรองจ่ายของปีนี้ →</a>
+                <p id="academicYearSignerNotice" class="academic-year-notice" role="status"></p>
+                <button id="academicYearSave" type="submit" class="btn-primary">ใช้ข้อมูลนี้เตรียมเปิดปี</button>
+                <p id="academicYearPrepareHint" class="section-text-sm academic-year-note">ขั้นตอนนี้บันทึกข้อมูลที่ตรวจทานไว้ ยังไม่เปิดปีการศึกษา</p>
+              </form>
+              <div id="academicYearOpenControls" class="academic-year-step academic-year-confirm" hidden>
+                <h4 class="academic-year-heading"><span class="academic-year-number" aria-hidden="true">3</span> ยืนยันเปิดปีการศึกษา</h4>
+                <p id="academicYearOpenHint" class="section-text-sm"></p>
+                <label class="academic-year-checkbox"><input id="academicYearReviewed" type="checkbox" /> <span>ฉันตรวจปีการศึกษาและข้อมูลผู้ลงนามข้างต้นครบแล้ว</span></label>
+                <button id="academicYearOpen" class="btn-primary" type="button" disabled>เปิดปีการศึกษา</button>
+              </div>
+            </div>
+          </section>

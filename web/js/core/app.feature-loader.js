@@ -76,7 +76,6 @@
       ],
       "system-admin-staff": ["js/features/staff/app.system-admin.js"],
       "staff-approval": [
-        "js/features/staff/app.academic-years.js",
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",
         "js/features/staff/app.staff-access.catalog-view.js",

@@ -4,7 +4,7 @@ const browser=await chromium.launch();
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(new URL(r.url()).hostname!=='127.0.0.1'&&r.url().startsWith('http'))external.push(r.url())});page.on('dialog',d=>d.accept());
- await page.goto('http://127.0.0.1:4300/');
+ await page.goto((process.env.PREVIEW_URL||'http://127.0.0.1:4300')+'/');
  await expect(page.locator('#systemAdminMembersTab')).toHaveAttribute('aria-selected','true');
  await expect(page.locator('#systemAdminPending')).toBeHidden();
  await expect(page.locator('#systemAdminMembersTab')).toBeEnabled();
@@ -33,7 +33,7 @@ try{
  await expect(page.locator('#systemAdminHistoryEmpty')).toBeHidden();
  await page.goto('http://127.0.0.1:4300/#staff-approval');
  await expect(page.locator('#systemAdminPanel')).toBeHidden();
- await page.locator('#staffManagementPositionTab').click();await expect(page.locator('#academicYearPanel')).toBeVisible();
+ await page.locator('#staffManagementPositionTab').click();await expect(page.locator('#academicYearPanel')).toBeHidden();await expect(page.locator('#staffPositionManagePanel')).toBeVisible();
  await page.locator('#staffManagementPeopleTab').click();await page.goto('http://127.0.0.1:4300/#system-admin-staff');await expect(page.locator('#systemAdminPanel')).toBeVisible();
  await page.screenshot({path:'.local/system-admin-qa/full-site-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});

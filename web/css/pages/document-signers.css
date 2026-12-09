@@ -1,0 +1,110 @@
+/* Annual document signers: year context, names, then one save action. */
+#projectHubDocumentsPanel .signer-workspace { padding: 20px; }
+.signer-workspace .project-staff-ops-section-head { margin-bottom: 18px; }
+.signer-workspace .project-staff-ops-section-head .section-text-sm { margin: 4px 0 0; font-size: 12px; line-height: 1.7; color: var(--color-text-muted); }
+.signer-workspace #documentSignerSettingsForm { display: grid; gap: 20px; padding: 0; border: 0; background: transparent; }
+.signer-workspace [hidden] { display: none !important; }
+.signer-year-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--theme-border); }
+.signer-year-toolbar .document-signer-year-field { width: 160px; }
+.signer-workspace .login-label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 400; color: var(--color-text-muted); }
+.signer-workspace .login-input { width: 100%; min-height: 44px; font-size: 13px; border-radius: 12px; }
+.signer-workspace #documentSignerReload { min-height: 44px; margin: 0; }
+.signer-year-badge { align-self: center; margin: 20px 0 0 auto; padding: 5px 10px; border: 1px solid var(--color-border); border-radius: 999px; font-size: 11px; color: var(--color-text-muted); }
+.signer-year-badge[data-state=dirty] { color: var(--color-accent); border-color: var(--color-accent); }
+.signer-editor-title { margin: 0; font-size: 13px; font-weight: 500; color: var(--color-text); }
+.signer-editor-caption { margin: 4px 0 16px; font-size: 11px; line-height: 1.7; color: var(--color-text-muted); }
+.signer-workspace .document-signer-settings-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 24px; }
+.signer-workspace .document-signer-settings-grid > * { grid-column: auto; min-width: 0; }
+.signer-workspace .document-signer-meeting-field { grid-column: 1 / -1; margin: 4px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--theme-border); }
+.signer-workspace .document-signer-meeting-field legend { float: left; width: 100%; padding: 0; margin-bottom: 10px; }
+.signer-workspace .document-meeting-body-toggle { clear: both; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.signer-workspace .document-meeting-body-toggle label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-text-muted); font-size: 12px; box-shadow: none; text-align: left; white-space: normal; }
+.signer-workspace .document-meeting-body-toggle label.is-active { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-surface); }
+.signer-workspace .document-meeting-body-toggle input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: var(--color-accent); }
+.signer-workspace .document-meeting-body-toggle label:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.signer-workspace .document-meeting-label-short { display: none; }
+.signer-workspace .document-meeting-label-long { display: inline; }
+.signer-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid var(--theme-border); }
+.signer-footer #documentSignerSettingsMessage { flex: 1; margin: 0; font-size: 12px; color: var(--color-text-muted); }
+.signer-footer #documentSignerSaveBtn { margin-left: auto; min-height: 44px; }
+html[data-theme=dark] .signer-workspace :is(.signer-year-toolbar,.signer-footer,.document-signer-meeting-field) { border-color: var(--color-border); }
+@media(max-width:640px) {
+ #projectHubDocumentsPanel .signer-workspace { padding: 16px 14px; }
+ .signer-year-toolbar .document-signer-year-field { flex: 1; width: auto; min-width: 120px; }
+ .signer-year-badge { margin: 0; }
+ .signer-workspace .document-signer-settings-grid,.signer-workspace .document-meeting-body-toggle { grid-template-columns: minmax(0,1fr); }
+ .signer-workspace .login-input { font-size: 16px; }
+ .signer-footer { flex-direction: column; align-items: stretch; }
+ .signer-footer #documentSignerSaveBtn { width: 100%; margin: 0; }
+}
+html[data-theme=dark] body .signer-workspace .document-meeting-body-toggle { background: transparent; border: 0; box-shadow: none; }
+
+.signer-workspace .document-signer-settings-grid > .signer-person { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--theme-border); border-radius: 14px; }
+.signer-person legend { padding: 0 6px; font-size: 13px; font-weight: 500; color: var(--color-accent); }
+.signer-name-parts { display: grid; grid-template-columns: minmax(130px,1fr) minmax(110px,.8fr) minmax(0,1.4fr) minmax(0,1.4fr); gap: 12px; }
+.signer-name-preview { display: flex; align-items: baseline; gap: 12px; margin: 12px 0 0; font-size: 12px; line-height: 1.7; }
+.signer-name-preview > span { color: var(--color-text-muted); flex-shrink: 0; font-size: 11px; }
+.signer-name-preview output { color: var(--color-text); overflow-wrap: anywhere; }
+.signer-legacy-name { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--color-text-muted); }
+.signer-workspace .signer-phone-field { max-width: 280px; margin-top: 16px; }
+html[data-theme=dark] body .signer-workspace .signer-person { border-color: var(--color-border); }
+@media(max-width:760px) {
+ .signer-workspace .document-signer-settings-grid > .signer-person { padding: 12px; }
+ .signer-name-parts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .signer-name-preview { flex-direction: column; gap: 2px; }
+ .signer-workspace .signer-phone-field { max-width: none; }
+}
+
+/* One prefix field and automatic year selection. */
+.signer-name-parts { grid-template-columns: minmax(150px,1fr) repeat(2,minmax(0,1.4fr)); }
+.signer-year-toolbar .document-signer-year-field { width: 200px; }
+@media(max-width:760px) {
+ .signer-name-parts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .signer-name-parts > div:first-child { grid-column: 1 / -1; }
+}
+
+/* Align roles beside the form; keep a single outer panel. */
+.signer-workspace .project-staff-ops-section-head { display: flex; align-items: start; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--theme-border); }
+.signer-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.signer-title-line .signer-year-badge { margin: 0; }
+.signer-workspace .signer-year-toolbar { flex: 0 0 auto; border: 0; padding: 0; align-items: end; }
+.signer-year-toolbar .document-signer-year-field { width: 160px; }
+.signer-workspace #documentSignerSettingsForm { gap: 16px; }
+.signer-workspace .signer-editor-title { font-size: 12px; color: var(--color-text-muted); font-weight: 400; }
+.signer-workspace .signer-editor-caption { margin-bottom: 4px; }
+.signer-workspace .document-signer-settings-grid { gap: 0; }
+.signer-workspace .document-signer-settings-grid > .signer-person { display: grid; grid-template-columns: 140px minmax(0,1fr); align-items: start; gap: 24px; padding: 20px 0; border: 0; border-bottom: 1px solid var(--theme-border); border-radius: 0; }
+.signer-role-heading { margin: 29px 0 0; font-size: 13px; font-weight: 500; color: var(--color-accent); line-height: 1.6; }
+.signer-person-body { min-width: 0; }
+.signer-name-parts { grid-template-columns: minmax(140px,1fr) repeat(2,minmax(0,1.3fr)); }
+.signer-name-preview { margin-top: 8px; gap: 8px; }
+.signer-name-preview output { font-weight: 400; }
+.signer-person-meta { display: grid; grid-template-columns: minmax(0,1fr) minmax(160px,240px); align-items: end; gap: 16px; margin-top: 12px; }
+.signer-workspace .signer-person-meta .signer-phone-field { margin: 0; max-width: none; }
+.signer-person-meta .signer-name-preview { align-self: start; }
+.signer-workspace .document-signer-meeting-field { padding-top: 20px; border: 0; margin-top: 0; }
+html[data-theme=dark] .signer-workspace .project-staff-ops-section-head { border-color: var(--color-border); }
+@media(max-width:900px) {
+ .signer-workspace .document-signer-settings-grid > .signer-person { grid-template-columns: minmax(0,1fr); gap: 10px; }
+ .signer-role-heading { margin: 0; }
+}
+@media(max-width:640px) {
+ .signer-workspace .project-staff-ops-section-head { flex-direction: column; gap: 14px; }
+ .signer-workspace .signer-year-toolbar { width: 100%; }
+ .signer-year-toolbar .document-signer-year-field { width: 100%; }
+ .signer-name-parts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .signer-name-parts > div:first-child { grid-column: 1 / -1; }
+ .signer-person-meta { grid-template-columns: minmax(0,1fr); gap: 12px; }
+ .signer-name-preview { flex-direction: row; flex-wrap: wrap; }
+}
+.signer-workspace .document-signer-settings-grid > .signer-person { padding-block: 16px; }
+.signer-person-meta { grid-template-columns: minmax(0,1fr) minmax(280px,340px); }
+.signer-workspace .signer-person-meta .signer-phone-field { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 10px; }
+.signer-person-meta .signer-phone-field .login-label { margin: 0; }
+@media(max-width:760px) {
+ .signer-name-parts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .signer-name-parts > div:first-child { grid-column: 1 / -1; }
+ .signer-person-meta { grid-template-columns: minmax(0,1fr); }
+ .signer-workspace .signer-person-meta .signer-phone-field { display: block; }
+ .signer-person-meta .signer-phone-field .login-label { margin-bottom: 6px; }
+}

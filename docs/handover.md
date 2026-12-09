@@ -786,3 +786,81 @@ Staff account dark-mode follow-up (2026-12-09): scoped native production/accepta
 Dark staff name legibility (2026-12-09): scoped account names in pending/current tables and dialog identity to semantic foreground with weight 500. Acceptance name buttons previously retained dark pink from the light theme. Added dark row-hover surface and accessible name-button focus to retain contrast when interacting. Build/diff checks passed; no merge/publication.
 
 Approved local main integration of staff theme fixes (2026-12-09): user approved main integration of student-ID grouping and dark-mode dialog/name readability. npm run build/check and git diff --check passed; prior browser checks covered production dark review and desktop/mobile screenshots. Commit and fast-forward into local main; publication remains separate because pushing main triggers Pages deployment.
+
+### Annual workflows in full-site preview (2026-12-09)
+
+User requested testing year preparation/opening inside http://127.0.0.1:4300/#staff-approval, rather than the standalone page. Branch codex/annual-full-site-preview adds the actual academic-year and signer UI scripts to the existing full-site shell, routes only academicYears requests to an in-memory local business runtime, and connects the documents tab plus a return-to-year button. Primary maps to the admin fixture, head to year-2569 treasurer, backup to read-only staff. State lasts until server restart; it is separate from port 4302. No production connections or writes. Use ตั้งค่าตำแหน่ง, load 2569, then follow the signer settings link. Other services keep their previous preview scope.
+
+Validation: full-site annual test passed (missing signers, year navigation, save/preparation, wrong-year permission denial, explicit reviewed opening, mobile overflow and no external requests); existing full-site/admin regression passed. Annual test uses year 2577 and requires a fresh preview process for reruns. User year 2569 remains untouched. No merge or publication; awaiting user review.
+
+### Unified year and signer workspace prototype (2026-12-09)
+
+User found the two locations redundant and requested trying the proposed single workspace. Full-site preview now mounts `tools/preview/annual-workspace.js`: one year selector, editable signer form, save, then reviewed opening in the same Staff position-settings panel. No separate prepare button; after explicit confirmation the prototype calls existing revision-checked prepare then open actions. Dirty fields disable opening; canceled confirmation does not prepare/open; opened years keep signer editing available. Documents tab now shows a read-only summary of the loaded year and a link to this single editor. This is preview-only and supersedes the prior two-page test flow, not a production integration. The backend and deployed UI are unchanged.
+
+Updated full-site annual regression covers one editor, missing settings, save, wrong-year denial, canceled/confirmed opening, signer edits after opening, mobile overflow and local-only requests. Existing full-site admin test passed; desktop/mobile prototype captures inspected. Account notifications for the same simulated identity no longer discard the form. Tests used 2577/2578; 2569 remains empty for user testing. Awaiting user review; no merge/publication.
+
+### Remove duplicate documents/signers tab from prototype (2026-12-09)
+
+User approved removing the redundant documents/signers destination. Full-site preview now moves the existing signer form into the unified annual workspace, removes the old documents panel and project tab strip, and updates project-page copy to project management only. Removed the preview project-tab adapter and read-only signer-summary duplicate. Production source remains unchanged pending review and integration; no merge/publication.
+
+### Annual workspace theme alignment (2026-12-09)
+
+User requested matching the site's theme. Preview-only annual workspace now uses the shared staff/borrowing form hierarchy: caption under panel title, compact year selector/status, one signer group, right-aligned action buttons and a simple divider before opening confirmation. Removed nested wizard frames and the large pink confirmation background. Typography/spacing match surrounding staff forms; semantic surface/text/border/accent roles support dark mode; mobile retains readable 16px inputs with the year-load button alongside. Business actions are unchanged. Syntax/diff checks passed; light/dark desktop and dark mobile screenshots inspected, with no mobile overflow or browser script errors. No merge/publication.
+
+### Dedicated academic-year page prototype (2026-12-09)
+
+User requested trying the proposed relocation. Full-site preview now provides จัดการระบบ → ปีการศึกษา in desktop/mobile navigation at #academic-years-staff. The staff position-settings page no longer contains the annual panel. The new page starts with year rows (fixture candidates 2568–2570; actual status read from local runtime), with a year picker for other years. Selecting a row loads its signer/opening detail; Back refreshes list status after changes. The existing year-scoped business checks remain, and head/read-only fixtures can access the page. No production route/menu changes yet.
+
+Updated annual workflow regression passed: list-first view, single editor, wrong-year denial, canceled/confirmed opening, post-opening signer edits and refreshed list status. Desktop/mobile navigation exercised and light/dark screenshots inspected. User's 2569 data unchanged; workflow test used 2581. No merge or publication; awaiting user review.
+
+### Return to one document signer settings destination (2026-12-09)
+
+User approved returning to เอกสารและผู้ลงนาม and reviewing whether manual year opening is necessary. Source audit found the academicYears registry is read/written by the lifecycle handler itself, while PDF signer selection reads signersByAcademicYear directly; project/request/staff authorization does not use registry open status. Opening records a reviewed snapshot/status/audit and republishes signers, but does not enable those services. Therefore the full-site prototype removes the opening panel and extra annual page/menu; restores the original project documents tab as the only signer editor. Select a year, load, edit and save. Existing production lifecycle code/data remain untouched, pending a separately reviewed integration.
+
+The preview uses getSigners/saveSigners against the local business runtime, with selected-year revisions, read-only other-year permissions, busy handling and stale-account response isolation. It no longer invokes prepare/open. Review: http://127.0.0.1:4300/?previewDocuments=1#project-live-staff. Updated regression passed for single destination, cross-year preservation, save/reload, head/readonly permissions, mobile overflow and absence of opening calls/external requests. Existing full-site regression passed. No merge/publication.
+
+### Annual signer editor UX/UI refinement (2026-12-09)
+
+User requested refining ผู้ลงนามเอกสารรายปี. Full-site preview now separates year selection/status from a two-column signer form, uses clear role labels plus name-format guidance, groups approval-body choices as visible keyboard-accessible radio cards, and moves feedback/save to a divided footer naming the saved year. Mobile stacks fields/actions; dark mode uses semantic surface/text/border roles. Save is disabled until changed. Changing the year hides the mismatched editor without destroying drafts; loading prompts before discarding unsaved edits. Read-only permissions and version-checked save remain enforced by the local backend. No opening workflow reintroduced.
+
+Validation: annual full-site regression passed for save/reload, cross-year isolation, role restrictions, no opening calls/external requests and mobile overflow; expanded checks cover discard cancellation/confirmation, dirty/save status and keyboard radio selection. Desktop light/dark and mobile dark screenshots reviewed; syntax/diff checks passed. Test years 2583/2584 only. Preview-only; no merge/publication.
+
+### Structured signer-name input prototype (2026-12-09)
+
+User requested easier entry as rank, title, first name and surname. Each signer now has one fieldset with optional rank/academic position and title (editable datalist suggestions), required first/surname, and a live full-name preview. Treasurer phone stays with its signer. Desktop uses four fields per row; mobile two. Name composition uses rank + space + title/first name + space + surname. Full combined name remains compatible with the existing signer business API and its length validation.
+
+Preview-only nameParts metadata is validated and retained in memory by the local full-site server alongside successful revision-checked saves, returned only when its composed name matches the current full string. Reloading the browser preserves the parts until preview-server restart. This is not a production schema migration. Existing names without parts are preserved exactly, shown as full names with an explicit แก้แบบแยกช่อง action; no automatic name parsing. Other signer edits preserve those untouched legacy names.
+
+Validation: updated annual UI regression passed with optional parts, composed preview, save/browser reload roundtrip, annual permissions, cross-year isolation, dirty draft handling and keyboard radios. Separate legacy fixture check passed for exact-name preservation when changing phone, explicit split editing and required surname blocking save. Desktop light/mobile dark captures reviewed; no horizontal overflow. Tests used 2585/2586, not user's 2569. No merge/publication.
+
+### Combined prefix and automatic year selection (2026-12-09)
+
+User requested combining rank/academic title and honorific, questioned the year/load-button UX, and said not to open the browser automatically. Respect that preference going forward; headless QA is sufficient. Preview now offers ยศ / คำนำหน้า, ชื่อ, นามสกุล with a single editable prefix suggestion list (e.g. รศ. ดร.). Old four-part preview metadata remains accepted and untouched until name edits; new saves use prefix/firstName/lastName.
+
+Year selection is a dropdown with nearby fixture years and ระบุปีอื่น… for a custom BE year. Selecting/committing a year loads it immediately; แสดงข้อมูล is removed from normal operation. A retry action appears only on failure. Canceling an unsaved-change prompt restores the previous year and draft. Tests passed for combined/optional prefix roundtrip, custom years, automatic loads, canceled/accepted discard, permissions and mobile overflow; legacy/new metadata validation passed. Headless desktop light/mobile dark captures reviewed. No automatic browser opening, merge or publication.
+
+### Signer layout refinement (2026-12-10)
+
+User liked the theme but found the layout awkward. Preview keeps the existing palette and workflows, moves the year selector into the header and status beside the title, replaces three nested outlined signer cards with aligned role/form rows, and groups treasurer phone with its name-preview metadata. Desktop roles sit left with identical field columns; tablet/mobile roles stack above the fields. Labels remain accessible through named role groups. No server restart or fixture reset; no saves made during QA. Headless light desktop/dark mobile captures reviewed; alignment, live preview, phone visibility and overflow checks at 768/700/390px passed. No browser auto-open, merge or publication.
+
+### Restore typed academic year (2026-12-10)
+
+User clarified that the preferred original format was numeric year entry, not moving the selector, and approved restoring it. Preview now uses ปีการศึกษา (พ.ศ.) number input with 2500–2999 validation; Enter or leaving a changed field loads the year without an explicit load button. Same-year/Enter-plus-blur avoids duplicate loads. Canceling unsaved-change confirmation restores the loaded year and draft. Dropdown/custom-year path removed; existing placement retained. Headless read-only checks passed for blur/Enter, single request, invalid-year blocking, draft preservation and mobile overflow. No fixture reset, data writes, browser auto-open, merge or publication.
+
+### Production signer editor preparation (2026-12-10)
+
+User accepted manually reentering the few legacy names and approved preparing the reviewed form for real use. Promoted the reviewed UI into `app.document-signers.js` and shared production CSS. One destination remains: project management → documents/signers. Removed the extra annual lifecycle panel/loader from staff approval; kept legacy backend actions and frozen standalone compatibility fixtures.
+
+Production API now stores validated optional prefix/firstName/lastName alongside PDF-compatible full strings. Reads preserve legacy data, edits require an explicit selected-year save, revisions include valid parts, and audits retain before/after values. Transactional replacement preserves unrelated settings and other years while removing stale metadata. No live data reads/writes or automatic migration performed.
+
+Validation: build/check passed; functions suite 79 passed, 1 skipped; PDF year-selection regression passed. Headless full-site signer tests passed against an isolated preview on 4315, covering persistence, combined/optional prefix, numeric year input, draft cancellation, permissions and mobile overflow. Firestore emulator integration passed in isolated project `demo-document-signers-tests`, including persistence/removal of parts, invalid-name atomic rejection and other-year preservation. Existing 4300 process was not restarted, preserving its in-memory fixtures; its cached backend is still the earlier preview implementation. No browser auto-open, merge, push or deployment. Release requires user approval and compatible backend deployment before frontend.
+
+### Approved production signer data update (2026-12-10)
+
+User requested reading the live signer records in chat, supplied reviewed field splits and phone formatting for 2568/2569, corrected the vice-rector prefix to be identical in both years, then confirmed saving (Thai keyboard text `pnopyo` = ยืนยัน). Applied only the two reviewed annual signer rows in production via one Firestore commit with the freshly read document updateTime precondition. Preserved full names and approval bodies; added validated nameParts and the exact requested hyphenated phone formats. A before/after audit was created atomically at `academicYearAudit/reviewed-signer-parts-2568-2569-20261210`. Readback matched both approved rows. Private script and before/after snapshot are under ignored `.local/signer-update/`; no personal records added to tracked documentation.
+
+This supersedes the earlier statement that no live data was changed. UI/backend deployment remains pending approval; no merge, push or deployment occurred. Existing backend saveSigners strips phone separators and does not retain the new metadata, so deploy the prepared compatible backend before using the old editor to resave these rows. The local preview still uses mock records and is not a view of these production edits.
+
+### Release 0.6.52 approval (2026-12-10)
+
+User explicitly approved merging main and publishing, with the compatible academicYears backend deployed first. Remote main was fetched and still matches 5f7f45d (0.6.51). Release scope is the reviewed annual document signer editor, metadata persistence and associated preview/tests/docs. Existing unrelated untracked duplicate files with ` 2` in their names are excluded. Final static checks, function suite and PDF year-selection regression passed. Production data has already been reviewed and saved separately as documented above; this release does not reseed it. Follow deployment results in the Firebase CLI output and GitHub Pages workflow for this commit.

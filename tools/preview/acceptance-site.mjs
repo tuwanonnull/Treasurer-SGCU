@@ -1,9 +1,15 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createAcademicYearTestRuntime} from '../lib/academic-year-test-runtime.mjs';
+const annualRuntime=createAcademicYearTestRuntime();
 const root=path.resolve(fileURLToPath(new URL('../../dist/',import.meta.url)));
 const read=name=>readFile(new URL(name,import.meta.url),'utf8');
 const scripts={
+ '/signer-name-parts.mjs':'signer-name-parts.mjs',
+ '/annual-workspace.js':'annual-workspace.js',
+ '/annual-years.js':'../../web/js/features/staff/app.academic-years.js',
+ '/annual-signers.js':'../../web/js/features/project/app.document-signers.js',
  '/student-id.js':'../../web/js/core/app.student-id.js',
  '/preview-site.js':'acceptance-site.js',
  '/staff-layout.js':'../../web/js/features/staff/app.staff-management-layout.js',
@@ -17,6 +23,14 @@ export async function serveAcceptanceSite(req,res){
  res.setHeader('Cache-Control','no-store');
  res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'none'; form-action 'none'");
  try {
+  if(pathname==='/preview-api/academic-years'&&req.method==='POST'){
+   let body='';for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);return res.end();}}
+   try{
+    const actor={primary:'admin',head:'head69',backup:'staff'}[req.headers.authorization?.replace('Bearer ','')];
+    const result=await annualRuntime.call(actor,JSON.parse(body));
+    res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(result));
+   }catch(error){res.writeHead(error.status||400,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:error.message}));}
+  }
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
   let body,type;
   if(pathname==='/'||pathname==='/index.html'){

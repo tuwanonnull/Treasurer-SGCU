@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import {validateSignerNameParts,matchingSignerNameParts} from './document-signer-names.js';
 const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
 export const validAcademicYear = year => typeof year === 'string' && /^2[5-9]\d{2}$/.test(year);
 export function academicYearPeriod(year) {
@@ -22,7 +23,8 @@ export function canManageAcademicYear(profile, year) {
 }
 const signerFields=['viceRectorName','treasurerName','treasurerPhone','presidentName','approvalMeetingBody'];
 const signerRow = value => value ? Object.fromEntries(signerFields.map(key=>[key,String(value[key]||'').trim()])) : null;
-const signerRevision = value => createHash('sha256').update(JSON.stringify(signerRow(value))).digest('hex');
+const storedSignerRow=value=>{const row=signerRow(value),nameParts=matchingSignerNameParts(value);return row&&Object.keys(nameParts).length?{...row,nameParts}:row;};
+const signerRevision = value => createHash('sha256').update(JSON.stringify(storedSignerRow(value))).digest('hex');
 const cleanSigners = value => {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !['viceRectorName','treasurerName','treasurerPhone','presidentName','approvalMeetingBody'].includes(k))) fail(400, 'ข้อมูลผู้ลงนามไม่ถูกต้อง');
   const result = {};
@@ -42,11 +44,12 @@ export async function manageAcademicYears(header, input, {auth,db,timestamp}) {
   try {token=await auth.verifyIdToken(header.slice(7),true);user=await auth.getUser(token.uid);} catch {fail(401,'กรุณาเข้าสู่ระบบใหม่');}
   if (!user || user.disabled || !user.emailVerified || token.email_verified !== true || user.uid !== token.uid || user.email?.toLowerCase() !== token.email?.toLowerCase()) fail(403,'บัญชีไม่พร้อมใช้งาน');
   const {action,year,version}=input || {};
-  const fields={get:['action','year'],prepare:['action','year','version','revision'],saveDraft:['action','year','version','signers'],open:['action','year','version','reviewed'],getSigners:['action','year'],saveSigners:['action','year','revision','signers']};
+  const fields={get:['action','year'],prepare:['action','year','version','revision'],saveDraft:['action','year','version','signers'],open:['action','year','version','reviewed'],getSigners:['action','year'],saveSigners:['action','year','revision','signers','nameParts']};
   if (!fields[action] || Object.keys(input).some(k=>!fields[action].includes(k)) || !validAcademicYear(year)) fail(400,'คำขอหรือปีการศึกษาไม่ถูกต้อง');
   if (['saveDraft','prepare','open'].includes(action) && (!Number.isSafeInteger(version) || version < 0)) fail(400,'กรุณาโหลดข้อมูลปีใหม่ก่อนบันทึก');
   if(['saveSigners','prepare'].includes(action)&& !/^[a-f0-9]{64}$/.test(input.revision||''))fail(400,'กรุณาโหลดผู้ลงนามก่อนบันทึก');
   let signers=['saveDraft','saveSigners'].includes(action)?cleanSigners(input.signers):null;
+  const suppliedParts=action==='saveSigners'&&input.nameParts!==undefined?validateSignerNameParts(input.nameParts,signers):null;
   if (action==='open' && input.reviewed !== true) fail(400,'กรุณายืนยันว่าได้ตรวจข้อมูลของปีนี้แล้ว');
   const email=user.email.toLowerCase();
   return db.runTransaction(async tx=>{
@@ -62,14 +65,20 @@ export async function manageAcademicYears(header, input, {auth,db,timestamp}) {
     const settings=await tx.get(settingsRef);
     const currentSigners=settings.data()?.config?.documents?.signersByAcademicYear?.[year] || null;
     const revision=signerRevision(currentSigners);
-    const signerDto=value=>({year,signers:signerRow(value),revision:signerRevision(value),canManage});
-    const writeSigners=(value,at)=>tx.set(settingsRef,{config:{documents:{signersByAcademicYear:{[year]:value}}},updatedAt:at},{merge:true});
+    const signerDto=value=>({year,signers:signerRow(value),nameParts:matchingSignerNameParts(value),revision:signerRevision(value),canManage});
+    const writeSigners=(value,at)=>{
+      const previous=settings.data()||{},config=previous.config||{},documents=config.documents||{};
+      // Replace just the selected row in the transaction's settings snapshot, including removed parts.
+      tx.set(settingsRef,{...previous,config:{...config,documents:{...documents,signersByAcademicYear:{...documents.signersByAcademicYear,[year]:value}}},updatedAt:at});
+    };
     if(action==='getSigners')return signerDto(currentSigners);
-    if(action==='prepare'){if(input.revision!==revision)fail(409,'ผู้ลงนามเปลี่ยนแล้ว กรุณาโหลดข้อมูลปีและตรวจใหม่');signers=cleanSigners(currentSigners);}
+    if(action==='prepare'){if(input.revision!==revision)fail(409,'ผู้ลงนามเปลี่ยนแล้ว กรุณาโหลดข้อมูลปีและตรวจใหม่');signers={...cleanSigners(signerRow(currentSigners)),...(Object.keys(matchingSignerNameParts(currentSigners)).length?{nameParts:matchingSignerNameParts(currentSigners)}:{})};}
     if(action==='saveSigners'){
       if(input.revision!==revision)fail(409,'ข้อมูลผู้ลงนามเปลี่ยนแล้ว กรุณาโหลดและตรวจสอบใหม่');
+      const nameParts=suppliedParts??matchingSignerNameParts({...signers,nameParts:currentSigners?.nameParts});
+      if(Object.keys(nameParts).length)signers={...signers,nameParts};
       const at=timestamp();writeSigners(signers,at);
-      tx.create(db.collection('academicYearAudit').doc(),{action,year,actorUid:user.uid,actorEmail:email,previousRevision:revision,revision:signerRevision(signers),at});
+      tx.create(db.collection('academicYearAudit').doc(),{action,year,actorUid:user.uid,actorEmail:email,previousRevision:revision,revision:signerRevision(signers),previousSigners:signerRow(currentSigners),previousNameParts:matchingSignerNameParts(currentSigners),signers:signerRow(signers),nameParts:matchingSignerNameParts(signers),at});
       return signerDto(signers);
     }
     const ref=db.collection('academicYears').doc(year),snap=await tx.get(ref),record=snap.data();
@@ -81,7 +90,7 @@ export async function manageAcademicYears(header, input, {auth,db,timestamp}) {
     }
     if((record?.version||0)!==version)fail(409,'ข้อมูลมีการเปลี่ยนแปลง กรุณาโหลดและตรวจทานใหม่');
     if(action==='open'&&record?.status!=='draft')fail(409,'กรุณาบันทึกข้อมูลเตรียมเปิดปีก่อน');
-    if(action==='open'){cleanSigners(record.signers);if(record.signerRevision!==revision)fail(409,'ผู้ลงนามของปีนี้เปลี่ยนแล้ว กรุณาบันทึกข้อมูลเตรียมปีและตรวจทานใหม่');}
+    if(action==='open'){cleanSigners(signerRow(record.signers));if(record.signerRevision!==revision)fail(409,'ผู้ลงนามของปีนี้เปลี่ยนแล้ว กรุณาบันทึกข้อมูลเตรียมปีและตรวจทานใหม่');}
     const at=timestamp();
     const next={year,...academicYearPeriod(year),version:version+1,status:action==='open'?'open':'draft',signerRevision:revision,signers:signers||record.signers,updatedAt:at,updatedBy:email,
       ...(action==='open'?{openedAt:at,openedBy:email,openedFromVersion:version}:{})};

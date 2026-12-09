@@ -103,3 +103,45 @@ test('prepare takes current document signers and rejects stale signer review',as
 test('legacy single-position authority honors revoked flags and timestamps',()=>{
  for(const flag of [{revoked:true},{revokedAt:123},{active:false}])assert.equal(canManageAcademicYear({position:'เหรัญญิก',positionCode:'SGCU69.10.00.01-001',...flag},'2569'),false);
 });
+
+test('structured names replace only the saved year; legacy names remain until a successful save',async()=>{
+ const f=createAcademicYearTestRuntime(),old={...signers,viceRectorName:'ศ.ดร. ชื่อเดิม หลายคำ'},settings={enabled:true,other:42,config:{other:'keep',documents:{other:'keep',signersByAcademicYear:{'2568':old,'2569':old}}}};
+ f.records.set('appSettings/global',structuredClone(settings));
+ const before=await f.call('head69',{action:'getSigners',year:'2569'});
+ assert.deepEqual(before.signers,old);assert.deepEqual(before.nameParts,{});assert.deepEqual(f.records.get('appSettings/global'),settings);
+ const nameParts={viceRectorName:{prefix:'รศ. ดร.',firstName:'กมล',lastName:'ใจดี'},presidentName:{prefix:'นาย',firstName:'สมชาย',lastName:'ใจดี'},treasurerName:{prefix:'',firstName:'สมศรี',lastName:'ใจดี'}};
+ const next={...signers,viceRectorName:'รศ. ดร.กมล ใจดี',presidentName:'นายสมชาย ใจดี',treasurerName:'สมศรี ใจดี'};
+ await assert.rejects(f.call('head68',{action:'saveSigners',year:'2569',revision:before.revision,signers:next,nameParts}),{status:403});
+ assert.deepEqual(f.records.get('appSettings/global'),settings);
+ const saved=await f.call('head69',{action:'saveSigners',year:'2569',revision:before.revision,signers:next,nameParts});
+ assert.deepEqual(saved.nameParts,nameParts);assert.deepEqual(saved.signers,next);
+ assert.deepEqual(await f.call('head69',{action:'getSigners',year:'2569'}),saved);
+ const actual=f.records.get('appSettings/global');assert.deepEqual(actual.config.documents.signersByAcademicYear['2568'],old);assert.equal(actual.config.other,'keep');assert.equal(actual.config.documents.other,'keep');assert.equal(actual.other,42);
+ const audit=[...f.records.values()].find(row=>row.action==='saveSigners');assert.deepEqual(audit.previousSigners,old);assert.deepEqual(audit.previousNameParts,{});assert.deepEqual(audit.nameParts,nameParts);
+});
+
+test('structured name validation and revision reject mismatches and same-full-name stale edits',async()=>{
+ const f=createAcademicYearTestRuntime(),initial=await f.call('head69',{action:'getSigners',year:'2569'});
+ const nameParts={treasurerName:{prefix:'นาย',firstName:'กมล',lastName:'ใจดี'}},next={...signers,treasurerName:'นายกมล ใจดี'};
+ for(const parts of [{treasurerName:{prefix:'นาย',firstName:'อื่น',lastName:'ใจดี'}},{treasurerName:{prefix:'นาย',firstName:'กมล',lastName:''}},{treasurerName:{prefix:'นาย',firstName:'กมล',lastName:'ใจดี',role:'admin'}},{unknown:{prefix:'',firstName:'กมล',lastName:'ใจดี'}}]){
+  await assert.rejects(f.call('head69',{action:'saveSigners',year:'2569',revision:initial.revision,signers:next,nameParts:parts}),{status:400});
+ }
+ assert.equal(f.records.has('appSettings/global'),false);
+ const saved=await f.call('head69',{action:'saveSigners',year:'2569',revision:initial.revision,signers:next,nameParts});
+ const sameNameDifferentParts={treasurerName:{prefix:'',firstName:'นายกมล',lastName:'ใจดี'}};
+ const changed=await f.call('head69',{action:'saveSigners',year:'2569',revision:saved.revision,signers:next,nameParts:sameNameDifferentParts});assert.notEqual(saved.revision,changed.revision);
+ await assert.rejects(f.call('head69',{action:'saveSigners',year:'2569',revision:saved.revision,signers:next,nameParts}),{status:409});
+ const noParts=await f.call('head69',{action:'saveSigners',year:'2569',revision:changed.revision,signers:next,nameParts:{}});assert.deepEqual(noParts.nameParts,{});
+ assert.equal(f.records.get('appSettings/global').config.documents.signersByAcademicYear['2569'].nameParts,undefined);
+});
+
+test('older clients can still edit full names without leaving stale structured names',async()=>{
+ const f=createAcademicYearTestRuntime(),initial=await f.call('head69',{action:'getSigners',year:'2569'});
+ const nameParts={treasurerName:{prefix:'นาย',firstName:'กมล',lastName:'ใจดี'}},next={...signers,treasurerName:'นายกมล ใจดี'};
+ const saved=await f.call('head69',{action:'saveSigners',year:'2569',revision:initial.revision,signers:next,nameParts});
+ const phoneEdit=await f.call('head69',{action:'saveSigners',year:'2569',revision:saved.revision,signers:{...next,treasurerPhone:'0899999999'}});assert.deepEqual(phoneEdit.nameParts,nameParts);
+ const prepared=await f.call('head69',{action:'prepare',year:'2569',version:0,revision:phoneEdit.revision});assert.equal(prepared.reviewReady,true);
+ await f.call('head69',{action:'open',year:'2569',version:prepared.version,reviewed:true});
+ const opened=await f.call('head69',{action:'getSigners',year:'2569'});assert.deepEqual(opened.nameParts,nameParts);
+ const oldEdit=await f.call('head69',{action:'saveSigners',year:'2569',revision:opened.revision,signers:{...next,treasurerName:'ชื่อใหม่ นามสกุลใหม่'}});assert.deepEqual(oldEdit.nameParts,{});
+});

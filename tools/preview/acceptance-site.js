@@ -19,7 +19,9 @@ const push=(path,data)=>listeners.get(path)?.({exists:()=>data!==null,data:()=>d
 function emit(){const u=auth.currentUser;push('systemAccess/status',{initialized:true});push('systemAdminGrants/'+u.uid,{uid:u.uid,email:u.email,active:members.some(m=>m.uid===u.uid)});}
 setupSystemAdminAccess({auth,db:{},doc:(_,...p)=>p.join('/'),onAuthStateChanged:(_,fn)=>{changeUser=fn;fn(auth.currentUser)},onSnapshot:(path,options,next)=>{listeners.set(path,next);return()=>listeners.delete(path)}});
 
+const previewFetch=window.fetch.bind(window);
 window.fetch=async (_url,options)=>{
+ if(String(_url).endsWith('/academicYears'))return previewFetch('/preview-api/academic-years',options);
  const {action,email,invitationId,profile,cursor}=JSON.parse(options.body),actor=options.headers.Authorization.replace('Bearer ','');const response=(ok,data)=>({ok,json:async()=>data});
  if(offline)throw Error('ออฟไลน์: กรุณาเชื่อมต่อใหม่');
  if(['list','history'].includes(action))await new Promise(resolve=>setTimeout(resolve,600));
@@ -53,6 +55,10 @@ function closeMenus(){
  document.querySelectorAll('.nav-group').forEach(el=>el.classList.remove('is-open'));
  $('mobileMenu')?.classList.remove('show');$('mobileMenu')?.setAttribute('aria-hidden','true');$('hamburgerBtn')?.setAttribute('aria-expanded','false');document.body.classList.remove('mobile-menu-open');
 }
+
+// Annual workflows use the real UI and business logic with local fixture data.
+const {setupAnnualWorkspace}=await import('/annual-workspace.js');
+await setupAnnualWorkspace();
 function renderMode(){
  const role=mode==='staff'?'staff':'general';
  document.querySelectorAll('[data-role-nav]').forEach(el=>el.style.display=el.dataset.roleNav===role?'':'none');
@@ -62,13 +68,14 @@ function renderMode(){
  document.querySelectorAll('[data-staff-mode]').forEach(el=>{el.classList.toggle('is-active',el.dataset.staffMode===mode);el.setAttribute('aria-pressed',String(el.dataset.staffMode===mode))});
 }
 function navigate(page){
+ if(page==='academic-years-staff')page='project-live-staff';
  if(page==='system-admin-staff'&&!window.sgcuSystemAdminAccess.isAdmin())page='staff-approval';
  const target=[...document.querySelectorAll('.page-view')].find(el=>el.dataset.page===page);if(!target)return;
  closeMenus();document.querySelectorAll('.page-view').forEach(el=>el.classList.toggle('active',el===target));
  document.querySelectorAll('a[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
  history.replaceState(null,'','#'+page);window.scrollTo(0,0);
  window.dispatchEvent(new CustomEvent('sgcu:page-active',{detail:{page}}));
- $('previewSiteNotice').textContent=['system-admin-staff','login'].includes(page)?'ทดลองเชิญ รับคำเชิญ และถอนแอดมินด้วยข้อมูลจำลอง':'หน้านี้แสดงโครงหน้าเว็บจริงเพื่อดูการจัดวาง ยังไม่ได้เชื่อมข้อมูลหรือการบันทึกของบริการนี้';
+ $('previewSiteNotice').textContent=['project-live-staff'].includes(page)?'ทดลองตั้งผู้ลงนามรายปีด้วยข้อมูลจำลอง · หัวหน้าสตาฟจัดการปี 2569 · บัญชีสำรองดูอย่างเดียว':['system-admin-staff','login'].includes(page)?'ทดลองเชิญ รับคำเชิญ และถอนแอดมินด้วยข้อมูลจำลอง':'หน้านี้แสดงโครงหน้าเว็บจริงเพื่อดูการจัดวาง ยังไม่ได้เชื่อมข้อมูลหรือการบันทึกของบริการนี้';
 }
 document.querySelectorAll('a[data-page]').forEach(el=>el.onclick=e=>{e.preventDefault();navigate(el.dataset.page)});
 document.querySelectorAll('[data-staff-mode]').forEach(el=>el.onclick=()=>{mode=el.dataset.staffMode;renderMode();navigate(mode==='staff'?'staff-approval':'home')});
@@ -98,7 +105,7 @@ $('previewReset').onclick=()=>{if(confirm('เริ่มข้อมูลจ�
 $('userInfo').textContent=auth.currentUser.email;
 $('themePreference').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'};
 // Other services remain layout previews. Their production scripts and APIs are not loaded.
-const supported='#systemAdminPanel,#adminInvitePanel';
+const supported='#systemAdminPanel,#adminInvitePanel,[data-project-hub-navigation],.document-signer-settings-panel';
 document.querySelectorAll('.page-view form').forEach(form=>{if(!form.closest(supported))form.addEventListener('submit',e=>{e.preventDefault();$('previewSiteNotice').textContent='ส่วนนี้ใช้ดูการจัดวาง ยังไม่มีการบันทึกในหน้าทดสอบทั้งเว็บ'})});
 document.querySelectorAll('.page-view button').forEach(button=>{if(!button.closest(supported)&&!button.onclick&&!button.matches('#adminInviteOpen,[data-staff-mode],#themePreference'))button.addEventListener('click',()=>{$('previewSiteNotice').textContent='ส่วนนี้ยังเป็นตัวอย่างการจัดวาง ใช้ชุดทดสอบ 5 หมวดเพื่อทดสอบโฟลที่เกี่ยวข้อง'})});
 renderMode();navigate(location.hash.slice(1)||'system-admin-staff');

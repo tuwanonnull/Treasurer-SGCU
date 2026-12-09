@@ -25,6 +25,13 @@
 
 ## Firestore Collections
 
+### Annual document signers
+
+`appSettings/global.config.documents.signersByAcademicYear[BE year]` stores the full names used by PDFs, phone and approval meeting body. Optional `nameParts` maps `viceRectorName`, `presidentName`, and `treasurerName` to `{prefix, firstName, lastName}`. The server requires composed names to match the full names. PDF consumers continue using full-name fields.
+
+Legacy rows remain unchanged on read. Users explicitly enter replacement names and save the selected year; there is no automatic parsing or migration. `saveSigners` checks a revision covering names and valid parts, replaces the selected year's row transactionally, and audits before/after values. Older clients omitting parts retain matching metadata; explicit empty parts remove it. Deploy the compatible backend before the new editor, after release approval.
+
+
 ใช้ชื่อ collection ตามรายการนี้เป็น canonical schema ของระบบ หลีกเลี่ยงการสร้าง collection ชื่อใกล้เคียงกันซ้ำ เช่น `borrowAssetsRequests` เพราะจะทำให้ rules, หน้า staff, และรายงานแยกข้อมูลกันคนละที่
 
 | Area | Canonical collection/doc | Document id |
