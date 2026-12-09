@@ -7,55 +7,84 @@
           <p class="page-subtitle">จัดการผู้ดูแลที่เข้าถึงระบบได้ทุกปีการศึกษา</p>
         </div>
         <div class="system-admin-actions">
-          <button id="systemAdminRefresh" type="button" class="btn-ghost" hidden>รีเฟรชรายชื่อ</button>
-          <button id="systemAdminInviteToggle" type="button" class="btn-primary" aria-expanded="false" aria-controls="systemAdminForm" hidden><span aria-hidden="true">＋</span> เชิญแอดมิน</button>
+          <button id="systemAdminInviteToggle" type="button" class="btn-primary" aria-expanded="false" aria-controls="systemAdminInviteModal" aria-haspopup="dialog" hidden><span aria-hidden="true">＋</span> เชิญแอดมิน</button>
+      <div id="systemAdminMainTabs" class="tabs system-admin-main-tabs" role="tablist" aria-label="มุมมองแอดมินระบบ" hidden>
+        <button id="systemAdminManageTab" type="button" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="systemAdminPeople">จัดการผู้ดูแล</button>
+        <button id="systemAdminHistoryTab" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="systemAdminHistory" tabindex="-1">ประวัติการจัดการ</button>
+      </div>
+
         </div>
       </div>
+      <nav id="systemAdminMobileNav" class="system-admin-mobile-nav" aria-label="เมนูแอดมินระบบ" hidden>
+        <button id="systemAdminMobileMembers" type="button" aria-pressed="true" aria-controls="systemAdminRoster"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-3-5"/></svg><span>ผู้ดูแล</span></button>
+        <button id="systemAdminMobileInvitations" type="button" aria-pressed="false" aria-controls="systemAdminPending"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span>คำเชิญ</span></button>
+        <button id="systemAdminMobileHistory" type="button" aria-pressed="false" aria-controls="systemAdminHistory"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>ประวัติ</span></button>
+        <button id="systemAdminMobileRefresh" type="button" aria-label="รีเฟรชรายชื่อ"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 6a8 8 0 0 1 13 3M18 18A8 8 0 0 1 5 15"/></svg><span>รีเฟรช</span></button>
+        <button id="systemAdminMobileInvite" type="button" aria-haspopup="dialog" aria-controls="systemAdminInviteModal" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v8M15 12h8"/></svg><span>เชิญแอดมิน</span></button>
+      </nav>
       <p id="systemAdminMessage" class="section-text-sm" role="status" aria-live="polite">เฉพาะแอดมินระบบที่จัดการตำแหน่งนี้ได้</p>
       <button id="systemAdminInitialize" type="button" class="btn-primary" hidden>ตั้งค่าแอดมินระบบเริ่มต้น</button>
-      <form id="systemAdminForm" class="panel" hidden>
+      <dialog id="systemAdminInviteModal" class="modal-dialog system-admin-dialog" aria-labelledby="systemAdminInviteTitle" hidden>
+      <form id="systemAdminForm" hidden>
         <div class="system-admin-toolbar">
-          <div><h2 class="panel-title">เชิญผู้ดูแลเพิ่มเติม</h2><p class="panel-caption">สิทธิ์จะเริ่มเมื่อเจ้าของบัญชีรับคำเชิญ</p></div>
-          <button id="systemAdminInviteCancel" type="button" class="btn-ghost">ปิดฟอร์ม</button>
+          <div><h2 id="systemAdminInviteTitle" class="modal-title">เชิญผู้ดูแลเพิ่มเติม</h2><p class="panel-caption">สิทธิ์จะเริ่มเมื่อเจ้าของบัญชีรับคำเชิญ</p></div>
+          <button id="systemAdminInviteCancel" type="button" class="modal-close" aria-label="ปิดฟอร์มเชิญ"><span aria-hidden="true">×</span></button>
         </div>
         <div class="system-admin-invite-row">
           <div class="system-admin-email-field">
             <label class="login-label" for="systemAdminEmail">อีเมลบัญชีที่ต้องการเชิญ</label>
             <input id="systemAdminEmail" class="login-input" placeholder="name@example.com" type="email" autocomplete="off" maxlength="254" required aria-describedby="systemAdminEmailHint systemAdminInviteHint">
           </div>
-          <button type="submit" class="btn-primary">เชิญแอดมินระบบ</button>
         </div>
         <p id="systemAdminEmailHint" class="section-text-sm">ใช้ Gmail หรือ Mail CHULA ได้ แม้ยังไม่เคยเข้าเว็บ</p>
         <p id="systemAdminInviteHint" class="system-admin-invite-hint">หลังเชิญแล้ว ให้แจ้งเจ้าของบัญชีไปที่หน้าเข้าสู่ระบบ → รับคำเชิญแอดมิน <span>ระบบยังไม่ส่งอีเมลอัตโนมัติ</span></p>
+        <div class="system-admin-dialog-actions"><button type="submit" class="btn-primary">เชิญแอดมินระบบ</button></div>
+        <p id="systemAdminInviteStatus" class="section-text-sm" role="status" aria-live="polite"></p>
       </form>
-      <div id="systemAdminRoster" class="panel system-admin-list-panel" hidden>
-        <div class="panel-header">
-          <h2 id="systemAdminTitle" class="panel-title">ผู้ดูแลปัจจุบัน <span id="systemAdminMemberCount" class="system-admin-count"></span></h2>
-          <span class="system-admin-scope-label">สิทธิ์ระดับระบบ</span>
+      </dialog>
+      <dialog id="systemAdminConfirmModal" class="modal-dialog system-admin-dialog" aria-labelledby="systemAdminConfirmTitle" aria-describedby="systemAdminConfirmDescription" hidden>
+        <div class="modal-header"><h2 id="systemAdminConfirmTitle" class="modal-title"></h2><button id="systemAdminConfirmClose" type="button" class="modal-close" aria-label="ปิดหน้าต่างยืนยัน"><span aria-hidden="true">×</span></button></div>
+        <p id="systemAdminConfirmEmail" class="system-admin-confirm-email"></p>
+        <p id="systemAdminConfirmDescription" class="section-text-sm"></p>
+        <p id="systemAdminConfirmStatus" class="section-text-sm" role="status" aria-live="polite"></p>
+        <div class="system-admin-dialog-actions"><button id="systemAdminConfirmCancel" type="button" class="btn-ghost">กลับ</button><button id="systemAdminConfirmSubmit" type="button" class="btn-primary"></button></div>
+      </dialog>
+      <div id="systemAdminPeople" class="panel system-admin-list-panel" role="tabpanel" aria-labelledby="systemAdminManageTab" hidden>
+        <div class="panel-header system-admin-people-header">
+          <div class="system-admin-people-heading"><h2 id="systemAdminTitle" class="panel-title">ผู้ดูแลระบบ</h2><p class="panel-caption">ผู้ดูแลจัดการได้ทุกปีการศึกษา และต้องมีผู้ดูแลอย่างน้อย 1 คนเสมอ</p></div>
+        <div class="system-admin-card-actions">
+          <button id="systemAdminRefresh" type="button" class="btn-ghost" hidden>รีเฟรชรายชื่อ</button>
+        <div class="tabs system-admin-tabs" role="tablist" aria-label="จัดการผู้ดูแลระบบ">
+          <button id="systemAdminMembersTab" type="button" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="systemAdminRoster">ผู้ดูแลปัจจุบัน <span id="systemAdminMemberCount" class="system-admin-count"></span></button>
+          <button id="systemAdminInvitationsTab" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="systemAdminPending" tabindex="-1">คำเชิญที่รอรับ <span id="systemAdminInvitationCount" class="system-admin-count"></span></button>
         </div>
+        </div>
+        </div>
+        <div id="systemAdminRoster" role="tabpanel" aria-labelledby="systemAdminMembersTab">
+        <div id="systemAdminMembersSkeleton" class="system-admin-skeleton" aria-hidden="true" hidden><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div></div>
         <ul id="systemAdminMembers" aria-label="ผู้ดำรงตำแหน่งแอดมินระบบ"></ul>
         <div id="systemAdminMembersEmpty" class="list-empty-state system-admin-empty" role="status" hidden>
           <span class="list-empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-3-5"/></svg></span>
           <strong>ไม่พบรายชื่อผู้ดูแล</strong><p>ลองรีเฟรชรายชื่อเพื่อตรวจสอบข้อมูลอีกครั้ง</p><button id="systemAdminEmptyRefresh" class="btn-ghost" type="button">ลองโหลดรายชื่ออีกครั้ง</button>
         </div>
-        <p class="system-admin-note">ผู้ดูแลจัดการได้ทุกปีการศึกษา และต้องมีผู้ดูแลอย่างน้อย 1 คนเสมอ</p>
       </div>
-      <div id="systemAdminPending" class="panel system-admin-list-panel" hidden>
-        <div class="panel-header"><div>
-          <h2 class="panel-title">คำเชิญที่รอรับ <span id="systemAdminInvitationCount" class="system-admin-count"></span></h2>
-          <p class="panel-caption">ยังไม่ได้รับสิทธิ์จนกว่าจะยืนยันรับคำเชิญ</p>
-        </div></div>
+      <div id="systemAdminPending" role="tabpanel" aria-labelledby="systemAdminInvitationsTab" hidden>
+        <p class="panel-caption system-admin-pending-caption">ยังไม่ได้รับสิทธิ์จนกว่าจะยืนยันรับคำเชิญ</p>
+        <div id="systemAdminInvitationsSkeleton" class="system-admin-skeleton" aria-hidden="true" hidden><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div></div>
         <ul id="systemAdminInvitations" aria-label="คำเชิญแอดมินที่รอรับ"></ul>
         <div id="systemAdminInvitationsEmpty" class="list-empty-state system-admin-empty" role="status" hidden>
           <span class="list-empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span>
           <strong>ไม่มีคำเชิญที่รอรับ</strong><p>เมื่อต้องการเพิ่มผู้ดูแล ส่งคำเชิญให้เจ้าของบัญชียืนยันก่อนรับสิทธิ์</p><button id="systemAdminEmptyInvite" class="btn-ghost" type="button">เชิญผู้ดูแลเพิ่มเติม</button>
         </div>
       </div>
-      <div id="systemAdminHistory" class="panel" hidden>
+      </div>
+      <div id="systemAdminHistory" class="panel" role="tabpanel" aria-labelledby="systemAdminHistoryTab" hidden>
         <div class="panel-header"><div><h2 class="panel-title">ประวัติการจัดการ</h2><p class="panel-caption">รายการล่าสุดก่อน · เวลาไทย</p></div><button id="systemAdminHistoryRefresh" class="btn-ghost csv-export-btn" type="button">รีเฟรชประวัติ</button></div>
         <div class="system-admin-history-body">
           <p id="systemAdminHistoryStatus" class="section-text-sm" role="status" aria-live="polite"></p>
-          <ol id="systemAdminHistoryEvents" aria-label="ประวัติการจัดการแอดมิน"></ol>
+
+        <ol id="systemAdminHistoryEvents" aria-label="ประวัติการจัดการแอดมิน"></ol>
+          <div id="systemAdminHistorySkeleton" class="system-admin-skeleton" aria-hidden="true" hidden><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div></div>
         <div id="systemAdminHistoryEmpty" class="list-empty-state system-admin-empty" role="status" hidden>
           <span class="list-empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
           <strong>ยังไม่มีประวัติการจัดการ</strong><p>เมื่อมีการเชิญ รับคำเชิญ หรือถอนตำแหน่ง รายการจะแสดงที่นี่</p>

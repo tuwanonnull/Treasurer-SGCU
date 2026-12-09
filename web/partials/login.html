@@ -19,39 +19,42 @@
           </nav>
           <div id="staffModeFeedback" class="staff-mode-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
-                    <dialog id="adminInvitePanel" class="panel admin-invite-panel" aria-labelledby="adminInviteTitle" hidden>
-                      <div class="admin-invite-heading">
-                        <h3 id="adminInviteTitle" class="login-title">รับคำเชิญแอดมินระบบ</h3>
-                        <button id="adminInviteClose" class="modal-close" type="button" aria-label="ปิดหน้ารับคำเชิญ">×</button>
+                    <dialog id="adminInvitePanel" class="modal-dialog admin-invite-panel" aria-labelledby="adminInviteTitle" hidden>
+                      <div class="modal-header admin-invite-heading">
+                        <h3 id="adminInviteTitle" class="modal-title">รับคำเชิญแอดมินระบบ</h3>
+                        <button id="adminInviteClose" class="modal-close" type="button" aria-label="ปิดหน้ารับคำเชิญ"><span aria-hidden="true">×</span></button>
                       </div>
-                      <ol class="admin-invite-steps" aria-label="ขั้นตอนรับคำเชิญ">
-                        <li data-invite-step="1"><span aria-hidden="true">1</span> ยืนยันบัญชี</li>
-                        <li data-invite-step="2"><span aria-hidden="true">2</span> รับตำแหน่ง</li>
-                        <li data-invite-step="3"><span aria-hidden="true">3</span> เริ่มใช้งาน</li>
-                      </ol>
-                      <div id="adminInviteVerifyHelp" class="admin-invite-verify-copy">
-                        <p class="section-text-sm">ใช้บัญชี Google ที่ตรงกับอีเมลที่ได้รับเชิญ</p>
-                        <p class="section-text-sm">ตรวจสอบคำเชิญก่อนกรอกข้อมูลและรับตำแหน่ง</p>
+
+                      <div id="adminInviteVerifyHelp" class="borrow-detail-section admin-invite-verify-copy">
+                        <span class="admin-invite-welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span>
+                        <div class="admin-invite-welcome-copy">
+                          <h4>ยืนยันบัญชีเพื่อดูคำเชิญ</h4>
+                          <p class="section-text-sm">เลือกบัญชี Google ที่ตรงกับอีเมลที่ได้รับเชิญ<br />จากนั้นกรอกข้อมูลเพื่อรับตำแหน่งแอดมินระบบ</p>
+                        </div>
+                        <button id="adminInviteVerify" class="btn-primary" type="button">ยืนยันบัญชี Google ที่ได้รับเชิญ</button>
                       </div>
-                      <button id="adminInviteVerify" class="btn-primary" type="button">ยืนยันบัญชี Google ที่ได้รับเชิญ</button>
                       <div class="admin-invite-feedback">
                         <span id="adminInviteStateIcon" class="list-empty-state-icon" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span>
                         <p id="adminInviteStatus" role="status" aria-live="polite" tabindex="-1"></p>
                       </div>
-                      <dl id="adminInviteIdentity" class="admin-invite-identity" hidden>
-                        <div><dt>บัญชีที่ได้รับเชิญ</dt><dd id="adminInviteEmail"></dd></div>
-                        <div><dt>ผู้เชิญ</dt><dd id="adminInviteInviter"></dd></div>
-                      </dl>
+                      <div id="adminInviteIdentity" class="borrow-detail-section admin-invite-identity" role="group" aria-labelledby="adminInviteSummaryTitle" hidden>
+                        <div class="borrow-detail-section-head"><div id="adminInviteSummaryTitle" class="borrow-detail-section-title">ข้อมูลคำเชิญ</div></div>
+                        <dl class="admin-invite-summary">
+                        <div><dt>บัญชีที่ได้รับเชิญ</dt><dd class="admin-invite-email-row"><span id="adminInviteEmail"></span><button id="adminInviteChangeAccount" type="button" class="admin-invite-change-account">เปลี่ยนบัญชี</button></dd></div>
+                        <div class="admin-invite-inviter-row"><dt>ผู้เชิญ</dt><dd id="adminInviteInviter"></dd></div>
+                        </dl>
+                      </div>
                       <form id="adminInviteAcceptForm" class="admin-invite-form" hidden>
-                        <div class="admin-invite-form-heading"><h4>ข้อมูลผู้ดูแล</h4><p class="section-text-sm">กรอกให้ครบทุกช่องเพื่อใช้ระบุตัวตนและติดต่อประสานงาน</p></div>
+                        <div class="borrow-detail-section" role="group" aria-labelledby="adminInviteProfileTitle">
+                          <div class="borrow-detail-section-head"><div id="adminInviteProfileTitle" class="borrow-detail-section-title">ข้อมูลผู้ดูแล</div><div class="borrow-detail-section-caption">กรอกให้ครบทุกช่องเพื่อใช้ระบุตัวตนและติดต่อประสานงาน</div></div>
                         <div class="admin-invite-fields">
                           <div><label class="login-label" for="adminInviteFirstName">ชื่อ</label><input id="adminInviteFirstName" name="firstName" class="login-input" autocomplete="given-name" maxlength="100" required /></div>
                           <div><label class="login-label" for="adminInviteLastName">นามสกุล</label><input id="adminInviteLastName" name="lastName" class="login-input" autocomplete="family-name" maxlength="100" required /></div>
                           <div><label class="login-label" for="adminInviteNickname">ชื่อเล่น</label><input id="adminInviteNickname" name="nickname" class="login-input" autocomplete="nickname" maxlength="100" required /></div>
                           <div><label class="login-label" for="adminInvitePhone">เบอร์โทร</label><input id="adminInvitePhone" name="phone" class="login-input" type="tel" inputmode="tel" autocomplete="tel" pattern="0[0-9]{9}" maxlength="10" placeholder="0812345678" aria-describedby="adminInvitePhoneHint" required /><p id="adminInvitePhoneHint" class="section-text-sm">ตัวเลข 10 หลัก ไม่เว้นวรรค</p></div>
                         </div>
-                        <div class="admin-invite-scope"><strong>สิทธิ์ที่คุณจะได้รับ</strong><p>จัดการข้อมูลได้ทุกปีการศึกษา รวมถึงเชิญและถอนแอดมินระบบคนอื่น</p></div>
-                        <button type="submit" class="btn-primary">ยอมรับตำแหน่งแอดมินระบบ</button>
+                        </div>
+                        <button type="submit" class="btn-primary">ยืนยันรับตำแหน่งแอดมิน</button>
                       </form>
                       <button id="adminInviteContinue" type="button" class="btn-primary" hidden>เข้าสู่ระบบด้วยบัญชีที่รับตำแหน่ง</button>
                     </dialog>

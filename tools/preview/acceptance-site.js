@@ -5,6 +5,13 @@ const accounts={primary:{uid:'primary',email:'primary@example.com'},backup:{uid:
 const audit=[];
 function auditEvent(action, actor, email){audit.unshift({id:String(audit.length+1),action,actorEmail:accounts[actor]?.email||actor,targetEmail:email,at:new Date().toISOString()})}
 let selected='primary',members=[accounts.primary],invitations=[],acceptedInvites=new Set(),offline=false;
+const largeFixture=new URLSearchParams(location.search).get('previewData')==='large';
+if(largeFixture){
+ members=[accounts.primary,...Array.from({length:11},(_,i)=>({uid:'admin-'+(i+1),email:i===0?'financial.administration.long.account@example.com':`admin${String(i+1).padStart(2,'0')}@example.com`}))];
+ invitations=Array.from({length:8},(_,i)=>({invitationId:'fixture-invite-'+i,email:i===0?accounts.backup.email:i===1?'invited.administrator.long.account@example.com':`invite${String(i+1).padStart(2,'0')}@example.com`}));
+ const actions=['invite','acceptInvite','revoke','cancelInvite','grant'];
+ for(let i=0;i<75;i++)audit.push({id:'fixture-audit-'+i,action:actions[i%actions.length],actorEmail:i%2?members[1].email:accounts.primary.email,targetEmail:`account${String(i+1).padStart(2,'0')}@example.com`,at:new Date(Date.now()-i*3600000).toISOString()});
+}
 const makeUser=id=>({...accounts[id],emailVerified:true,getIdToken:async()=>id});
 const auth={currentUser:makeUser(selected),app:{options:{projectId:'demo-budget-meeting'}}};window.sgcuAuth={auth};
 const listeners=new Map();let changeUser;
@@ -15,6 +22,7 @@ setupSystemAdminAccess({auth,db:{},doc:(_,...p)=>p.join('/'),onAuthStateChanged:
 window.fetch=async (_url,options)=>{
  const {action,email,invitationId,profile,cursor}=JSON.parse(options.body),actor=options.headers.Authorization.replace('Bearer ','');const response=(ok,data)=>({ok,json:async()=>data});
  if(offline)throw Error('ออฟไลน์: กรุณาเชื่อมต่อใหม่');
+ if(['list','history'].includes(action))await new Promise(resolve=>setTimeout(resolve,600));
  const person=accounts[actor],pending=invitations.find(i=>i.email===person?.email);
  if(action==='invitation')return response(true,{status:pending?'pending':acceptedInvites.has(person?.email)?'accepted':'none',email:person?.email,invitationId:pending?.invitationId,invitedBy:'primary@example.com'});
  if(action==='acceptInvite'){
@@ -24,7 +32,7 @@ window.fetch=async (_url,options)=>{
  }
  if(!members.some(m=>m.uid===actor))return response(false,{error:'เฉพาะแอดมินระบบ'});
  if(action==='history'){const offset=cursor?audit.findIndex(e=>e.id===cursor)+1:0;const events=audit.slice(offset,offset+20);return response(true,{events,nextCursor:audit.length>offset+20?events.at(-1).id:null})}
- if(action==='invite'){if(members.some(m=>m.email===email)||invitations.some(i=>i.email===email))return response(false,{error:'บัญชีนี้เป็นแอดมินหรือมีคำเชิญแล้ว'});invitations.push({email,invitationId:String(Date.now())});auditEvent(action,actor,email)}
+ if(action==='invite'){if(members.length+invitations.length>=20)return response(false,{error:'รองรับแอดมินและคำเชิญรวมสูงสุด 20 บัญชี'});if(members.some(m=>m.email===email)||invitations.some(i=>i.email===email))return response(false,{error:'บัญชีนี้เป็นแอดมินหรือมีคำเชิญแล้ว'});invitations.push({email,invitationId:String(Date.now())});auditEvent(action,actor,email)}
  if(action==='cancelInvite'){invitations=invitations.filter(i=>i.invitationId!==invitationId);auditEvent(action,actor,email)}
 
  if(action==='revoke'){if(members.length===1)return response(false,{error:'ไม่สามารถถอนแอดมินคนสุดท้าย'});members=members.filter(m=>m.email!==email);auditEvent(action,actor,email)}
@@ -85,7 +93,7 @@ for(const [id,title,description] of [
  heading.textContent=title;text.textContent=description;empty.append(icon,heading,text);cell.append(empty);row.append(cell);$(id).replaceChildren(row);
 }
 $('previewIdentity').onchange=e=>{chooseAccount(e.target.value);$('userInfo').textContent=auth.currentUser.email};
-$('previewReset').onclick=()=>{if(confirm('เริ่มข้อมูลจำลองแอดมินใหม่?'))location.reload()};
+$('previewReset').onclick=()=>{if(confirm('เริ่มข้อมูลจำลองแอดมินใหม่?'))location.href=location.pathname+'#system-admin-staff'};
 $('userInfo').textContent=auth.currentUser.email;
 $('themePreference').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'};
 // Other services remain layout previews. Their production scripts and APIs are not loaded.
@@ -104,8 +112,30 @@ for(const [id,current] of [['staffApprovalShowPendingBtn',false],['staffApproval
 function syncAdminNavigation(){const allowed=window.sgcuSystemAdminAccess.isAdmin();document.querySelectorAll('a[data-page="system-admin-staff"]').forEach(el=>el.hidden=!allowed);if(!allowed&&location.hash==='#system-admin-staff')navigate('staff-approval');}
 window.addEventListener('sgcu:system-admin-updated',syncAdminNavigation);syncAdminNavigation();
 
-// Mock accounts are signed in; expose the same role actions as the authenticated app.
-for (const id of ['loginHelpApplyBtn','budgetRepresentativeApplyBtn']) $(id).hidden=false;
+// Explicit login-layout states; Google authentication remains simulated.
+const loginStateLabel=document.createElement('label');
+loginStateLabel.textContent='หน้าบัญชี ';
+const loginStateSelect=document.createElement('select');loginStateSelect.id='previewLoginState';
+for(const [value,text] of [['signed-out','ก่อนเข้าสู่ระบบ'],['signed-in','หลังเข้าสู่ระบบ']]){
+ const option=document.createElement('option');option.value=value;option.textContent=text;loginStateSelect.append(option);
+}
+loginStateLabel.append(loginStateSelect);$('previewSiteNotice').before(loginStateLabel);
+function renderLoginState(){
+ const signedIn=loginStateSelect.value==='signed-in';
+ document.querySelector('.login-hero').classList.toggle('is-authenticated',signedIn);
+ $('loginHeroContent').hidden=signedIn;$('loginProfileCard').hidden=!signedIn;
+ $('loginPageGoogleBtn').style.display=signedIn?'none':'inline-block';
+ $('loginPageLogoutBtn').style.display=signedIn?'inline-block':'none';
+ for(const id of ['loginHelpApplyBtn','budgetRepresentativeApplyBtn'])$(id).hidden=!signedIn;
+ $('authAccessSelfService').hidden=signedIn;
+ $('loginPageStatus').textContent=signedIn?'สวัสดี, บัญชีตัวอย่าง':'';
+ $('loginAccountEmail').hidden=!signedIn;$('loginAccountEmail').textContent=signedIn?accounts[selected].email:'';
+ $('loginProfileStatus').textContent='ข้อมูลตัวอย่างสำหรับตรวจการจัดวาง ยังไม่บันทึกข้อมูลโปรไฟล์';
+ $('loginProfileCard').querySelectorAll('input,select,button').forEach(el=>el.disabled=true);
+}
+loginStateSelect.onchange=()=>{renderLoginState();navigate('login');$('previewSiteNotice').textContent='ตัวอย่างการแสดงผล '+(loginStateSelect.value==='signed-in'?'หลัง':'ก่อน')+'เข้าสู่ระบบ · ปุ่มสมัครและขอสิทธิ์ยังเป็นตัวอย่างการจัดวาง · รับคำเชิญแอดมินทดสอบได้ด้วยข้อมูลจำลอง';};
+window.addEventListener('sgcu:system-admin-updated',renderLoginState);
+renderLoginState();
 
 const inviteScenarioButton=document.createElement('button');
 inviteScenarioButton.id='previewInviteScenario';
@@ -126,3 +156,9 @@ inviteScenarioButton.onclick=()=>{
  $('previewSiteNotice').textContent='เตรียมคำเชิญจำลองให้ backup@example.com แล้ว กดยืนยันบัญชี กรอกข้อมูล และรับตำแหน่งได้เลย';
  $('adminInviteOpen').click();
 };
+
+const largeDataButton=document.createElement('button');
+largeDataButton.id='previewLargeData';largeDataButton.type='button';largeDataButton.textContent='เริ่มชุดข้อมูลเยอะ';
+$('previewSiteNotice').before(largeDataButton);
+largeDataButton.onclick=()=>{location.href='/?previewData=large#system-admin-staff';};
+if(largeFixture)$('previewSiteNotice').textContent='ชุดข้อมูลจำลอง: ผู้ดูแล 12 คน · คำเชิญ 8 รายการ · ประวัติ 75 รายการ — ลองสลับแท็บ ยกเลิกคำเชิญ ถอนตำแหน่ง และโหลดประวัติเพิ่ม';

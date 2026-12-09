@@ -13,18 +13,13 @@ export function setupAdminInvitations({ auth, mainAuth, signInWithPopup, GoogleA
     panel.setAttribute('aria-busy', String(busy));
     panel.dataset.state = view;
     open.setAttribute('aria-expanded', String(!panel.hidden));
-    verify.hidden = accepted;
+    verify.hidden = accepted || !!invitationId;
     verify.classList.toggle('btn-primary', !invitationId);
     verify.classList.toggle('btn-ghost', !!invitationId);
     byId('adminInviteVerifyHelp').hidden = !!invitationId || accepted;
     identity.hidden = !email.textContent || !invitationId || accepted;
     byId('adminInviteStateIcon').hidden = !['missing','accepted'].includes(view);
-    const step = accepted ? 3 : invitationId ? 2 : 1;
-    panel.querySelectorAll('[data-invite-step]').forEach(el => {
-      const number = Number(el.dataset.inviteStep);
-      el.classList.toggle('is-complete', number < step);
-      if (number === step) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
-    });
+
   };
   async function request(action, extra = {}) {
     const user = auth.currentUser;
@@ -74,6 +69,7 @@ export function setupAdminInvitations({ auth, mainAuth, signInWithPopup, GoogleA
     backdropPress = false;
     if (dismiss && !busy) close.click();
   });
+  byId('adminInviteChangeAccount').addEventListener('click', () => { if (!busy) verify.click(); });
   verify.addEventListener('click', () => perform(async () => {
     invitationId = ''; accepted = false; view = 'loading'; email.textContent = inviter.textContent = ''; form.reset(); status.textContent = 'กำลังตรวจสอบคำเชิญ...'; controls();
     const provider = new GoogleAuthProvider(); provider.setCustomParameters({prompt:'select_account'});
@@ -82,7 +78,7 @@ export function setupAdminInvitations({ auth, mainAuth, signInWithPopup, GoogleA
     if (result.status === 'pending') {
       invitationId = result.invitationId; view = 'details';
       email.textContent = result.email; inviter.textContent = result.invitedBy || 'แอดมินระบบ';
-      status.textContent = 'ตรวจสอบคำเชิญแล้ว กรุณากรอกข้อมูลเพื่อรับตำแหน่ง'; nextFocus = byId('adminInviteFirstName');
+      status.textContent = ''; nextFocus = byId('adminInviteFirstName');
     } else if (result.status === 'accepted') {
       accepted = true; view = 'accepted'; nextFocus = proceed; status.textContent = 'บัญชีนี้รับตำแหน่งแล้ว สามารถเข้าสู่ระบบเพื่อตรวจสอบสิทธิ์ปัจจุบัน';
     } else { view = 'missing'; nextFocus = status; status.textContent = result.status === 'cancelled' ? 'คำเชิญของบัญชีนี้ถูกยกเลิกแล้ว' : 'ไม่พบคำเชิญสำหรับบัญชีนี้ กรุณาติดต่อแอดมิน'; }

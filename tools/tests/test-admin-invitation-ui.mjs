@@ -33,11 +33,11 @@ try {
  await page.getByLabel('ชื่อ',{exact:true}).fill('สมชาย');await page.getByLabel('นามสกุล',{exact:true}).fill('ทดสอบ');
  await page.getByLabel('ชื่อเล่น',{exact:true}).fill('ชาย');await page.getByLabel('เบอร์โทร',{exact:true}).fill('0812345678');
  await page.evaluate(()=>harness.state('cancelled'));
- await page.getByRole('button',{name:'ยอมรับตำแหน่งแอดมินระบบ',exact:true}).click();
+ await page.getByRole('button',{name:'ยืนยันรับตำแหน่งแอดมิน',exact:true}).click();
  await page.getByText('คำเชิญนี้ไม่พร้อมใช้งานแล้ว',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>harness.promoted()),0);
  await page.evaluate(()=>harness.state('pending'));
- await page.getByRole('button',{name:'ยอมรับตำแหน่งแอดมินระบบ',exact:true}).click();
+ await page.getByRole('button',{name:'ยืนยันรับตำแหน่งแอดมิน',exact:true}).click();
  await page.getByText('รับตำแหน่งเรียบร้อย กดเข้าสู่ระบบเพื่อเริ่มใช้งาน',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>harness.accepted()),1);
  assert.equal(await page.evaluate(()=>harness.promoted()),0);
