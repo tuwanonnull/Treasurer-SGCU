@@ -226,7 +226,7 @@ if(new URLSearchParams(location.search).get('previewStaff')==='1'){
   workspace.append(roster,pane);content.append(workspace);
   const profile=item.profile||{nick:'ยังไม่ระบุ',studentId:'ยังไม่ระบุ',faculty:'ยังไม่ระบุ',studyYear:'ยังไม่ระบุ'};
   for(const [title,fields] of [
-   ['ข้อมูลผู้สมัคร',[['ชื่อเล่น',profile.nick],['รหัสนิสิต',profile.studentId],['คณะ',profile.faculty],['ชั้นปี',profile.studyYear]]],
+   ['ข้อมูลผู้สมัคร',[['ชื่อเล่น',profile.nick],['รหัสนิสิต',formatStudentId(profile.studentId)],['คณะ',profile.faculty],['ชั้นปี',profile.studyYear]]],
    [item.pending?'รายละเอียดคำขอ':'รายละเอียดตำแหน่ง',[['ฝ่าย / หมวดงาน',item.division],['ตำแหน่งที่สมัครเดิม',item.requestedPosition||item.position],['รหัสตำแหน่ง',item.pending?'ยังไม่ออกรหัส':item.code],['ยื่นคำขอเมื่อ',new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}).format(item.at)]]]
   ]){
    const section=document.createElement('section');section.className='borrow-detail-section';const titleEl=document.createElement('h3');titleEl.className='borrow-detail-section-title';titleEl.textContent=title;const list=document.createElement('dl');list.className='modal-section-grid';

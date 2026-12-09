@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(fileURLToPath(new URL('../../dist/',import.meta.url)));
 const read=name=>readFile(new URL(name,import.meta.url),'utf8');
 const scripts={
+ '/student-id.js':'../../web/js/core/app.student-id.js',
  '/preview-site.js':'acceptance-site.js',
  '/staff-layout.js':'../../web/js/features/staff/app.staff-management-layout.js',
  '/admin.js':'../../web/js/features/staff/app.system-admin.js',
@@ -22,7 +23,7 @@ export async function serveAcceptanceSite(req,res){
    body=await readFile(path.join(root,'index.html'),'utf8');
    body=body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*href=["']https?:[^>]*>/gi,'');
    const banner='<aside id="previewSiteBar" aria-label="หน้าทดสอบ"><span>หน้าทดสอบทั้งเว็บ · ข้อมูลจำลอง</span><label>บัญชี <select id="previewIdentity"><option value="primary">แอดมินหลัก</option><option value="backup">บัญชีสำรอง</option><option value="head">หัวหน้าสตาฟ</option></select></label><button id="previewReset" type="button">เริ่มจำลองแอดมินใหม่</button><a href="/acceptance">ชุดทดสอบ 5 หมวด</a><span id="previewSiteNotice" role="status">ทดลองจัดการแอดมินได้ ส่วนบริการอื่นใช้ตรวจการจัดวาง</span></aside>';
-   body=body.replace('</head>','<link rel="stylesheet" href="/css/components/table-preview-fonts.css"><link rel="stylesheet" href="/preview-site.css"></head>').replace('</body>',banner+'<script src="/staff-layout.js"></script><script type="module" src="/preview-site.js"></script></body>');type='text/html; charset=utf-8';
+   body=body.replace('</head>','<link rel="stylesheet" href="/css/components/table-preview-fonts.css"><link rel="stylesheet" href="/preview-site.css"></head>').replace('</body>',banner+'<script src="/student-id.js"></script><script src="/staff-layout.js"></script><script type="module" src="/preview-site.js"></script></body>');type='text/html; charset=utf-8';
   }else if(pathname==='/preview-site.css'){body=await read('acceptance-site.css');type='text/css';}
   else if(scripts[pathname]){body=await read(scripts[pathname]);type='text/javascript';}
   else{

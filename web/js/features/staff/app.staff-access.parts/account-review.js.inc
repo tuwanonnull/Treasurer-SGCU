@@ -44,7 +44,7 @@
   workspace.append(roster,pane);content.append(workspace);
   const profile=item.profile||{nick:'ยังไม่ระบุ',studentId:'ยังไม่ระบุ',faculty:'ยังไม่ระบุ',studyYear:'ยังไม่ระบุ'};
   for(const [title,fields] of [
-   ['ข้อมูลผู้สมัคร',[['ชื่อเล่น',profile.nick],['รหัสนิสิต',profile.studentId],['คณะ',profile.faculty],['ชั้นปี',profile.studyYear]]],
+   ['ข้อมูลผู้สมัคร',[['ชื่อเล่น',profile.nick],['รหัสนิสิต',formatStudentId(profile.studentId)],['คณะ',profile.faculty],['ชั้นปี',profile.studyYear]]],
    [item.pending?'รายละเอียดคำขอ':'รายละเอียดตำแหน่ง',[['ฝ่าย / หมวดงาน',item.division],['ตำแหน่งที่สมัครเดิม',item.requestedPosition||item.position],['รหัสตำแหน่ง',item.pending?'ยังไม่ออกรหัส':item.code],['ยื่นคำขอเมื่อ',item.at.getTime() ? new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}).format(item.at) : 'ไม่ระบุ']]]
   ]){
    const section=document.createElement('section');section.className='borrow-detail-section';const titleEl=document.createElement('h3');titleEl.className='borrow-detail-section-title';titleEl.textContent=title;const list=document.createElement('dl');list.className='modal-section-grid';
@@ -120,7 +120,7 @@
   if(uid&&firestore?.getDoc)firestore.getDoc(firestore.doc(firestore.db,COLLECTION_USER_PROFILES,uid)).then(snap=>{
    if(request!==profileRequest||!detail.open||!snap.exists())return;fill(snap.data());
    // Only refresh account fields; do not reset selection or in-progress edits.
-   const profile=target.profile,values=[profile.nick,profile.studentId,profile.faculty,profile.studyYear];
+   const profile=target.profile,values=[profile.nick,formatStudentId(profile.studentId),profile.faculty,profile.studyYear];
    content.querySelectorAll('.staff-account-profile dd').forEach((el,index)=>el.textContent=values[index]);
   }).catch(()=>{});
  };
