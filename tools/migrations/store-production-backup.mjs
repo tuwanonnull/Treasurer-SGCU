@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {validateBackup} from './typed-backup.mjs';
+import {validateBackup,digest} from './typed-backup.mjs';
 const project='departmentwebsite-5aec1';
 const bucket=`sgcu-project-private-${project}`;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -22,6 +22,12 @@ try {
  const restore=JSON.parse(await readPrivate('restore-result.json'));
  const proof=JSON.parse(await readPrivate('bundle-proof.json'));
  const archive=await readPrivate('backup-bundle.tar.gz');
+ let frozen=false;
+ try {
+  const snapshot=JSON.parse(await readPrivate('frozen-source.json'));
+  if(snapshot.payload?.format!=='sgcu-frozen-source-v1'||snapshot.checksum!==digest(snapshot.payload)||snapshot.payload.backup.checksum!==source.checksum||proof.frozenSnapshotChecksum!==snapshot.checksum)throw Error('frozen proof mismatch');
+  frozen=true;
+ }catch(error){if(error.code!=='ENOENT')throw error;}
  if(source.payload.database!==`projects/${project}/databases/(default)` || restore.backupChecksum!==source.checksum || restore.restored!==source.payload.documents.length || restore.grouped!==restore.restored || restore.sourceUnchanged!==true || restore.typedContentVerified!==true || restore.productionWrites!==0 || proof.sourceChecksum!==source.checksum || proof.archiveSha256!==sha(archive) || proof.archiveVerified!==true)throw Error('backup proof mismatch');
  const root=fileURLToPath(new URL('../../',import.meta.url)).replace(/\/$/,'');
  if(JSON.parse(await readFile(path.join(root,'.firebaserc'),'utf8')).projects.default!==project)throw Error('project mismatch');
@@ -51,7 +57,7 @@ try {
  if(bytes.length!==archive.length || sha(bytes)!==proof.archiveSha256)throw Error('readback mismatch');
  const receipt={project,bucket,object,generation:metadata.generation,bytes:bytes.length,archiveSha256:proof.archiveSha256,sourceChecksum:source.checksum,
   downloadedAndVerified:true,privateBucket:true,existingObjectReused:upload.status===412,verifiedAt:new Date().toISOString(),
-  scope:'Firestore live-read export and rehearsal evidence; not a frozen snapshot, Auth export or Storage archive',firestoreWrites:0};
+  scope:frozen?'Firestore frozen snapshot and restore evidence; excludes Auth and Storage bodies':'Firestore live-read export and rehearsal evidence; not a frozen snapshot, Auth export or Storage archive',frozenSnapshotVerified:frozen,firestoreWrites:0};
  await writeFile(path.join(folder,'off-device-backup.json'),JSON.stringify(receipt,null,2)+'\n',{mode:0o600,flag:'wx'});
  console.log(JSON.stringify({bucket,bytes:receipt.bytes,downloadedAndVerified:true,firestoreWrites:0,receipt:path.join(folder,'off-device-backup.json')}));
 } catch {
