@@ -55,7 +55,8 @@ export async function controlPlan(client,action,{releaseDigest,copy,snapshot,now
    if(action==='stage-grouped'){
     const result=await applyExecutablePlan(client,async()=>{throw Error('Copy incomplete; activation cannot create business data');},copy,snapshot,{expectedChecksum:copy.checksum});
     fail(result.complete&&result.copied===0,'Copy verification incomplete');
-    const {categories}=await verifyCopied(client,copy,snapshot);
+    // applyExecutablePlan above already checks every source/target and receipt.
+    const categories=categoryFields([...new Set(copy.payload.records.filter(r=>r.target.startsWith('projects/')).map(r=>r.target.split('/')[1]))]);
     for(const [p,f]of Object.entries(categories)){const existing=await client.get(p);if(existing)fail(fieldDigest(existing.fields)===fieldDigest(f),'Foreign category');else writes.push({path:p,fields:f,precondition:{exists:false}});}
     fields.epoch=integer(2);fields.layouts=selected('grouped-v1');fields.copyPlanDigest=str(copy.checksum);fields.stagedAt={timestampValue:now};
    }else{

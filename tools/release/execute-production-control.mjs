@@ -34,7 +34,10 @@ try{
   const plan=JSON.parse(await readFile(path.join(run,action+'-plan.json'),'utf8'));
   if(plan.checksum!==expectedDigest||plan.payload.action!==action||plan.payload.releaseDigest!==config.releaseDigest)throw Error('Reviewed plan mismatch');
   if(Date.now()-Date.parse(plan.payload.createdAt)>600000)throw Error('Control plan expired');
-  result=await applyControlPlan(client,writes=>get(`https://firestore.googleapis.com/v1/${client.database}/documents:commit`,{writes}),plan,options);
+  result=await applyControlPlan(client,writes=>{
+   if(Date.now()-Date.parse(plan.payload.createdAt)>600000)throw Error('Control plan expired during verification');
+   return get(`https://firestore.googleapis.com/v1/${client.database}/documents:commit`,{writes});
+  },plan,options);
  }
  await writeFile(output,JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});
  console.log(JSON.stringify({mode,action,...(mode==='plan'?{planDigest:result.checksum,writes:result.payload.writes.length}:result),publishedStage:website.stage}));
