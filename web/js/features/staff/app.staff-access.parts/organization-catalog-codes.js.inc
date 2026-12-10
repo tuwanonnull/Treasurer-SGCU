@@ -303,7 +303,7 @@
     invalidateOrgRepresentativeCatalogIndex();
     try {
       if (typeof setCache === "function" && typeof CACHE_KEYS !== "undefined") {
-        setCache(CACHE_KEYS.ORG_FILTERS, nextFilters);
+        setCache(window.sgcuOrganizationLayout?.cacheKey(CACHE_KEYS.ORG_FILTERS) || CACHE_KEYS.ORG_FILTERS, nextFilters);
       }
     } catch (_) {}
   };

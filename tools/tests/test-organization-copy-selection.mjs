@@ -38,6 +38,8 @@ const context = vm.createContext({
     if (holdWrite) await new Promise((resolve) => { releaseWrite = resolve; });
   },
   applyOrganizationCatalogUpdateItems() {},
+  syncPublicOrganizationCatalogCache: async () => {},
+  window: {},
   renderOrganizationCatalogTable() {}, renderOrgRepresentativeApplications() {}
 });
 vm.runInContext(`${previewSource}\n${copySource}\nglobalThis.preview = buildOrganizationCatalogCopyPreview; globalThis.copy = copyOrganizationCatalogSelectedYear;`, context);

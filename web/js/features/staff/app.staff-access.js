@@ -225,13 +225,13 @@ function initStaffAccessPages() {
   const firestoreCollections = appConfig.firestore?.collections || {};
   const COLLECTION_APPLICATIONS = firestoreCollections.staffApplications || "staffApplications";
   const COLLECTION_ORG_REPRESENTATIVES =
-    firestoreCollections.organizationRepresentativeApplications || "organizationRepresentativeApplications";
+    window.sgcuOrganizationLayout?.collection("organizationRepresentativeApplications") || firestoreCollections.organizationRepresentativeApplications || "organizationRepresentativeApplications";
   const COLLECTION_AUTH_EMAIL_ACCESS = firestoreCollections.authEmailAccess || "authEmailAccess";
   const COLLECTION_PROFILES = firestoreCollections.staffProfiles || "staffProfiles";
   const COLLECTION_USER_PROFILES = firestoreCollections.userProfiles || "userProfiles";
   const COLLECTION_POSITIONS = firestoreCollections.staffPositionCatalog || "staffPositionCatalog";
-  const COLLECTION_ORG_STRUCTURE = firestoreCollections.orgStructureMembers || "orgStructureMembers";
-  const COLLECTION_ORGANIZATION_CATALOG = firestoreCollections.organizationCatalog || "organizationCatalog";
+  const COLLECTION_ORG_STRUCTURE = window.sgcuOrganizationLayout?.collection("orgStructureMembers") || firestoreCollections.orgStructureMembers || "orgStructureMembers";
+  const COLLECTION_ORGANIZATION_CATALOG = window.sgcuOrganizationLayout?.collection("organizationCatalog") || firestoreCollections.organizationCatalog || "organizationCatalog";
   const COLLECTION_PUBLIC_CACHE = firestoreCollections.publicCache || "publicCache";
   const COLLECTION_POSITION_CODE_COUNTERS =
     firestoreCollections.staffPositionCodeCounters || "staffPositionCodeCounters";

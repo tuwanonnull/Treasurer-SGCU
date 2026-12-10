@@ -1,0 +1,30 @@
+/* Test shell with real Firebase browser SDK; demo emulators only. */
+const labParams=new URLSearchParams(location.search),labRole=labParams.get('role')||'public';
+if(location.hostname!=='127.0.0.1'||!['public','member','head','outsider'].includes(labRole))throw Error('Local fixture only');
+const SGCU_APP_CONFIG={firestore:{organizationLayout:'grouped-v1',collections:{}},cache:{keys:{ORG_FILTERS:'sgcu_cache_org_filters'}}};
+const CACHE_KEYS=SGCU_APP_CONFIG.cache.keys;
+let orgFilters=[];
+const staffAuthUser=labRole==='head'?{email:'head@chula.ac.th',role:'0',headAcademicYears:['2568','2569']}:null;
+const getKnownOrganizationFilters=()=>orgFilters;
+const setCache=(key,data)=>localStorage.setItem(key,JSON.stringify({data}));
+const renderListEmptyState=title=>`<p>${title}</p>`;
+const isStaffAuthenticated=()=>labRole==='head';
+const isHeadStaff=()=>labRole==='head';
+const toPreviewUrl=v=>v;
+const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getAcademicYearNow=()=> '2569';
+const getDocs=(...args)=>window.sgcuFirestore.getDocs(...args);
+const collection=(_db,...parts)=>window.sgcuFirestore.collection(window.sgcuFirestore.db,...parts);
+window.sgcuMeetingEmulator=true;
+window.sgcuOrganizationSdkReady=(async()=>{
+ const [{initializeApp},authSdk,firestoreSdk]=await Promise.all([import('/vendor/firebase-app.js'),import('/vendor/firebase-auth.js'),import('/vendor/firebase-firestore.js')]);
+ const app=initializeApp({projectId:'demo-organization-rehearsal',apiKey:'emulator-only',appId:'demo-organization-rehearsal'});
+ const auth=authSdk.getAuth(app);
+ authSdk.connectAuthEmulator(auth,'http://127.0.0.1:9103',{disableWarnings:true});
+ await authSdk.setPersistence(auth,authSdk.inMemoryPersistence);
+ const db=firestoreSdk.getFirestore(app);
+ firestoreSdk.connectFirestoreEmulator(db,'127.0.0.1',8301);
+ if(labRole!=='public')await authSdk.signInWithEmailAndPassword(auth,labRole+'@chula.ac.th','Rehearsal-only-4931');
+ window.sgcuAuth={...authSdk,auth};
+ window.sgcuFirestore={...firestoreSdk,db};
+})();

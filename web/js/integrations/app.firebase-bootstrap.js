@@ -136,7 +136,7 @@ async function isAllowedAuthEmailAsync(email) {
   try {
     const user = auth.currentUser;
     if (user?.emailVerified && normalizeAuthEmail(user.email) === normalized) {
-      const grant = (await getDocFromServer(doc(db, 'systemAdminGrants', user.uid))).data();
+      const grant = (await getDocFromServer(doc(db, (globalThis.sgcuPeopleLayout?.collection("systemAdminGrants") || "systemAdminGrants"), user.uid))).data();
       if (auth.currentUser?.uid === user.uid && grant?.active === true && grant.uid === user.uid && grant.email === normalized) return true;
     }
     const snap = await getDoc(doc(db, AUTH_EMAIL_ACCESS_COLLECTION, normalized));
@@ -242,8 +242,8 @@ window.sgcuVisitorCounter.syncDailyVisitorCount = async () => {
   // Local previews may read statistics but must never increment production counters.
   if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return null;
   const dateKey = getDateKeyInBangkok();
-  const dailyRef = doc(db, "site_daily_visitors", dateKey);
-  const allTimeRef = doc(db, "site_stats", "visitors_all_time");
+  const dailyRef = doc(db, (globalThis.sgcuSystemLayout?.collection("site_daily_visitors") || "site_daily_visitors"), dateKey);
+  const allTimeRef = doc(db, (globalThis.sgcuSystemLayout?.collection("site_stats") || "site_stats"), "visitors_all_time");
 
   return runTransaction(db, async (transaction) => {
     const dailySnap = await transaction.get(dailyRef);
@@ -291,7 +291,7 @@ window.sgcuVisitorCounter.syncUniqueVisitorCount = async (page = null) => {
     }
   } catch { return null; } // Without persistence, do not inflate the unique count.
   const dateKey = getDateKeyInBangkok();
-  const dailyRef = page ? doc(db, "site_page_visitors", page, "unique", dateKey) : doc(db, "site_daily_unique_visitors", dateKey);
+  const dailyRef = page ? doc(db, (globalThis.sgcuSystemLayout?.collection("site_page_visitors") || "site_page_visitors"), page, "unique", dateKey) : doc(db, (globalThis.sgcuSystemLayout?.collection("site_daily_unique_visitors") || "site_daily_unique_visitors"), dateKey);
   const markerRef = doc(collection(dailyRef, "browsers"), browserId);
   return runTransaction(db, async (transaction) => {
     const daily = await transaction.get(dailyRef);
@@ -312,8 +312,8 @@ window.sgcuVisitorCounter.trackPageVisit = async (page) => {
   const key = `${dateKey}/${page}`;
   if (lastCountedVisitorPage === key) return;
   lastCountedVisitorPage = key;
-  const dailyRef = doc(db, "site_page_visitors", page, "days", dateKey);
-  const totalRef = doc(db, "site_stats", `page_${page}`);
+  const dailyRef = doc(db, (globalThis.sgcuSystemLayout?.collection("site_page_visitors") || "site_page_visitors"), page, "days", dateKey);
+  const totalRef = doc(db, (globalThis.sgcuSystemLayout?.collection("site_stats") || "site_stats"), `page_${page}`);
   const results = await Promise.allSettled([
     runTransaction(db, async (transaction) => {
       const daily = await transaction.get(dailyRef);
@@ -329,8 +329,8 @@ window.sgcuVisitorCounter.trackPageVisit = async (page) => {
 
 window.sgcuVisitorCounter.getVisitorHistory = async (startDate, endDate, page = 'all') => {
   if (page !== 'all' && !/^[a-z0-9-]{1,80}$/.test(page)) throw new Error('Invalid visitor page');
-  const visitPath = page === 'all' ? ["site_daily_visitors"] : ["site_page_visitors", page, "days"];
-  const uniquePath = page === 'all' ? ["site_daily_unique_visitors"] : ["site_page_visitors", page, "unique"];
+  const visitPath = page === 'all' ? [(globalThis.sgcuSystemLayout?.collection("site_daily_visitors") || "site_daily_visitors")] : [(globalThis.sgcuSystemLayout?.collection("site_page_visitors") || "site_page_visitors"), page, "days"];
+  const uniquePath = page === 'all' ? [(globalThis.sgcuSystemLayout?.collection("site_daily_unique_visitors") || "site_daily_unique_visitors")] : [(globalThis.sgcuSystemLayout?.collection("site_page_visitors") || "site_page_visitors"), page, "unique"];
   const today = getDateKeyInBangkok();
   const readDays = async (path) => {
     const snapshot = await getDocs(query(collection(db, ...path), where(documentId(), ">=", startDate), where(documentId(), "<=", endDate)));
@@ -343,7 +343,7 @@ window.sgcuVisitorCounter.getVisitorHistory = async (startDate, endDate, page = 
   const [visits, unique, allTime, todayVisits, todayUnique] = await Promise.all([
     readDays(visitPath),
     readDays(uniquePath).then((days) => ({ days, unavailable: false })).catch(() => ({ days: {}, unavailable: true })),
-    getDoc(doc(db, "site_stats", page === 'all' ? "visitors_all_time" : `page_${page}`)),
+    getDoc(doc(db, (globalThis.sgcuSystemLayout?.collection("site_stats") || "site_stats"), page === 'all' ? "visitors_all_time" : `page_${page}`)),
     readToday(visitPath), readToday(uniquePath).catch(() => null)
   ]);
   return { visits, unique: unique.days, uniqueUnavailable: unique.unavailable, todayVisits, todayUnique,

@@ -11,14 +11,14 @@ function token(email, verified = true) {
 }
 const fields = obj => Object.fromEntries(Object.entries(obj).map(([key, value]) => [key, value instanceof Date ? { timestampValue: value.toISOString() } : typeof value === 'boolean' ? { booleanValue: value } : { stringValue: value }]));
 async function read(path, who, expected, verified = true) {
-  const response = await fetch(`${base}/${path}`, { headers: who ? { Authorization: `Bearer ${token(who, verified)}` } : {} });
+  const response = await fetch(`${base}/${path}`, { headers: who ? { Authorization: `Bearer ${who === 'owner' ? 'owner' : token(who, verified)}` } : {} });
   assert.equal(response.status, expected, `${who} GET ${path}: ${await response.text()}`);
 }
 function write(collection, id, data, timeField) {
   return { update: { name: `${root}/${collection}/${id}`, fields: fields(data) }, ...(timeField ? { updateTransforms: (Array.isArray(timeField) ? timeField : [timeField]).map(fieldPath => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })) } : {}) };
 }
 async function commit(who, writes, expected = 200, verified = true) {
-  const response = await fetch(`${base}:commit`, { method: 'POST', headers: { Authorization: `Bearer ${token(who, verified)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes }) });
+  const response = await fetch(`${base}:commit`, { method: 'POST', headers: { Authorization: `Bearer ${who === 'owner' ? 'owner' : token(who, verified)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes }) });
   const text = await response.text(); assert.equal(response.status, expected, `${who} COMMIT: ${text}`); return JSON.parse(text);
 }
 const data = (who = email) => ({ email: who, uid: who, name: 'Applicant', organization: 'Org', requestReason: 'Work', status: 'pending', active: false });
@@ -48,9 +48,13 @@ await commit(admin, [decision(email, 'approved', interval)]);
 await read(`authEmailAccess/${email}`, email, 200);
 await commit(email, [write('authEmailAccess', email, data(), times)], 403);
 const head = 'head@chula.ac.th';
-await commit(admin, [write('staffProfiles', head, { role: '0' })]);
+await commit(admin, [write('staffProfiles', head, { role: '0' })], 403);
+await commit('owner', [write('staffProfiles', head, { role: '0' })]);
 await commit(other, [write('authEmailAccess', other, data(other), times)]);
 await read(`authEmailAccess/${other}`, head, 200);
+// A staff-shaped profile never bypasses the allowed-email policy.
+await commit('owner', [write('staffProfiles', 'unapproved@example.com', { role: '0' })]);
+await read(`authEmailAccess/${other}`, 'unapproved@example.com', 403);
 await commit(head, [decision(other, 'rejected')]);
 await commit(other, [write('authEmailAccess', other, data(other), times)], 403);
 const expired = 'expired@example.com';

@@ -1,3 +1,4 @@
+import {projectDatabase} from './layout.mjs';
 import { readSystemAdminAccess } from '../system-admin-access.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {PilotError} from './model.mjs';
@@ -13,6 +14,7 @@ const summary=p=>({id:p.id,code:p.fields.B,name:p.fields.C,year:2568,organizatio
 const reason=v=>{fail(typeof v==='string'&&v.trim().length>=3&&v.length<=1000,400,'ระบุเหตุผลอย่างน้อย 3 ตัวอักษร');return v.trim();};
 function refs(options){fail(/^year2568-[a-zA-Z0-9_-]+$/.test(options.datasetId),400,'ชุดข้อมูลไม่ถูกต้อง');const root=options.db.collection('projectRecordDatasets').doc(options.datasetId);return {root,view:root.collection('views').doc('overview'),project:id=>root.collection('projects').doc(hash(id)),code:value=>root.collection('codes').doc(hash(value.toLocaleLowerCase('th-TH')))};}
 export async function initializeRecordDataset({db,datasetId,records,users,sourceChecksum}){
+ db=await projectDatabase(db);
  const c=refs({db,datasetId});fail(Array.isArray(records)&&records.length>0,400,'ไม่มีโครงการ');const ids=new Set(),codes=new Set();
  for(const p of records){validateRecordState(p,users);fail(p.schemaVersion===2&&!ids.has(p.id)&&!codes.has(p.fields.B.toLocaleLowerCase('th-TH')),400,'โครงการซ้ำ');ids.add(p.id);codes.add(p.fields.B.toLocaleLowerCase('th-TH'));calculateRecord(p.fields);}
  fail(Object.values(users).filter(u=>u.role==='head').length===1,400,'ต้องมีเหรัญญิกหนึ่งบัญชี');
@@ -22,6 +24,7 @@ export async function initializeRecordDataset({db,datasetId,records,users,source
  const batch=db.batch();batch.create(c.view,{...pack(records.map(summary)),sequence:0});batch.update(c.root,{status:'ready',projectCount:records.length});await batch.commit();return {datasetId,active:false,projectCount:records.length};
 }
 export async function createRecordStore(options){
+ options={...options,db:await projectDatabase(options.db)};
  const {db,users}=options,c=refs(options);
  const authorize=async(tx,uid)=>{
   const account=users[uid];fail(account&&account.id===uid&&['head','admin','secretary','assistant'].includes(account.role),403,'บัญชีไม่อยู่ในทะเบียนโครงการ');
@@ -75,7 +78,7 @@ export async function createRecordStore(options){
    });
   },
   async history(uid){return db.runTransaction(async tx=>{const actor=await authorize(tx,uid);fail(['head','admin','secretary'].includes(actor.role),403,'ดูประวัติรวมได้เฉพาะผู้มีสิทธิ์');const docs=(await tx.get(c.root.collection('audit').orderBy('order','desc').limit(50))).docs;return {audit:docs.map(unpack)};});},
-  async backup(uid){return db.runTransaction(async tx=>{const actor=await authorize(tx,uid);fail(['head','admin'].includes(actor.role),403,'ไม่มีสิทธิ์สำรองข้อมูล');const projects=(await tx.get(c.root.collection('projects'))).docs;const records=[],followups=[],requests=[];for(const doc of projects){records.push(unpack(doc));for(const kind of ['followups','requests']){const docs=(await tx.get(doc.ref.collection(kind))).docs;for(const item of docs)(kind==='followups'?followups:requests).push({...unpack(item),order:item.data().order});}}const audit=(await tx.get(c.root.collection('audit').orderBy('order'))).docs.map(unpack);const payload={datasetId:options.datasetId,createdAt:new Date().toISOString(),users,records,requests,followups,audit};return {format:'SGCU-record-backup',version:2,checksum:hash(JSON.stringify(payload)),payload};});}
+  async backup(uid){return db.runTransaction(async tx=>{const actor=await authorize(tx,uid);fail(['head','admin'].includes(actor.role),403,'ไม่มีสิทธิ์สำรองข้อมูล');const projects=(await tx.get(c.root.collection('projects'))).docs;const records=[],followups=[],requests=[];for(const doc of projects){records.push(unpack(doc));for(const kind of ['followups','requests']){const docs=(await tx.get(c.project(unpack(doc).id).collection(kind))).docs;for(const item of docs)(kind==='followups'?followups:requests).push({...unpack(item),order:item.data().order});}}const audit=(await tx.get(c.root.collection('audit').orderBy('order'))).docs.map(unpack);const payload={datasetId:options.datasetId,createdAt:new Date().toISOString(),users,records,requests,followups,audit};return {format:'SGCU-record-backup',version:2,checksum:hash(JSON.stringify(payload)),payload};});}
  };
 }
 export function validateRecordBackup(bundle){
@@ -87,6 +90,7 @@ export function validateRecordBackup(bundle){
  return p;
 }
 export async function restoreRecordBackup({bundle,db,datasetId}){
+ db=await projectDatabase(db);
  const p=validateRecordBackup(bundle),versions=new Map();for(const record of p.records){const old=record.version;record.version=randomUUID();versions.set(record.id,{old,next:record.version});}
  for(const request of p.requests){const v=versions.get(request.projectId);if(request.state==='pending'&&request.baseVersion===v.old)request.baseVersion=v.next;}
  await initializeRecordDataset({db,datasetId,records:p.records,users:p.users,sourceChecksum:bundle.checksum});const c=refs({db,datasetId});await c.root.update({status:'restoring'});const writes=[];

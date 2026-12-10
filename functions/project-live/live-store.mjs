@@ -1,3 +1,4 @@
+import {projectDatabase} from './layout.mjs';
 import { readSystemAdminAccess } from '../system-admin-access.js';
 import { filterLiveProjects } from './query-filters.mjs';
 import { randomUUID } from 'node:crypto';
@@ -30,6 +31,7 @@ function context({ candidate, acceptance, users, datasetId, db }) {
     grantRef: uid => db.collection('projectAccess').doc('2568').collection('members').doc(uid) };
 }
 export async function initializeLiveDataset(options) {
+  options={...options,db:await projectDatabase(options.db)};
   const c = context(options), rows = [], batch = options.db.batch();
   for (const id of c.sources.keys()) {
     const state = c.model(id).exportCompactState();
@@ -44,6 +46,7 @@ export async function initializeLiveDataset(options) {
   return { datasetId: options.datasetId, projects: rows.length, active: false };
 }
 export async function createLiveStore(options) {
+  options={...options,db:await projectDatabase(options.db)};
   const c = context(options), db = options.db;
   const metadata = (await c.root.get()).data();
   fail(metadata?.schema === 'live-head-v1' && metadata.signature === c.signature && metadata.status === 'ready', 409, 'ยังไม่มีชุดข้อมูลพร้อมใช้งานที่ตรงกับต้นฉบับ');
@@ -126,6 +129,7 @@ export function validateLiveBackup(bundle) {
   return p;
 }
 export async function restoreLiveBackup({ bundle, db, datasetId }) {
+  db=await projectDatabase(db);
   const p = validateLiveBackup(bundle), c = context({ ...p, db, datasetId });
   const rows = [], writes = [], eventById = new Map();
   for (const state of p.checkpoints) {
@@ -144,6 +148,7 @@ export async function restoreLiveBackup({ bundle, db, datasetId }) {
   return { datasetId, active: false, projects: rows.length };
 }
 export async function verifyInactiveLiveDataset(options) {
+  options={...options,db:await projectDatabase(options.db)};
   const c = context(options), meta = (await c.root.get()).data();
   fail(meta?.signature === c.signature && meta.status === 'ready' && meta.active === false,409,'ชุดข้อมูลไม่อยู่ในสถานะรอเปิดใช้');
   const docs = await c.root.collection('projects').get(), events = await c.root.collection('audit').get();
@@ -161,6 +166,7 @@ export async function verifyInactiveLiveDataset(options) {
   return { verified:true,projects:docs.size,active:false };
 }
 export async function activateLiveDataset(options) {
+  options={...options,db:await projectDatabase(options.db)};
   const c = context(options);
   await verifyInactiveLiveDataset(options);
   const user = await options.auth.getUser(c.headUid);

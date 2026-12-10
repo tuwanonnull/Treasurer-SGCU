@@ -751,8 +751,11 @@ function normalizeOrganizationCatalogDoc(docSnap) {
 async function loadOrgFiltersFromFirestore() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.organizationCatalog || "organizationCatalog";
-  if (!store.db || !store.collection || !store.getDocs) return null;
+  const collectionName = window.sgcuOrganizationLayout?.collection("organizationCatalog") || appConfig.firestore?.collections?.organizationCatalog || "organizationCatalog";
+  if (!store.db || !store.collection || !store.getDocs) {
+    if (window.sgcuOrganizationLayout?.grouped()) throw new Error("ระบบข้อมูลยังไม่พร้อม");
+    return null;
+  }
 
   const collectionRef = store.collection(store.db, collectionName);
   const listQuery =
@@ -765,7 +768,7 @@ async function loadOrgFiltersFromFirestore() {
     const item = normalizeOrganizationCatalogDoc(docSnap);
     if (item) items.push(item);
   });
-  if (!items.length) return null;
+  if (!items.length) return window.sgcuOrganizationLayout?.grouped() ? [] : null;
   items.sort((a, b) =>
     a.sortOrder - b.sortOrder ||
     (a.code || "").localeCompare(b.code || "", "th", { numeric: true }) ||
@@ -778,11 +781,15 @@ async function loadOrgFiltersFromFirestore() {
 async function loadOrgFiltersFromPublicCache() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.publicCache || "publicCache";
-  if (!store.db || !store.doc || !store.getDoc) return null;
+  const collectionName = window.sgcuOrganizationLayout?.publicCache() || appConfig.firestore?.collections?.publicCache || "publicCache";
+  if (!store.db || !store.doc || !store.getDoc) {
+    if (window.sgcuOrganizationLayout?.grouped()) throw new Error("ระบบข้อมูลยังไม่พร้อม");
+    return null;
+  }
 
   const snap = await store.getDoc(store.doc(store.db, collectionName, "organizationCatalog"));
   const data = snap?.exists?.() ? snap.data() || {} : {};
+  if (window.sgcuOrganizationLayout?.grouped() && Array.isArray(data.items) && !data.items.length) return [];
   if (!Array.isArray(data.items) || !data.items.length) return null;
 
   const items = data.items
@@ -791,7 +798,7 @@ async function loadOrgFiltersFromPublicCache() {
       data: () => item
     }))
     .filter(Boolean);
-  if (!items.length) return null;
+  if (!items.length) return window.sgcuOrganizationLayout?.grouped() ? [] : null;
   items.sort((a, b) =>
     a.sortOrder - b.sortOrder ||
     (a.code || "").localeCompare(b.code || "", "th", { numeric: true }) ||
@@ -805,9 +812,9 @@ async function loadOrgFiltersFromPublicCache() {
 async function loadOrgFilters() {
   try {
     const firestoreItems = (await loadOrgFiltersFromPublicCache()) || (await loadOrgFiltersFromFirestore());
-    if (firestoreItems && firestoreItems.length) {
+    if (firestoreItems && (firestoreItems.length || window.sgcuOrganizationLayout?.grouped())) {
       orgFilters = firestoreItems;
-      setCache(CACHE_KEYS.ORG_FILTERS, orgFilters);
+      setCache(window.sgcuOrganizationLayout?.cacheKey(CACHE_KEYS.ORG_FILTERS) || CACHE_KEYS.ORG_FILTERS, orgFilters);
       clearLoadError("orgFilters");
       return;
     }

@@ -4,7 +4,7 @@
  window.sgcuStaffYearStore=base=>{
   if(stores.has(base))return stores.get(base);
   const snapshots=new Map(),timestamps=new WeakSet();
-  const protectedRef=ref=>/^(staffProfiles|staffApplications)\/[^/]+$/.test(ref?.path||'');
+  const protectedRef=ref=>/^(staffProfiles|staffApplications|personnel\/main\/legacyProfiles|personnel\/main\/staffApplications)\/[^/]+$/.test(ref?.path||'');
   const serialize=value=>{
    if(value&&typeof value==='object'){
     if(timestamps.has(value))return {__staffServerTimestamp:true};
@@ -31,7 +31,7 @@
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
     try{
      const chunk=prepared.slice(offset,offset+100);
-     const response=await fetch(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operations:chunk})});
+     const response=await (globalThis.sgcuMigrationFetch || fetch)(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operations:chunk})});
      const data=await response.json();
      if(!response.ok)throw Object.assign(Error(data.error||'บันทึกไม่สำเร็จ'),{staffYearError:true,code:response.status===403?'permission-denied':response.status===409?'aborted':'unknown'});
      chunk.forEach(op=>snapshots.delete(op.path));

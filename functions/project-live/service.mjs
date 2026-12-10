@@ -1,3 +1,4 @@
+import {projectDatabase} from './layout.mjs';
 import { readSystemAdminAccess } from '../system-admin-access.js';
 import {createRecordStore,validateRecordBackup,restoreRecordBackup} from './record-store.mjs';
 import { randomUUID } from 'node:crypto';
@@ -7,6 +8,7 @@ import { createProjectAuthenticator, ADMIN_EMAIL } from './auth.mjs';
 import { PilotError } from './model.mjs';
 const fail = (ok,status,message) => { if(!ok)throw new PilotError(status,message); };
 export function createProjectService({ db, auth, loadOptions, saveBackup }) {
+  const originalDb=db;
   const getSystemAccess = (uid, email) => readSystemAdminAccess(db, uid, email);
   const authenticate = createProjectAuthenticator(auth, { getSystemAccess });
   const adminRef = uid => db.collection('projectSystemAdmins').doc(uid);
@@ -18,6 +20,7 @@ export function createProjectService({ db, auth, loadOptions, saveBackup }) {
   };
   return {
     async handle({ authorization, method, action, body, params = new URLSearchParams() }) {
+      const db=await projectDatabase(originalDb);
       const options = await loadOptions(), v2=options.recordSchemaVersion===2;
       const actor = await (v2?createProjectAuthenticator(auth,{registry:options.users,getSystemAccess}):authenticate)(authorization), store = await (v2?createRecordStore:createLiveStore)({...options,db,auth});
       if(method === 'GET') {

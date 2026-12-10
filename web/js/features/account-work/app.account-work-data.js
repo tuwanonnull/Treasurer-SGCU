@@ -9,7 +9,7 @@
   ['borrow','borrowAssetRequests','borrow-assets-staff','requesterEmail'],
   ['meeting','meetingRoomBookings','meeting-room-staff','requesterEmail'],
   ['temporary','authEmailAccess','staff-temporary-access-staff','email'],
-  ['representative','organizationRepresentativeApplications','org-representative-approval-staff','applicantEmail']
+  ['representative',(window.sgcuOrganizationLayout?.collection('organizationRepresentativeApplications') || 'organizationRepresentativeApplications'),'org-representative-approval-staff','applicantEmail']
  ];
  const queueStatuses = {staff:['pending'],representative:['pending'],budget:['pending','reviewing'],borrow:['pending','approved','received'],meeting:['pending','cancel_requested','reschedule_requested']};
  const labels = {staff:'สตาฟและคำขอ',budget:'งบประมาณ',borrow:'พัสดุ',meeting:'ห้องประชุม',temporary:'สิทธิ์ชั่วคราว',representative:'ตัวแทนองค์กร'};

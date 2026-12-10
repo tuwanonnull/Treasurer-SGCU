@@ -69,7 +69,10 @@
   };
 
   const syncPublicOrganizationCatalogCache = async (rows = getRawOrganizationCatalogRows()) => {
-    if (!resolveStore() || !firestore.doc || !firestore.setDoc) return;
+    if (!resolveStore() || !firestore.doc || !firestore.setDoc) {
+      if (window.sgcuOrganizationLayout?.grouped()) throw new Error("ระบบข้อมูลยังไม่พร้อม");
+      return;
+    }
     const items = (rows || [])
       .filter((item) => (item.status || "active") === "active")
       .map((item) => ({
@@ -89,7 +92,7 @@
       }));
 
     await firestore.setDoc(
-      firestore.doc(firestore.db, COLLECTION_PUBLIC_CACHE, "organizationCatalog"),
+      firestore.doc(firestore.db, window.sgcuOrganizationLayout?.publicCache() || COLLECTION_PUBLIC_CACHE, "organizationCatalog"),
       {
         items,
         updatedAt: firestore.serverTimestamp ? firestore.serverTimestamp() : new Date().toISOString(),

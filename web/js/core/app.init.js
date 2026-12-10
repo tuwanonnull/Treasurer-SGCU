@@ -643,7 +643,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     : [];
   let consentAccordionReady = false;
   const consentStore = window.sgcuFirestore || {};
-  const remoteConsentCollection = "userProfiles";
+  const remoteConsentCollection = globalThis.sgcuPeopleLayout?.collection("userProfiles") || "userProfiles";
   let remoteConsentSyncPromise = null;
   let remoteConsentSyncedUid = "";
   const featureLoader = window.sgcuFeatureLoader || null;

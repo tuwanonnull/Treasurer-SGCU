@@ -28,7 +28,7 @@ export function setupAdminInvitations({ auth, mainAuth, signInWithPopup, GoogleA
       : `https://asia-southeast1-${auth.app.options.projectId}.cloudfunctions.net/systemAdmins`;
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(endpoint, {method:'POST', signal:controller.signal, headers:{'Content-Type':'application/json',Authorization:'Bearer ' + await user.getIdToken()},body:JSON.stringify({action,...extra})});
+      const response = await (globalThis.sgcuMigrationFetch || fetch)(endpoint, {method:'POST', signal:controller.signal, headers:{'Content-Type':'application/json',Authorization:'Bearer ' + await user.getIdToken()},body:JSON.stringify({action,...extra})});
       const data = await response.json();
       if (!response.ok) throw Error(data.error || 'ตรวจสอบคำเชิญไม่สำเร็จ');
       return data;

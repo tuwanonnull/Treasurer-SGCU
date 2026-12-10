@@ -87,8 +87,8 @@ function initMeetingRoomBookingApp() {
     return;
   }
 
-  const STORAGE_KEY = "meetingRoomBookings-v1";
-  const LOCAL_MIGRATED_KEY = "meetingRoomBookingsMigratedToFirestore-v1";
+  const STORAGE_KEY = globalThis.sgcuServiceLayout?.cacheKey("rooms", "meetingRoomBookings-v1") || "meetingRoomBookings-v1";
+  const LOCAL_MIGRATED_KEY = globalThis.sgcuServiceLayout?.cacheKey("rooms", "meetingRoomBookingsMigratedToFirestore-v1") || "meetingRoomBookingsMigratedToFirestore-v1";
   const PROFILE_STORAGE_KEY = "sgcu_user_profile_by_email_v1";
   const LEGACY_PROFILE_STORAGE_KEY = "sgcu_borrow_profile_by_email_v1";
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
@@ -126,7 +126,7 @@ function initMeetingRoomBookingApp() {
     { key: "15m", ms: 15 * 60 * 1000, label: "ภายใน 15 นาที" }
   ];
   const REMINDER_INTERVAL_MS = 60 * 1000;
-  const REMINDER_STORAGE_KEY = "meetingRoomReminderSent-v1";
+  const REMINDER_STORAGE_KEY = globalThis.sgcuServiceLayout?.cacheKey("rooms", "meetingRoomReminderSent-v1") || "meetingRoomReminderSent-v1";
   const NO_SHOW_LOOKBACK_DAYS = 90;
   const NO_SHOW_BLOCK_THRESHOLD = 3;
   const NO_SHOW_BLOCK_DAYS = 30;
@@ -2576,6 +2576,7 @@ function initMeetingRoomBookingApp() {
   });
 
   const migrateLocalStorageToFirestore = async () => {
+    if (globalThis.sgcuServiceLayout?.grouped("rooms")) return;
     if (!hasFirestore || hasMigrated) return;
     hasMigrated = true;
     const already = window.localStorage?.getItem(LOCAL_MIGRATED_KEY) === "1";

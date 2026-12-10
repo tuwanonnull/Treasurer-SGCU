@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {processRecord,manageRetention,sweepRetention} from '../../functions/retention-service.js';
+import {recordDeadline} from '../../functions/retention-policy.js';
+if(!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||''))throw Error('Loopback emulator required');
+const require=createRequire(new URL('../../functions/package.json',import.meta.url));
+const {initializeApp,deleteApp}=require('firebase-admin/app'),{getFirestore}=require('firebase-admin/firestore');
+const app=initializeApp({projectId:'demo-organization-retention'}),db=getFirestore(app);
+const old='organizationRepresentativeApplications',target='organizations/main/representativeApplications',now=Date.parse('2026-12-10T00:00:00+07:00');
+const cfg={mode:'enabled',legacyStartedAt:new Date('2020-01-01')},data={status:'rejected',reviewedAt:new Date('2021-01-01'),createdAt:new Date('2020-01-01'),applicantUid:'member'};
+const user={uid:'admin',email:'admin@example.invalid',emailVerified:true};
+const auth={verifyIdToken:async()=>({...user,email_verified:true}),getUser:async()=>user};
+const call=input=>manageRetention('Bearer synthetic',input,{auth,db,now:()=>now});
+const marker=db.doc('system/migrations/layout/organizations'),setLayout=(activeLayout,writesPaused=false)=>marker.set({activeLayout,writesPaused});
+const processPath=path=>processRecord(db,db.doc(path),{now});
+try{
+ await db.doc('retentionSettings/policy').set(cfg);
+ await db.doc('systemAccess/administrators').set({members:[{uid:user.uid,email:user.email}]});
+ for(const path of [old+'/expired',target+'/expired'])await db.doc(path).set(data);
+ assert.equal((await processPath(target+'/expired')).reason,'inactive-layout');
+ const legacyPreview=await processRecord(db,db.doc(old+'/expired'),{now,preview:true});
+ await setLayout('grouped-v1');
+ const groupedPreview=await processRecord(db,db.doc(target+'/expired'),{now,preview:true});
+ assert.deepEqual(groupedPreview,legacyPreview);assert.equal(groupedPreview.deleteAt,recordDeadline(old,data,cfg,now).deleteAt);
+ assert.equal((await processPath(old+'/expired')).reason,'inactive-layout');
+ // Existing hold UI sends the logical collection key. Resolve it to active data atomically.
+ await call({action:'hold',path:old+'/expired',hold:true});
+ assert.equal((await db.doc(target+'/expired').get()).data().retentionHold,true);
+ assert.equal((await db.doc(old+'/expired').get()).data().retentionHold,undefined);
+ assert.equal((await processPath(target+'/expired')).reason,'review-hold');
+ await setLayout('grouped-v1',true);
+ await assert.rejects(call({action:'hold',path:old+'/expired',hold:false}),{status:503});
+ await assert.rejects(call({action:'preview',collection:old}),{status:503});
+ assert.equal((await processPath(target+'/expired')).reason,'organization-migration-unavailable');
+ assert.equal((await sweepRetention({db,now})).incomplete,true);
+ assert.equal((await db.doc(target+'/expired').get()).exists,true);
+ await setLayout('grouped-v1');
+ await call({action:'hold',path:old+'/expired',hold:false});
+ assert.equal((await processPath(target+'/expired')).result,'deleted');
+ assert.equal((await db.doc(old+'/expired').get()).exists,true);
+ const audits=await db.collection('retentionAudit').get();
+ assert(audits.docs.some(d=>d.data().collection===old&&d.data().result==='deleted'));
+ assert(!audits.docs.some(d=>d.data().collection==='organizations'));
+ // Preview pagination tokens cannot cross layouts, even when document IDs overlap.
+ const batch=db.batch();for(let i=0;i<51;i++)for(const path of [old,target])batch.set(db.collection(path).doc('page-'+String(i).padStart(2,'0')),{...data,status:'approved'});await batch.commit();
+ const preview=await call({action:'preview',collection:old});assert(preview.cursor);assert.equal(preview.items.length,50);
+ await setLayout('legacy');await assert.rejects(call({action:'preview',collection:old,cursor:preview.cursor}),{status:400});
+ await assert.rejects(call({action:'hold',path:target+'/page-00',hold:true}),{status:409});
+ await setLayout('grouped-v1');
+ await db.doc(target+'/expired-sweep').set(data);
+ await db.doc('retentionCursors/'+old).set({lastId:'zzzz'});
+ await sweepRetention({db,now,limit:25});
+ assert.equal((await db.doc(target+'/expired-sweep').get()).exists,false);
+ assert.equal((await db.doc(old+'/expired').get()).exists,true);
+ assert.equal((await db.doc('retentionCursors/'+old).get()).data().lastId,'zzzz');
+ assert((await db.collection('retentionCursors').get()).docs.some(d=>d.id.startsWith(old+'--')));
+
+ // Freeze after the sweep chose its collection, before it processes the first record.
+ await db.doc(target+'/expired-race').set(data);
+ const cursorsBefore=(await db.collection('retentionCursors').get()).docs.filter(d=>d.id.startsWith(old+'--')).map(d=>({id:d.id,data:d.data()}));
+ let injected=false;
+ const racedDb=new Proxy(db,{get(object,key){if(key==='runTransaction')return async callback=>{const value=await object.runTransaction(callback);if(value===target&&!injected){injected=true;await setLayout('grouped-v1',true);}return value;};const value=Reflect.get(object,key);return typeof value==='function'?value.bind(object):value;}});
+ assert.equal((await sweepRetention({db:racedDb,now,limit:25})).incomplete,true);assert(injected);
+ assert.equal((await db.doc(target+'/expired-race').get()).exists,true);
+ assert.deepEqual((await db.collection('retentionCursors').get()).docs.filter(d=>d.id.startsWith(old+'--')).map(d=>({id:d.id,data:d.data()})),cursorsBefore);
+ await marker.set({activeLayout:'invalid',writesPaused:false});
+ assert.equal((await processPath(target+'/page-00')).reason,'organization-migration-unavailable');
+ await assert.rejects(call({action:'hold',path:'organizations/main/catalog/anything',hold:true}),{status:400});
+ const result={scope:'organization retention with actual Admin SDK and synthetic Auth',previewParity:'passed',activeOnly:'passed',freeze:'passed',freezeDuringSweep:'passed',holds:'passed',cursorIsolation:'passed',auditClassification:'passed',productionWrites:0};
+ await mkdir('.local/organization-rehearsal',{recursive:true});await writeFile('.local/organization-rehearsal/retention-result.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
+}finally{await deleteApp(app);}

@@ -1,5 +1,7 @@
 # Data Model
 
+แผนจัดหมวดหมู่ใหม่ 7 หมวดอยู่ที่ [database-organization-plan.md](database-organization-plan.md) เป็นแบบเสนอที่ยังไม่ deploy; รายการด้านล่างอธิบายโครงสร้างเดิมตามการตรวจซอร์สที่ระบุไว้
+
 เอกสารนี้อธิบายแหล่งข้อมูลหลักของเว็บ Treasurer SGCU เพื่อให้รุ่นถัดไปเข้าใจว่าแต่ละส่วนอ่านข้อมูลจากที่ไหน และถ้าจะย้ายไป Firestore ควรใช้ collection อะไร
 
 ## Current Sources

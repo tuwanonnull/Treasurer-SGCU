@@ -193,25 +193,29 @@ function sortNewsItems(list) {
 async function loadNewsFromPublicCache() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.publicCache || "publicCache";
+  const collectionName = window.sgcuContentLayout?.collection("publicCache") || appConfig.firestore?.collections?.publicCache || "publicCache";
   if (!store.db || !store.doc || !store.getDoc) return null;
 
   const snap = await store.getDoc(store.doc(store.db, collectionName, "news"));
   const data = snap?.exists?.() ? snap.data() || {} : {};
-  if (!Array.isArray(data.items) || !data.items.length) return null;
+  if (!Array.isArray(data.items)) return null;
+  if (!data.items.length) return window.sgcuContentLayout?.grouped() ? [] : null;
 
   const items = data.items
     .map((item, index) => normalizeNewsPublicCacheItem(item, index))
     .filter(Boolean)
     .filter((item) => item.status === "published");
-  return items.length ? sortNewsItems(items) : null;
+  return items.length || window.sgcuContentLayout?.grouped() ? sortNewsItems(items) : null;
 }
 
 async function loadNewsFromFirestore() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.newsItems || "newsItems";
-  if (!store.db || !store.collection || !store.getDocs) return null;
+  const collectionName = window.sgcuContentLayout?.collection("newsItems") || appConfig.firestore?.collections?.newsItems || "newsItems";
+  if (!store.db || !store.collection || !store.getDocs) {
+    if (window.sgcuContentLayout?.grouped()) throw new Error("ระบบข้อมูลข่าวยังไม่พร้อมใช้งาน");
+    return null;
+  }
 
   const collectionRef = store.collection(store.db, collectionName);
   const constraints = [];
@@ -231,7 +235,7 @@ async function loadNewsFromSheet() {
   try {
     toggleNewsSkeleton(true);
 
-    const cached = getCache(CACHE_KEYS.NEWS, NEWS_PUBLIC_CACHE_TTL_MS);
+    const cached = getCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.NEWS) || CACHE_KEYS.NEWS, NEWS_PUBLIC_CACHE_TTL_MS);
     if (
       (cached?.source === NEWS_CACHE_SOURCE_FIRESTORE || cached?.source === NEWS_CACHE_SOURCE_PUBLIC_CACHE) &&
       Array.isArray(cached.items) &&
@@ -245,9 +249,9 @@ async function loadNewsFromSheet() {
 
     try {
       const firestoreItems = (await loadNewsFromPublicCache()) || (await loadNewsFromFirestore());
-      if (Array.isArray(firestoreItems) && firestoreItems.length) {
+      if (Array.isArray(firestoreItems) && (firestoreItems.length || window.sgcuContentLayout?.grouped())) {
         newsItems = firestoreItems;
-        setCache(CACHE_KEYS.NEWS, {
+        setCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.NEWS) || CACHE_KEYS.NEWS, {
           source: NEWS_CACHE_SOURCE_PUBLIC_CACHE,
           items: newsItems
         });
@@ -256,6 +260,7 @@ async function loadNewsFromSheet() {
         return;
       }
     } catch (firestoreErr) {
+      if (window.sgcuContentLayout?.grouped()) throw firestoreErr;
       console.warn("โหลดข่าวจาก Firestore ไม่สำเร็จ ใช้ Google Sheets fallback - app.news.js", firestoreErr);
     }
 
@@ -331,7 +336,7 @@ async function loadNewsFromSheet() {
     // เรียง: ปักหมุดขึ้นก่อนเสมอ แล้วเรียงตามวันที่ออก (ล่าสุดก่อน)
     sortNewsItems(newsItems);
 
-    setCache(CACHE_KEYS.NEWS, {
+    setCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.NEWS) || CACHE_KEYS.NEWS, {
       source: NEWS_CACHE_SOURCE_SHEETS,
       items: newsItems
     });

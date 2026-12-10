@@ -173,22 +173,26 @@ function renderDownloadDocuments(listEl, documents) {
 async function loadDownloadDocumentsFromPublicCache() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.publicCache || "publicCache";
+  const collectionName = window.sgcuContentLayout?.collection("publicCache") || appConfig.firestore?.collections?.publicCache || "publicCache";
   if (!store.db || !store.doc || !store.getDoc) return null;
 
   const snap = await store.getDoc(store.doc(store.db, collectionName, "downloads"));
   const data = snap?.exists?.() ? snap.data() || {} : {};
-  if (!Array.isArray(data.items) || !data.items.length) return null;
+  if (!Array.isArray(data.items)) return null;
+  if (!data.items.length) return window.sgcuContentLayout?.grouped() ? [] : null;
 
   const items = data.items.map((item, index) => normalizeDownloadPublicCacheItem(item, index)).filter(Boolean);
-  return items.length ? items.sort(compareDownloadDocuments) : null;
+  return items.length || window.sgcuContentLayout?.grouped() ? items.sort(compareDownloadDocuments) : null;
 }
 
 async function loadDownloadDocumentsFromFirestore() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.downloadDocuments || "downloadDocuments";
-  if (!store.db || !store.collection || !store.getDocs) return null;
+  const collectionName = window.sgcuContentLayout?.collection("downloadDocuments") || appConfig.firestore?.collections?.downloadDocuments || "downloadDocuments";
+  if (!store.db || !store.collection || !store.getDocs) {
+    if (window.sgcuContentLayout?.grouped()) throw new Error("ระบบข้อมูลเอกสารยังไม่พร้อมใช้งาน");
+    return null;
+  }
 
   const collectionRef = store.collection(store.db, collectionName);
   const constraints = [];
@@ -414,7 +418,7 @@ async function loadDownloadDocuments() {
     listEl.setAttribute("aria-busy", "true");
     if (categorySelectEl) categorySelectEl.disabled = true;
 
-    const cached = getCache(CACHE_KEYS.DOWNLOADS, DOWNLOADS_PUBLIC_CACHE_TTL_MS);
+    const cached = getCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.DOWNLOADS) || CACHE_KEYS.DOWNLOADS, DOWNLOADS_PUBLIC_CACHE_TTL_MS);
     if (
       (cached?.source === DOWNLOADS_CACHE_SOURCE_FIRESTORE || cached?.source === DOWNLOADS_CACHE_SOURCE_PUBLIC_CACHE) &&
       Array.isArray(cached.items) &&
@@ -429,10 +433,11 @@ async function loadDownloadDocuments() {
 
     try {
       const firestoreItems = (await loadDownloadDocumentsFromPublicCache()) || (await loadDownloadDocumentsFromFirestore());
-      if (Array.isArray(firestoreItems) && firestoreItems.length) {
+      if (Array.isArray(firestoreItems) && (firestoreItems.length || window.sgcuContentLayout?.grouped())) {
         renderDownloadDocuments(listEl, firestoreItems);
+        if (!firestoreItems.length) setDownloadListState(listEl, "empty", "ยังไม่มีเอกสารดาวน์โหลด");
         initDownloadCategoryFilter(listEl);
-        setCache(CACHE_KEYS.DOWNLOADS, {
+        setCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.DOWNLOADS) || CACHE_KEYS.DOWNLOADS, {
           source: DOWNLOADS_CACHE_SOURCE_PUBLIC_CACHE,
           items: firestoreItems
         });
@@ -441,6 +446,7 @@ async function loadDownloadDocuments() {
         return;
       }
     } catch (firestoreErr) {
+      if (window.sgcuContentLayout?.grouped()) throw firestoreErr;
       console.warn("โหลดเอกสารจาก Firestore ไม่สำเร็จ ใช้ Google Sheets fallback - app.downloads.js", firestoreErr);
       if (cached && typeof cached === "string" && cached.trim()) {
         listEl.innerHTML = cached;
@@ -496,7 +502,7 @@ async function loadDownloadDocuments() {
 
     initDownloadCategoryFilter(listEl);
 
-    setCache(CACHE_KEYS.DOWNLOADS, {
+    setCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.DOWNLOADS) || CACHE_KEYS.DOWNLOADS, {
       source: DOWNLOADS_CACHE_SOURCE_SHEETS,
       items: sheetItems
     });
@@ -505,7 +511,7 @@ async function loadDownloadDocuments() {
   } catch (err) {
     console.error("โหลดชีตดาวน์โหลดเอกสารไม่ได้ - app.js:4572", err);
     recordLoadError("downloads", "โหลดรายการดาวน์โหลดไม่สำเร็จ", { showRetry: true });
-    setDownloadListState(listEl, "error", "ไม่สามารถโหลดข้อมูลจาก Google Sheets ได้", { showRetry: true });
+    setDownloadListState(listEl, "error", window.sgcuContentLayout?.grouped() ? "ไม่สามารถโหลดเอกสารได้ในขณะนี้" : "ไม่สามารถโหลดข้อมูลจาก Google Sheets ได้", { showRetry: true });
     if (categorySelectEl) categorySelectEl.disabled = true;
   } finally {
     toggleDownloadSkeleton(false);

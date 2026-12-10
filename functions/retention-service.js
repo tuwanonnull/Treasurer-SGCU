@@ -1,10 +1,19 @@
+import {SYSTEM_PATHS,systemCohort,systemLogicalPath,systemSelection} from './system-layout.js';
+import {PEOPLE_PATHS,peopleCohort,peopleLogicalPath} from './people-layout.js';
+import {SERVICE_PATHS,serviceCohort,serviceRecordType,serviceCollections} from './service-layout.js';
 import {createHash} from 'node:crypto';
 import {COLLECTIONS, AUDIT_COLLECTIONS, POLICY_VERSION, recordDeadline, staffDeadline, millis, held, canRenew, isTreasurer, positionYear, addMonths, DAY} from './retention-policy.js';
 import {positionsOf, derive} from './staff-year-mutations.js';
+import {organizationCollections} from './organization-layout.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const configRef=db=>db.collection('retentionSettings').doc('policy');
 const idFor=(email,p)=>hash(email+'|'+(p.sourceApplicationId||p.code));
+const representativeType='organizationRepresentativeApplications';
+const groupedRepresentatives='organizations/main/representativeApplications';
+const recordType=path=>path.startsWith(groupedRepresentatives+'/')&&path.split('/').length===4?representativeType:serviceRecordType(peopleLogicalPath(systemLogicalPath(path)));
+const migratedType=type=>type===representativeType||!!serviceCohort(type)||!!peopleCohort(type)||!!systemCohort(type);
+const retentionPath=async(db,tx,type)=>(peopleCohort(type)||systemCohort(type))?db.collection(type).path:type===representativeType?(await organizationCollections(db,tx)).representatives:serviceCohort(type)?(await serviceCollections(db,tx,serviceCohort(type)))[type]:type;
 export async function actorFrom(header,{auth,db}) {
   if(!/^Bearer [^\s]+$/.test(header||'')) fail(401,'กรุณาเข้าสู่ระบบ');
   let token,user;try{token=await auth.verifyIdToken(header.slice(7),true);user=await auth.getUser(token.uid);}catch{fail(401,'กรุณาเข้าสู่ระบบใหม่');}
@@ -17,7 +26,7 @@ async function permissions(tx,db,actor) {
 }
 function audit(tx,db,path,reason,at,result='deleted') {
   // Hash identifiers because some legacy document IDs contain email addresses.
-  tx.create(db.collection('retentionAudit').doc(),{collection:path.split('/')[0],recordId:hash(path),reason,result,at,policyVersion:POLICY_VERSION});
+  tx.create(db.collection('retentionAudit').doc(),{collection:recordType(path),recordId:hash(path),reason,result,at,policyVersion:POLICY_VERSION});
 }
 async function mirrorRefs(tx,db,email,applicationIds=[],positionKeys=[]) {
   const refs=[];
@@ -99,16 +108,16 @@ export async function processAccountOrphans(db,ref,{now=Date.now(),preview=false
 const childNames={budgetMeetingPolls:['voters','participation','ballots'],site_daily_unique_visitors:['browsers']};
 async function relatedHold(tx,db,collection,id,d) {
   if(collection==='borrowProjects'){
-    const requests=await tx.get(db.collection('borrowAssetRequests').where('borrowProjectId','==',id).limit(1));
+    const requests=await tx.get(db.collection(await retentionPath(db,tx,'borrowAssetRequests')).where('borrowProjectId','==',id).limit(1));
     // Retain the catalog until all dependent history has independently expired.
     if(!requests.empty)return 'dependent-history';
   }
   if(collection==='budgetMeetings'){
-    const polls=await tx.get(db.collection('budgetMeetingPolls').where('meetingId','==',id).limit(1));
+    const polls=await tx.get(db.collection(await retentionPath(db,tx,'budgetMeetingPolls')).where('meetingId','==',id).limit(1));
     if(!polls.empty)return 'dependent-history';
   }
   if(collection==='budgetMeetingPolls' && d.meetingId){
-    const meeting=(await tx.get(db.collection('budgetMeetings').doc(d.meetingId))).data();
+    const meeting=(await tx.get(db.collection(await retentionPath(db,tx,'budgetMeetings')).doc(d.meetingId))).data();
     if(meeting && (held(meeting)||meeting.status!=='closed'))return 'meeting-not-closed';
   }
   if(collection==='staffApplications' && d.applicantEmail){
@@ -117,10 +126,12 @@ async function relatedHold(tx,db,collection,id,d) {
   }
   if(AUDIT_COLLECTIONS.includes(collection)){
     const paths=[];
+    if(typeof d.path==='string'&&/^(staffProfiles|staffApplications)\/[^/]+$/.test(peopleLogicalPath(d.path)))paths.push(peopleLogicalPath(d.path));
     if(typeof d.path==='string'&&/^(staffProfiles|staffApplications|borrowAssetRequests|meetingRoomBookings|budgetApprovalRequests)\/[^/]+$/.test(d.path))paths.push(d.path);
+    if(typeof d.path==='string'&&Object.values(SERVICE_PATHS).some(p=>d.path.startsWith(p+'/')&&d.path.split('/').length===4))paths.push(d.path);
     const types={borrowAssetRequest:'borrowAssetRequests',meetingRoomBooking:'meetingRoomBookings',budgetApprovalRequest:'budgetApprovalRequests'};
     if(types[d.entityType]&&typeof d.entityId==='string'&&!d.entityId.includes('/'))paths.push(types[d.entityType]+'/'+d.entityId);
-    for(const path of paths){const target=(await tx.get(db.doc(path))).data();if(target&&(held(target)||(['borrowAssetRequests','meetingRoomBookings','budgetApprovalRequests'].includes(path.split('/')[0])&&recordDeadline(path.split('/')[0],target,{},Date.now()).state==='hold')))return 'related-review';}
+    for(const path of paths){const type=recordType(path),active=await retentionPath(db,tx,type);const target=(await tx.get(db.doc(active+'/'+path.split('/').at(-1)))).data();if(target&&(held(target)||(['borrowAssetRequests','meetingRoomBookings','budgetApprovalRequests'].includes(type)&&recordDeadline(type,target,{},Date.now()).state==='hold')))return 'related-review';}
   }
   return null;
 }
@@ -129,8 +140,14 @@ export async function processRecord(db,ref,{now=Date.now(),preview=false}={}) {
   return db.runTransaction(async tx=>{
     const cfg=(await tx.get(configRef(db))).data();
     if(!cfg||(!preview&&cfg.mode!=='enabled'))return {state:'disabled'};
+    const collection=ref.parent.path===groupedRepresentatives?representativeType:serviceRecordType(peopleLogicalPath(systemLogicalPath(ref.parent.path)));
+    if(migratedType(collection)){
+      let activePath;
+      try{activePath=await retentionPath(db,tx,collection);}catch(error){if(error.status===503)return {state:'hold',reason:collection===representativeType?'organization-migration-unavailable':'service-migration-unavailable'};throw error;}
+      if(ref.parent.path!==activePath)return {state:'hold',reason:'inactive-layout'};
+    }
     const snap=await tx.get(ref);if(!snap.exists)return {state:'missing'};
-    const d=snap.data(),collection=ref.parent.id,decision=recordDeadline(collection,d,cfg,now,ref.id);
+    const d=snap.data(),decision=recordDeadline(collection,d,cfg,now,ref.id);
     if(decision.state!=='delete')return decision;
     const hold=await relatedHold(tx,db,collection,ref.id,d);if(hold)return {state:'hold',reason:hold};
     const subcollections=await ref.listCollections();
@@ -167,23 +184,32 @@ export async function sweepRetention({db,now=Date.now(),limit=100}) {
   const preview=cfg.mode!=='enabled',counts={scanned:0,deleted:0,candidates:0,failed:0,held:0},stopAt=Date.now()+420000;
   let incomplete=false;
   for(const collection of ['staffProfiles','staffAccounts','staffRetentionNotices',...COLLECTIONS]){
-    const cursorRef=db.collection('retentionCursors').doc(collection);
+    let collectionPath=collection;
+    if(migratedType(collection)){
+      try{collectionPath=await db.runTransaction(tx=>retentionPath(db,tx,collection));}
+      catch(error){if(error.status===503){incomplete=true;continue;}throw error;}
+    }
+    const cursorRef=db.collection('retentionCursors').doc(migratedType(collection)?collection+'--'+hash(collectionPath).slice(0,16):collection);
     let more=true;
     while(more && Date.now()<stopAt){
       const cursor=(await cursorRef.get()).data();
-      let query=db.collection(collection).orderBy('__name__').limit(limit);
+      let query=db.collection(collectionPath).orderBy('__name__').limit(limit);
       if(cursor?.lastId)query=query.startAfter(cursor.lastId);
       const page=await query.get();
+      let deferred=false;
       for(const doc of page.docs){
         try{
           const result=await (collection==='staffProfiles'?processStaff:collection==='staffAccounts'?processAccountOrphans:collection==='staffRetentionNotices'?processNotice:processRecord)(db,doc.ref,{now,preview});
           counts.scanned++;if(result.state==='delete')counts.candidates++;if(result.rows)counts.candidates+=result.rows.filter(r=>r.state==='delete').length;
           if(result.result==='deleted')counts.deleted++;if(result.removed)counts.deleted+=result.removed;if(result.state==='hold')counts.held++;
+          if(['inactive-layout','organization-migration-unavailable','service-migration-unavailable'].includes(result.reason)){deferred=true;break;}
         }catch(error){
+          if(error.status===503){deferred=true;break;}
           counts.failed++;
           await db.collection('retentionAudit').add({collection,recordId:hash(doc.ref.path),reason:'processing-failed',result:'failed',at:new Date(now),errorCode:String(error.code||'unknown').slice(0,80),policyVersion:POLICY_VERSION});
         }
       }
+      if(deferred){incomplete=true;break;}
       more=page.size===limit;
       await cursorRef.set({lastId:more?page.docs.at(-1).id:null,updatedAt:new Date(now)});
     }
@@ -203,12 +229,14 @@ export async function sweepRetention({db,now=Date.now(),limit=100}) {
 
 // Keep traffic totals. Only browser identifiers and the parent's last-browser identifier expire.
 export async function sweepVisitorDetails(db,{now=Date.now(),preview=false,limit=100}={}) {
-  const cursorRef=db.collection('retentionCursors').doc('visitorBrowsers'),cursor=(await cursorRef.get()).data();
+  const cursorRef=db.collection('retentionCursors').doc('visitorBrowsers-'+(systemSelection(db)?.analytics||'legacy')),cursor=(await cursorRef.get()).data();
   let query=db.collectionGroup('browsers').orderBy('__name__').limit(limit);
-  if(cursor?.lastPath)query=query.startAfter(db.doc(cursor.lastPath));
+  if(cursor?.lastPath)query=query.startAfter(cursor.lastPath);
   const page=await query.get(),counts={scanned:0,deleted:0,candidates:0,held:0};
   for(const doc of page.docs){
-    if(!/^(site_daily_unique_visitors\/[^/]+|site_page_visitors\/[^/]+\/unique\/[^/]+)\/browsers\/[^/]+$/.test(doc.ref.path))continue;
+    if(!/^(site_daily_unique_visitors\/[^/]+|site_page_visitors\/[^/]+\/unique\/[^/]+)\/browsers\/[^/]+$/.test(systemLogicalPath(doc.ref.path)))continue;
+    const visitorType=systemLogicalPath(doc.ref.path).split('/')[0];
+    if(!doc.ref.path.startsWith(db.collection(visitorType).path+'/'))continue;
     const result=await db.runTransaction(async tx=>{
       const cfg=(await tx.get(configRef(db))).data();if(!cfg||(!preview&&cfg.mode!=='enabled'))return 'disabled';
       const parent=doc.ref.parent.parent,parentSnap=await tx.get(parent),child=await tx.get(doc.ref);
@@ -266,7 +294,7 @@ export async function manageRetention(header,input,runtime) {
     if(action==='closeBudget'){
       if(!permission.admin)fail(403,'เฉพาะแอดมินระบบ');
       if(typeof input.id!=='string'||!input.id||input.id.includes('/'))fail(400,'รหัสคำขอไม่ถูกต้อง');
-      const ref=db.collection('budgetApprovalRequests').doc(input.id),d=(await tx.get(ref)).data();
+      const ref=db.collection(await retentionPath(db,tx,'budgetApprovalRequests')).doc(input.id),d=(await tx.get(ref)).data();
       if(!d)fail(404,'ไม่พบคำขอ');
       if(d.status!=='approved'||held(d))fail(409,'ต้องเป็นคำขอที่อนุมัติและไม่ได้พักเพื่อตรวจสอบ');
       if(d.closedAt)return {ok:true};
@@ -276,15 +304,19 @@ export async function manageRetention(header,input,runtime) {
     }
     if(action==='hold'){
       if(!permission.admin)fail(403,'เฉพาะแอดมินระบบ');
-      if(typeof input.hold!=='boolean'||typeof input.path!=='string'||!new RegExp(`^(${['staffProfiles',...COLLECTIONS].join('|')})/[^/]+$`).test(input.path))fail(400,'รายการไม่ถูกต้อง');
-      const ref=db.doc(input.path);if(!(await tx.get(ref)).exists)fail(404,'ไม่พบรายการ');
-      tx.update(ref,{retentionHold:input.hold});tx.create(db.collection('staffYearAudit').doc(),{action:'retention-hold',path:input.path,hold:input.hold,actorUid:actor.uid,at:new Date(now)});return {ok:true};
+      if(typeof input.hold!=='boolean'||typeof input.path!=='string'||!new RegExp(`^(${['staffProfiles',...COLLECTIONS,groupedRepresentatives,...Object.entries(SYSTEM_PATHS).filter(([key])=>COLLECTIONS.includes(key)).map(([,path])=>path),...Object.entries(PEOPLE_PATHS).filter(([key])=>key==='staffProfiles'||COLLECTIONS.includes(key)).map(([,path])=>path),...Object.entries(SERVICE_PATHS).filter(([key])=>COLLECTIONS.includes(key)).map(([,path])=>path)].join('|')})/[^/]+$`).test(input.path))fail(400,'รายการไม่ถูกต้อง');
+      const type=recordType(input.path),activePath=await retentionPath(db,tx,type);
+      if(input.path.split('/').length===4&&input.path.split('/').slice(0,-1).join('/')!==activePath)fail(409,'โครงสร้างข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่');
+      const ref=db.collection(activePath).doc(input.path.split('/').at(-1));if(!(await tx.get(ref)).exists)fail(404,'ไม่พบรายการ');
+      tx.update(ref,{retentionHold:input.hold});tx.create(db.collection('staffYearAudit').doc(),{action:'retention-hold',path:ref.path,hold:input.hold,actorUid:actor.uid,at:new Date(now)});return {ok:true};
     }
     if(action==='preview'){
       if(!permission.admin)fail(403,'เฉพาะแอดมินระบบ');
       if(!['staffProfiles',...COLLECTIONS].includes(input.collection))fail(400,'ประเภทข้อมูลไม่ถูกต้อง');
-      let q=db.collection(input.collection).orderBy('__name__').limit(50);
-      if(input.cursor){if(typeof input.cursor!=='string'||input.cursor.includes('/'))fail(400,'หน้าไม่ถูกต้อง');q=q.startAfter(input.cursor);}
+      const collectionPath=await retentionPath(db,tx,input.collection);
+      const cursorPrefix=migratedType(input.collection)?hash(collectionPath).slice(0,16)+':':'';
+      let q=db.collection(collectionPath).orderBy('__name__').limit(50);
+      if(input.cursor){if(typeof input.cursor!=='string'||input.cursor.includes('/')||(cursorPrefix&&!input.cursor.startsWith(cursorPrefix)))fail(400,'หน้าไม่ถูกต้อง กรุณาโหลดใหม่');q=q.startAfter(input.cursor.slice(cursorPrefix.length));}
       const docs=(await tx.get(q)).docs;
       const items=[];
       for(const doc of docs){
@@ -295,7 +327,7 @@ export async function manageRetention(header,input,runtime) {
           }
         }else items.push({id:doc.id,...recordDeadline(input.collection,doc.data(),cfg||{},now,doc.id)});
       }
-      return {items,cursor:docs.length===50?docs.at(-1).id:null,note:'การประเมินเบื้องต้น งานลบจะตรวจข้อมูลที่เกี่ยวข้องซ้ำ'};
+      return {items,cursor:docs.length===50?cursorPrefix+docs.at(-1).id:null,note:'การประเมินเบื้องต้น งานลบจะตรวจข้อมูลที่เกี่ยวข้องซ้ำ'};
     }
     if(!cfg||millis(cfg.legacyStartedAt)===null)fail(409,'ยังไม่ได้ตั้งวันที่เริ่มนับ');
     if(typeof input.noticeId!=='string'||!/^[a-f0-9]{64}$/.test(input.noticeId))fail(400,'รายการไม่ถูกต้อง');

@@ -34,8 +34,8 @@ function initContentManagementStaffPage() {
   pageEl.dataset.contentManagementReady = "true";
 
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const NEWS_COLLECTION = appConfig.firestore?.collections?.newsItems || "newsItems";
-  const PUBLIC_CACHE_COLLECTION = appConfig.firestore?.collections?.publicCache || "publicCache";
+  const NEWS_COLLECTION = window.sgcuContentLayout?.collection("newsItems") || appConfig.firestore?.collections?.newsItems || "newsItems";
+  const PUBLIC_CACHE_COLLECTION = window.sgcuContentLayout?.collection("publicCache") || appConfig.firestore?.collections?.publicCache || "publicCache";
   const NEWS_CACHE_KEY = appConfig.cache?.keys?.NEWS || "sgcu_cache_news";
   const PUBLIC_NEWS_CACHE_LIMIT = 30;
   const store = () => window.sgcuFirestore || {};
@@ -216,7 +216,7 @@ function initContentManagementStaffPage() {
 
   const clearNewsCache = () => {
     try {
-      localStorage.removeItem(NEWS_CACHE_KEY);
+      localStorage.removeItem(window.sgcuContentLayout?.cacheKey(NEWS_CACHE_KEY) || NEWS_CACHE_KEY);
     } catch (_) {
       // ignore storage failures
     }
@@ -763,8 +763,8 @@ function initContentDocumentsStaffPage() {
 
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
   const downloadsSheetUrl = appConfig.sheets?.downloads || window.DOWNLOAD_SHEET || "";
-  const DOCUMENTS_COLLECTION = appConfig.firestore?.collections?.downloadDocuments || "downloadDocuments";
-  const PUBLIC_CACHE_COLLECTION = appConfig.firestore?.collections?.publicCache || "publicCache";
+  const DOCUMENTS_COLLECTION = window.sgcuContentLayout?.collection("downloadDocuments") || appConfig.firestore?.collections?.downloadDocuments || "downloadDocuments";
+  const PUBLIC_CACHE_COLLECTION = window.sgcuContentLayout?.collection("publicCache") || appConfig.firestore?.collections?.publicCache || "publicCache";
   const PUBLIC_DOWNLOADS_CACHE_LIMIT = 80;
   const store = () => window.sgcuFirestore || {};
   const auth = () => window.sgcuAuth?.auth || null;
@@ -1232,7 +1232,10 @@ function initContentDocumentsStaffPage() {
 
   const loadDocumentsFromFirestore = async () => {
     const firestore = store();
-    if (!firestore.db || !firestore.collection || !firestore.getDocs) return null;
+    if (!firestore.db || !firestore.collection || !firestore.getDocs) {
+      if (window.sgcuContentLayout?.grouped()) throw new Error("ระบบข้อมูลเอกสารยังไม่พร้อมใช้งาน");
+      return null;
+    }
     const collectionRef = firestore.collection(firestore.db, DOCUMENTS_COLLECTION);
     const listQuery =
       firestore.query && firestore.where
@@ -1249,7 +1252,8 @@ function initContentDocumentsStaffPage() {
 
   const clearDownloadsCache = () => {
     try {
-      localStorage.removeItem(appConfig.cache?.keys?.DOWNLOADS || "sgcu_cache_downloads");
+      const key = appConfig.cache?.keys?.DOWNLOADS || "sgcu_cache_downloads";
+      localStorage.removeItem(window.sgcuContentLayout?.cacheKey(key) || key);
     } catch (_) {
       // ignore storage failures
     }
@@ -1324,7 +1328,7 @@ function initContentDocumentsStaffPage() {
     tableBody.innerHTML = `<tr><td colspan="4">กำลังโหลดเอกสาร...</td></tr>`;
     try {
       const firestoreItems = await loadDocumentsFromFirestore();
-      if (Array.isArray(firestoreItems) && firestoreItems.length) {
+      if (Array.isArray(firestoreItems) && (firestoreItems.length || window.sgcuContentLayout?.grouped())) {
         state.items = firestoreItems;
         state.source = "firestore";
         state.listStatus = "โหลดเอกสารจาก Firestore แล้ว";
@@ -1341,7 +1345,7 @@ function initContentDocumentsStaffPage() {
       console.error("โหลดเอกสารการเงินไม่สำเร็จ - app.content-management.js", error);
       tableCaption.textContent = "โหลดเอกสารไม่สำเร็จ";
       tableBody.innerHTML = `<tr><td colspan="4">ไม่สามารถโหลดเอกสารจาก Firestore หรือ Google Sheet ได้</td></tr>`;
-      setMessage("ตรวจลิงก์ Sheet และสิทธิ์การเผยแพร่ CSV", "error");
+      setMessage(window.sgcuContentLayout?.grouped() ? "ตรวจการเชื่อมต่อและสิทธิ์จัดการเอกสาร" : "ตรวจลิงก์ Sheet และสิทธิ์การเผยแพร่ CSV", "error");
     }
   };
 

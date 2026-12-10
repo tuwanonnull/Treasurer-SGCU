@@ -19,7 +19,7 @@ async function api(action='',body){
   const user=window.sgcuAuth?.auth?.currentUser;
   if(!user)throw Error('กรุณาเข้าสู่ระบบผ่านเมนูเข้าสู่ระบบเดิม');
   const token=await user.getIdToken();
-  const response=await fetch(globalThis.SGCU_APP_CONFIG.projectLive.apiUrl.replace(/\/$/,'')+action,{method:body===undefined?'GET':'POST',cache:'no-store',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const response=await (globalThis.sgcuMigrationFetch || fetch)(globalThis.SGCU_APP_CONFIG.projectLive.apiUrl.replace(/\/$/,'')+action,{method:body===undefined?'GET':'POST',cache:'no-store',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const data=await response.json();
   if(!response.ok){if([401,403].includes(response.status)){closeModal(true);$('data').hidden=true;$('projects').replaceChildren();$('events').replaceChildren();}throw Error(data.error);}
   return data;

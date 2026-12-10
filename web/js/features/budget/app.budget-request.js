@@ -88,7 +88,7 @@ function initBudgetApprovalRequestPage() {
   const firestoreDocs = appConfig.firestore?.docs || {};
   const REQUEST_COLLECTION = firestoreCollections.budgetApprovalRequests || "budgetApprovalRequests";
   const REPRESENTATIVE_APPLICATION_COLLECTION =
-    firestoreCollections.organizationRepresentativeApplications || "organizationRepresentativeApplications";
+    window.sgcuOrganizationLayout?.collection("organizationRepresentativeApplications") || firestoreCollections.organizationRepresentativeApplications || "organizationRepresentativeApplications";
   const SETTINGS_COLLECTION = firestoreCollections.budgetApprovalSettings || "budgetApprovalSettings";
   const SETTINGS_DOC_ID = firestoreDocs.budgetApprovalSettings || "global";
   const BUDGET_REQUEST_LIST_LIMIT = 500;
@@ -2076,7 +2076,7 @@ function initBudgetApprovalRequestPage() {
     const expectedUpdatedAt = revision && typeof revision.seconds === "number" ? {seconds:revision.seconds,nanoseconds:revision.nanoseconds||0} : revision || null;
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const response = await fetch(endpoint, {method:"POST", signal:controller.signal, headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({action,data:data||{},id:item?.id,expectedUpdatedAt})});
+      const response = await (globalThis.sgcuMigrationFetch || fetch)(endpoint, {method:"POST", signal:controller.signal, headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({action,data:data||{},id:item?.id,expectedUpdatedAt})});
       const result = await response.json();
       if (!response.ok) throw Object.assign(new Error(result.error || "บันทึกไม่สำเร็จ"), {budgetRequestError:true});
       return result;

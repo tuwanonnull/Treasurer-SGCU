@@ -93,7 +93,7 @@
   const current=()=>seq===generation&&currentUser.uid===user()?.uid&&selected===year.value;
   try{
    const token=await currentUser.getIdToken();if(!current())return;
-   const response=await fetch(endpoint(),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+   const response=await (globalThis.sgcuMigrationFetch || fetch)(endpoint(),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
    const data=await response.json();if(!current())return;if(!response.ok)throw Error(data.error);
    loaded=data;dirty=false;
    if(!globalThis.SGCU_APP_CONFIG)globalThis.SGCU_APP_CONFIG={};
@@ -123,7 +123,7 @@
   const uid=user().uid,seq=generation,selected=loaded.year;
   try{
    const token=await user().getIdToken();if(uid!==user()?.uid||seq!==generation)return;
-   const response=await fetch(endpoint(),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'getSigners',year:selected}),signal:AbortSignal.timeout(15000)});
+   const response=await (globalThis.sgcuMigrationFetch || fetch)(endpoint(),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'getSigners',year:selected}),signal:AbortSignal.timeout(15000)});
    const data=await response.json();if(uid!==user()?.uid||seq!==generation||loaded?.year!==selected)return;
    loaded.canManage=response.ok&&data.canManage;
    if(!response.ok)message.textContent=data.error||'ตรวจสอบสิทธิ์ไม่สำเร็จ';

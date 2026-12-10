@@ -694,7 +694,7 @@
     const restorePersonFocus = keepRosterPosition && previousRoster?.contains(document.activeElement);
     const applications = sortOrgRepresentativeApplications(entry.applications);
     const selected = applications.find((item) => String(item.id) === String(selectedId)) || applications[0];
-    const missingRoles = getMissingOrgRepresentativeRoles(entry.approved).map((role) => role.label);
+    const missingRoles = getMissingOrgRepresentativeRoles(applications.filter((item) => normalizeApplicationStatus(item.status) === "approved")).map((role) => role.label);
     currentApprovalDetailRequestKey = "";
     let detailHtml = renderListEmptyState("ยังไม่มีคำขอตัวแทนองค์กร", "เมื่อมีผู้ส่งคำขอสำหรับองค์กรนี้ในปีการศึกษาที่เลือก รายชื่อและรายละเอียดจะแสดงที่นี่", "document");
     if (selected) {

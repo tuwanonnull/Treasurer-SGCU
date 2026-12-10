@@ -6,7 +6,7 @@ export function setupVisitorUsers({ auth }, target = window) {
       const endpoint = target.SGCU_APP_CONFIG?.authDirectory?.apiUrl;
       if (!endpoint) throw Error('ยังไม่ได้ตั้งค่าระบบรายชื่อบัญชี');
       const token = await user.getIdToken();
-      const response = await fetch(endpoint, {
+      const response = await (globalThis.sgcuMigrationFetch || fetch)(endpoint, {
         method: 'POST', signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(filters)

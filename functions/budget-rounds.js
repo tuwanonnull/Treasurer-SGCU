@@ -1,3 +1,4 @@
+import {serviceCollections} from './service-layout.js';
 export const MAX_ATOMIC_ROUND_REQUESTS = 450;
 import {readSystemAdminAccess} from './system-admin-access.js';
 import {deriveBudgetAcademicYears} from './borrow-year-access.js';
@@ -28,8 +29,9 @@ export async function mutateBudgetRound(header,input,{auth,db,timestamp,now=()=>
  if(!input||!['save','delete'].includes(input.action)||typeof input.id!=='string'||!input.id||input.id.length>200||!Object.hasOwn(input,'expectedRound'))fail(400,'คำขอไม่ถูกต้อง');
  const next=input.action==='save'?validateRound(input.round):null;
  if(next&&next.id!==input.id)fail(400,'รหัสรอบไม่ตรงกัน');
- const ref=db.collection('budgetApprovalSettings').doc('global');
  return db.runTransaction(async tx=>{
+  const servicePaths=await serviceCollections(db,tx,'budget');
+  const ref=db.collection(servicePaths.budgetApprovalSettings).doc('global');
   const access=await readSystemAdminAccess(db,user.uid,user.email.toLowerCase(),tx);
   const email=user.email.toLowerCase();
   if(!access.active&&!/@([^@]+[.])?chula[.]ac[.]th$/.test(email)&&email!=='tuwanon.kimchiang@gmail.com'){
@@ -46,7 +48,7 @@ export async function mutateBudgetRound(header,input,{auth,db,timestamp,now=()=>
   let requests=[];
   const renamed=old&&next&&(normalizeBudgetRound(old).year!==next.year||normalizeBudgetRound(old).roundNo!==next.roundNo);
   if(input.action==='delete'||renamed){
-   const rows=await tx.get(db.collection('budgetApprovalRequests').where('budgetRoundId','==',input.id).limit(MAX_ATOMIC_ROUND_REQUESTS + 1));requests=rows.docs;
+   const rows=await tx.get(db.collection(servicePaths.budgetApprovalRequests).where('budgetRoundId','==',input.id).limit(MAX_ATOMIC_ROUND_REQUESTS + 1));requests=rows.docs;
    if(requests.length>MAX_ATOMIC_ROUND_REQUESTS)fail(409,`รอบนี้มีคำขอเกิน ${MAX_ATOMIC_ROUND_REQUESTS} รายการ ต้องดำเนินการเป็นงานแยก ข้อมูลยังไม่ถูกแก้ไข`);
    if(renamed&&normalizeBudgetRound(old).year!==next.year&&requests.length)fail(400,'รอบที่มีคำขอแล้วเปลี่ยนปีไม่ได้ กรุณาสร้างรอบใหม่');
    if(requests.some(doc=>text(doc.data().budgetRoundYear||doc.data().academicYear)!==normalizeBudgetRound(old).year))fail(409,'พบคำขอที่ปีไม่ตรงกับรอบ กรุณาให้แอดมินตรวจข้อมูล');

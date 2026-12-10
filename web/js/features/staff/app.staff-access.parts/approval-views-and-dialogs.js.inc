@@ -710,6 +710,8 @@
 
   const closeApprovalDetailModal = () => {
     if (!approvalDetailModalEl) return;
+    currentApprovalDetailRequestKey = "";
+    if (approvalDetailBodyEl) approvalDetailBodyEl.innerHTML = "";
     const detailTitleEl = document.getElementById("staffApprovalDetailTitle");
     const detailSubtitleEl = document.getElementById("staffApprovalDetailSubtitle");
     if (detailTitleEl) {

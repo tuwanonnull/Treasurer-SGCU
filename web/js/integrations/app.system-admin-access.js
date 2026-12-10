@@ -22,13 +22,13 @@ export function setupSystemAdminAccess({ auth, db, doc, onSnapshot, onAuthStateC
     if (!user) return;
     let statusReady = false, grantReady = false;
     const failed = () => { if (version === generation) { state.ready = false; state.active = false; emit(); } };
-    stopStatus = onSnapshot(doc(db, 'systemAccess', 'status'), { includeMetadataChanges: true }, snap => {
+    stopStatus = onSnapshot(doc(db, (globalThis.sgcuPeopleLayout?.collection("systemAccess") || "systemAccess"), 'status'), { includeMetadataChanges: true }, snap => {
       if (version !== generation) return;
       // Cached permissions must not keep granting access after loss of connectivity.
       statusReady = !snap.metadata?.fromCache;
       state.initialized = snap.exists(); state.ready = statusReady && grantReady; emit();
     }, failed);
-    stopGrant = onSnapshot(doc(db, 'systemAdminGrants', user.uid), { includeMetadataChanges: true }, snap => {
+    stopGrant = onSnapshot(doc(db, (globalThis.sgcuPeopleLayout?.collection("systemAdminGrants") || "systemAdminGrants"), user.uid), { includeMetadataChanges: true }, snap => {
       if (version !== generation) return;
       const grant = snap.data(); grantReady = !snap.metadata?.fromCache;
       state.active = user.emailVerified === true && grant?.active === true && grant.uid === user.uid && grant.email === state.email;

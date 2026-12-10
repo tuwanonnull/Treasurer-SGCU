@@ -5,7 +5,7 @@
     ['borrow-assets-staff', 'borrowAssetRequests', ['pending', 'approved', 'received']],
     ['meeting-room-staff', 'meetingRoomBookings', ['pending', 'cancel_requested', 'reschedule_requested']],
     ['staff-approval', 'staffApplications', ['pending']],
-    ['org-representative-approval-staff', 'organizationRepresentativeApplications', ['pending']],
+    ['org-representative-approval-staff', (window.sgcuOrganizationLayout?.collection('organizationRepresentativeApplications') || 'organizationRepresentativeApplications'), ['pending']],
     ['staff-temporary-access-staff', 'authEmailAccess', null]
   ];
   const counts = new Map();

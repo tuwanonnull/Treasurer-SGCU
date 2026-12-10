@@ -4,7 +4,7 @@ export async function readAccessRequestState(api, db, user, read = api.getDocFro
   if (!user?.email || !user.emailVerified) throw Error('กรุณายืนยันอีเมลของบัญชีก่อน');
   const email = user.email.trim().toLowerCase();
   if (api.isAllowedAuthEmail(email)) return { status: 'allowed', email };
-  const access = await read(api.doc(db, 'authEmailAccess', email));
+  const access = await read(api.doc(db, (globalThis.sgcuPeopleLayout?.collection("authEmailAccess") || "authEmailAccess"), email));
   const record = access.exists() ? access.data() : null;
   if (record && api.isTemporaryAuthAccessActive(record, email)) return { status: 'allowed', email };
   const status = record?.status === 'pending' || record?.status === 'rejected'
@@ -22,7 +22,7 @@ export async function submitAccessRequest(api, db, user, fields) {
   return api.runTransaction(db, async tx => {
     const state = await readAccessRequestState(api, db, user, ref => tx.get(ref));
     if (state.status !== 'new') return state;
-    tx.set(api.doc(db, 'authEmailAccess', state.email), {
+    tx.set(api.doc(db, (globalThis.sgcuPeopleLayout?.collection("authEmailAccess") || "authEmailAccess"), state.email), {
       email: state.email, uid: user.uid, name: clean.name, organization: clean.organization,
       requestReason: clean.reason, status: 'pending', active: false,
       requestedAt: api.serverTimestamp(), updatedAt: api.serverTimestamp(),

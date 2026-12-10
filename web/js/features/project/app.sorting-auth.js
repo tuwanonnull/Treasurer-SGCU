@@ -2066,7 +2066,7 @@ function initAuthUI() {
     ) return;
 
     unsubscribeStaffPositionAccess = profileStore.onSnapshot(
-      profileStore.collection(profileStore.db, "staffPositionCatalog"),
+      profileStore.collection(profileStore.db, (globalThis.sgcuPeopleLayout?.collection("staffPositionCatalog") || "staffPositionCatalog")),
       (snapshot) => {
         const nextByName = {};
         const nextByCode = {};
@@ -2184,7 +2184,7 @@ function initAuthUI() {
     currentRepresentativeApprovalState.loaded = false;
 
     const listQuery = firestore.query(
-      firestore.collection(firestore.db, firestoreCollections.organizationRepresentativeApplications || "organizationRepresentativeApplications"),
+      firestore.collection(firestore.db, window.sgcuOrganizationLayout?.collection("organizationRepresentativeApplications") || firestoreCollections.organizationRepresentativeApplications || "organizationRepresentativeApplications"),
       firestore.where("applicantEmail", "==", normalizedEmail)
     );
     unsubscribeCurrentRepresentativeApproval = firestore.onSnapshot(
@@ -2275,14 +2275,14 @@ function initAuthUI() {
     };
 
     const qByEmail = firestore.query(
-      firestore.collection(firestore.db, "staffApplications"),
+      firestore.collection(firestore.db, (globalThis.sgcuPeopleLayout?.collection("staffApplications") || "staffApplications")),
       firestore.where("applicantEmail", "==", normalizedEmail)
     );
     makeListener("email", qByEmail);
 
     if (normalizedUid) {
       const qByUid = firestore.query(
-        firestore.collection(firestore.db, "staffApplications"),
+        firestore.collection(firestore.db, (globalThis.sgcuPeopleLayout?.collection("staffApplications") || "staffApplications")),
         firestore.where("applicantUid", "==", normalizedUid)
       );
       makeListener("uid", qByUid);

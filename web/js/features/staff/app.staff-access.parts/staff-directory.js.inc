@@ -445,14 +445,17 @@
   };
 
   const syncPublicOrgStructureCache = async (rows = currentOrgStructureMembers) => {
-    if (!resolveStore() || !firestore.doc || !firestore.setDoc) return;
+    if (!resolveStore() || !firestore.doc || !firestore.setDoc) {
+      if (window.sgcuOrganizationLayout?.grouped()) throw new Error("ระบบข้อมูลยังไม่พร้อม");
+      return;
+    }
     const publishedRows = (rows || [])
       .filter((item) => (item.status || "published") === "published")
       .sort((a, b) => a.sortOrder - b.sortOrder || (a.positionCode || "").localeCompare(b.positionCode || "", "th"))
       .map((item) => Array.isArray(item.row) ? item.row : buildOrgStructureRow(item));
 
     await firestore.setDoc(
-      firestore.doc(firestore.db, COLLECTION_PUBLIC_CACHE, "orgStructure"),
+      firestore.doc(firestore.db, window.sgcuOrganizationLayout?.publicCache() || COLLECTION_PUBLIC_CACHE, "orgStructure"),
       {
         rows: [
           [
@@ -471,7 +474,7 @@
             "PIC"
           ],
           ...publishedRows
-        ],
+        ].map((values) => ({ values })),
         updatedAt: firestore.serverTimestamp ? firestore.serverTimestamp() : new Date().toISOString(),
         updatedBy: window.sgcuAuth?.auth?.currentUser?.email || ""
       },

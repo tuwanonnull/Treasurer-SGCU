@@ -549,8 +549,8 @@ service cloud.firestore {
         (!("actorDisplayName" in request.resource.data) || request.resource.data.actorDisplayName is string) &&
         request.resource.data.actorRole is string &&
         request.resource.data.source in ["web_app", "web_app_staff"] &&
-        (request.resource.data.source != "web_app_staff" || isStaff()) &&
-        (!auditLogActionRequiresStaff(request.resource.data.action) || isStaff()) &&
+        ((request.resource.data.source != "web_app_staff" &&
+          !auditLogActionRequiresStaff(request.resource.data.action)) || isStaff()) &&
         request.resource.data.metadata is map &&
         request.resource.data.timestamp == request.time;
     }

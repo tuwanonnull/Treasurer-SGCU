@@ -9,14 +9,14 @@
   window.sgcuBudgetBallots = {
     async createMeeting(title, {academicYear, budgetRoundId} = {}) {
       if (!/^25\d{2}$/.test(String(academicYear || ""))) throw Error("ไม่พบปีการศึกษาของการประชุม กรุณานำเข้าข้อมูลรอบที่ระบุปีให้ชัดเจน");
-      const f = api(), ref = f.doc(f.collection(f.db, 'budgetMeetings'));
+      const f = api(), ref = f.doc(f.collection(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetings") || "budgetMeetings")));
       await f.setDoc(ref, {ownerUid: window.sgcuAuth.auth.currentUser.uid, academicYear:String(academicYear), budgetRoundId:String(budgetRoundId || ""), title, status:'active', currentPollId:'', createdAt:f.serverTimestamp()});
       return ref.id;
     },
     meetingUrl(id) { return new URL(`budget-meeting-vote.html?meeting=${encodeURIComponent(id)}${window.sgcuMeetingEmulator ? '&meetingEmulator=1' : ''}`, location.href).href; },
     async finishMeeting(id) {
       if (!id) return;
-      const f = api(), ref = f.doc(f.db, 'budgetMeetings', id);
+      const f = api(), ref = f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetings") || "budgetMeetings"), id);
       await f.runTransaction(f.db, async tx => {
         const meeting = (await tx.get(ref)).data();
         if (!meeting || meeting.ownerUid !== window.sgcuAuth.auth.currentUser.uid && !window.sgcuSystemAdminAccess?.isAdmin()) throw Error('เฉพาะประธานเจ้าของการประชุมเท่านั้น');
@@ -35,14 +35,14 @@
         if (emails.has(voter.email) || codes.has(voter.code)) throw Error('บัญชีผู้แทนหนึ่งบัญชีใช้ได้เพียงฝ่ายเดียว');
         emails.add(voter.email); codes.add(voter.code);
       }
-      const ref = f.doc(f.collection(f.db, 'budgetMeetingPolls'));
+      const ref = f.doc(f.collection(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetingPolls") || "budgetMeetingPolls")));
       if (rankCount !== undefined && (!Number.isInteger(rankCount) || rankCount < 1 || rankCount > options.length)) throw Error('จำนวนอันดับไม่ถูกต้อง');
       await f.setDoc(ref, { ownerUid: window.sgcuAuth.auth.currentUser.uid, academicYear:String(academicYear), status: 'draft', ...(liveProgressEnabled ? { progressVersion: 1 } : {}), ...(meetingId ? {meetingId} : {}), title, kind, summary, options, optionIds: options.map(o => o.id), voterCount: voters.length, ...(rankCount === undefined ? {} : { rankCount }), createdAt: f.serverTimestamp() });
       const batch = f.writeBatch(f.db);
       voters.forEach(v => batch.set(f.doc(ref, 'voters', v.code), { email: v.email, name: v.name, ...(kind === 'withdrawal' ? { allowedOptionIds: v.allowedOptionIds || [] } : {}) }));
       await batch.commit();
       if (meetingId) {
-        const meetingRef = f.doc(f.db, 'budgetMeetings', meetingId);
+        const meetingRef = f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetings") || "budgetMeetings"), meetingId);
         await f.runTransaction(f.db, async tx => {
           const meeting = (await tx.get(meetingRef)).data();
           if (!meeting || meeting.status !== 'active' || meeting.currentPollId) throw Error('การประชุมยังมีรอบเปิดอยู่ หรือสิ้นสุดแล้ว');
@@ -55,7 +55,7 @@
     url(id) { return new URL(`budget-meeting-vote.html?poll=${encodeURIComponent(id)}${window.sgcuMeetingEmulator ? '&meetingEmulator=1' : ''}`, location.href).href; },
     watchProgress(id, update, fail) {
       if (!liveProgressEnabled) { update(null); return () => {}; }
-      const f = api(), ref = f.doc(f.db, 'budgetMeetingPolls', id);
+      const f = api(), ref = f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetingPolls") || "budgetMeetingPolls"), id);
       let stopReceipts = null;
       const stopPoll = f.onSnapshot(ref, snap => {
         const poll = snap.data();
@@ -67,11 +67,11 @@
       return () => { stopPoll(); stopReceipts?.(); };
     },
     async close(id, withDepartments = false) {
-      const f = api(), ref = f.doc(f.db, 'budgetMeetingPolls', id);
+      const f = api(), ref = f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetingPolls") || "budgetMeetingPolls"), id);
       await f.runTransaction(f.db, async tx => {
         const poll = (await tx.get(ref)).data();
         if (!poll || poll.ownerUid !== window.sgcuAuth.auth.currentUser.uid && !window.sgcuSystemAdminAccess?.isAdmin()) throw Error('เฉพาะประธานผู้เปิดลงคะแนนเท่านั้น');
-        const meetingRef = poll.meetingId ? f.doc(f.db, 'budgetMeetings', poll.meetingId) : null;
+        const meetingRef = poll.meetingId ? f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetings") || "budgetMeetings"), poll.meetingId) : null;
         const meeting = meetingRef ? (await tx.get(meetingRef)).data() : null;
         if (poll.status === 'open') tx.update(ref, { status: 'closed', closedAt: f.serverTimestamp() });
         else if (poll.status !== 'closed') throw Error('รอบลงคะแนนยังไม่เปิด');
@@ -84,12 +84,12 @@
     async vote(id, code, choices) {
       const f = api();
       if (!liveProgressEnabled) {
-        await f.setDoc(f.doc(f.db, 'budgetMeetingPolls', id, 'ballots', code), {
+        await f.setDoc(f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetingPolls") || "budgetMeetingPolls"), id, 'ballots', code), {
           uid: window.sgcuAuth.auth.currentUser.uid, choices, createdAt: f.serverTimestamp()
         });
         return;
       }
-      const ref = f.doc(f.db, 'budgetMeetingPolls', id);
+      const ref = f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetingPolls") || "budgetMeetingPolls"), id);
       const batch = f.writeBatch(f.db);
       batch.set(f.doc(ref, 'ballots', code), {
         uid: window.sgcuAuth.auth.currentUser.uid, choices, createdAt: f.serverTimestamp()

@@ -1,0 +1,11 @@
+{
+  "functions": {"source": ".local/budget-runtime-rehearsal/functions", "codebase": "budget-rehearsal"},
+  "firestore": {"rules": ".local/combined-rehearsal/firestore.rules"},
+  "emulators": {
+    "functions": {"host": "127.0.0.1", "port": 5003},
+    "auth": {"host": "127.0.0.1", "port": 9103},
+    "firestore": {"host": "127.0.0.1", "port": 8301},
+    "ui": {"enabled": false},
+    "singleProjectMode": true
+  }
+}

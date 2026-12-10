@@ -1,4 +1,6 @@
+import {serviceCollections} from './service-layout.js';
 import {readSystemAdminAccess} from './system-admin-access.js';
+import {organizationCollections} from './organization-layout.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const text=value=>String(value??'').trim();
 export function budgetRequestYear(data={}){
@@ -19,8 +21,11 @@ export async function mutateBudgetRequest(header,input,{auth,db,timestamp,now=()
  const {action,id,data={},expectedUpdatedAt}=input||{};
  if(!['create','update','delete'].includes(action)|| (action!=='create'&&(!/^[^/]{1,254}$/.test(id||'')||!Object.hasOwn(input,'expectedUpdatedAt'))))fail(400,'คำขอไม่ถูกต้อง');
  if(!data||typeof data!=='object'||Array.isArray(data))fail(400,'ข้อมูลไม่ถูกต้อง');
- const collection=db.collection('budgetApprovalRequests'),ref=action==='create'?collection.doc():collection.doc(id),email=user.email.toLowerCase();
+ const requestId=action==='create'?db.collection('budgetApprovalRequests').doc().id:id,email=user.email.toLowerCase();
  return db.runTransaction(async tx=>{
+  const servicePaths=await serviceCollections(db,tx,'budget');
+  const ref=db.collection(servicePaths.budgetApprovalRequests).doc(requestId);
+  const organizationPaths=await organizationCollections(db,tx);
   if(!/@([^@]+[.])?chula[.]ac[.]th$/.test(email)&&email!=='tuwanon.kimchiang@gmail.com'){
    const admin=await readSystemAdminAccess(db,user.uid,email,tx);
    if(!admin.active){const accessSnap=await tx.get(db.collection('authEmailAccess').doc(email));const access=accessSnap.exists?accessSnap.data():{};
@@ -32,10 +37,10 @@ export async function mutateBudgetRequest(header,input,{auth,db,timestamp,now=()
   const source=old||data,year=budgetRequestYear(source);
   if(!year)fail(400,'คำขอไม่มีปีการศึกษาที่ชัดเจน กรุณาให้แอดมินตรวจข้อมูล');
   if(old&&(old.status!=='pending'||version(old.updatedAt)!==version(expectedUpdatedAt)))fail(409,'รายการเปลี่ยนแล้ว กรุณาโหลดข้อมูลใหม่');
-  const reps=await tx.get(db.collection('organizationRepresentativeApplications').where('applicantEmail','==',email));
+  const reps=await tx.get(db.collection(organizationPaths.representatives).where('applicantEmail','==',email));
   const approved=reps.docs.find(doc=>{const r=doc.data();return r.status==='approved'&&r.active!==false&&r.revoked!==true&&(!r.applicantUid||r.applicantUid===user.uid)&&text(r.academicYear)===year&&sameOrg(r,source)});
   if(!approved)fail(403,'ต้องเป็นตัวแทนที่อนุมัติแล้วขององค์กรและปีการศึกษานี้');
-  const settingsSnap=await tx.get(db.collection('budgetApprovalSettings').doc('global')),settings=settingsSnap.exists?settingsSnap.data():{};
+  const settingsSnap=await tx.get(db.collection(servicePaths.budgetApprovalSettings).doc('global')),settings=settingsSnap.exists?settingsSnap.data():{};
   const rounds=Array.isArray(settings.budgetActiveRounds)&&settings.budgetActiveRounds.length?settings.budgetActiveRounds:[{id:settings.currentBudgetRoundId,year:settings.budgetRoundYear,deadline:settings.budgetRequestDeadline,deadlineTime:settings.budgetRequestDeadlineTime}];
   const round=rounds.find(r=>text(r.id)===text(source.budgetRoundId)&&text(r.year||r.budgetRoundYear)===year);
   const deadline=round&&Date.parse(`${round.deadline||round.budgetRequestDeadline}T${round.deadlineTime||round.budgetRequestDeadlineTime||'23:59'}:59+07:00`);

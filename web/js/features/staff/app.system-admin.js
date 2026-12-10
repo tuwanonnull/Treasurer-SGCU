@@ -164,7 +164,7 @@
       if (!/^[a-z][a-z0-9-]+$/.test(projectId || '')) throw Error('ยังไม่ได้ตั้งค่าบริการแอดมินระบบ');
       const endpoint = window.sgcuMeetingEmulator ? 'http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/systemAdmins' : `https://asia-southeast1-${projectId}.cloudfunctions.net/systemAdmins`;
       if (!endpoint) throw Error('ยังไม่ได้ตั้งค่าบริการแอดมินระบบ');
-      const response = await fetch(endpoint, { method: 'POST', signal: controller.signal,
+      const response = await (globalThis.sgcuMigrationFetch || fetch)(endpoint, { method: 'POST', signal: controller.signal,
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...(email ? { email } : {}), ...(invitationId ? { invitationId } : {}), ...(cursor ? { cursor } : {}) }) });
       const data = await response.json();
       if (version !== generation || current.uid !== user()?.uid || !allowed()) return;

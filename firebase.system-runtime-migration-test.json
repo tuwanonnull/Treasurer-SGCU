@@ -1,0 +1,27 @@
+{
+  "functions": {
+    "source": ".local/people-runtime-rehearsal/functions",
+    "codebase": "people-rehearsal"
+  },
+  "firestore": {
+    "rules": ".local/system-rehearsal/firestore.rules"
+  },
+  "emulators": {
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 5003
+    },
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9103
+    },
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8301
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

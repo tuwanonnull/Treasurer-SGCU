@@ -1,0 +1,21 @@
+import {createRequire} from 'node:module';
+import path from 'node:path';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {sha256} from '../../functions/project-live/production-candidate.mjs';
+import {acceptBaseline} from '../../functions/project-live/approved-baseline.mjs';
+import assert from 'node:assert/strict';
+if(process.env.FIRESTORE_EMULATOR_HOST)throw Error('Read-only cloud source fetch cannot use emulator configuration');
+const require=createRequire(import.meta.url);
+const cli=require(path.join(process.env.FIREBASE_TOOLS_DIR||path.resolve(path.dirname(process.execPath),'../lib/node_modules/firebase-tools'),'lib/auth.js'));
+const account=cli.getProjectDefaultAccount(process.cwd());
+const token=(await cli.getAccessToken(account.tokens.refresh_token,['https://www.googleapis.com/auth/cloud-platform'])).access_token;
+async function get(url){const response=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Read-only source HTTP '+response.status);return response;}
+const base='https://firestore.googleapis.com/v1/projects/departmentwebsite-5aec1/databases/(default)/documents/projectLiveConfig/2568';
+const config=(await (await get(base+'?mask.fieldPaths=sourceObject&mask.fieldPaths=sourceObjectSha256')).json()).fields;
+const object=config.sourceObject.stringValue,checksum=config.sourceObjectSha256.stringValue;
+assert.match(object,/^project-live\/sources\/[a-f0-9]{64}\.json$/);assert.match(checksum,/^[a-f0-9]{64}$/);
+const bytes=Buffer.from(await (await get('https://storage.googleapis.com/storage/v1/b/sgcu-project-private-departmentwebsite-5aec1/o/'+encodeURIComponent(object)+'?alt=media')).arrayBuffer());
+assert.equal(sha256(bytes),checksum);const source=JSON.parse(bytes);assert.deepEqual(acceptBaseline(source.candidate),source.acceptance);
+const folder='.local/projects-rehearsal/source';await mkdir(folder,{recursive:true,mode:0o700});
+for(const [name,data]of [['snapshot',source.candidate.snapshot],['manifest',source.candidate.manifest]])await writeFile(folder+'/'+name+'.json',JSON.stringify(data,null,2),{mode:0o600});
+console.log(JSON.stringify({readOnly:true,verifiedApprovedProjects:source.candidate.snapshot.projects.length,productionWrites:0,folder}));

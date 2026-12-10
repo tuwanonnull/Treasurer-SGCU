@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {createClient,copyPlan,verifyPlan} from './firestore-transfer-rest.mjs';
+import {buildPlan} from './typed-backup.mjs';
+const project='demo-organization-rehearsal',host=process.env.FIRESTORE_EMULATOR_HOST;
+if(!/^127\.0\.0\.1:\d+$/.test(host||''))throw Error('Loopback emulator required');
+const admin=await createClient({project}),database=admin.database+'/documents';
+const encode=v=>v===null?{nullValue:null}:v instanceof Date?{timestampValue:v.toISOString()}:Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:typeof v==='object'?{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,encode(x)]))}}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:{stringValue:v};
+const fields=v=>Object.fromEntries(Object.entries(v).map(([k,x])=>[k,encode(x)]));
+const set=(p,data)=>admin.commit([{update:{name:database+'/'+p,fields:fields(data)}}]);
+const token=role=>{const now=Math.floor(Date.now()/1000);return [{alg:'none',typ:'JWT'},{aud:project,iss:`https://securetoken.google.com/${project}`,sub:role,user_id:role,email:role+'@chula.ac.th',email_verified:true,iat:now,exp:now+3600,firebase:{sign_in_provider:'google.com'}}].map(v=>Buffer.from(JSON.stringify(v)).toString('base64url')).join('.')+'.';};
+async function request(suffix,role,body,expected=200) {
+  const response=await fetch(`http://${host}/v1/${database}${suffix}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(role?{Authorization:'Bearer '+token(role)}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  const result=await response.json();assert.equal(response.status,expected,JSON.stringify({suffix,role,result}));return result;
+}
+const put=(p,role,data,expected)=>request(':commit',role,{writes:[{update:{name:database+'/'+p,fields:fields(data)}}]},expected);
+
+let checks=0;
+const get=async(p,role,status=200)=>{await request('/'+p,role,null,status);checks++;};
+const write=async(p,role,data,status=200)=>{await put(p,role,data,status);checks++;};
+for(const [role,extra] of Object.entries({staff:{},head:{headAcademicYears:['2568']},otherYear:{headAcademicYears:['2569']},expired:{headAcademicYears:['2568'],retentionAccessExpiresAt:new Date('2020-01-01')},yearExpired:{headAcademicYears:['2568'],retentionYearExpiry:{headAcademicYears:{'2568':new Date('2020-01-01')}}}})) {
+ await set('staffProfiles/'+role+'@chula.ac.th',{email:role+'@chula.ac.th',role:role==='staff'?'1':'0',...extra});
+}
+const application={applicantUid:'member',applicantEmail:'member@chula.ac.th',status:'pending',academicYear:'2568',organizationId:'club',retentionHold:true,createdAt:new Date('2026-01-01')};
+await set('organizationCatalog/club',{name:'องค์กรจำลอง',status:'active',academicYear:'2568',code:'ORG01'});
+await set('organizationCatalog/hidden',{name:'องค์กรซ่อน',status:'archived'});
+await set('orgStructureMembers/member',{name:'ผู้แทนจำลอง',status:'published'});
+await set('orgStructureMembers/draft',{name:'ฉบับร่าง',status:'draft'});
+await set('organizationRepresentativeApplications/member',application);
+await set('publicCache/organizationCatalog',{items:[{id:'stale'}]});
+await set('publicCache/orgStructure',{items:[{id:'stale'}]});
+await get('organizationCatalog/club',null);
+await write('organizations/main/catalog/early','staff',{status:'active'},403);
+await set('system/migrations/layout/organizations',{activeLayout:'legacy',writesPaused:true});
+await write('organizationCatalog/club','staff',{status:'active'},403);
+await write('organizationRepresentativeApplications/member','head',{...application,status:'approved'},403);
+const backup=await admin.exportRoots(['organizationCatalog','orgStructureMembers','organizationRepresentativeApplications']);
+const plan=buildPlan(backup,{targetProject:project,cohort:'organizations'});
+await copyPlan(admin,plan);await copyPlan(admin,plan);await verifyPlan(admin,plan);
+await set('system/migrations/layout/organizations',{activeLayout:'grouped-v1',writesPaused:false});
+const root='organizations/main/';
+for(const role of [null,'member','expired']) {
+ await get(root+'catalog/club',role);await get(root+'chartMembers/member',role);
+ await get(root+'catalog/hidden',role,403);await get(root+'chartMembers/draft',role,403);
+ await write(root+'catalog/blocked',role,{status:'active'},403);
+}
+await write(root+'catalog/created','staff',{status:'active',name:'เพิ่มหลังย้าย'});
+await write(root+'chartMembers/created','staff',{status:'published'},403);
+await write(root+'chartMembers/created','head',{status:'published'});
+await get(root+'representativeApplications/member','member');
+await get(root+'representativeApplications/member','outsider',403);
+await get(root+'representativeApplications/member',null,403);
+await get(root+'representativeApplications/member','staff');
+const fresh={...application,retentionHold:false};
+await write(root+'representativeApplications/new','member',fresh);
+await write(root+'representativeApplications/spoof','outsider',fresh,403);
+await write(root+'representativeApplications/self-approved','member',{...fresh,status:'approved'},403);
+await write(root+'representativeApplications/bad-year','member',{...fresh,academicYear:'invalid'},403);
+for(const role of ['member','staff','otherYear','expired','yearExpired'])await write(root+'representativeApplications/member',role,{...application,status:'approved'},403);
+await write(root+'representativeApplications/member','head',{...application,status:'approved'});
+await write(root+'representativeApplications/member','head',{...application,status:'approved',applicantUid:'outsider'},403);
+await write(root+'representativeApplications/member','head',{...application,status:'approved',retentionHold:false},403);
+await write(root+'representativeApplications/member','head',{...application,status:'approved',academicYear:'2569'},403);
+await write(root+'representativeApplications/member','head',{...application,status:'approved',revoked:true,active:false});
+await request('/organizations/main:runQuery','member',{structuredQuery:{from:[{collectionId:'representativeApplications'}],where:{fieldFilter:{field:{fieldPath:'applicantUid'},op:'EQUAL',value:{stringValue:'member'}}}}});checks++;
+await request('/organizations/main:runQuery','member',{structuredQuery:{from:[{collectionId:'representativeApplications'}]}},403);checks++;
+const remove=async(p,role,status=200)=>{await request(':commit',role,{writes:[{delete:database+'/'+p}]},status);checks++;};
+await write(root+'representativeApplications/delete-test','member',fresh);
+for(const role of ['member','staff','otherYear','expired','yearExpired'])await remove(root+'representativeApplications/delete-test',role,403);
+await remove(root+'representativeApplications/delete-test','head');
+for(const path of ['organizationCatalog/club','orgStructureMembers/member','organizationRepresentativeApplications/member','publicCache/organizationCatalog','publicCache/orgStructure'])await get(path,'head',403);
+await write('organizationCatalog/club','head',{status:'active'},403);
+await write('system/migrations/layout/organizations','head',{activeLayout:'legacy'},403);
+await write('system/cache/entries/organizationCatalog','staff',{items:[]});
+await get('system/cache/entries/organizationCatalog',null);
+await write('system/cache/entries/organizationCatalog','member',{items:[]},403);
+await write('system/cache/entries/unrelated','head',{items:[]},403);
+await request('/organizations/main:runQuery',null,{structuredQuery:{from:[{collectionId:'catalog'}]}},403);
+await request('/organizations/main:runQuery',null,{structuredQuery:{from:[{collectionId:'catalog'}],where:{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:{stringValue:'active'}}}}});checks+=2;
+await set('system/migrations/layout/organizations',{activeLayout:'grouped-v1',writesPaused:true});
+await write(root+'catalog/created','staff',{status:'active'},403);
+await write(root+'representativeApplications/new','head',{...fresh,status:'approved'},403);
+await get(root+'catalog/club',null);
+const result={scope:'organization copy and rules only',checks,copyResumeVerify:'passed',rules:'passed',productionWrites:0,ui:'not tested',backend:'not switched'};
+await mkdir('.local/organization-rehearsal',{recursive:true});
+await writeFile('.local/organization-rehearsal/result.json',JSON.stringify(result,null,2)+'\n');
+console.log(JSON.stringify(result));

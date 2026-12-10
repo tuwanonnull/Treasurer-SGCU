@@ -1,3 +1,4 @@
+import {peopleSelection,peopleLogicalPath} from './people-layout.js';
 import {livePosition} from './retention-policy.js';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
@@ -59,6 +60,7 @@ export async function syncStaffAccount({db,auth,email,timestamp,dryRun=false,ver
   const existingRequests=await tx.get(accountRef.collection('applications'));
   if(existingAccount.exists && existingAccount.data().email!==email)fail('account-email-change-needs-review');
   const model=buildStaffAccount({user,profile:profile.exists?profile.data():null,applications:applications.docs.map(d=>({id:d.id,data:d.data()}))});
+  model.account.legacyProfilePath=db.collection('staffProfiles').doc(email).path;
   const operations=[{ref:accountRef,data:model.account}];
   for(const [id,data] of model.positions)operations.push({ref:accountRef.collection('positions').doc(id),data});
   for(const [id,data] of model.requests)operations.push({ref:accountRef.collection('applications').doc(id),data});
@@ -75,11 +77,11 @@ export async function syncStaffAccount({db,auth,email,timestamp,dryRun=false,ver
 }
 
 export async function reconcileStaffAccounts({db,auth,timestamp}) {
- const stateRef=db.collection('staffAccountSyncState').doc('source');
+ const stateRef=db.collection('staffAccountSyncState').doc(peopleSelection(db)?.personnel==='grouped-v1'?'source-personnel-grouped-v1':'source');
  const [state,profiles,applications]=await Promise.all([stateRef.get(),db.collection('staffProfiles').get(),db.collection('staffApplications').get()]);
  const previous=state.data()?.fingerprints||{},next={},changed=new Set();
  for(const doc of [...profiles.docs,...applications.docs]){
-  const email=doc.ref.parent.id==='staffProfiles'?doc.id:doc.data().applicantEmail;
+  const email=peopleLogicalPath(doc.ref.parent.path)==='staffProfiles'?doc.id:doc.data().applicantEmail;
   if(!email)continue;
   const key=createHash('sha256').update(doc.ref.path).digest('hex');
   next[key]={email,version:doc.updateTime.toDate().toISOString()+':'+doc.updateTime.nanoseconds};

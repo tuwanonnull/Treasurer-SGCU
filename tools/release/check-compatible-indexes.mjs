@@ -1,0 +1,22 @@
+import {createRequire} from 'node:module';
+import {writeFile} from 'node:fs/promises';
+import path from 'node:path';
+const project='departmentwebsite-5aec1';
+const [out]=process.argv.slice(2);
+if(process.argv.length!==3||process.env.FIRESTORE_EMULATOR_HOST)throw Error('Invalid arguments');
+const require=createRequire(import.meta.url);
+const auth=require(path.resolve(path.dirname(process.execPath),'../lib/node_modules/firebase-tools/lib/auth.js'));
+const account=auth.getProjectDefaultAccount(process.cwd());
+const token=(await auth.getAccessToken(account.tokens.refresh_token,['https://www.googleapis.com/auth/cloud-platform'])).access_token;
+const indexes=[];let next;
+do{
+ const u=new URL(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/collectionGroups/-/indexes`);
+ if(next)u.searchParams.set('pageToken',next);
+ const r=await fetch(u,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});
+ if(!r.ok)throw Error('Index read HTTP '+r.status);
+ const page=await r.json();indexes.push(...(page.indexes||[]));next=page.nextPageToken;
+}while(next);
+const states={};for(const i of indexes)states[i.state]=(states[i.state]||0)+1;
+const receipt={project,checkedAt:new Date().toISOString(),indexes,states,firestoreWrites:0};
+await writeFile(path.join(out,'index-readiness.json'),JSON.stringify(receipt,null,2)+'\n',{mode:0o600});
+console.log(JSON.stringify({checkedAt:receipt.checkedAt,states,firestoreWrites:0}));

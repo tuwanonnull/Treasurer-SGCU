@@ -17,7 +17,7 @@ async function loadOrgStructure() {
     if (publicCacheRows) {
       renderOrgStructure(publicCacheRows, null);
     } else {
-      const staffProfiles = await loadOrgStaffProfilesFromFirestore();
+      const staffProfiles = window.sgcuOrganizationLayout?.grouped() ? null : await loadOrgStaffProfilesFromFirestore();
       const firestoreRows = await loadOrgStructureFromFirestore();
       renderOrgStructure(firestoreRows, staffProfiles);
     }
@@ -108,8 +108,11 @@ function normalizeOrgStructureMemberDoc(docSnap) {
 async function loadOrgStructureFromFirestore() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.orgStructureMembers || "orgStructureMembers";
-  if (!store.db || !store.collection || !store.getDocs) return null;
+  const collectionName = window.sgcuOrganizationLayout?.collection("orgStructureMembers") || appConfig.firestore?.collections?.orgStructureMembers || "orgStructureMembers";
+  if (!store.db || !store.collection || !store.getDocs) {
+    if (window.sgcuOrganizationLayout?.grouped()) throw new Error("ระบบข้อมูลยังไม่พร้อม");
+    return null;
+  }
 
   const collectionRef = store.collection(store.db, collectionName);
   const listQuery =
@@ -122,7 +125,7 @@ async function loadOrgStructureFromFirestore() {
     const item = normalizeOrgStructureMemberDoc(docSnap);
     if (item) items.push(item);
   });
-  if (!items.length) return null;
+  if (!items.length) return window.sgcuOrganizationLayout?.grouped() ? [ORG_STRUCTURE_HEADER_ROW] : null;
   items.sort((a, b) => a.sortOrder - b.sortOrder || a.positionCode.localeCompare(b.positionCode, "th"));
   return [ORG_STRUCTURE_HEADER_ROW, ...items.map((item) => item.row)];
 }
@@ -130,14 +133,19 @@ async function loadOrgStructureFromFirestore() {
 async function loadOrgStructureFromPublicCache() {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
-  const collectionName = appConfig.firestore?.collections?.publicCache || "publicCache";
-  if (!store.db || !store.doc || !store.getDoc) return null;
+  const collectionName = window.sgcuOrganizationLayout?.publicCache() || appConfig.firestore?.collections?.publicCache || "publicCache";
+  if (!store.db || !store.doc || !store.getDoc) {
+    if (window.sgcuOrganizationLayout?.grouped()) throw new Error("ระบบข้อมูลยังไม่พร้อม");
+    return null;
+  }
 
   const snap = await store.getDoc(store.doc(store.db, collectionName, "orgStructure"));
   const data = snap?.exists?.() ? snap.data() || {} : {};
+  if (window.sgcuOrganizationLayout?.grouped() && Array.isArray(data.rows) && data.rows.length < 2) return [ORG_STRUCTURE_HEADER_ROW];
   if (!Array.isArray(data.rows) || data.rows.length < 2) return null;
 
   const rows = data.rows
+    .map((row) => Array.isArray(row) ? row : row?.values)
     .map((row) => Array.isArray(row) ? row.map((value) => (value ?? "").toString()) : null)
     .filter(Boolean);
   return rows.length >= 2 ? rows : null;
@@ -166,7 +174,7 @@ async function loadOrgStaffProfilesFromFirestore() {
 
     try {
       unsubscribe = store.onSnapshot(
-        store.collection(store.db, "staffProfiles"),
+        store.collection(store.db, (globalThis.sgcuPeopleLayout?.collection("staffProfiles") || "staffProfiles")),
         (snapshot) => {
           const docs = (snapshot?.docs || []).map((docSnap) => ({
             id: docSnap.id,

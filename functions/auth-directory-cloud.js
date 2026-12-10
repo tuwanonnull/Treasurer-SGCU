@@ -1,15 +1,20 @@
+const migrationDb=()=>{if(!getApps().length)initializeApp();return getFirestore();};
+const onRequest=(options,handler)=>firebaseOnRequest(options,migrationHttp(migrationDb,handler));
+import {migrationHttp,withMigrationLease} from './migration-runtime.js';
+import {systemDatabase} from './system-layout.js';
+import {peopleDatabase} from './people-layout.js';
 import { readSystemAdminAccess } from './system-admin-access.js';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { onRequest } from 'firebase-functions/v2/https';
+import { onRequest as firebaseOnRequest } from 'firebase-functions/v2/https';
 import { readAuthDirectory } from './auth-directory.js';
 if (!getApps().length) initializeApp();
-const db = getFirestore();
+const rawDb = getFirestore();
 function applyCors(req, res) {
   res.set('Access-Control-Allow-Origin', req.get('origin') || '*');
   res.set('Vary', 'Origin');
-  res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-SGCU-Layout-Epoch');
   res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.status(204).send(''); return true; }
   return false;
@@ -22,6 +27,7 @@ export const authDirectory = onRequest({ region: 'asia-southeast1', maxInstances
   try {
     if (req.method !== 'POST') return res.status(405).json({ error: 'รองรับ POST เท่านั้น' });
     if (!req.is('application/json') || (req.rawBody?.length || 0) > 8192) return res.status(400).json({ error: 'คำขอไม่ถูกต้อง' });
+    const db=await systemDatabase(await peopleDatabase(rawDb));
     const result = await readAuthDirectory(req.get('authorization'), req.body, {
       getSystemAccess: (uid, email) => readSystemAdminAccess(db, uid, email),
       auth: getAuth(), getProfile: async email => (await db.collection('staffProfiles').doc(email).get()).data(),

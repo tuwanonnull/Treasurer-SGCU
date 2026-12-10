@@ -137,7 +137,7 @@
 
   const loadServerConfig = async () => {
     if (config.applicationServerKey || !config.configEndpoint) return config.applicationServerKey;
-    const response = await fetch(config.configEndpoint, { headers: { Accept: "application/json" } });
+    const response = await (globalThis.sgcuMigrationFetch || fetch)(config.configEndpoint, { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error("push-config-unavailable");
     const payload = await response.json();
     config.applicationServerKey = (payload.applicationServerKey || "").toString().trim();
@@ -150,7 +150,7 @@
         ? config.subscribeEndpoint
         : config.unsubscribeEndpoint;
     if (!endpoint) return;
-    const response = await fetch(endpoint, {
+    const response = await (globalThis.sgcuMigrationFetch || fetch)(endpoint, {
       method: "POST",
       headers: await getAuthHeaders(),
       body: JSON.stringify(payload)
@@ -262,7 +262,7 @@
 
   const sendTestPush = async () => {
     if (!config.testEndpoint) throw new Error("missing-push-test-endpoint");
-    const response = await fetch(config.testEndpoint, {
+    const response = await (globalThis.sgcuMigrationFetch || fetch)(config.testEndpoint, {
       method: "POST",
       headers: await getAuthHeaders(),
       body: JSON.stringify({})
@@ -274,7 +274,7 @@
 
   const dispatchMeetingNotification = async (bookingId, previousStatus = "") => {
     if (!config.meetingEventEndpoint) throw new Error("missing-meeting-push-endpoint");
-    const response = await fetch(config.meetingEventEndpoint, {
+    const response = await (globalThis.sgcuMigrationFetch || fetch)(config.meetingEventEndpoint, {
       method: "POST",
       headers: await getAuthHeaders(),
       body: JSON.stringify({ bookingId, previousStatus })

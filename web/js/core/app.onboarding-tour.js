@@ -20,7 +20,7 @@
   function cache() { try { localStorage.setItem(storageKey(uid), JSON.stringify(records)); } catch { /* optional offline cache */ } }
   function ref(id) {
     const f = window.sgcuFirestore;
-    return f?.db && f.doc ? f.doc(f.db, 'userProfiles', id) : null;
+    return f?.db && f.doc ? f.doc(f.db, (globalThis.sgcuPeopleLayout?.collection("userProfiles") || "userProfiles"), id) : null;
   }
   function persist(key, record) {
     records[key] = { ...record, updatedAt: Date.now(), pendingSync: true };

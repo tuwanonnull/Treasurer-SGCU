@@ -485,7 +485,7 @@
           }),
           checkCollectionRead({ label: "ข่าวสาร", collection: collections.newsItems || "newsItems" }),
           checkCollectionRead({ label: "เอกสารการเงิน", collection: collections.downloadDocuments || "downloadDocuments" }),
-          checkCollectionRead({ label: "ทะเบียนองค์กร", collection: collections.organizationCatalog || "organizationCatalog" }),
+          checkCollectionRead({ label: "ทะเบียนองค์กร", collection: window.sgcuOrganizationLayout?.collection("organizationCatalog") || collections.organizationCatalog || "organizationCatalog" }),
           checkCollectionRead({ label: "คำของบประมาณ", collection: collections.budgetApprovalRequests || "budgetApprovalRequests" }),
           checkDocumentRead({
             label: "ตั้งค่างบประมาณ",

@@ -17,6 +17,7 @@ export async function authorizePushRequest(req, action, { enforceAppCheck, verif
 }
 
 export function pushErrorResponse(error) {
+  if(error?.status===503)return {status:503,error:'migration-unavailable',retryAfter:'60'};
   const message = error?.message || 'internal-error';
   const statuses = { 'unauthenticated': 401, 'app-check-required': 401, 'method-not-allowed': 405,
     'rate-limited': 429, 'device-limit-reached': 409, 'subscription-owner-conflict': 409 };

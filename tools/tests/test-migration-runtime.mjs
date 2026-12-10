@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {mappings} from '../migrations/database-layout.mjs';
+import {migrationState,MIGRATION_COHORTS} from '../../functions/migration-runtime.js';
+assert.deepEqual([...new Set(mappings.map(r=>r.cohort))].sort(),[...MIGRATION_COHORTS].sort());
+assert.throws(()=>migrationState({exists:true,data:()=>({epoch:1,writesPaused:false,layouts:{content:'grouped-v1'}})}),{status:503});
+assert.deepEqual(migrationState({exists:false}),{epoch:0,writesPaused:false,managed:false});
+for(const data of [{epoch:0,writesPaused:false},{epoch:1},{epoch:'1',writesPaused:false},{epoch:1,writesPaused:'false'}])assert.throws(()=>migrationState({exists:true,data:()=>data}),{status:503});
+const calls=[],config={firestore:{layoutEpoch:4}},ctx=vm.createContext({SGCU_APP_CONFIG:config,Headers,fetch:async(url,options)=>{calls.push({url,options});return {ok:true};}});
+vm.runInContext(readFileSync('web/js/core/app.migration-runtime.js','utf8'),ctx);config.firestore.layoutEpoch=5;
+await ctx.sgcuMigrationFetch('/api/year68/live',{method:'POST',headers:{Authorization:'Bearer fixture'},body:'{}'});
+assert.equal(calls[0].options.headers.get('X-SGCU-Layout-Epoch'),'4');assert.equal(calls[0].options.headers.get('Authorization'),'Bearer fixture');assert.equal(calls[0].options.body,'{}');
+console.log('Migration runtime: unmanaged compatibility, malformed control rejection and fixed authenticated client epoch passed.');

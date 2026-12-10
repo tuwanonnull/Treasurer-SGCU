@@ -84,7 +84,7 @@
         if(readCurrentUser()?.uid!==actor)throw Error('บัญชีเปลี่ยนแล้ว กรุณาเปิดแบบฟอร์มใหม่');
         const projectId=window.sgcuAuth.auth.app.options.projectId;
         const endpoint=window.sgcuMeetingEmulator?'http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/staffYears':`https://asia-southeast1-${projectId}.cloudfunctions.net/staffYears`;
-        const response=await fetch(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({...input,requestId})});
+        const response=await (globalThis.sgcuMigrationFetch || fetch)(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({...input,requestId})});
         const result=await response.json();
         if(!response.ok)throw Error(result.error||'เพิ่มตำแหน่งไม่สำเร็จ');
         if(readCurrentUser()?.uid!==actor)return;

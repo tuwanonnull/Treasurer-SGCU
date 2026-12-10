@@ -257,7 +257,7 @@
   };
   const readMeetingRepresentatives = async () => {
     const f = window.sgcuFirestore;
-    const snapshot = await f.getDocs(f.query(f.collection(f.db, 'organizationRepresentativeApplications'), f.limit(5000)));
+    const snapshot = await f.getDocs(f.query(f.collection(f.db, window.sgcuOrganizationLayout?.collection('organizationRepresentativeApplications') || 'organizationRepresentativeApplications'), f.limit(5000)));
     assertMeetingAccess();
     if (snapshot.size >= 5000) throw new Error('ทะเบียนผู้แทนอาจโหลดไม่ครบ กรุณาตรวจสอบก่อนเปิดประชุม');
     return snapshot.docs.map(d => {
@@ -2487,7 +2487,7 @@
     const endpoint = window.sgcuMeetingEmulator ? "http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/budgetRounds" : `https://asia-southeast1-${auth.app.options.projectId}.cloudfunctions.net/budgetRounds`;
     const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),30000);
     try {
-      const response = await fetch(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(serialize(input))});
+      const response = await (globalThis.sgcuMigrationFetch || fetch)(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(serialize(input))});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "บันทึกรอบไม่สำเร็จ");
       return result;

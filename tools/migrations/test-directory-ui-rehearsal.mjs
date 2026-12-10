@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {chromium,expect} from '@playwright/test';
+import {createClient} from './firestore-transfer-rest.mjs';
+import {startOrganizationPreview} from './serve-organization-rehearsal.mjs';
+const client=await createClient({project:'demo-organization-rehearsal'});
+const encode=v=>Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:typeof v==='boolean'?{booleanValue:v}:typeof v==='object'?{mapValue:{fields:fields(v)}}:{stringValue:String(v)};
+const fields=v=>Object.fromEntries(Object.entries(v).map(([k,x])=>[k,encode(x)]));
+const set=(p,v)=>client.commit([{update:{name:client.database+'/documents/'+p,fields:fields(v)}}]);
+await set('system/migrations/layout/organizations',{activeLayout:'grouped-v1',writesPaused:false});
+await set('staffProfiles/head@chula.ac.th',{email:'head@chula.ac.th',role:'0',headAcademicYears:['2568','2569']});
+
+const server=await startOrganizationPreview();let browser,page;
+const errors=[],externalRequests=[];
+const documents=()=>client.exportRoots(['organizations']).then(b=>b.payload.documents.filter(d=>d.path.startsWith('organizations/main/chartMembers/')));
+const cache=()=>client.exportRoots(['system']).then(b=>b.payload.documents.find(d=>d.path==='system/cache/entries/orgStructure'));
+try{
+ await mkdir('.local/organization-rehearsal',{recursive:true});
+ browser=await chromium.launch({headless:true});page=await browser.newPage({viewport:{width:1440,height:1000}});page.setDefaultTimeout(12000);
+ page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack);});
+ await page.route('**/*',route=>{if(new URL(route.request().url()).hostname==='127.0.0.1')return route.continue();externalRequests.push(route.request().url());return route.abort();});
+ await page.goto('http://127.0.0.1:4292/?role=head&page=directory#staff-directory-staff');
+ await expect(page.locator('#orgStructureListCaption')).not.toContainText('กำลังโหลด');
+ await page.locator('#orgStructureAddBtn').click();
+ await page.locator('#orgStructureFirstName').fill('สมาชิกจำลอง');
+ await page.locator('#orgStructureLastName').fill('ทดสอบ');
+ await page.locator('#orgStructureTermInput').fill('69');
+ await page.locator('#orgStructureAdvanced summary').click();
+ await page.locator('#orgStructurePosition').fill('เหรัญญิก');
+ await page.locator('#orgStructurePositionCode').fill('SGCU69.10.00.01-001');
+ await page.locator('#orgStructureEditor button[type="submit"]').click();
+ await expect.poll(async()=>(await documents()).length).toBe(1);
+ await expect.poll(async()=>JSON.stringify(await cache())).toContain('สมาชิกจำลอง');
+ await page.locator('#orgStructureEditorClose').click();
+
+ await page.getByRole('button',{name:'แก้ไข สมาชิกจำลอง ทดสอบ',exact:true}).filter({visible:true}).click();
+ await page.locator('#orgStructureFirstName').fill('สมาชิกแก้ไข');
+ await page.locator('#orgStructureEditor button[type="submit"]').click();
+ await expect.poll(async()=>JSON.stringify(await cache())).toContain('สมาชิกแก้ไข');
+ await page.locator('#orgStructureEditorClose').click();
+ const publicCache=await page.request.get('http://127.0.0.1:4292/firestore/system/cache/entries/orgStructure');
+ assert.equal(publicCache.status(),200);assert(JSON.stringify(await publicCache.json()).includes('สมาชิกแก้ไข'));
+ await page.getByRole('button',{name:'แก้ไข สมาชิกแก้ไข ทดสอบ',exact:true}).filter({visible:true}).click();
+ await page.locator('#orgStructureStatus').selectOption('draft');
+ await page.locator('#orgStructureEditor button[type="submit"]').click();
+ await expect.poll(async()=>(await documents())[0].fields.status.stringValue).toBe('draft');
+ await expect.poll(async()=>(await cache())?.fields.rows.arrayValue.values.length).toBe(1);
+ const memberPath=(await documents())[0].path;
+ assert.equal((await page.request.get('http://127.0.0.1:4292/firestore/'+memberPath)).status(),403);
+ await page.locator('#orgStructureEditorClose').click();
+ await page.getByRole('button',{name:'แก้ไข สมาชิกแก้ไข ทดสอบ',exact:true}).filter({visible:true}).click();
+ await page.locator('#orgStructureStatus').selectOption('published');
+ await page.locator('#orgStructureEditor button[type="submit"]').click();
+ await expect.poll(async()=>(await cache())?.fields.rows.arrayValue.values.length).toBe(2);
+ await page.locator('#orgStructureEditorClose').click();
+ await page.getByRole('button',{name:'แก้ไข สมาชิกแก้ไข ทดสอบ',exact:true}).filter({visible:true}).click();
+ await page.locator('#orgStructureArchiveBtn').click();
+ await expect.poll(async()=>(await documents())[0].fields.status.stringValue).toBe('archived');
+ await expect.poll(async()=>(await cache())?.fields.rows.arrayValue.values.length).toBe(1);
+ await page.locator('#orgStructureEditorClose').click();
+ await expect(page.locator('#orgStructureEditor')).not.toBeVisible();
+ await expect(page.locator('#orgStructureTableBody')).toContainText('สมาชิกแก้ไข');
+ await page.screenshot({path:'.local/organization-rehearsal/directory.png',fullPage:true,animations:'disabled'});
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:'.local/organization-rehearsal/directory-mobile.png',fullPage:true,animations:'disabled'});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ const result={scope:'directory UI with REST bridge',create:'passed',edit:'passed',draft:'passed',republish:'passed',archive:'passed',anonymousCacheRead:'passed',anonymousDraftDenied:true,externalRequests:externalRequests.length,productionWrites:0};
+ await writeFile('.local/organization-rehearsal/directory-result.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
+
+ assert.deepEqual(errors,[]);assert.deepEqual(externalRequests,[]);
+}catch(e){await page?.screenshot({path:'.local/organization-rehearsal/directory-failure.png',fullPage:true,animations:'disabled'});console.log((await page?.locator('body').innerText())?.slice(-3500));throw e;}
+finally{await browser?.close();await new Promise(r=>server.close(r));}

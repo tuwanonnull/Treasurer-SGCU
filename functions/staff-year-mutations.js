@@ -1,3 +1,4 @@
+import {peopleLogicalPath} from './people-layout.js';
 import {deriveBorrowAcademicYears, deriveBudgetAcademicYears, deriveAnnualServiceYears} from './borrow-year-access.js';
 import {livePosition,expiryCeiling} from './retention-policy.js';
 import {isDeepStrictEqual} from 'node:util';
@@ -45,7 +46,7 @@ export async function mutateStaffYears(header,input,{auth,db,timestamp}){
  let user,token;try{token=await auth.verifyIdToken(header.slice(7),true);user=await auth.getUser(token.uid)}catch{fail(401,'กรุณาเข้าสู่ระบบใหม่')}
  if(!user||user.disabled||!user.emailVerified||token.email_verified!==true||user.email?.toLowerCase()!==token.email?.toLowerCase()||user.uid!==token.uid)fail(403,'บัญชีไม่พร้อมใช้งาน');
  if(!input||Object.keys(input).some(k=>k!=='operations')||!Array.isArray(input.operations)||!input.operations.length||input.operations.length>100)fail(400,'รองรับครั้งละ 1–100 รายการ');
- const ops=input.operations,seen=new Set();
+ const ops=input.operations.map(op=>op&&typeof op==='object'?{...op,path:peopleLogicalPath(op.path)}:op),seen=new Set();
  for(const op of ops){
   if(!op||Object.keys(op).some(k=>!['path','type','data','expected'].includes(k))||!/^((staffProfiles)|(staffApplications))\/[^/]{1,254}$/.test(op.path||'')||!['set','update','delete'].includes(op.type)||!Object.hasOwn(op,'expected')||seen.has(op.path))fail(400,'รายการบันทึกไม่ถูกต้อง');
   seen.add(op.path);

@@ -16,7 +16,7 @@
     const endpoint=window.sgcuMeetingEmulator?'http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/retention':`https://asia-southeast1-${projectId}.cloudfunctions.net/retention`;
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
     try {
-      const response=await fetch(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...params})});
+      const response=await (globalThis.sgcuMigrationFetch || fetch)(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...params})});
       const data=await response.json();if(user()?.uid!==current.uid)throw Error('บัญชีเปลี่ยนแล้ว');
       if(!response.ok)throw Error(data.error||'ดำเนินการไม่สำเร็จ');return data;
     } finally {clearTimeout(timer);}

@@ -515,8 +515,9 @@
         target.value = currentValue;
         target.classList.remove("is-approved", "is-rejected", "is-pending");
         target.classList.add(currentValue === "approved" ? "is-approved" : currentValue === "rejected" ? "is-rejected" : "is-pending");
+        const dialogActorUid = readCurrentUser()?.uid;
         void updateOrgRepresentativeStatus(id, action).then((ok) => {
-          if (!ok) return;
+          if (!ok || readCurrentUser()?.uid !== dialogActorUid || !approvalDetailModalEl.classList.contains("show") || !target.isConnected) return;
           target.value = nextValue;
           target.classList.remove("is-approved", "is-rejected", "is-pending");
           target.classList.add(nextValue === "approved" ? "is-approved" : nextValue === "rejected" ? "is-rejected" : "is-pending");

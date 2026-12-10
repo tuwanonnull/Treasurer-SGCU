@@ -62,7 +62,7 @@ a.onAuthStateChanged(a.auth, async user => {
     content.innerHTML = stateView('กำลังโหลดขั้นตอนปัจจุบัน', 'กรุณารอสักครู่');
   if (!id || !/^[A-Za-z0-9]{20}$/.test(id)) { content.innerHTML = stateView('ไม่พบรอบลงคะแนน', 'กรุณาเปิดลิงก์ลงคะแนนที่ได้รับจากประธาน'); return; }
   try {
-    const ref = f.doc(f.db, 'budgetMeetingPolls', id);
+    const ref = f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetingPolls") || "budgetMeetingPolls"), id);
     const roster = await f.getDocs(f.query(f.collection(ref, 'voters'), f.where('email', '==', user.email.toLowerCase())));
     if (!isCurrent()) return;
     if (roster.size !== 1) { content.innerHTML = stateView('บัญชีนี้ไม่มีสิทธิ์ในรอบนี้', meetingId ? 'ฝ่ายของคุณอาจไม่มีสิทธิ์ในขั้นตอนนี้ สามารถเปิดหน้านี้รอขั้นตอนถัดไปได้ หรือตรวจสอบบัญชีกับประธาน' : 'ตรวจสอบว่าใช้บัญชีผู้แทนฝ่ายที่ประธานระบุ หรือออกจากระบบเพื่อเปลี่ยนบัญชี'); return; }
@@ -98,7 +98,7 @@ a.onAuthStateChanged(a.auth, async user => {
   };
   if (meetingId) {
     if (!/^[A-Za-z0-9]{20}$/.test(meetingId)) { content.innerHTML = stateView('ลิงก์การประชุมไม่ถูกต้อง', 'กรุณาขอลิงก์จากประธานอีกครั้ง'); return; }
-    stops.push(f.onSnapshot(f.doc(f.db, 'budgetMeetings', meetingId), snap => {
+    stops.push(f.onSnapshot(f.doc(f.db, (globalThis.sgcuServiceLayout?.collection("budgetMeetings") || "budgetMeetings"), meetingId), snap => {
       if (current !== generation) return;
       const meeting = snap.data();
       const nextId = meeting?.status === 'active' ? meeting.currentPollId || '' : '';

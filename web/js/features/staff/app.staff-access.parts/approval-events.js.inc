@@ -1,4 +1,5 @@
   const handleAuthOrProfileUpdate = (event) => {
+    if (lastKnownAuthState.uid && lastKnownAuthState.uid !== (readCurrentUser()?.uid || "")) closeApprovalDetailModal();
     const detail = event?.detail && typeof event.detail === "object" ? event.detail : null;
     if (detail) {
       lastKnownAuthState = {

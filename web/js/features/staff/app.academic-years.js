@@ -49,7 +49,7 @@
    if(version!==generation||user.uid!==currentUser()?.uid)return;
    const projectId=window.sgcuAuth.auth.app.options.projectId;
    const endpoint=window.sgcuMeetingEmulator?'http://127.0.0.1:5001/demo-budget-meeting/asia-southeast1/academicYears':`https://asia-southeast1-${projectId}.cloudfunctions.net/academicYears`;
-   const response=await fetch(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const response=await (globalThis.sgcuMigrationFetch || fetch)(endpoint,{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const data=await response.json();
    if(version!==generation||user.uid!==currentUser()?.uid||year.value!==selected)return;
    if(!response.ok)throw Error(data.error||'ทำรายการไม่สำเร็จ');

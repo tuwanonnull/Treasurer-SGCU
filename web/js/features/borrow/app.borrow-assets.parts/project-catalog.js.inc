@@ -179,7 +179,7 @@
       if (message) message.textContent = "โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อและสิทธิ์";
       console.error("borrow catalog load failed", error);
     };
-    borrowCatalogUnsubscribes.push(firestore.onSnapshot(firestore.collection(firestore.db, "borrowProjects"), snap => {
+    borrowCatalogUnsubscribes.push(firestore.onSnapshot(firestore.collection(firestore.db, (globalThis.sgcuServiceLayout?.collection("borrowProjects") || "borrowProjects")), snap => {
       if (sequence !== borrowCatalogSequence) return;
       managedBorrowProjects = snap.docs.map(doc => ({ ...doc.data(), id: doc.id })).sort((a, b) => b.academicYear.localeCompare(a.academicYear) || a.name.localeCompare(b.name, "th"));
       projectsReady = true;
@@ -254,7 +254,7 @@
   };
   const addSelectedBorrowProject = async (academicYear, selected, manualName, datePatch) => {
     if (selected?.existingId) {
-      const ref = firestore.doc(firestore.db, "borrowProjects", selected.existingId);
+      const ref = firestore.doc(firestore.db, (globalThis.sgcuServiceLayout?.collection("borrowProjects") || "borrowProjects"), selected.existingId);
       await firestore.runTransaction(firestore.db, async transaction => {
         const snap = await transaction.get(ref);
         if (!snap.exists() || snap.data().academicYear !== academicYear) throw new Error("ไม่พบโครงการในปีการศึกษานี้");
@@ -271,13 +271,13 @@
     if (!project && source.some(item => normalizeBorrowProjectName(item.name) === normalizeBorrowProjectName(name))) {
       throw new Error("โครงการนี้มีใน ProjectStatus กรุณาโหลดตัวเลือกและเลือกโครงการนั้น");
     }
-    const existing = await firestore.getDocs(firestore.collection(firestore.db, "borrowProjects"));
+    const existing = await firestore.getDocs(firestore.collection(firestore.db, (globalThis.sgcuServiceLayout?.collection("borrowProjects") || "borrowProjects")));
     if (existing.docs.some(doc => doc.data().academicYear === academicYear && normalizeBorrowProjectName(doc.data().name) === normalizeBorrowProjectName(name))) {
       throw new Error("เพิ่มโครงการนี้แล้ว สามารถปรับช่วงวันที่หรือเปิดรับอีกครั้งในรายการด้านล่าง");
     }
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${academicYear}:${normalizeBorrowProjectName(name)}`));
     const id = `selected-${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("")}`;
-    const ref = firestore.doc(firestore.db, "borrowProjects", id);
+    const ref = firestore.doc(firestore.db, (globalThis.sgcuServiceLayout?.collection("borrowProjects") || "borrowProjects"), id);
     await firestore.runTransaction(firestore.db, async transaction => {
       if ((await transaction.get(ref)).exists()) throw new Error("เพิ่มโครงการนี้แล้ว");
       transaction.set(ref, { name, academicYear, orgGroup: BORROW_PROJECT_ORG, active: true,
@@ -355,7 +355,7 @@
           const project = managedBorrowProjects.find(item => item.id === editingBorrowProjectId && item.active);
           if (!project) throw new Error("โครงการนี้ถูกลบหรือปิดใช้งานแล้ว กรุณายกเลิกการแก้ไข");
           const dates = borrowProjectDatePatch(document.getElementById("staffBorrowProjectFrom").value, document.getElementById("staffBorrowProjectTo").value);
-          await firestore.updateDoc(firestore.doc(firestore.db, "borrowProjects", project.id), {
+          await firestore.updateDoc(firestore.doc(firestore.db, (globalThis.sgcuServiceLayout?.collection("borrowProjects") || "borrowProjects"), project.id), {
             ...dates, ...readProjectWeekdays(projectForm), updatedAt: firestore.serverTimestamp(), updatedBy: readCurrentUserEmail()
           });
           projectForm.dataset.saving = "false";
@@ -402,7 +402,7 @@
       button.disabled = true;
       const message = document.getElementById("staffBorrowProjectMessage");
       try {
-        const ref = firestore.doc(firestore.db, "borrowProjects", project.id);
+        const ref = firestore.doc(firestore.db, (globalThis.sgcuServiceLayout?.collection("borrowProjects") || "borrowProjects"), project.id);
         if (deleting) {
           await firestore.deleteDoc(ref);
           message.textContent = "ลบโครงการออกจากฐานข้อมูลแล้ว ประวัติคำขอยืมคืนยังคงอยู่";
