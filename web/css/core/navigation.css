@@ -1849,6 +1849,7 @@
   min-height: 84px;
   padding: 16px 4px;
   border-bottom: 1px solid var(--preview-border, var(--color-border));
+  border-radius: var(--radius-md);
   color: var(--preview-text, var(--color-text));
   text-decoration: none;
   transition: background var(--motion-fast), color var(--motion-fast);
@@ -1868,7 +1869,11 @@
 .staff-manage-copy small { font-size: var(--text-sm); color: var(--preview-muted, var(--color-text-muted)); line-height: 1.6; }
 .staff-manage-link::after { content: '›'; font-size: 20px; color: var(--preview-muted, var(--color-text-muted)); }
 .staff-manage-link:hover { background: var(--preview-raised, var(--theme-pink-50)); color: var(--preview-accent, var(--theme-pink-700)); }
-.staff-manage-link:focus-visible { outline: 2px solid var(--theme-pink-600); outline-offset: -2px; border-radius: var(--radius-sm); }
+.staff-manage-link:focus-visible { outline: 2px solid var(--theme-pink-600); outline-offset: -2px; }
+.staff-manage-group:last-child .staff-manage-link:last-child { border-bottom-color: transparent; }
+@media (min-width: 641px) {
+  .staff-manage-group:last-child .staff-manage-link:nth-last-child(2):nth-child(odd) { border-bottom-color: transparent; }
+}
 @media (max-width: 640px) {
   .staff-manage-card.panel { padding: 4px 14px; }
   .staff-manage-grid { grid-template-columns: 1fr; }

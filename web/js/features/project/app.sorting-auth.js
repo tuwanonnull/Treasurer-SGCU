@@ -2812,7 +2812,10 @@ function initAuthUI() {
       publishLoginProfileState(firebaseUser, null, { isLoading: false });
       return;
     }
-    if (!forceReload && !forceRemote && loginProfileLoadedForEmail === email) {
+    // Staff/admin listeners may load the profile before temporary access resolves.
+    // Reuse it only while the verified account type still matches the rendered form.
+    const resolvedProfileType = resolveLoginProfileType(authEmail, currentUserProfileType);
+    if (!forceReload && !forceRemote && loginProfileLoadedForEmail === email && currentUserProfileType === resolvedProfileType) {
       return;
     }
 

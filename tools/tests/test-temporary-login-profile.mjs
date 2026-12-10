@@ -140,3 +140,37 @@ assert.equal(control('loginProfileNickname').required,true);
 assert.equal(control('loginProfilePhone').required,true);
 assert.equal(control('loginProfileLineId').required,false);
 assert.equal(run('isLoginProfileComplete({email:"backup@example.com",profileType:"personal",firstName:"Test",lastName:"Admin",nickname:"Test",phone:"0812345678"})'),true);
+
+// Staff/admin listeners can refresh the account before the temporary-access read finishes.
+// The subsequent refresh for the same email must replace the initial student form.
+run('temporaryAuthAccessByEmail.clear()');
+context.auth.currentUser = { email: access.email };
+context.currentUserProfileType = 'student';
+context.loginProfileLoadedForEmail = '';
+context.loginProfileLoadSeq = 0;
+context.isUserAuthenticated = true;
+let profiles = {};
+context.readLoginProfiles = () => profiles;
+context.writeLoginProfiles = value => { profiles = value; };
+context.canUseRemoteProfileStore = () => true;
+const pendingReads = [];
+context.readRemoteLoginProfile = () => new Promise(resolve => pendingReads.push(resolve));
+addFunction('applyLoginProfileToFields');
+addFunction('loadLoginProfileByUser');
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(control('loginProfileStudentId').required, true);
+assert.equal(await run('isAllowedAuthEmailAsync(auth.currentUser.email)'), true);
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(control('loginProfileStudentId').required, false, 'Late temporary access must replace the cached student form');
+assert.equal(control('loginProfileOrganization').required, true);
+assert.equal(control('loginProfileLineId').required, false);
+assert.equal(pendingReads.length, 2);
+pendingReads[1]({ ...context.profile, profileType: 'temporary' });
+await new Promise(resolve => setImmediate(resolve));
+pendingReads[0]({ ...context.profile, firstName: 'Stale', profileType: 'student' });
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(control('loginProfileFirstName').value, 'Guest', 'Earlier profile reads must not overwrite the refreshed account');
+assert.equal(run('isLoginProfileComplete(profile)'), true);
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(pendingReads.length, 2, 'Unchanged staff refreshes should reuse the loaded profile');
+console.log('Temporary staff account: late access resolution refreshes required fields and ignores stale profile reads.');

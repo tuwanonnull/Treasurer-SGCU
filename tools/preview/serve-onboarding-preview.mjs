@@ -48,7 +48,7 @@ const selectedPersona = personas[persona];
 const specialPersona = !!(selectedPersona.staff || selectedPersona.representative);
 let approved = params.get('approval') === 'approved' || sessionStorage.getItem('demo-approval:' + persona) === 'approved';
 function demoPages(mode) {
-  if (mode === 'staff' && selectedPersona.staff && approved) return ['login', ...selectedPersona.staff];
+  if (mode === 'staff' && selectedPersona.staff && approved) return ['login', ...selectedPersona.staff, ...(selectedPersona.staff.some(page => document.querySelector('.staff-manage-page a[data-page="' + page + '"]')) ? ['staff-manage'] : [])];
   return [...general.filter(p => selectedPersona.type !== 'affairs' || p !== 'borrow-assets'), ...((selectedPersona.representative || selectedPersona.head) && approved ? ['budget-approval-request'] : [])];
 }
 const initialMode = params.get('mode') === 'staff' && selectedPersona.staff && approved ? 'staff' : 'normal';
@@ -138,6 +138,7 @@ function renderDemoAuth(signedIn) {
       if (links.length === 1) group.open = true;
     }
   });
+  document.querySelectorAll('.staff-manage-card, .staff-manage-group').forEach(el => { el.hidden = !demoAccount.pages.includes('staff-manage'); });
   const isStudent = demoAccount.type === 'student';
   const isTemporary = demoAccount.type === 'temporary';
   document.querySelector('#loginProfileTypeDisplay').textContent = isTemporary ? 'ผู้ใช้งานชั่วคราว' : isStudent ? 'นิสิต' : 'บุคลากร';

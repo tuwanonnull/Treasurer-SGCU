@@ -745,7 +745,20 @@
   html[data-theme="dark"] body :is(.load-state, .load-state-info, .load-state-empty) {
     background: var(--preview-raised); color: var(--preview-muted); border-color: var(--preview-border);
   }
-  html[data-theme="dark"] body .load-state-error { background: #442323; color: #ffb4b4; border-color: #815151; }
+  html[data-theme="dark"] body :is(.load-state-error, .app-alert, .app-loader-error) {
+    background: #442323; color: #ffb4b4; border-color: #815151;
+  }
+  html[data-theme="dark"] body .load-error-text { color: #ffb4b4; }
+  html[data-theme="dark"] body :is(.app-alert-retry, .app-loader-retry) {
+    background: var(--preview-surface); color: #ffb4b4; border-color: #815151;
+  }
+  html[data-theme="dark"] body :is(.app-alert-retry, .app-loader-retry):hover {
+    background: var(--preview-raised);
+  }
+  html[data-theme="dark"] body :is(.app-alert-retry, .app-loader-retry):focus-visible {
+    outline: 2px solid #ffb4b4;
+    outline-offset: 2px;
+  }
   html[data-theme="dark"] body .modal-table-wrap { background: var(--preview-surface); border-color: var(--preview-border); box-shadow: none; }
   html[data-theme="dark"] body .modal-table-title { color: var(--preview-text); }
   html[data-theme="dark"] body .modal-table-caption { color: var(--preview-muted); }

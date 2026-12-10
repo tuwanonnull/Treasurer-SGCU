@@ -228,12 +228,19 @@
       }
     };
     const mobile = visible(document.getElementById('hamburgerBtn'));
-    const scope = document.querySelector(mobile ? '#mobileMenu' : (account().mode === 'staff' ? '#desktopNavStaff' : '#desktopNavGeneral'));
+    const role = account().mode === 'staff' ? 'staff' : 'general';
+    const scope = document.querySelector(mobile ? '#mobileMenu' : (role === 'staff' ? '#desktopNavStaff' : '#desktopNavGeneral'));
+    // Account links occur in both mobile roles; never pick the hidden role's copy.
+    const findLink = page => [...(scope?.querySelectorAll(`[data-page="${page}"]`) || [])].find(link =>
+      link.style.display !== 'none' && link.getAttribute('aria-disabled') !== 'true' &&
+      (!mobile || link.closest('[data-mobile-nav]')?.dataset.mobileNav === role));
     const managementLink = document.querySelector(`.staff-manage-page a[data-page="${step.page}"]`);
-    const link = scope?.querySelector(`[data-page="${step.page}"]`) ||
-      (managementLink && managementLink.style.display !== 'none' ? scope?.querySelector('[data-page="staff-manage"]') : null);
+    const link = findLink(step.page) ||
+      (managementLink && account().pages.includes('staff-manage') ? findLink('staff-manage') : null);
     if (!link || link.style.display === 'none') return null;
     if (mobile) {
+      const shortcut = document.querySelector(`[data-mobile-bottom-nav="${role}"] [data-page="${link.dataset.page}"]`);
+      if (visible(shortcut) && (!step.group || link.dataset.page === 'staff-manage')) return shortcut;
       const menu = document.getElementById('mobileMenu');
       const button = document.getElementById('hamburgerBtn');
       menu.classList.add('show'); menu.setAttribute('aria-hidden', 'false');
@@ -267,7 +274,7 @@
         if (token !== generation) return;
         active.mode = account().mode;
       }
-      if ((step.mode && account().mode !== step.mode) || !account().pages.includes(step.page)) {
+      if ((step.mode && account().mode !== step.mode) || (!account().pages.includes(step.page) || (step.pageIds && !step.pageIds.some(page => account().pages.includes(page))))) {
         advanceUnavailable(direction); return;
       }
       if (step.nav) target = revealNav(step);

@@ -10,21 +10,21 @@
   ].map(([id, selector, title, text]) => ({ id, selector, title, text, page: 'meeting-room-booking' }));
   const general = [
     nav('financial-docs', 'หาแบบฟอร์มได้ที่นี่', 'เลือก “แบบฟอร์มการเงิน” จากเมนูหลัก เพื่อค้นหาแบบฟอร์มและเอกสารที่ต้องใช้'),
-    nav('project-status', 'ติดตามโครงการ', 'เลือก “สถานะโครงการ” จากเมนูหลัก เพื่อติดตามสถานะและข้อมูลโครงการ'),
+    nav('project-status', 'ติดตามโครงการ', 'เลือก “สถานะโครงการ” จากเมนูหลัก หรือ “สถานะ” ที่แถบด้านล่างบนมือถือ เพื่อติดตามข้อมูลโครงการ'),
     nav('borrow-assets', 'ต้องการยืมพัสดุ เริ่มที่นี่', 'ไปที่ “ยื่นคำขอ → ยืม-คืนพัสดุ” เพื่อดูรายการพัสดุ ส่งคำขอยืม และติดตามผล'),
-    nav('meeting-room-booking', 'วางแผนใช้ห้องประชุม', 'ไปที่ “ยื่นคำขอ → จองห้องประชุม” เพื่อตรวจสอบตาราง ส่งคำขอใช้ห้อง และติดตามผล'),
+    nav('meeting-room-booking', 'วางแผนใช้ห้องประชุม', 'เปิด “จองห้องประชุม” จากแถบด้านล่างบนมือถือ หรือ “ยื่นคำขอ → จองห้องประชุม” เพื่อตรวจสอบตาราง ส่งคำขอ และติดตามผล'),
     nav('budget-approval-request', 'ยื่นคำขอขององค์กร', 'คุณมีสิทธิ์ยื่นของบประมาณ ไปที่ “ยื่นคำขอ → ยื่นของบประมาณ” เพื่อกรอกคำขอและติดตามผล')
   ];
   const staffGroups = [
     ['overview', 'เข้าถึงงานโครงการและข้อมูล', ['dashboard-staff', 'project-live-staff']],
     ['requests', 'ตรวจสอบคำขอที่รับผิดชอบ', ['budget-approval-staff', 'borrow-assets-staff', 'meeting-room-staff']],
     ['users', 'จัดการผู้ใช้งานและสิทธิ์', ['staff-approval', 'org-representative-approval-staff', 'staff-directory-staff', 'staff-temporary-access-staff']],
-    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['visitor-stats-staff', 'activity-log-staff', 'system-data-staff']],
     ['content', 'ดูแลข้อมูลบนเว็บไซต์', ['content-news-staff', 'content-documents-staff']],
+    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['system-admin-staff', 'visitor-stats-staff', 'activity-log-staff', 'system-data-staff']],
     ['account-guide', 'เปิดคู่มือจากบัญชีของฉัน', ['treasurer-handover-staff']]
   ];
   const labels = {
-    'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
+    'system-admin-staff': 'แอดมินระบบ', 'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
     'treasurer-handover-staff': 'คู่มือ เหรัญญิก อบจ.', 'system-data-staff': 'Health Check', 'activity-log-staff': 'Activity Log', 'visitor-stats-staff': 'สถิติการเข้าใช้งาน',
     'budget-approval-staff': 'คำของบประมาณ', 'borrow-assets-staff': 'ยืม-คืนพัสดุ',
     'meeting-room-staff': 'ห้องประชุม', 'staff-approval': 'สตาฟและคำขอ',
@@ -32,11 +32,14 @@
     'org-representative-approval-staff': 'ตัวแทนองค์กร', 'content-news-staff': 'ข่าวสาร',
     'content-documents-staff': 'เอกสารการเงิน'
   };
+  const groupPaths = { overview: 'โครงการ', requests: 'คำขอ', users: 'จัดการ → ผู้ใช้งานและสิทธิ์', system: 'จัดการ → ดูแลระบบ', content: 'จัดการ → เนื้อหาเว็บไซต์', 'account-guide': 'บัญชีของฉัน' };
+  const managementGroups = new Set(['users', 'content', 'system']);
+  const groupText = (id, pages) => `${managementGroups.has(id) ? 'หมวด “' + groupPaths[id].split(' → ')[1] + '” ในหน้านี้' : 'ไปที่ “' + groupPaths[id] + '”'} เมนูที่คุณใช้ได้: ${pages.map(page => labels[page]).join(' · ')}`;
   function buildMenus(account) {
     const allowed = new Set(account.pages || []);
     return {key: 'account_menus_v1', title: 'เมนูสำหรับบัญชีของคุณ', steps: [
-      nav('account-work', 'งานและคำขอ', 'ติดตามงาน คำขอของคุณ และประวัติรายการได้จากเมนูนี้'),
-      nav('login', 'หน้าบัญชี', 'จัดการข้อมูลบัญชี สิทธิ์การใช้งาน และการตั้งค่าได้ที่นี่')
+      nav('account-work', 'งานและคำขอ', 'ไปที่ “บัญชีของฉัน → งานและคำขอ” เพื่อติดตามงาน คำขอ และประวัติรายการ'),
+      nav('login', 'หน้าบัญชี', 'เปิดหน้าบัญชีจากเมนู “บัญชีของฉัน” เพื่อจัดการข้อมูล สิทธิ์การใช้งาน และการตั้งค่า')
     ].filter(step => allowed.has(step.page))};
   }
   function build(account, replay = false) {
@@ -68,7 +71,12 @@
     const steps = [{ id: 'mode', page: 'login', selector: '#staffModeToggle', mobileSelector: '[data-account-mobile-mode="login"]', title: 'ขณะนี้คุณอยู่ในโหมดสตาฟ', text: 'เมนูในโหมดนี้ใช้จัดการงานตามสิทธิ์ของคุณ สลับทั่วไป/สตาฟได้ที่หน้าบัญชีผู้ใช้' }];
     staffGroups.forEach(([id, title, pages]) => {
       const visible = pages.filter(p => allowed.has(p));
-      if (visible.length) steps.push({ id: `${id}:${visible.join(',')}`, page: visible[0], pageIds: visible, nav: true, group: true, title, text: `เมนูที่คุณใช้ได้: ${visible.map(p => labels[p]).join(' · ')} เลือกเมนูหลักหรือหน้าจัดการเพื่อเปิดงานตามสิทธิ์ของคุณ` });
+      if (visible.length) steps.push({ id: `${id}:${visible.join(',')}`,
+        page: managementGroups.has(id) ? 'staff-manage' : visible[0], pageIds: visible,
+        ...(managementGroups.has(id)
+          ? { selector: `.staff-manage-group[data-tour-group="${id}"]` }
+          : { nav: true, group: true }),
+        title, text: groupText(id, visible) });
     });
     return { key: 'staff_v1', special: true, steps };
   }
@@ -78,8 +86,8 @@
     return tour.steps.flatMap(step => {
       if (!step.pageIds) return seen.has(step.id) ? [] : [step];
       const pages = step.pageIds.filter(page => !seen.has(page));
-      return pages.length ? [{ ...step, page: pages[0], pageIds: pages,
-        text: `เมนูที่คุณใช้ได้: ${pages.map(page => labels[page]).join(' · ')} เลือกเมนูหลักหรือหน้าจัดการเพื่อเปิดงานตามสิทธิ์ของคุณ` }] : [];
+      return pages.length ? [{ ...step, page: step.selector ? step.page : pages[0], pageIds: pages,
+        text: groupText(step.id.split(':')[0], pages) }] : [];
     });
   }
   function eligible(record = {}, session, now = Date.now()) {

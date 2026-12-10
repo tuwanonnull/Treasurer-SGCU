@@ -96,6 +96,20 @@ try {
  assert.equal(await page.locator('#loginSettingsSection').isVisible(),true);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal mobile overflow');
  await page.screenshot({path:'.local/work-history-qa/mobile-nav-login.png',fullPage:true});
+ // Account navigation must stay behind the staff application, including standalone mode.
+ await page.addScriptTag({content:await readFile('web/js/core/app.dialog.js','utf8')});
+ for (const standalone of [false,true]) {
+   await page.evaluate(standalone=>{
+     document.documentElement.classList.toggle('sgcu-standalone',standalone);
+     openDialog(document.getElementById('staffApplicationModal'));
+   },standalone);
+   assert.equal(await page.locator('#login-mobile-nav').isVisible(),false,'Modal hides the account navigation');
+   assert.equal(await page.locator('#staffApplicationModal').isVisible(),true);
+   await page.screenshot({path:`.local/work-history-qa/mobile-staff-modal-${standalone?'standalone':'browser'}.png`});
+   await page.evaluate(()=>closeDialog(document.getElementById('staffApplicationModal')));
+   await page.locator('#login-mobile-nav').waitFor({state:'visible'});
+ }
+ await page.evaluate(()=>document.documentElement.classList.remove('sgcu-standalone'));
  // The mode tour follows the visible control across responsive layouts.
  await page.evaluate(()=>{
    const previous=window.sgcuTourAccount;
