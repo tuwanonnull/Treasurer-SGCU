@@ -101,6 +101,37 @@
     ).catch(() => getCurrentUser());
   };
 
+  const disclosureAnimations = new WeakMap();
+  const animateDisclosure = (event) => {
+    const summary = event.target.closest(".system-health-item > summary");
+    if (!summary || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const item = summary.parentElement;
+    if (typeof item.animate !== "function") return;
+    event.preventDefault();
+    const previous = disclosureAnimations.get(item);
+    const expanding = previous ? !previous.expanding : !item.open;
+    const from = item.getBoundingClientRect().height;
+    previous?.animation.cancel();
+    item.open = true;
+    item.style.height = "";
+    const to = expanding
+      ? item.getBoundingClientRect().height
+      : summary.getBoundingClientRect().height + parseFloat(getComputedStyle(item).borderBottomWidth || "0");
+    item.style.overflow = "hidden";
+    item.dataset.expanding = String(expanding);
+    const animation = item.animate(
+      [{ height: `${from}px` }, { height: `${to}px` }],
+      { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+    disclosureAnimations.set(item, { animation, expanding });
+    animation.onfinish = () => {
+      item.open = expanding;
+      item.style.overflow = "";
+      delete item.dataset.expanding;
+      disclosureAnimations.delete(item);
+    };
+  };
+
   const render = () => {
     const body = $("systemHealthTableBody");
     const caption = $("systemHealthCaption");
@@ -109,6 +140,7 @@
     const errorCountEl = $("systemHealthErrorCount");
     const copyBtn = $("systemHealthCopyBtn");
     if (!body) return;
+    body.onclick = animateDisclosure;
 
     const rows = state.rows;
     const okCount = rows.filter((row) => row.status === "ok").length;
@@ -119,27 +151,40 @@
     if (warnCountEl) warnCountEl.textContent = warnCount.toLocaleString("th-TH");
     if (errorCountEl) errorCountEl.textContent = errorCount.toLocaleString("th-TH");
     if (copyBtn) copyBtn.disabled = !rows.length || state.running;
+    body.setAttribute("aria-busy", String(state.running));
     if (caption) {
       caption.textContent = state.running
         ? "กำลังตรวจระบบ..."
         : rows.length
-          ? `ตรวจล่าสุด ${new Date().toLocaleString("th-TH")} พบผิดปกติ ${errorCount.toLocaleString("th-TH")} รายการ`
+          ? `ตรวจล่าสุด ${new Date().toLocaleString("th-TH")}`
           : "กดตรวจระบบเพื่อดูว่าส่วนสำคัญพร้อมใช้งานหรือมีจุดที่ต้องแก้";
     }
 
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="4">ยังไม่ได้ตรวจระบบ</td></tr>';
+      body.innerHTML = '<p class="system-health-empty">กดตรวจระบบเพื่อเริ่มตรวจสอบการเชื่อมต่อ</p>';
       return;
     }
 
-    body.innerHTML = rows.map((row) => `
-      <tr class="system-health-row is-${escapeHtml(row.status)}">
-        <td data-label="ส่วนที่ตรวจ">${escapeHtml(row.name)}</td>
-        <td data-label="สถานะ"><span class="system-health-badge is-${escapeHtml(row.status)}">${escapeHtml(statusLabel[row.status] || row.status)}</span></td>
-        <td data-label="รายละเอียด">${escapeHtml(row.detail)}</td>
-        <td data-label="สิ่งที่ควรทำ">${escapeHtml(row.action || "-")}</td>
-      </tr>
-    `).join("");
+    const renderItem = (row) => `
+      <details class="system-health-item is-${escapeHtml(row.status)}" ${["warn", "error"].includes(row.status) ? "open" : ""}>
+        <summary>
+          <span class="system-health-item-name">${escapeHtml(row.name)}</span>
+          <span class="system-health-badge is-${escapeHtml(row.status)}">${escapeHtml(statusLabel[row.status] || row.status)}</span>
+          <span class="system-health-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="system-health-item-detail">
+          <p>${escapeHtml(row.detail)}</p>
+          ${row.action ? `<p class="system-health-next-step"><strong>แนะนำ</strong> ${escapeHtml(row.action)}</p>` : ""}
+        </div>
+      </details>`;
+    const attention = rows.filter((row) => ["warn", "error"].includes(row.status))
+      .sort((a, b) => Number(b.status === "error") - Number(a.status === "error"));
+    const passed = rows.filter((row) => row.status === "ok");
+    body.innerHTML = [
+      attention.length ? `<section class="system-health-group"><h2>ต้องตรวจต่อ ${attention.length.toLocaleString("th-TH")} รายการ</h2>${attention.map(renderItem).join("")}</section>` : "",
+      passed.length ? `<section class="system-health-group"><h2>${attention.length ? "ผ่าน" : "ผ่านทั้งหมด"} ${passed.length.toLocaleString("th-TH")} รายการ</h2>${passed.map(renderItem).join("")}</section>` : "",
+      ...rows.filter((row) => row.status === "pending").map(renderItem)
+    ].join("");
   };
 
   const setStatus = (text, tone = "") => {
@@ -246,7 +291,7 @@
       ...(Array.isArray(profile.positions)
         ? profile.positions.map((item) => item?.yy || item?.positionCodeYY || item?.divisionCodeYY)
         : [])
-    ].map((item) => normalizeText(item).padStart(2, "0"));
+    ].map(normalizeText).filter(Boolean).map((item) => item.padStart(2, "0"));
     const position = normalizeText(profile.position);
     return (
       (window.sgcuSystemAdminAccess?.isAdmin(profileEmail) || window.sgcuSystemAdminAccess?.isLegacyHead(profileEmail)) ||
@@ -275,6 +320,10 @@
         return makeRow("สิทธิ์ staff profile", "warn", `อ่าน ${collection}/${staffEmail} ได้ แต่ยังไม่มี document`, "ให้หัวหน้าสตาฟตรวจ staffProfiles ของอีเมลนี้");
       }
       const data = snap.data() || {};
+      const hasSystemAccess = Boolean(
+        window.sgcuSystemAdminAccess?.isAdmin(staffEmail) ||
+        window.sgcuSystemAdminAccess?.isLegacyHead(staffEmail)
+      );
       const isHead = isHeadStaffProfile(data, staffEmail);
       const role = normalizeRoleLabel(data.role);
       const status = normalizeText(data.status || "active").toLowerCase();
@@ -295,12 +344,13 @@
         `role=${role}`,
         `status=${status || "-"}`,
         `position=${position}`,
-        `allowedPages=${formatList(normalizedPages)}`
+        `allowedPages=${formatList(normalizedPages)}`,
+        ...(hasSystemAccess ? ["systemAccess=ผู้ดูแลระบบ/หัวหน้าสตาฟ"] : [])
       ].join(" | ");
       if (status && status !== "active" && status !== "approved") {
         return makeRow("สิทธิ์ staff profile", "warn", details, "ตรวจสถานะ profile ว่ายังใช้งานได้หรือไม่");
       }
-      if (!hasStaffSignal) {
+      if (!hasStaffSignal && !hasSystemAccess) {
         return makeRow("สิทธิ์ staff profile", "warn", details, "เติม role, positionCodeYY, divisionCodeYY หรือ positions ให้ profile");
       }
       if (!normalizedPages.length && !isHead) {
@@ -493,16 +543,7 @@
       return makeRow(`ตรวจรายการที่ ${index + 1}`, "error", toErrorMessage(result.reason), "แจ้งผู้ดูแลระบบพร้อมสรุปนี้");
     });
 
-    const errorCount = state.rows.filter((row) => row.status === "error").length;
-    const warnCount = state.rows.filter((row) => row.status === "warn").length;
-    setStatus(
-      errorCount
-        ? `ตรวจเสร็จ พบผิดปกติ ${errorCount.toLocaleString("th-TH")} รายการ`
-        : warnCount
-          ? `ตรวจเสร็จ มี ${warnCount.toLocaleString("th-TH")} รายการที่ควรตรวจต่อ`
-          : "ตรวจเสร็จ ระบบหลักพร้อมใช้งาน",
-      errorCount ? "error" : warnCount ? "warn" : "ok"
-    );
+    setStatus("");
     state.running = false;
     if (runBtn) runBtn.disabled = false;
     render();

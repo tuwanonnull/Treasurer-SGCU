@@ -191,7 +191,21 @@ html[data-theme=dark] .staff-account-workspace .representative-person[aria-press
 #staffAccountReviewDialog > .staff-account-status-footer { flex:0 0 auto; margin:12px 0 0; padding:12px 0 0; border-top:1px solid var(--theme-border); }
 @media(max-width:768px) {
 #staffAccountReviewDialog[open] { max-height:calc(100dvh - 16px); }
-#staffAccountReviewDialog > .staff-account-review-content { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+#staffAccountReviewDialog > .staff-account-review-content {
+  flex:1 1 auto;
+  min-height:0;
+  grid-auto-rows:max-content;
+  align-content:start;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+/* The shared representative layout clips nested panes; this sheet scrolls as one. */
+#staffAccountReviewDialog .staff-account-workspace {
+  min-height:auto;
+  overflow:visible;
+}
+#staffAccountReviewDialog .staff-account-selected { flex:0 0 auto; overflow:visible; }
 #staffAccountReviewDialog > .staff-account-status-footer { margin-top:10px; padding-top:10px; }
 }
 #staffAccountReviewDialog .representative-person { grid-template-rows:auto 1fr; }

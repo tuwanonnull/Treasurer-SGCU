@@ -59,6 +59,16 @@ try{
  await expect(page.locator('#staffAccountReviewDelete')).toBeHidden();
  await page.screenshot({path:'.local/system-admin-qa/staff-account-production-desktop.png'});
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'.local/system-admin-qa/staff-account-production-mobile.png'});
+ // Mobile uses one scrolling content area; the shared workspace must not clip it.
+ const mobileContent=page.locator('#staffAccountReviewDialog > .staff-account-review-content');
+ await page.setViewportSize({width:390,height:600});
+ const scrollBefore=await mobileContent.evaluate(el=>({height:el.clientHeight,total:el.scrollHeight}));
+ assert(scrollBefore.total>scrollBefore.height,'Mobile account details must expose their full content to scrolling');
+ await mobileContent.hover();await page.mouse.wheel(0,2000);
+ await expect.poll(()=>mobileContent.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await expect(page.locator('#staffAccountAddPosition')).toBeInViewport();
+ await mobileContent.evaluate(el=>el.scrollTop=0);
+ await page.setViewportSize({width:390,height:844});
  assert(await page.locator('#staffAccountReviewDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
  await page.locator('#staffAccountReviewMore').click();
  await expect(page.locator('#staffAccountReviewMoreOptions')).toBeInViewport();

@@ -420,26 +420,107 @@ body.has-dashboard-floating-filter {
   color: #b91c1c;
 }
 
-.system-health-table-wrapper {
-  max-height: min(68vh, 680px);
+/* Compact disclosure rows keep diagnostic values available without a wide table. */
+.page-view[data-page="system-data-staff"] {
+  --health-border: #e8eaf0;
+  --health-muted: #64748b;
+  --health-surface: #f8fafc;
 }
-
-.system-health-table th,
-.system-health-table td {
-  vertical-align: top;
+.system-health-panel { margin-top: 24px; }
+.system-health-panel > .panel-header { gap: 16px; flex-wrap: wrap; }
+.system-health-results { min-width: 0; }
+.system-health-group + .system-health-group { margin-top: 28px; }
+.system-health-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 12px;
+  font-size: 14px;
+  font-weight: 700;
 }
-
-.system-health-table td:nth-child(1) {
-  min-width: 180px;
-  font-weight: 600;
+.system-health-group h2 > span {
+  color: var(--health-muted);
+  font-size: 12px;
+  font-weight: 500;
 }
-
-.system-health-table td:nth-child(3),
-.system-health-table td:nth-child(4) {
-  min-width: 240px;
-  white-space: normal;
+.system-health-group-hint, .system-health-empty {
+  color: var(--health-muted);
+  font-size: 12px;
+  margin: -4px 0 14px;
+}
+.system-health-item { border-bottom: 1px solid var(--health-border); }
+.system-health-item summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 4px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.system-health-item summary::-webkit-details-marker { display: none; }
+.system-health-item summary:hover { background: var(--health-surface); }
+.system-health-item summary:focus-visible { outline: 2px solid #db2777; outline-offset: 2px; }
+.system-health-item-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.system-health-chevron { color: var(--health-muted); text-align: center; transition: transform 240ms ease; }
+.system-health-item[open] .system-health-chevron { transform: rotate(180deg); }
+.system-health-item[data-expanding="false"] .system-health-chevron { transform: rotate(0); }
+@media (prefers-reduced-motion: reduce) {
+  .system-health-chevron { transition: none; }
+}
+.system-health-item-detail {
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  background: var(--health-surface);
+  border-radius: 10px;
+  color: var(--health-muted);
+  font-size: 13px;
+  line-height: 1.7;
   overflow-wrap: anywhere;
-  line-height: 1.45;
+}
+.system-health-item-detail p { margin: 0; }
+.system-health-item-detail .system-health-next-step { margin-top: 8px; }
+.system-health-next-step strong { font-weight: 600; margin-right: 6px; }
+html[data-theme="dark"] .page-view[data-page="system-data-staff"] {
+  --health-border: var(--preview-border, #334155);
+  --health-muted: var(--preview-muted, #a8b3c4);
+  --health-surface: var(--preview-surface, #1e293b);
+}
+html[data-theme="dark"] #systemHealthStatus[data-tone="ok"] { color: #91e3b5; }
+html[data-theme="dark"] #systemHealthStatus[data-tone="warn"] { color: #f5d18a; }
+html[data-theme="dark"] #systemHealthStatus[data-tone="error"] { color: #ffb4b4; }
+.page-view[data-page="system-data-staff"] .system-health-summary {
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.page-view[data-page="system-data-staff"] .system-health-summary-card {
+  min-height: 96px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.system-health-summary-label::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #94a3b8;
+  vertical-align: middle;
+}
+.system-health-summary-card.is-ok .system-health-summary-label::before { background: #10b981; }
+.system-health-summary-card.is-warn .system-health-summary-label::before { background: #f59e0b; }
+.system-health-summary-card.is-error .system-health-summary-label::before { background: #ef4444; }
+@media (max-width: 600px) {
+  .page-view[data-page="system-data-staff"] .system-health-summary { gap: 8px; }
+  .page-view[data-page="system-data-staff"] .system-health-summary-card { padding: 14px 10px; min-height: 84px; }
+  .system-health-summary-label { font-size: 11px; }
+  .system-health-summary-card strong { font-size: 24px; }
+  .system-health-item summary { gap: 8px; padding-block: 14px; }
+  .system-health-item-name { font-size: 13px; }
+  .system-health-item-detail { padding: 12px; }
 }
 
 .system-health-badge {

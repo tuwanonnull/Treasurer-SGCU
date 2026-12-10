@@ -576,18 +576,18 @@
       <!-- ============ SYSTEM DATA (STAFF) ============ -->
       <section class="page-view" data-page="system-data-staff">
         <div class="page">
-          <div class="page-header-flex"><div><h1 class="page-title">Health Check</h1></div></div>
+          <div class="page-header-flex"><div><h1 class="page-title">Health Check</h1><p class="page-subtitle">ภาพรวมความพร้อมของระบบและการเชื่อมต่อ</p></div></div>
 
           <div id="systemHealthSummary" class="system-health-summary system-data-main-panel" data-system-data-panel="health" aria-live="polite" data-view-transition>
-            <div class="system-health-summary-card">
+            <div class="system-health-summary-card is-ok">
               <span class="system-health-summary-label">ผ่าน</span>
               <strong id="systemHealthOkCount">0</strong>
             </div>
-            <div class="system-health-summary-card">
+            <div class="system-health-summary-card is-warn">
               <span class="system-health-summary-label">ควรตรวจต่อ</span>
               <strong id="systemHealthWarnCount">0</strong>
             </div>
-            <div class="system-health-summary-card">
+            <div class="system-health-summary-card is-error">
               <span class="system-health-summary-label">ผิดปกติ</span>
               <strong id="systemHealthErrorCount">0</strong>
             </div>
@@ -596,7 +596,7 @@
           <section class="panel section-appear section-delay-1 system-health-panel system-data-main-panel" data-system-data-panel="health" data-view-transition>
             <header class="panel-header">
               <div>
-                <div class="panel-title">Health Check</div>
+                <div class="panel-title">ผลการตรวจระบบ</div>
                 <div id="systemHealthCaption" class="panel-caption">กดตรวจระบบเพื่อดูว่าส่วนสำคัญพร้อมใช้งานหรือมีจุดที่ต้องแก้</div>
               </div>
               <div class="system-health-actions">
@@ -605,20 +605,8 @@
               </div>
             </header>
             <div id="systemHealthStatus" class="form-message" hidden></div>
-            <div class="table-wrapper system-health-table-wrapper">
-              <table id="systemHealthTable" class="system-health-table">
-                <thead>
-                  <tr>
-                    <th>ส่วนที่ตรวจ</th>
-                    <th>สถานะ</th>
-                    <th>รายละเอียด</th>
-                    <th>สิ่งที่ควรทำ</th>
-                  </tr>
-                </thead>
-                <tbody id="systemHealthTableBody">
-                  <tr><td colspan="4">ยังไม่ได้ตรวจระบบ</td></tr>
-                </tbody>
-              </table>
+            <div id="systemHealthTableBody" class="system-health-results" aria-busy="false">
+              <p class="system-health-empty">กดตรวจระบบเพื่อเริ่มตรวจสอบการเชื่อมต่อ</p>
             </div>
           </section>
 

@@ -19,7 +19,11 @@ try {
       document.querySelector('[data-mobile-bottom-nav="general"]').style.display = mode === 'staff' ? 'none' : '';
       document.querySelector('[data-mobile-bottom-nav="staff"]').style.display = mode === 'staff' ? '' : 'none';
       renderStaffModeFeedback(mode, true, true, snapshot);
-      return { snapshot: !!snapshot, animations: document.getAnimations().filter(a => a.id === 'staff-mode-item').length };
+      return {
+        snapshot: !!snapshot,
+        animations: document.getAnimations().filter(a => a.id === 'staff-mode-item').length,
+        visibleSlots: [...document.querySelectorAll('.mobile-bottom-role > a')].filter(item => item.getClientRects().length).length
+      };
     };
   });
   for (const standalone of [false, true]) {
@@ -27,7 +31,16 @@ try {
     for (const mode of ['staff', 'normal', 'staff']) {
       const result = await page.evaluate(mode => window.switchMode(mode), mode);
       assert.equal(result.snapshot, false, 'Mobile must not copy computed styles into a snapshot');
-      assert.equal(result.animations, 4, 'Each incoming touch slot must animate, including rapid switches');
+      assert.ok(result.visibleSlots > 0);
+      assert.equal(result.animations, result.visibleSlots, 'Each incoming touch slot must animate, including rapid switches');
+      const retained = await page.evaluate(mode => {
+        const before = document.getAnimations().filter(a => a.id === 'staff-mode-item');
+        renderStaffModeFeedback(mode, true);
+        renderStaffModeFeedback(mode, true);
+        const after = document.getAnimations().filter(a => a.id === 'staff-mode-item');
+        return before.length === after.length && before.every(animation => after.includes(animation));
+      }, mode);
+      assert.equal(retained, true, 'Same-mode refreshes must preserve running animations without restarting them');
       const frames = await page.evaluate(() => {
         const animations = document.getAnimations().filter(a => a.id === 'staff-mode-item');
         for (const a of animations) { a.pause(); a.currentTime = 80; }

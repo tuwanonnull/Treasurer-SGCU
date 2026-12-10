@@ -3053,27 +3053,26 @@ body.directory-filter-open { overflow: hidden; }
   }
 }
 
-@media (min-width: 721px) {
-  #loginProfileStudentFields .borrow-form-field:has(> #loginProfileStudentIdDisplay:not([hidden])) {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    padding: 0;
-    border-bottom: 0;
-  }
-  #loginProfileStudentFields .borrow-form-field:has(> #loginProfileStudentIdDisplay:not([hidden])) > .login-label {
-    display: block;
-    margin-right: 0;
-  }
-  #loginProfileStudentFields .borrow-form-field:has(> #loginProfileStudentIdDisplay:not([hidden])) > .login-label::after {
-    content: none;
-  }
-  #loginProfileStudentIdDisplay:not([hidden]) {
-    display: block;
-    min-height: 41px;
-    padding: 9px 0;
-    border-bottom: 1px solid var(--preview-border, #e5e7eb);
-  }
+/* Keep the student number below its label on mobile as well as desktop. */
+#loginProfileStudentFields .borrow-form-field:has(> #loginProfileStudentIdDisplay:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0;
+  border-bottom: 0;
+}
+#loginProfileStudentFields .borrow-form-field:has(> #loginProfileStudentIdDisplay:not([hidden])) > .login-label {
+  display: block;
+  margin-right: 0;
+}
+#loginProfileStudentFields .borrow-form-field:has(> #loginProfileStudentIdDisplay:not([hidden])) > .login-label::after {
+  content: none;
+}
+#loginProfileStudentIdDisplay:not([hidden]) {
+  display: block;
+  min-height: 41px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--preview-border, #e5e7eb);
 }
 
 @media (max-width: 720px) {

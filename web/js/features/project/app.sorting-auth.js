@@ -1604,7 +1604,11 @@ function captureStaffModeMenu() {
   return snapshot.childElementCount ? snapshot : null;
 }
 
+let staffModeFeedbackMode = null;
+
 function renderStaffModeFeedback(mode, available, animateMenu = false, snapshot = null) {
+  const sameMode = staffModeFeedbackMode === mode;
+  staffModeFeedbackMode = mode;
   const toggle = document.getElementById("staffModeToggle");
   const feedback = document.getElementById("staffModeFeedback");
   if (toggle) toggle.dataset.mode = mode;
@@ -1615,6 +1619,9 @@ function renderStaffModeFeedback(mode, available, animateMenu = false, snapshot 
     feedback.hidden = !available;
     if (available) feedback.textContent = `ขณะนี้อยู่ในโหมด${mode === "staff" ? "สตาฟ" : "ทั่วไป"}`;
   }
+  // Background profile/count refreshes must not interrupt the current transition.
+  if (sameMode && available && !animateMenu &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.querySelectorAll("[data-staff-mode-snapshot]").forEach(old => old.remove());
   const items = Array.from(document.querySelectorAll(
     ".desktop-nav-role > a, .desktop-nav-role > .nav-group > .nav-group-toggle, .desktop-nav-role > .nav-group.is-single > .nav-group-menu > a, .mobile-bottom-role > a"
