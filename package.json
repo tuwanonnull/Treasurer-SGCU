@@ -43,7 +43,10 @@
     "budget-codes:local": "node tools/emulator/budget-codes/start.mjs",
     "test:budget-codes:local": "node tools/tests/test-budget-code-emulator.mjs",
     "preview:annual": "firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.annual-preview.json \"node tools/preview/serve-staff-years-preview.mjs\"",
-    "preview:acceptance": "npm run build && firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.acceptance-preview.json \"node tools/preview/serve-acceptance-preview.mjs\""
+    "preview:acceptance": "npm run build && firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.acceptance-preview.json \"node tools/preview/serve-acceptance-preview.mjs\"",
+    "test:retention": "npm --prefix functions test && node tools/retention/test-ui.mjs",
+    "test:retention:emulator": "firebase emulators:exec --only firestore --project demo-retention --config firebase.retention-test.json 'node tools/retention/test-emulator.mjs'",
+    "preview:retention": "firebase emulators:exec --only firestore --project demo-retention-preview --config firebase.retention-test.json 'node tools/retention/serve-preview.mjs'"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1"

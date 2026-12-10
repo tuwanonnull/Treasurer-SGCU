@@ -1,3 +1,4 @@
+import {livePosition} from './retention-policy.js';
 import { createHash } from 'node:crypto';
 import {validateSignerNameParts,matchingSignerNameParts} from './document-signer-names.js';
 const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
@@ -11,7 +12,7 @@ export function canManageAcademicYear(profile, year) {
   if (!profile || profile.active === false || profile.disabled === true) return false;
   const positions = Array.isArray(profile.positions) && profile.positions.length ? profile.positions : [{...(profile.active===false?{active:false}:{}),...(profile.revoked===true?{revoked:true}:{}),...(profile.revokedAt?{revokedAt:profile.revokedAt}:{}),name:profile.position,code:profile.positionCode,academicYear:profile.academicYear}];
   return positions.some(position => {
-    if (position.active === false || position.revoked === true || position.revokedAt) return false;
+    if (!livePosition(position)) return false;
     const code = /^(?:SGCU)(\d{2})\.10\.(\d{2})\.(\d{2})-\d{3,}$/.exec(position.code || position.positionCode || '');
     const fromCode = code ? '25' + code[1] : '';
     const explicit = position.academicYear;

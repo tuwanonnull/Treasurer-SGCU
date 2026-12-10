@@ -1230,10 +1230,15 @@ function resolveStaffDivisionCodeYY(profile) {
   return "";
 }
 
+function retentionPositionIsActive(entry) {
+  const expiry = typeof entry?.retentionExpiresAt?.toMillis === 'function' ? entry.retentionExpiresAt.toMillis() : typeof entry?.retentionExpiresAt?.seconds === 'number' ? entry.retentionExpiresAt.seconds * 1000 : Date.parse(entry?.retentionExpiresAt || '');
+  return !entry?.retentionSuspended && entry?.active !== false && !entry?.revoked && !entry?.revokedAt && (!Number.isFinite(expiry) || expiry > Date.now());
+}
 function resolveStaffDivisionCodesYY(profile) {
   const codes = new Set();
   const positions = Array.isArray(profile?.positions) ? profile.positions : [];
   positions.forEach((entry) => {
+    if (!retentionPositionIsActive(entry)) return;
     const byField = normalizeDivisionCodeYY(entry?.yy || entry?.positionCodeYY || entry?.divisionCodeYY || "");
     if (byField) {
       codes.add(byField);
@@ -1308,6 +1313,7 @@ function isCurrentRepresentativeAcademicYear(item = {}) {
 }
 
 function isHeadStaffProfile(profile) {
+  if (profile?.retentionNoActivePositions && !window.sgcuSystemAdminAccess?.isAdmin(profile?.email)) return false;
   if (window.sgcuSystemAdminAccess?.isAdmin(profile?.email)) return true;
   const positionText = (profile?.position || "").toString().trim().replace(/\s+/g, " ");
   if (positionText === "เหรัญญิก" || positionText === "เลขานุการฝ่ายเหรัญญิก") return true;
@@ -1384,6 +1390,7 @@ function findAllowedPagesFromPositionCatalog(positionName, yy, zz) {
 }
 
 function getAllowedStaffPagesByProfile(profile) {
+  if (profile?.retentionNoActivePositions && !window.sgcuSystemAdminAccess?.isAdmin(profile?.email)) return new Set(["login"]);
   if (isHeadStaffProfile(profile)) return new Set(STAFF_FULL_ACCESS_PAGES);
 
   // Account controls, including the mode switch, are shared by all staff roles.
@@ -1392,6 +1399,8 @@ function getAllowedStaffPagesByProfile(profile) {
     .forEach((page) => merged.add(page));
   const positions = Array.isArray(profile?.positions) ? profile.positions : [];
   positions.forEach((entry) => {
+    const expiry = typeof entry?.retentionExpiresAt?.toMillis === 'function' ? entry.retentionExpiresAt.toMillis() : typeof entry?.retentionExpiresAt?.seconds === 'number' ? entry.retentionExpiresAt.seconds * 1000 : Date.parse(entry?.retentionExpiresAt || '');
+    if (entry.retentionSuspended || entry.active === false || entry.revoked || entry.revokedAt || (Number.isFinite(expiry) && expiry <= Date.now())) return;
     const yy = normalizeDivisionCodeYY(entry?.yy || entry?.positionCodeYY || entry?.divisionCodeYY || "");
     const zz = normalizeDivisionCodeYY(entry?.zz || entry?.positionCodeZZ || entry?.levelCodeZZ || "");
     const catalogPages = findAllowedPagesFromPositionCatalog(entry?.name || entry?.position || "", yy, zz);
@@ -1514,6 +1523,7 @@ function getStaffProfileByEmail(email) {
   const hasRealProfile = staffEmails.has(normalized);
   if (!isOverrideHead && !hasRealProfile && !isCurrentUserApproved) return null;
   const profile = staffProfilesByEmail[normalized] || {};
+  if (profile.retentionNoActivePositions && !isOverrideHead) return null;
   if (isOverrideHead) {
     return {
       email: normalized,
@@ -2323,6 +2333,9 @@ function initAuthUI() {
           positionCodeYY: remoteDivisionCodeYY,
           allowedPages: normalizeAllowedStaffPages(data.allowedPages, remoteDivisionCodeYY),
           positions: remotePositions,
+          retentionNoActivePositions: data.retentionNoActivePositions === true,
+          retentionAccessExpiresAt: data.retentionAccessExpiresAt || null,
+          retentionHeadExpiresAt: data.retentionHeadExpiresAt || null,
           approvedAt: data.approvedAt || null
         };
 

@@ -470,6 +470,9 @@ function renderOrgStructure(rows, staffProfileDocs = null) {
         positionCode: (item?.positionCode || "").toString().trim(),
         divisionCodeYY: (item?.divisionCodeYY || item?.positionCodeYY || "").toString().trim(),
         positionCodeYY: (item?.positionCodeYY || item?.divisionCodeYY || "").toString().trim(),
+        retentionNoActivePositions: item?.retentionNoActivePositions === true,
+        retentionAccessExpiresAt: item?.retentionAccessExpiresAt || null,
+        retentionHeadExpiresAt: item?.retentionHeadExpiresAt || null,
         positions: Array.isArray(item?.positions) ? item.positions : []
       };
     }

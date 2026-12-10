@@ -1,4 +1,5 @@
 import {deriveBorrowAcademicYears, deriveBudgetAcademicYears, deriveAnnualServiceYears} from './borrow-year-access.js';
+import {livePosition,expiryCeiling} from './retention-policy.js';
 import {isDeepStrictEqual} from 'node:util';
 import {canManageAcademicYear,validAcademicYear} from './academic-years.js';
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
@@ -28,8 +29,14 @@ function normalizePosition(p){
 }
 export const derive=rawPositions=>{
  const positions=rawPositions.map(p=>{const m=/^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-\d{3,}$/.exec(p.code||'');return m?{...p,yy:m[2],zz:m[3]}:p});
- const primary=positions[0],match=/^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-(\d{3,})$/.exec(primary?.code||'');
- return {positions,borrowAcademicYears:deriveBorrowAcademicYears(positions),budgetAcademicYears:deriveBudgetAcademicYears(positions),headAcademicYears:deriveAnnualServiceYears(positions),role:positions.length?(positions.some(p=>p.yy==='00')?'0':'1'):'',position:primary?.name||'',positionCode:primary?.code||'',positionCodeXX:match?.[1]||'',positionCodeYY:primary?.yy||'',positionCodeZZ:primary?.zz||'',positionCodeAAA:match?.[4]||'',divisionCodeYY:primary?.yy||'',divisionCodesYY:[...new Set(positions.map(p=>p.yy).filter(Boolean))],allowedPages:[...new Set(positions.flatMap(p=>p.allowedPages||[]))],sourceApplicationId:primary?.sourceApplicationId||''};
+ const live=positions.filter(p=>livePosition(p));
+ const heads=live.filter(p=>p.yy==='00'||['หัวหน้าสตาฟ','เหรัญญิก'].includes(p.name));
+ const yearExpiry={};
+ for(const [field,deriveYears] of Object.entries({borrowAcademicYears:deriveBorrowAcademicYears,budgetAcademicYears:deriveBudgetAcademicYears,headAcademicYears:deriveAnnualServiceYears})){
+  yearExpiry[field]=Object.fromEntries(deriveYears(live).map(year=>[year,expiryCeiling(live.filter(p=>deriveYears([p]).includes(year)))]));
+ }
+ const primary=live[0],match=/^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-(\d{3,})$/.exec(primary?.code||'');
+ return {positions,retentionAccessExpiresAt:expiryCeiling(live),retentionHeadExpiresAt:expiryCeiling(heads),retentionYearExpiry:yearExpiry,borrowAcademicYears:deriveBorrowAcademicYears(positions),budgetAcademicYears:deriveBudgetAcademicYears(positions),headAcademicYears:deriveAnnualServiceYears(positions),retentionNoActivePositions:live.length===0,role:live.length?(live.some(p=>p.yy==='00')?'0':'1'):'',position:primary?.name||'',positionCode:primary?.code||'',positionCodeXX:match?.[1]||'',positionCodeYY:primary?.yy||'',positionCodeZZ:primary?.zz||'',positionCodeAAA:match?.[4]||'',divisionCodeYY:primary?.yy||'',divisionCodesYY:[...new Set(live.map(p=>p.yy).filter(Boolean))],allowedPages:[...new Set(live.flatMap(p=>p.allowedPages||[]))],sourceApplicationId:primary?.sourceApplicationId||''};
 };
 const profileFields=new Set(['email','name','nick','positions','role','position','positionCode','positionCodeXX','positionCodeYY','positionCodeZZ','positionCodeAAA','divisionCodeYY','divisionCodesYY','allowedPages','sourceApplicationId','approvedByUid','approvedByEmail','approvedAt','revokedAt','updatedAt','deletedApplicationId','active','disabled']);
 const applicationFields=new Set(['status','reviewedAt','reviewedByUid','reviewedByEmail','reviewedNote','approvedPosition','approvedPositionCode','academicYear','updatedAt']);
@@ -79,6 +86,7 @@ export async function mutateStaffYears(header,input,{auth,db,timestamp}){
      // Preserve unchanged records byte-for-byte, even old shapes/metadata.
      if(existing&&isDeepStrictEqual(authority(existing),authority(candidate))){after.push(existing);keys.add(key(existing));continue;}
      const next=normalizePosition(candidate),year=positionYear(next);
+     for(const field of ['retentionStartedAt','retentionExpiresAt','retentionSuspended','retentionHold'])if(existing&&Object.hasOwn(existing,field))next[field]=existing[field];
      if(!allowedYear(year)||(existing&&!allowedYear(positionYear(existing))))fail(403,'แก้ตำแหน่งได้เฉพาะปีที่ตนเป็นหัวหน้าสตาฟหรือเหรัญญิก');
      if(keys.has(key(next)))fail(400,'ตำแหน่งซ้ำ');keys.add(key(next));changedYears.add(year);after.push(next);
     }

@@ -487,6 +487,8 @@
       staffUpdatedBy: actorEmail,
       updatedAt: firestore.serverTimestamp()
     };
+    if ([STATUS_RETURNED, STATUS_REJECTED, STATUS_CANCELLED].includes(targetStatus)) payload.closedAt = firestore.serverTimestamp();
+    else payload.closedAt = null;
     if (hasPickupDatePatch && nextPickupDate && nextPickupDate !== requestItem?.pickupDate) {
       payload.pickupDate = nextPickupDate;
       if (!requestItem?.borrowProjectId) payload.academicYear = getBorrowAcademicYearBE(nextPickupDate);

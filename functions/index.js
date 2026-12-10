@@ -338,3 +338,5 @@ export {budgetRequests} from './budget-requests-cloud.js';
 export {budgetRounds} from './budget-rounds-cloud.js';
 
 export {syncStaffAccounts} from './staff-accounts-cloud.js';
+
+export {retention,expireRetainedData} from "./retention-cloud.js";

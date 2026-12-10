@@ -1,7 +1,8 @@
+import {livePosition} from './retention-policy.js';
 // Derived only on the server from validated annual positions. Clients cannot edit this field.
 export function deriveAnnualServiceYears(positions = [], pages = []) {
   const years = positions.flatMap(position => {
-    if (position.active === false || position.revoked === true || position.revokedAt) return [];
+    if (!livePosition(position)) return [];
     const match = /^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-\d+$/.exec(position.code || position.positionCode || '');
     const year = String(position.academicYear || (match ? '25' + match[1] : ''));
     if (!/^25\d{2}$/.test(year) || (match && year !== '25' + match[1])) return [];

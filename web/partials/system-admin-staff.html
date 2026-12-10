@@ -91,6 +91,39 @@
           <button id="systemAdminHistoryMore" class="btn-ghost" type="button" hidden>โหลดประวัติเพิ่ม</button>
         </div>
       </div>
+      <section id="retentionAdmin" class="panel" hidden aria-labelledby="retentionAdminTitle">
+        <h2 id="retentionAdminTitle" class="panel-title">การเก็บรักษาข้อมูล</h2>
+        <p class="panel-caption">ลบตามกำหนดโดยไม่ต้องเปิดดูรายงาน เก็บบันทึกการลบ 2 ปี บันทึกนี้ใช้กู้ข้อมูลไม่ได้</p>
+        <p id="retentionAdminStatus" role="status" aria-live="polite"></p>
+        <button type="button" class="btn-ghost" data-retention-mode="preview">ตรวจสอบอย่างเดียว</button>
+        <button type="button" class="btn-primary" data-retention-mode="enabled">เปิดลบอัตโนมัติ</button>
+        <button type="button" class="btn-ghost" data-retention-mode="paused">หยุดลบ</button>
+        <button id="retentionAdminRefresh" type="button" class="btn-ghost">รีเฟรชประวัติ</button>
+        <form id="retentionHoldForm">
+          <label for="retentionCollection">ประเภทข้อมูล</label>
+          <select id="retentionCollection">
+            <option value="borrowAssetRequests">คำขอยืมคืน</option><option value="meetingRoomBookings">จองห้องประชุม</option>
+            <option value="borrowProjects">โครงการยืม</option><option value="staffProfiles">ข้อมูลสตาฟ</option><option value="staffApplications">คำขอสมัครสตาฟ</option>
+            <option value="organizationRepresentativeApplications">ผู้แทนองค์กร</option><option value="authEmailAccess">คำขอเข้าระบบ</option>
+            <option value="budgetApprovalRequests">คำของบประมาณ</option><option value="budgetMeetings">ประชุมงบประมาณ</option><option value="budgetMeetingPolls">ผลโหวต</option>
+            <option value="auditLogs">ประวัติการกระทำ</option><option value="staffYearAudit">ประวัติตำแหน่งรายปี</option><option value="academicYearAudit">ประวัติปีการศึกษา</option>
+            <option value="systemAdminAudit">ประวัติแอดมิน</option><option value="retentionAudit">ประวัติการลบ</option>
+          </select>
+          <button id="retentionPreview" type="button" class="btn-ghost">ดูรายการและกำหนดลบ</button>
+          <p id="retentionPreviewStatus" role="status"></p><ul id="retentionPreviewList"></ul>
+          <button id="retentionPreviewMore" type="button" class="btn-ghost" hidden>ดูรายการเพิ่มเติม</button>
+          <label for="retentionHoldPath">รหัสรายการ (ข้อมูลสตาฟใช้อีเมล)</label>
+          <input id="retentionHoldPath" required>
+          <label><input id="retentionHoldValue" type="checkbox" checked>พักการลบระหว่างตรวจสอบ</label>
+          <button type="submit" class="btn-ghost">บันทึก</button>
+        </form>
+        <form id="retentionBudgetCloseForm">
+          <label for="retentionBudgetId">รหัสคำของบประมาณที่ดำเนินการเสร็จแล้ว</label><input id="retentionBudgetId" required>
+          <button type="submit" class="btn-ghost">บันทึกปิดเรื่อง เริ่มนับ 2 ปี</button>
+        </form>
+        <ol id="retentionHistory" aria-label="ประวัติการลบข้อมูล"></ol>
+        <button id="retentionHistoryMore" type="button" class="btn-ghost" hidden>โหลดประวัติเพิ่ม</button>
+      </section>
     </section>
   </div>
 </section>

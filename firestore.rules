@@ -70,8 +70,21 @@ service cloud.firestore {
       return /databases/$(database)/documents/staffProfiles/$(userEmail());
     }
 
+    function preserveRetentionHold() {
+      return request.method == 'create'
+        ? request.resource.data.get('retentionHold', false) == false
+        : request.resource.data.get('retentionHold', false) == resource.data.get('retentionHold', false);
+    }
+    function retentionAccessValid(profile) {
+      return profile.get("retentionNoActivePositions", false) != true &&
+        (profile.get("retentionAccessExpiresAt", null) == null || profile.retentionAccessExpiresAt > request.time);
+    }
+    function retentionYearValid(profile, field, year) {
+      let expiry = profile.get("retentionYearExpiry", {}).get(field, {}).get(year, null);
+      return retentionAccessValid(profile) && (expiry == null || expiry > request.time);
+    }
     function hasStaffProfile() {
-      return signedIn() && exists(staffProfilePath());
+      return signedIn() && exists(staffProfilePath()) && retentionAccessValid(get(staffProfilePath()).data);
     }
 
     function staffProfile() {
@@ -102,6 +115,7 @@ service cloud.firestore {
       return isBootstrapHeadStaff() ||
         (
           hasStaffProfile() &&
+          (staffProfile().get("retentionHeadExpiresAt", null) == null || staffProfile().retentionHeadExpiresAt > request.time) &&
           (
             staffProfile().role == "0" ||
             staffProfile().positionCodeYY == "00" ||
@@ -176,10 +190,10 @@ service cloud.firestore {
     }
 
     function profileHasStaffPageAccessAny(profile, pages) {
-      return profileIsHeadStaff(profile) ||
+      return retentionAccessValid(profile) && (profileIsHeadStaff(profile) ||
         profilePageListHasAny(profile, pages) ||
         profilePositionsHaveAnyPageAccessForProfile(profile, pages) ||
-        !profileOrPositionsHaveExplicitPageListForProfile(profile);
+        !profileOrPositionsHaveExplicitPageListForProfile(profile));
     }
 
     function profileOrPositionsHaveExplicitPageListForProfile(profile) {
@@ -289,7 +303,8 @@ service cloud.firestore {
     }
 
     function positionPageListHasAccess(position, page) {
-      return position is map &&
+      return position is map && position.get("retentionSuspended", false) != true &&
+        (position.get("retentionExpiresAt", null) == null || position.retentionExpiresAt > request.time) &&
         (
           profilePageListHasAccess(position, page) ||
           (
@@ -310,7 +325,8 @@ service cloud.firestore {
     }
 
     function positionPageListHasAny(position, pages) {
-      return position is map &&
+      return position is map && position.get("retentionSuspended", false) != true &&
+        (position.get("retentionExpiresAt", null) == null || position.retentionExpiresAt > request.time) &&
         (
           profilePageListHasAny(position, pages) ||
           (
@@ -539,6 +555,12 @@ service cloud.firestore {
         request.resource.data.timestamp == request.time;
     }
 
+    match /retentionSettings/{id} { allow read, write: if false; }
+    match /retentionAudit/{id} { allow read, write: if false; }
+    match /retentionRuns/{id} { allow read, write: if false; }
+    match /retentionCursors/{id} { allow read, write: if false; }
+    match /staffRetentionNotices/{id} { allow read, write: if false; }
+
     match /userProfiles/{uid} {
       allow read: if isOwnerByUid(uid) || isStaff();
       allow create, update: if isOwnerByUid(uid) &&
@@ -648,7 +670,7 @@ service cloud.firestore {
       allow read: if isStaff() ||
         isOwnerByUid(resource.data.applicantUid) ||
         isOwnerByEmail(resource.data.applicantEmail);
-      allow update: if canManageAnnualService(resource.data.get("academicYear", ""), "headAcademicYears") &&
+      allow update: if preserveRetentionHold() && canManageAnnualService(resource.data.get("academicYear", ""), "headAcademicYears") &&
         canManageAnnualService(request.resource.data.get("academicYear", ""), "headAcademicYears") &&
         request.resource.data.applicantEmail == resource.data.applicantEmail &&
         request.resource.data.applicantUid == resource.data.applicantUid;
@@ -718,9 +740,9 @@ service cloud.firestore {
 
     match /borrowProjects/{projectId} {
       allow read: if signedIn();
-      allow create, update: if canManageBorrowYear(request.resource.data.academicYear) &&
+      allow create, update: if preserveRetentionHold() && canManageBorrowYear(request.resource.data.academicYear) &&
         (!exists(/databases/$(database)/documents/borrowProjects/$(projectId)) || canManageBorrowYear(resource.data.academicYear)) &&
-        request.resource.data.keys().hasOnly(["name", "academicYear", "orgGroup", "active", "updatedAt", "updatedBy", "source", "sourceCode", "from", "to", "opensAt", "closesAt", "customWeekdays", "pickupDays", "returnDays"]) &&
+        request.resource.data.keys().hasOnly(["name", "academicYear", "orgGroup", "active", "updatedAt", "updatedBy", "source", "sourceCode", "from", "to", "opensAt", "closesAt", "customWeekdays", "pickupDays", "returnDays", "retentionHold"]) &&
         request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 200 &&
         request.resource.data.academicYear is string && request.resource.data.academicYear.matches('^[23][0-9]{3}$') &&
         request.resource.data.orgGroup == "องค์การบริหารสโมสรนิสิต" &&
@@ -735,7 +757,9 @@ service cloud.firestore {
       let explicitYear = position.get("academicYear", "");
       let codeYear = code is string && code.matches('^SGCU[0-9]{2}\\.10\\.[0-9]{2}\\.[0-9]{2}-[0-9]+$')
         ? "25" + code.split("\\.")[0].replace("SGCU", "") : "";
-      return position.get("active", true) != false && position.get("revoked", false) != true &&
+      return position.get("retentionSuspended", false) != true &&
+        (position.get("retentionExpiresAt", null) == null || position.retentionExpiresAt > request.time) &&
+        position.get("active", true) != false && position.get("revoked", false) != true &&
         position.get("revokedAt", null) == null &&
         (code.matches('^SGCU[0-9]{2}\\.10\\.00\\.01-[0-9]+$') ||
           position.get("name", "") in ["หัวหน้าสตาฟ", "เหรัญญิก"] ||
@@ -745,7 +769,7 @@ service cloud.firestore {
         (codeYear == "" || codeYear == year) && (explicitYear == year || codeYear == year);
     }
     function borrowProfileInYear(profile, year) {
-      return profile.get("active", true) != false && profile.get("disabled", false) != true &&
+      return retentionYearValid(profile, "borrowAcademicYears", year) && profile.get("active", true) != false && profile.get("disabled", false) != true &&
         ("borrowAcademicYears" in profile
           ? year in profile.borrowAcademicYears
           : (profile.get("positions", []).size() == 0 && borrowPositionInYear(profile, year)));
@@ -812,7 +836,7 @@ service cloud.firestore {
       allow create: if canCreateBorrowRequest();
       allow get: if canReadBorrowRequest();
       allow list: if canReadBorrowRequest();
-      allow update: if canUserCancelBorrowRequest() || canStaffUpdateBorrowRequest();
+      allow update: if preserveRetentionHold() && (canUserCancelBorrowRequest() || canStaffUpdateBorrowRequest());
       allow delete: if canManageBorrowYear(borrowRequestYear(resource.data));
     }
 
@@ -856,7 +880,7 @@ service cloud.firestore {
     function canManageAnnualService(year, field) {
       let path = /databases/$(database)/documents/staffProfiles/$(rawAuthEmail());
       return isSystemAdmin() || (signedIn() && exists(path) &&
-        get(path).data.get("active", true) != false && get(path).data.get("disabled", false) != true &&
+        retentionYearValid(get(path).data, field, year) && get(path).data.get("active", true) != false && get(path).data.get("disabled", false) != true &&
         year != "" && year in get(path).data.get(field, []));
     }
 
@@ -881,7 +905,8 @@ service cloud.firestore {
         request.resource.data.currentPollId == "" && request.resource.data.title is string &&
         request.resource.data.title.size() <= 1000 && request.resource.data.createdAt == request.time;
       allow update: if chair() && resource.data.status == "active" &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "currentPollId"]) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "currentPollId", "closedAt"]) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["closedAt"]) || (request.resource.data.status == "closed" && request.resource.data.closedAt == request.time)) &&
         request.resource.data.status in ["active", "closed"] &&
         (request.resource.data.status != "closed" || request.resource.data.currentPollId == "") &&
         (resource.data.currentPollId == "" ||
@@ -971,7 +996,7 @@ service cloud.firestore {
       allow create: if budgetRequestYear(request.resource.data) != "" &&
         canManageAnnualService(budgetRequestYear(request.resource.data), "budgetAcademicYears") &&
         validBudgetStatus(request.resource.data.status);
-      allow update: if budgetRequestYear(request.resource.data) != "" &&
+      allow update: if preserveRetentionHold() && budgetRequestYear(request.resource.data) != "" &&
         canManageAnnualService(budgetRequestYear(resource.data), "budgetAcademicYears") &&
         (budgetRequestYear(resource.data) == budgetRequestYear(request.resource.data) ||
           canManageAnnualService(budgetRequestYear(request.resource.data), "budgetAcademicYears")) &&
@@ -1021,12 +1046,12 @@ service cloud.firestore {
       allow create: if signedIn() &&
         request.resource.data.requesterEmail == userEmail() &&
         request.resource.data.status == "pending";
-      allow update: if isStaff() ||
+      allow update: if preserveRetentionHold() && (isStaff() ||
         (
           isOwnerByEmail(resource.data.requesterEmail) &&
           unchanged("requesterEmail") &&
           request.resource.data.status in ["rejected", "cancel_requested", "reschedule_requested"]
-        );
+        ));
       allow delete: if isStaff();
     }
 

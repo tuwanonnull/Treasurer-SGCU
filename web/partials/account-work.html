@@ -1,6 +1,12 @@
 
     <section id="work-panel" class="page-view work-preview" data-page="account-work"><div class="page">
       <div class="page-header-flex page-heading"><div><h1 class="page-title">งานและคำขอ</h1><p class="page-subtitle" id="page-description">ติดตามคำขอของคุณ และดูสิ่งที่ต้องทำต่อ</p></div><div class="staff-mode-toggle login-staff-mode-toggle tabs mode-switch page-switch" data-mode="normal" role="group" aria-label="โหมดงานและคำขอ"><button type="button" class="staff-mode-btn tab-btn view-toggle-btn is-active" data-staff-mode="normal" aria-pressed="true">ทั่วไป</button><button type="button" class="staff-mode-btn tab-btn view-toggle-btn" data-staff-mode="staff" aria-pressed="false">สตาฟ <span id="staff-count"></span></button></div></div>
+      <section id="retentionNotices" class="panel" hidden aria-labelledby="retentionNoticeTitle">
+        <h2 id="retentionNoticeTitle" class="panel-title">วันหมดอายุสิทธิ์สตาฟ</h2>
+        <p class="panel-caption">ต่ออายุโดยเหรัญญิกประจำปีของตำแหน่ง หรือแอดมินระบบ บัญชีทั่วไปยังใช้งานได้เมื่อสิทธิ์สตาฟหมดอายุ</p>
+        <p id="retentionNoticeStatus" role="status" aria-live="polite"></p>
+        <ul id="retentionNoticeList"></ul><button id="retentionNoticeMore" type="button" class="btn-ghost" hidden>ดูรายการเพิ่มเติม</button><button id="retentionNoticeRefresh" type="button" class="btn-ghost">ตรวจสอบอีกครั้ง</button>
+      </section>
       <nav id="work-mobile-nav" class="account-mobile-subnav" aria-label="เมนูงานและคำขอ" hidden>
         <button type="button" data-work-mobile-tab="current" aria-pressed="true">งานปัจจุบัน</button>
         <button type="button" data-work-mobile-tab="history" aria-pressed="false">ประวัติ</button>

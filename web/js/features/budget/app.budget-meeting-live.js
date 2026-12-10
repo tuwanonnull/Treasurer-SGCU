@@ -22,7 +22,7 @@
         if (!meeting || meeting.ownerUid !== window.sgcuAuth.auth.currentUser.uid && !window.sgcuSystemAdminAccess?.isAdmin()) throw Error('เฉพาะประธานเจ้าของการประชุมเท่านั้น');
         if (meeting.status === 'closed') return;
         if (meeting.currentPollId) throw Error('กรุณาปิดรอบรับข้อมูลก่อนจบการประชุม');
-        tx.update(ref, {status:'closed'});
+        tx.update(ref, {status:'closed', closedAt:f.serverTimestamp()});
       });
     },
     async open({ title, kind, options, voters, summary, rankCount, meetingId, academicYear }) {

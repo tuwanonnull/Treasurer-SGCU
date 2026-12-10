@@ -1,3 +1,4 @@
+import {livePosition} from './retention-policy.js';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 
@@ -32,7 +33,7 @@ export function buildStaffAccount({user,profile=null,applications=[]}) {
   if(p.academicYear && inferredYear && String(p.academicYear)!==inferredYear) fail('position-year-conflict');
   positions.set(id,{...p,academicYear:p.academicYear||inferredYear||null,
    sourceApplicationId:p.sourceApplicationId||null,
-   assignmentState:p.active===false||p.revoked===true||p.revokedAt?'inactive':'active',
+   assignmentState:livePosition(p)?'active':'inactive',
    schemaVersion:accountSchemaVersion});
  }
  const requests=new Map(applications.map(({id,data})=>[id,{...data,accountUid:user.uid,schemaVersion:accountSchemaVersion}]));
