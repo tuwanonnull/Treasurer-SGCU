@@ -34,4 +34,6 @@ Candidate สำหรับการย้าย: `.local/database-releases/man
 
 ## ผลการย้าย
 
-กำลังดำเนินการ ยังไม่สรุปว่าคัดลอกหรือสลับสำเร็จจนกว่าจะมี frozen backup, copy result, stage/open readback และ Scheduler resume result ครบ
+Freeze สำเร็จเวลา 02:04 น. วันที่ 11 ธันวาคม 2569 (Asia/Bangkok), leases เป็นศูนย์ และ public HTTP probe ได้ 503 ตาม freeze ยังไม่สรุปว่าคัดลอกหรือสลับสำเร็จจนกว่าจะมี frozen backup, copy result, stage/open readback และ Scheduler resume result ครบ การเลือก grouped client ใน release policy เตรียมไว้เผยแพร่หลัง stage-grouped สำเร็จเท่านั้น
+
+การสร้าง commit ใหม่เปลี่ยนเฉพาะ version badge ใน index.html และ build-info.json ได้ เครื่องมือตรวจ published candidate แยกจาก candidate ที่ control ผูกอยู่ โดยเทียบทุก artifact และอนุญาตเฉพาะ metadata สองส่วนนี้ ก่อนเทียบเว็บจริงกับ published candidate แบบตรงไฟล์ จึงไม่ต้องเปลี่ยน releaseDigest ของ copy กลางทาง

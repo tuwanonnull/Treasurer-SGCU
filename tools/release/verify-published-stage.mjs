@@ -2,6 +2,24 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 const sha=x=>createHash('sha256').update(x).digest('hex');
+export async function verifyWebCompatibility(base,published){
+ const original=JSON.parse(await readFile(path.join(base,'release-manifest.json'),'utf8')).manifest;
+ const next=JSON.parse(await readFile(path.join(published,'release-manifest.json'),'utf8')).manifest;
+ if(JSON.stringify(Object.keys(original.artifactFiles).sort())!==JSON.stringify(Object.keys(next.artifactFiles).sort()))throw Error('Web artifact scope changed');
+ for(const [file,hash]of Object.entries(original.artifactFiles)){
+  if(next.artifactFiles[file]===hash)continue;
+  if(!/^sites\/(bootstrap|managed|grouped|rollback)\/(index\.html|build-info\.json)$/.test(file))throw Error('Published application code changed');
+  const a=await readFile(path.join(base,file),'utf8'),b=await readFile(path.join(published,file),'utf8');
+  if(file.endsWith('build-info.json')){
+   const x=JSON.parse(a),y=JSON.parse(b);
+   if(JSON.stringify(Object.keys(x).sort())!==JSON.stringify(['assetVersion','commit','dirty','version'])||JSON.stringify(Object.keys(y).sort())!==JSON.stringify(Object.keys(x).sort())||x.assetVersion!==y.assetVersion||!next.baseCommit.startsWith(y.commit))throw Error('Build metadata changed beyond release identity');
+  }else{
+   const normalize=s=>s.replace(/<span data-site-version title="Commit [0-9a-f]{7,40}">\d+\.\d+\.\d+<\/span>/g,'<span data-site-version>RELEASE</span>');
+   if(normalize(a)!==normalize(b))throw Error('Published HTML changed beyond release identity');
+  }
+ }
+ return true;
+}
 // The production custom domain adds Cloudflare's email protection to HTML.
 // Undo only that known reversible transform; all remaining bytes must match.
 function originalHtml(html){
@@ -11,7 +29,7 @@ function originalHtml(html){
 }
 export async function verifyPublishedStage(candidate,stage){
  if(!['managed','grouped','rollback'].includes(stage))throw Error('Unsupported published stage');
- const files=['migration-release.json','js/core/app.config.js','index.html','js/core/app.migration-runtime.js'];
+ const files=['migration-release.json','build-info.json','js/core/app.config.js','index.html','js/core/app.migration-runtime.js'];
  for(const file of files){
   const r=await fetch('https://treasurer.sgcu.in.th/'+file+'?migrationCheck='+Date.now(),{signal:AbortSignal.timeout(30000)});
   if(!r.ok)throw Error('Published file HTTP '+r.status);

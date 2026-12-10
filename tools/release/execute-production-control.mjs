@@ -1,7 +1,7 @@
 import {readFile,writeFile,realpath,access} from 'node:fs/promises';
 import path from 'node:path';
 import {cloud,verifyBackend,project} from './migration-cloud.mjs';
-import {verifyPublishedStage} from './verify-published-stage.mjs';
+import {verifyPublishedStage,verifyWebCompatibility} from './verify-published-stage.mjs';
 import {verifyRelease} from '../migrations/verify-release-candidate.mjs';
 import {createClient} from '../migrations/firestore-transfer-rest.mjs';
 import {controlPlan,applyControlPlan} from './production-control.mjs';
@@ -14,8 +14,11 @@ try{
  try{await access(output);throw Error('Output already exists');}catch(error){if(error.code!=='ENOENT')throw error;}
  const config=JSON.parse(await readFile(path.join(run,'control-config.json'),'utf8'));
  await verifyRelease(config.candidate,config.releaseDigest);
+ const publishedCandidate=config.publishedCandidate||config.candidate;
+ await verifyRelease(publishedCandidate,config.publishedReleaseDigest||config.releaseDigest);
+ await verifyWebCompatibility(config.candidate,publishedCandidate);
  const get=await cloud();await verifyBackend(get,config.candidate);
- const website=await verifyPublishedStage(config.candidate,action==='open-grouped'?'grouped':'managed');
+ const website=await verifyPublishedStage(publishedCandidate,action==='open-grouped'?'grouped':'managed');
  const client=await createClient({project});
  const options={releaseDigest:config.releaseDigest};
  if(['stage-grouped','open-grouped'].includes(action)){

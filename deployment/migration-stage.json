@@ -1,6 +1,6 @@
 {
-  "stage": "managed",
-  "epoch": 1,
-  "layout": "legacy",
+  "stage": "grouped",
+  "epoch": 2,
+  "layout": "grouped-v1",
   "publishEnabled": true
 }
