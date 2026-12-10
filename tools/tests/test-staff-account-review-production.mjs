@@ -1,14 +1,18 @@
 import {chromium,expect} from '@playwright/test';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const source=await readFile('web/js/features/staff/app.staff-access.parts/account-review.js.inc','utf8');
 const browser=await chromium.launch();
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
- await page.goto('http://127.0.0.1:4300/#staff-approval');
+ await page.route('http://localhost:4378/',route=>route.fulfill({contentType:'text/html',body:'<div id="staffApprovalMainPanel"></div><p id="staffApprovalMessage"></p>'}));
+ await page.goto('http://localhost:4378/');
+ for(const file of ['dist/css/style.css','web/css/pages/staff-account-review.css'])await page.addStyleTag({content:await readFile(file,'utf8')});
+ await mkdir('.local/system-admin-qa',{recursive:true});
  await page.evaluate(source=>{
   new Function('source',`
+   const formatStudentId=value=>value,openDirectStaffAssignment=email=>{window.addedEmail=email};
    const window=globalThis,readCurrentUser=()=>({uid:'reviewer'}),isSuperStaff=()=>true;
    window.sgcuSystemAdminAccess={isAdmin:()=>true};
    const currentPendingApplications=[{id:'request',applicantUid:'owner',applicantEmail:'owner@example.com',applicantName:'ผู้สมัคร',status:'pending',academicYear:'',requestedPosition:'ผู้ช่วยเหรัญญิก'}];
@@ -33,9 +37,43 @@ try{
  await page.evaluate(()=>reviewFail=false);await page.locator('#staffAccountReviewConfirm').click();await expect(page.locator('#staffAccountReviewDialog')).not.toBeVisible();
  const call=await page.evaluate(()=>reviewCalls.at(-1));assert.equal(call[1],'request');assert.equal(call[3].academicYear,'2569');assert.equal(call[3].position,'ตำแหน่งที่ตรวจแล้ว');
  await page.evaluate(()=>openProductionReview());await page.locator('#staffAccountReviewDialog [data-assignment-id="existing"]').click();await expect(page.locator('#staffAccountReviewYear')).toHaveValue('2568');
+ await expect(page.locator('#staffAccountReviewSave')).toBeHidden();
+ await expect(page.locator('#staffAccountReviewRevoke')).toBeHidden();
+ await expect(page.locator('#staffAccountAddPosition')).toBeVisible();
+ assert(await page.locator('#staffAccountAddPosition').evaluate(el=>el.nextElementSibling?.id==='staffAccountReviewMore'));
+ await page.locator('#staffAccountReviewPosition').fill('สตาฟที่แก้ไข');
+ await expect(page.locator('#staffAccountReviewSave')).toBeVisible();
+ await page.locator('#staffAccountReviewPosition').fill('สตาฟ');
+ await expect(page.locator('#staffAccountReviewSave')).toBeHidden();
+ await page.locator('#staffAccountReviewMore').click();
+ await expect(page.locator('#staffAccountReviewDelete')).toBeVisible();
+ await expect(page.locator('#staffAccountReviewMore')).toHaveAttribute('aria-expanded','true');
+ assert(await page.locator('#staffAccountReviewMoreOptions').evaluate(el=>el.matches(':popover-open')));
+ await page.locator('#staffAccountReviewMore').click();
+ await expect(page.locator('#staffAccountReviewMoreOptions')).not.toBeVisible();
+ await expect(page.locator('#staffAccountReviewMore')).toHaveAttribute('aria-expanded','false');
+ await page.locator('#staffAccountReviewMore').click();
+ await expect(page.locator('#staffAccountReviewMoreOptions')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#staffAccountReviewDialog')).toBeVisible();
+ await expect(page.locator('#staffAccountReviewDelete')).toBeHidden();
  await page.screenshot({path:'.local/system-admin-qa/staff-account-production-desktop.png'});
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'.local/system-admin-qa/staff-account-production-mobile.png'});
  assert(await page.locator('#staffAccountReviewDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await page.locator('#staffAccountReviewMore').click();
+ await expect(page.locator('#staffAccountReviewMoreOptions')).toBeInViewport();
+ await page.screenshot({path:'.local/system-admin-qa/staff-account-popup-mobile.png'});
  await page.locator('#staffAccountReviewRevoke').click();await page.locator('#staffAccountReviewConfirm').click();assert.deepEqual((await page.evaluate(()=>reviewCalls.at(-1))).slice(0,3),['revoke','existing','rejected']);
+ await page.evaluate(()=>openProductionReview());
+ await page.locator('#staffAccountReviewDialog [data-assignment-id="existing"]').click();
+ await page.locator('#staffAccountReviewMore').click();
+ await page.locator('#staffAccountReviewDelete').click();
+ const beforeCancel=await page.evaluate(()=>reviewCalls.length);
+ await page.locator('#staffAccountReviewBack').click();
+ assert.equal(await page.evaluate(()=>reviewCalls.length),beforeCancel);
+ await page.locator('#staffAccountReviewPosition').fill('สตาฟที่แก้ไข');
+ await page.locator('#staffAccountReviewSave').click();
+ await page.locator('#staffAccountReviewConfirm').click();
+ assert.deepEqual(await page.evaluate(()=>reviewCalls.at(-1)),['edit','existing','สตาฟที่แก้ไข']);
  assert.deepEqual(errors,[]);console.log('Production staff review: real view, multiple records, missing year, explicit ID/year/position, confirmation cancellation, server failure and mobile passed');
 }finally{await browser.close()}

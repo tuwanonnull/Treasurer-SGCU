@@ -16,7 +16,7 @@ window.addEventListener('DOMContentLoaded', () => {
    finally { diagnosticButton.disabled=false; }
  };
  const nav=document.createElement('nav');nav.className='mobile-dashboard-action-bar staff-live-nav';nav.setAttribute('aria-label','เมนูย่อยสตาฟและคำขอ');
- for(const [key,label,icon] of [['filters','ตัวกรอง','⌕'],['pending','คำขอ','✓'],['current','สตาฟ','♙'],['positions','ตำแหน่ง','▦'],['select','เลือกรายการ','☑']]){
+ for(const [key,label,icon] of [['filters','ตัวกรอง','⌕'],['pending','คำขอ','✓'],['current','สตาฟ','♙'],['positions','ตำแหน่ง','▦'],['add','เพิ่มสตาฟ','+']]){
  const button=document.createElement('button');button.type='button';button.className='mobile-dashboard-action';button.dataset.action=key;
  const mark=document.createElement('span');mark.className='mobile-dashboard-action-icon';mark.textContent=icon;mark.setAttribute('aria-hidden','true');const text=document.createElement('span');text.textContent=label;button.append(mark,text);nav.append(button);
  }
@@ -37,19 +37,19 @@ window.addEventListener('DOMContentLoaded', () => {
  function current(){return $('staffApprovalShowHistoryBtn').getAttribute('aria-selected')==='true'}
  function sync(){
  const active=page.classList.contains('active');nav.classList.toggle('is-visible',active);document.body.classList.toggle('staff-live-active',active);
- for(const button of nav.children){const key=button.dataset.action;const selected=key===(positions()?'positions':current()?'current':'pending');button.classList.toggle('is-active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');if(key==='select'){button.hidden=false;button.lastElementChild.textContent=positions()?'เพิ่มตำแหน่ง':'เลือกรายการ';button.firstElementChild.textContent=positions()?'+':'☑';button.setAttribute('aria-label',positions()?'เพิ่มตำแหน่งใหม่':'เลือกหลายรายการ');const original=$(current()?'staffCurrentSelectionToggleBtn':'staffApprovalSelectionToggleBtn');button.setAttribute('aria-pressed',positions()?'false':original.getAttribute('aria-pressed')||'false')}if(key==='filters')button.setAttribute('aria-label',positions()?'กรองฝ่ายในรายการตำแหน่ง':'เปิดตัวกรองสตาฟ')}
+ for(const button of nav.children){const key=button.dataset.action;const selected=key===(positions()?'positions':current()?'current':'pending');button.classList.toggle('is-active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');if(key==='add'){button.disabled=positions()?$('staffPositionManageAddBtn').disabled:(!$('staffDirectAssignmentOpen')||$('staffDirectAssignmentOpen').hidden);button.lastElementChild.textContent=positions()?'เพิ่มตำแหน่ง':'เพิ่มสตาฟ';button.setAttribute('aria-label',positions()?'เพิ่มตำแหน่งใหม่':'เพิ่มตำแหน่งสตาฟ')}if(key==='filters')button.setAttribute('aria-label',positions()?'กรองฝ่ายในรายการตำแหน่ง':'เปิดตัวกรองสตาฟ')}
  if(!active&&dialog.open)dialog.close();
  }
  nav.onclick=event=>{const button=event.target.closest('[data-action]');if(!button)return;const key=button.dataset.action;
  if(key==='positions')$('staffManagementPositionTab').click();
  else if(key==='pending'||key==='current'){$('staffManagementPeopleTab').click();$(key==='pending'?'staffApprovalShowPendingBtn':'staffApprovalShowHistoryBtn').click()}
- else if(key==='select'){if(positions()){if(!$('staffPositionManageCancelBtn').hidden)$('staffPositionManageCancelBtn').click();$('staffPositionManagePanel').scrollIntoView({block:'start',behavior:'smooth'});$('live-division-select').focus({preventScroll:true})}else $(current()?'staffCurrentSelectionToggleBtn':'staffApprovalSelectionToggleBtn').click();}
+ else if(key==='add'){if(positions()){if(!$('staffPositionManageCancelBtn').hidden)$('staffPositionManageCancelBtn').click();$('staffPositionManagePanel').scrollIntoView({block:'start',behavior:'smooth'});$('live-division-select').focus({preventScroll:true})}else $('staffDirectAssignmentOpen')?.click();}
  else if(positions()){ $('live-position-filter').scrollIntoView({block:'center',behavior:'smooth'});$('live-position-filter').focus({preventScroll:true}) }
  else{filterBody.append(filters);dialog.showModal();filterTrigger.setAttribute('aria-expanded','true')}
  sync();
  };
  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:['class']});
- for(const id of ['staffPositionSettingsView','staffApprovalShowHistoryBtn','staffCurrentSelectionToggleBtn','staffApprovalSelectionToggleBtn'])new MutationObserver(sync).observe($(id),{attributes:true,attributeFilter:['hidden','aria-selected','aria-pressed']});
+ for(const id of ['staffPositionSettingsView','staffApprovalShowHistoryBtn','staffCurrentSelectionToggleBtn','staffApprovalSelectionToggleBtn','staffDirectAssignmentOpen','staffPositionManageAddBtn'])new MutationObserver(sync).observe($(id),{attributes:true,attributeFilter:['hidden','disabled','aria-selected','aria-pressed']});
  const list=$('staffPositionList');const panel=list.closest('.panel');const header=panel.querySelector('.panel-header');const caption=header.querySelector('.panel-caption');header.querySelector('.panel-title').textContent='ตำแหน่งที่ใช้งาน';
  const filter=document.createElement('select');filter.id='live-position-filter';filter.className='login-input live-position-filter';filter.setAttribute('aria-label','กรองฝ่าย');header.append(filter);
 

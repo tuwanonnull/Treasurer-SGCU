@@ -303,7 +303,7 @@
                 <div class="section-text-sm">${toSafeText(applicantEmail || "-")}</div>
               </td>
               <td data-label="เวลายื่นคำขอ">${toSafeText(createdAtText)}</td>
-              <td data-label="ตำแหน่งที่ขอ">${toSafeText(requestedPosition)}<div class="section-text-sm">ปี ${toSafeText(item.academicYear || "ยังไม่ระบุ")}</div></td>
+              <td data-label="ตำแหน่งที่ขอ"><div class="staff-request-position"><div class="staff-request-position-name">${toSafeText(requestedPosition || "ยังไม่ระบุ")}</div><div class="section-text-sm staff-request-position-year">ปีการศึกษา ${toSafeText(item.academicYear || "ยังไม่ระบุ")}</div></div></td>
             </tr>
           `;
         })

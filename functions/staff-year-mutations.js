@@ -9,7 +9,7 @@ export function positionYear(position={}){
  if(explicit&&(!validAcademicYear(explicit)||(coded&&explicit!==coded)))fail(400,'ปีตำแหน่งไม่ตรงกับรหัสตำแหน่ง');
  return explicit||coded;
 }
-const positionsOf=profile=>Array.isArray(profile?.positions)&&profile.positions.length?profile.positions:profile?.positionCode?[{...(profile.active===false?{active:false}:{}),...(profile.revoked===true?{revoked:true}:{}),...(profile.revokedAt?{revokedAt:profile.revokedAt}:{}),name:profile.position||'',code:profile.positionCode,yy:profile.positionCodeYY||profile.divisionCodeYY||'',zz:profile.positionCodeZZ||'',allowedPages:profile.allowedPages||[],sourceApplicationId:profile.sourceApplicationId||'',...(profile.academicYear?{academicYear:profile.academicYear}:{})}]:[];
+export const positionsOf=profile=>Array.isArray(profile?.positions)&&profile.positions.length?profile.positions:profile?.positionCode?[{...(profile.active===false?{active:false}:{}),...(profile.revoked===true?{revoked:true}:{}),...(profile.revokedAt?{revokedAt:profile.revokedAt}:{}),name:profile.position||'',code:profile.positionCode,yy:profile.positionCodeYY||profile.divisionCodeYY||'',zz:profile.positionCodeZZ||'',allowedPages:profile.allowedPages||[],sourceApplicationId:profile.sourceApplicationId||'',...(profile.academicYear?{academicYear:profile.academicYear}:{})}]:[];
 const key=p=>String(p.sourceApplicationId||p.code||'');
 const authority=p=>({name:p.name||'',code:p.code||'',academicYear:positionYear(p),allowedPages:[...(p.allowedPages||[])].sort(),active:p.active!==false,revoked:p.revoked===true||!!p.revokedAt,sourceApplicationId:p.sourceApplicationId||''});
 const comparable=value=>{
@@ -26,7 +26,7 @@ function normalizePosition(p){
  const year=positionYear(p);if(!year)fail(400,'กรุณาระบุปีตำแหน่ง');
  return {name,code,academicYear:year,yy:m[2],zz:m[3],allowedPages:[...new Set(p.allowedPages)],sourceApplicationId:String(p.sourceApplicationId||''),approvedAt:p.approvedAt||null,...(p.active===false?{active:false}:{}),...(p.revoked===true?{revoked:true}:{}),...(p.revokedAt?{revokedAt:p.revokedAt}:{})};
 }
-const derive=rawPositions=>{
+export const derive=rawPositions=>{
  const positions=rawPositions.map(p=>{const m=/^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-\d{3,}$/.exec(p.code||'');return m?{...p,yy:m[2],zz:m[3]}:p});
  const primary=positions[0],match=/^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-(\d{3,})$/.exec(primary?.code||'');
  return {positions,borrowAcademicYears:deriveBorrowAcademicYears(positions),budgetAcademicYears:deriveBudgetAcademicYears(positions),headAcademicYears:deriveAnnualServiceYears(positions),role:positions.length?(positions.some(p=>p.yy==='00')?'0':'1'):'',position:primary?.name||'',positionCode:primary?.code||'',positionCodeXX:match?.[1]||'',positionCodeYY:primary?.yy||'',positionCodeZZ:primary?.zz||'',positionCodeAAA:match?.[4]||'',divisionCodeYY:primary?.yy||'',divisionCodesYY:[...new Set(positions.map(p=>p.yy).filter(Boolean))],allowedPages:[...new Set(positions.flatMap(p=>p.allowedPages||[]))],sourceApplicationId:primary?.sourceApplicationId||''};

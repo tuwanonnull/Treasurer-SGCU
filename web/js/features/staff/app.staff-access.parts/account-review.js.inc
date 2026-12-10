@@ -19,7 +19,14 @@
  const canManage=item=>isSuperStaff() && (Boolean(item.year)||window.sgcuSystemAdminAccess?.isAdmin());
  function actionButton(id,label,fn,primary=false){const button=document.createElement('button');button.id=id;button.type='button';button.textContent=label;button.className=primary?'btn-primary':'btn-ghost';button.onclick=fn;actions.append(button);return button}
  let detailActor='';
+ let morePopup=null,moreToggle=null;
+ const hideMore=()=>{if(morePopup?.matches(':popover-open'))morePopup.hidePopover()};
+ const clearMore=()=>{hideMore();morePopup?.remove();morePopup=null;moreToggle=null};
+ detail.addEventListener('close',clearMore);
+ window.addEventListener('resize',hideMore);
+ content.addEventListener('scroll',hideMore);
  function openStaff(item){
+  clearMore();
   const previousList=content.querySelector('.representative-roster-list');const scrollLeft=previousList?.scrollLeft||0,scrollTop=previousList?.scrollTop||0;const restoreFocus=previousList?.contains(document.activeElement);
   detailActor=readCurrentUser()?.uid;const actor=detailActor;heading.textContent=item.pending?'ตรวจคำขอสตาฟ':'รายละเอียดผู้ปฏิบัติงาน';
   detail.querySelector('.staff-account-status-footer')?.remove();
@@ -45,7 +52,7 @@
   const profile=item.profile||{nick:'ยังไม่ระบุ',studentId:'ยังไม่ระบุ',faculty:'ยังไม่ระบุ',studyYear:'ยังไม่ระบุ'};
   for(const [title,fields] of [
    ['ข้อมูลผู้สมัคร',[['ชื่อเล่น',profile.nick],['รหัสนิสิต',formatStudentId(profile.studentId)],['คณะ',profile.faculty],['ชั้นปี',profile.studyYear]]],
-   [item.pending?'รายละเอียดคำขอ':'รายละเอียดตำแหน่ง',[['ฝ่าย / หมวดงาน',item.division],['ตำแหน่งที่สมัครเดิม',item.requestedPosition||item.position],['รหัสตำแหน่ง',item.pending?'ยังไม่ออกรหัส':item.code],['ยื่นคำขอเมื่อ',item.at.getTime() ? new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}).format(item.at) : 'ไม่ระบุ']]]
+   [item.pending?'รายละเอียดคำขอ':'รายละเอียดตำแหน่ง',[['ฝ่าย / หมวดงาน',item.division],['ตำแหน่งที่สมัครเดิม',item.requestedPosition||item.position],['รหัสตำแหน่ง',item.pending?'ยังไม่ออกรหัส':item.code],[item.raw.source==='direct-assignment'?'ผู้ดูแลเพิ่มเมื่อ':'ยื่นคำขอเมื่อ',item.at.getTime() ? new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}).format(item.at) : 'ไม่ระบุ']]]
   ]){
    const section=document.createElement('section');section.className='borrow-detail-section';const titleEl=document.createElement('h3');titleEl.className='borrow-detail-section-title';titleEl.textContent=title;const list=document.createElement('dl');list.className='modal-section-grid';
    for(const [label,value] of fields){const field=document.createElement('div'),term=document.createElement('dt'),description=document.createElement('dd');term.className='modal-item-label';description.className='modal-item-value';term.textContent=label;description.textContent=value;field.append(term,description);list.append(field)}section.append(titleEl,list);if(title==='ข้อมูลผู้สมัคร'){section.classList.add('staff-account-profile');const accountBody=document.createElement('div');accountBody.className='staff-account-summary';accountBody.append(identity,list);section.append(accountBody);content.insertBefore(section,workspace)}else pane.append(section);
@@ -59,7 +66,12 @@
    const targetYear=item.year||year.value.trim();
    const targetPosition=positionInput.value.trim();if(['approve','edit'].includes(action)&&!targetPosition){feedback.textContent='กรุณาระบุตำแหน่ง';positionInput.focus();return}
    if(action==='approve'&&!/^25\d{2}$/.test(targetYear)){feedback.textContent='กรุณาระบุปีการศึกษา พ.ศ. 2500–2599';year.focus();return}
-   if(action==='reject'&&!reason.value.trim()){reason.hidden=reasonLabel.hidden=false;feedback.textContent='กรุณาระบุเหตุผลที่ปฏิเสธ';reason.focus();return}
+   hideMore();
+   if(action==='reject'&&!reason.value.trim()){
+    reason.hidden=reasonLabel.hidden=false;feedback.textContent='กรุณาระบุเหตุผลที่ปฏิเสธ';
+    if(!item.pending&&!$('staffAccountReviewRejectContinue'))actionButton('staffAccountReviewRejectContinue','ตรวจสอบการไม่อนุมัติ',()=>confirmAction('reject'),true);
+    reason.focus();return;
+   }
    const rejectionReason=reason.value.trim();
    const label=({approve:'อนุมัติคำขอ',reject:'ไม่อนุมัติคำขอ',revoke:'ถอนตำแหน่ง',edit:'บันทึกตำแหน่ง',pending:'คืนเป็นรออนุมัติ',delete:'ลบคำขอ'})[action];
    feedback.textContent=`ยืนยัน${label}ของ ${item.name}${targetYear?' · ปี '+targetYear:''}?`+(action==='revoke'?' ตำแหน่งปีอื่นยังคงอยู่':'');
@@ -89,15 +101,59 @@
   };
 
   reason.disabled=false;
+  positionInput.oninput=null;
+  let saveButton=null;
   if(canManage(item)){
-   if(item.pending){actionButton('staffAccountReviewDelete','ลบคำขอ',()=>confirmAction('delete'));actionButton('staffAccountReviewReject','ปฏิเสธ',()=>{reasonLabel.hidden=reason.hidden=false;confirmAction('reject')});actionButton('staffAccountReviewApprove','อนุมัติ',()=>confirmAction('approve'),true)}
-   else {actionButton('staffAccountReviewDelete','ลบคำขอ',()=>confirmAction('delete'));actionButton('staffAccountReviewPending','คืนเป็นรออนุมัติ',()=>confirmAction('pending'));actionButton('staffAccountReviewReject','เปลี่ยนเป็นไม่อนุมัติ',()=>{reasonLabel.hidden=reason.hidden=false;confirmAction('reject')});actionButton('staffAccountReviewRevoke','ถอนตำแหน่งปี '+item.year,()=>confirmAction('revoke'));actionButton('staffAccountReviewSave','บันทึกตำแหน่ง',()=>confirmAction('edit'),true);}
+   if(item.pending){
+    actionButton('staffAccountReviewDelete','ลบคำขอ',()=>confirmAction('delete'));
+    actionButton('staffAccountReviewReject','ปฏิเสธ',()=>{reasonLabel.hidden=reason.hidden=false;confirmAction('reject')});
+    actionButton('staffAccountReviewApprove','อนุมัติ',()=>confirmAction('approve'),true);
+   }else{
+    const toggle=actionButton('staffAccountReviewMore','',()=>{});
+    toggle.classList.add('staff-account-more-toggle');toggle.innerHTML='<span aria-hidden="true">⋯</span>';
+    toggle.setAttribute('aria-label','เพิ่มเติม');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','staffAccountReviewMoreOptions');
+    const options=document.createElement('div');options.className='staff-account-more-options';options.id='staffAccountReviewMoreOptions';options.setAttribute('popover','auto');options.setAttribute('role','group');options.setAttribute('aria-label','จัดการตำแหน่งเพิ่มเติม');
+    // A native invoker stays associated with the auto-dismiss popover, so a
+    // second click closes it instead of dismissing and immediately reopening it.
+    toggle.setAttribute('popovertarget',options.id);toggle.setAttribute('popovertargetaction','toggle');
+    options.addEventListener('toggle',()=>{
+     const open=options.matches(':popover-open');toggle.setAttribute('aria-expanded',String(open));
+     if(!open)return;
+     const rect=toggle.getBoundingClientRect(),box=options.getBoundingClientRect();
+     options.style.left=Math.max(12,Math.min(rect.right-box.width,window.innerWidth-box.width-12))+'px';
+     options.style.top=Math.max(12,rect.top-box.height-8>=12?rect.top-box.height-8:Math.min(rect.bottom+8,window.innerHeight-box.height-12))+'px';
+     options.querySelector('button')?.focus({preventScroll:true});
+    });
+    options.addEventListener('keydown',event=>{
+     if(event.key==='Escape'){event.preventDefault();event.stopPropagation();options.hidePopover();toggle.focus()}
+    });
+    detail.append(options);morePopup=options;moreToggle=toggle;
+    const option=(id,label,action,danger=false)=>{
+     const button=actionButton(id,label,()=>confirmAction(action));
+     if(danger)button.classList.add('staff-account-danger');
+     options.append(button);
+    };
+    option('staffAccountReviewPending','คืนเป็นรออนุมัติ','pending');
+    option('staffAccountReviewReject','เปลี่ยนเป็นไม่อนุมัติ','reject');
+    option('staffAccountReviewRevoke','ถอนตำแหน่งปี '+item.year,'revoke',true);
+    option('staffAccountReviewDelete','ลบคำขอ','delete',true);
+    saveButton=actionButton('staffAccountReviewSave','บันทึกการเปลี่ยนแปลง',()=>confirmAction('edit'),true);
+    saveButton.hidden=true;
+    positionInput.oninput=()=>{saveButton.hidden=positionInput.value.trim()===item.position.trim()};
+   }
+  }
+  if(isSuperStaff() && typeof openDirectStaffAssignment === 'function'){
+   const add=actionButton('staffAccountAddPosition',item.pending?'เพิ่มตำแหน่งสตาฟ':'เพิ่มตำแหน่ง',()=>{detail.close();openDirectStaffAssignment(item.email)});
+   if(saveButton)actions.insertBefore(add,moreToggle||saveButton);
   }
   pane.append(feedback,actions);
   if(!detail.open)detail.showModal();
   if(restoreFocus)list.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});list.scrollLeft=scrollLeft;list.scrollTop=scrollTop;
  }
 
+ detail.addEventListener('cancel',event=>{
+  if(morePopup?.matches(':popover-open')&&!busy){event.preventDefault();hideMore();moreToggle?.focus()}
+ });
  window.addEventListener('sgcu:auth-state',()=>{profileRequest++;if(detail.open)detail.close()});
  const mapRecord=raw=>{
   const encoded=/^SGCU(\d{2})\./.exec(raw.approvedPositionCode||'');

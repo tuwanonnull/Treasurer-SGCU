@@ -411,3 +411,36 @@ html[data-theme=dark] .staff-management-year-context { background: var(--preview
 #staffApprovalHistoryTable td[data-label="จำนวนตำแหน่ง"] { text-align:center; }
 
 .staff-management-year-context[hidden] { display:none; }
+
+/* Keep member creation beside the page-level view tabs. */
+.staff-management-header-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-left:auto; }
+.staff-management-header-actions > .tabs { margin:0; }
+.staff-management-header-actions .staff-management-add-button { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:7px 14px; line-height:normal; white-space:nowrap; }
+.staff-management-header-actions .staff-management-add-button[hidden] { display:none; }
+@media(max-width:840px) {
+  #staffManagementHeaderActions { width:100%; }
+}
+
+/* Preserve the staff button's original .btn-primary appearance; only size is shared. */
+:is(#staffDirectAssignmentOpen,#systemAdminPanel #systemAdminInviteToggle) {
+  display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
+  min-height:34px; height:34px; padding:7px 14px; margin:0; gap:6px;
+  font-size:var(--text-sm); font-weight:500; line-height:normal; white-space:nowrap;
+}
+:is(#staffDirectAssignmentOpen,#systemAdminPanel #systemAdminInviteToggle)[hidden] { display:none; }
+/* Match the staff page's existing dark-theme primary button on the admin page. */
+html[data-theme=dark] body #systemAdminPanel #systemAdminInviteToggle { background:#382630; color:var(--preview-accent); border:1px solid #895269; box-shadow:none; }
+html[data-theme=dark] body #systemAdminPanel #systemAdminInviteToggle:hover:not(:disabled) { background:#49313e; }
+@media(max-width:640px) {
+  #systemAdminPanel .system-admin-page-header .system-admin-actions { display:flex; width:100%; }
+}
+
+/* Mobile creation lives in the bottom bar; bulk selection belongs to the list. */
+@media(max-width:840px) {
+ #staffManagementHeaderActions { display:none; }
+ [data-page=staff-approval] #staffApprovalPendingPanel .staff-approval-header-actions { display:flex!important; width:auto; margin:0 0 0 auto; }
+ #staffApprovalPendingPanel .staff-approval-header-actions > .tabs { display:none; }
+ #staffApprovalPendingPanel > .panel-header { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px; }
+ #staffApprovalPendingPanel > .panel-header > div:first-child { width:auto; }
+ #staffApprovalPendingPanel .staff-selection-mode-btn { min-height:36px; padding:6px 10px; font-size:12px; }
+}

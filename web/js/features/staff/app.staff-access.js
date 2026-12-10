@@ -402,6 +402,7 @@ function initStaffAccessPages() {
   /* @include ./app.staff-access.parts/firestore-listeners.js.inc */
   /* @include ./app.staff-access.parts/staff-application-actions.js.inc */
   /* @include ./app.staff-access.parts/approval-actions.js.inc */
+  /* @include ./app.staff-access.parts/direct-assignment.js.inc */
   /* @include ./app.staff-access.parts/account-review.js.inc */
   /* @include ./app.staff-access.parts/approval-events.js.inc */
   /* @include ./app.staff-access.parts/organization-events.js.inc */

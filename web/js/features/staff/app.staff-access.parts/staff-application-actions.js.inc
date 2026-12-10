@@ -260,6 +260,8 @@
 
   const setApprovalAvailabilityByRole = () => {
     const allowManage = isSuperStaff();
+    const directButton = document.getElementById("staffDirectAssignmentOpen");
+    if (directButton) directButton.hidden = !allowManage;
     renderPositionCatalog();
     setPositionManageEnabled(allowManage);
     if (positionManageFormEl) {

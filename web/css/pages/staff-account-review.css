@@ -233,3 +233,78 @@ html[data-theme="dark"] body :is(#staffAccountReviewDialog .staff-account-review
 }
 html[data-theme="dark"] body :is(#staffApprovalPendingBody, #staffApprovalHistoryBody) :is(.staff-account-request-row, .preview-staff-request-row):hover { background: var(--color-surface-muted); }
 html[data-theme="dark"] body :is(#staffApprovalPendingBody, #staffApprovalHistoryBody) .staff-request-name-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Direct assignment has a focused form layout, separate from account review. */
+#staffDirectAssignmentDialog { width:min(600px,calc(100% - 32px)); padding:0; overflow:hidden; border-radius:24px; background:var(--preview-surface,#fff); color:var(--preview-text,#1f2937); }
+#staffDirectAssignmentDialog[open] { display:flex; flex-direction:column; height:fit-content; min-height:0; }
+#staffDirectAssignmentDialog .staff-direct-header { display:flex; align-items:flex-start; gap:12px; padding:24px; border-bottom:1px solid var(--theme-border,#f3e8ef); background:transparent; flex-shrink:0; }
+#staffDirectAssignmentDialog h2.modal-title { margin:0; padding:0; border:0; font-size:18px; line-height:1.5; font-weight:700; color:inherit; }
+#staffDirectAssignmentDialog .staff-direct-header p { margin:4px 0 0; font-size:11px; line-height:1.6; color:var(--preview-muted,#64748b); }
+#staffDirectAssignmentDialog .staff-direct-dismiss { flex-shrink:0; margin:-6px -8px 0 auto; width:36px; height:36px; padding:0; border:0; border-radius:10px; background:transparent; box-shadow:none; color:var(--preview-muted,#64748b); font:inherit; font-size:22px; line-height:1; cursor:pointer; }
+#staffDirectAssignmentDialog .staff-direct-dismiss:hover { background:transparent; color:var(--preview-text,#1f2937); }
+#staffDirectAssignmentDialog form { display:flex; flex-direction:column; min-height:0; }
+.staff-direct-body { overflow:auto; overscroll-behavior:contain; padding:24px; display:grid; gap:24px; }
+.staff-direct-section { min-width:0; }
+.staff-direct-section h3 { margin:0 0 14px; font-size:14px; font-weight:600; }
+#staffDirectAssignmentDialog label { margin:0; font-size:13px; }
+#staffDirectAssignmentDialog .login-input { min-height:46px; margin:6px 0 0; padding:10px 12px; border:1px solid var(--preview-border,#dbe0e7); border-radius:10px; background:var(--preview-surface,#fff); color:inherit; font-size:14px; }
+#staffDirectAssignmentDialog :is(button,input,select):focus-visible { outline:2px solid var(--theme-pink-500,#ec4899); outline-offset:3px; }
+.staff-direct-hint { margin:8px 0 0; font-size:12px; color:var(--preview-muted,#64748b); line-height:1.6; }
+.staff-direct-fields { display:grid; grid-template-columns:150px minmax(0,1fr); gap:14px; }
+.staff-direct-access { margin-top:18px; padding:0; }
+.staff-direct-access h4 { margin:0 0 10px; font-size:12px; font-weight:500; color:var(--preview-muted,#64748b); }
+#staffDirectPermissions { font-size:12px; line-height:1.7; color:var(--preview-muted,#64748b); overflow-wrap:anywhere; }
+.staff-direct-permission-list { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; list-style:none; }
+.staff-direct-permission-list li { display:inline-flex; align-items:baseline; gap:6px; max-width:100%; padding:4px 10px; border-radius:999px; background:var(--theme-pink-50,#fff1f2); border:1px solid var(--theme-pink-100,#fce7f3); color:var(--theme-pink-800,#9d174d); font-weight:400; }
+.staff-direct-permission-list li::before { content:""; width:5px; height:5px; flex-shrink:0; align-self:center; border-radius:50%; background:var(--theme-pink-400,#f472b6); }
+.staff-direct-footer { flex-shrink:0; padding:16px 24px 20px; border-top:1px solid var(--theme-border,#f3e8ef); }
+.staff-direct-footer-row { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.staff-direct-footer-row > .staff-direct-hint { margin:0; }
+.staff-direct-actions { display:flex; gap:8px; flex-shrink:0; }
+#staffDirectAssignmentDialog .staff-direct-actions button { margin:0; min-height:44px; padding:10px 16px; font:inherit; font-size:13px; }
+#staffDirectAssignmentDialog button:disabled { opacity:.6; cursor:wait; }
+#staffDirectFeedback { margin:0 0 14px; padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+#staffDirectFeedback:empty { display:none; }
+#staffDirectFeedback[data-state=error] { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; }
+#staffDirectFeedback[data-state=loading] { background:var(--preview-raised,#f8fafc); color:var(--preview-muted,#475569); }
+body:has(#staffDirectAssignmentDialog[open]) { overflow:hidden; }
+html[data-theme=dark] #staffDirectFeedback[data-state=error] { background:#3c2028; color:#fecaca; border-color:#7f3345; }
+html[data-theme=dark] .staff-direct-permission-list li { background:var(--preview-raised); color:var(--preview-accent); border-color:var(--preview-border); }
+@media(max-width:640px) {
+  #staffDirectAssignmentDialog { width:100%; max-height:calc(100dvh - 12px); margin:auto 0 0; border-radius:24px 24px 0 0; }
+  #staffDirectAssignmentDialog .staff-direct-header { padding:20px 16px 16px; gap:10px; }
+  #staffDirectAssignmentDialog h2.modal-title { font-size:18px; }
+  .staff-direct-body { padding:20px 16px; gap:22px; }
+  .staff-direct-fields { grid-template-columns:minmax(0,1fr); gap:14px; }
+  #staffDirectAssignmentDialog .login-input { font-size:16px; }
+  .staff-direct-footer { padding:14px 16px max(16px,env(safe-area-inset-bottom)); }
+  .staff-direct-footer-row { flex-direction:column; align-items:stretch; gap:10px; }
+  .staff-direct-actions { display:grid; grid-template-columns:1fr 1.5fr; }
+}
+
+/* Keep requested position and academic year together in the mobile value column. */
+@media(max-width:760px) {
+  #staffApprovalPendingTable td[data-label="ตำแหน่งที่ขอ"] { display:grid; grid-template-columns:92px minmax(0,1fr); gap:4px 10px; padding:8px 0; align-items:start; }
+  #staffApprovalPendingTable td[data-label="ตำแหน่งที่ขอ"]::before { margin:0; }
+  #staffApprovalPendingTable .staff-request-position { min-width:0; grid-column:2; }
+  #staffApprovalPendingTable .staff-request-position-name { font-weight:500; line-height:1.5; white-space:normal; word-break:normal; overflow-wrap:anywhere; }
+  #staffApprovalPendingTable .staff-request-position-year { margin-top:4px; font-size:12px; line-height:1.5; word-break:normal; }
+}
+
+/* Floating secondary actions stay above the scrollable account content. */
+#staffAccountReviewDialog .staff-account-actions .staff-account-more-toggle { flex:0 0 36px; width:36px; height:36px; min-height:36px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:var(--preview-muted,#64748b); }
+.staff-account-more-toggle > span { display:inline-block; font-size:22px; font-weight:400; line-height:1; transition:transform 180ms ease; }
+#staffAccountReviewDialog .staff-account-actions .staff-account-more-toggle:hover { background:transparent; box-shadow:none; color:var(--preview-text,#334155); }
+.staff-account-more-toggle[aria-expanded=true] > span { transform:rotate(90deg); }
+#staffAccountReviewDialog .staff-account-more-options { position:fixed; inset:auto; width:240px; max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow:auto; box-sizing:border-box; margin:0; padding:6px; border:1px solid var(--theme-border); border-radius:14px; background:var(--preview-surface,#fff); color:var(--preview-text,#334155); box-shadow:0 12px 36px rgba(15,23,42,.18); }
+#staffAccountReviewDialog .staff-account-more-options:popover-open { display:grid; gap:2px; }
+#staffAccountReviewDialog .staff-account-more-options button { justify-content:flex-start; width:100%; margin:0; min-height:40px; padding:10px 12px; border:0; border-radius:8px; background:transparent; box-shadow:none; color:inherit; text-align:left; font:inherit; font-size:13px; }
+#staffAccountReviewDialog .staff-account-more-options button:hover { background:var(--preview-raised,#f8fafc); }
+#staffAccountReviewDialog .staff-account-more-options .staff-account-danger { color:#b91c1c; }
+html[data-theme=dark] #staffAccountReviewDialog .staff-account-more-options .staff-account-danger { color:#ffb4b4; }
+@media(max-width:640px) {
+ #staffAccountReviewDialog .staff-account-actions .staff-account-more-toggle { flex-basis:44px; width:44px; height:44px; min-height:44px; }
+ #staffAccountReviewDialog .staff-account-more-options button { min-height:44px; }
+ #staffAccountReviewDialog #staffAccountReviewSave { flex-basis:100%; }
+}
+@media(prefers-reduced-motion:reduce) { .staff-account-more-toggle > span { transition:none; } }

@@ -6,13 +6,12 @@
           <h1 class="page-title">แอดมินระบบ</h1>
           <p class="page-subtitle">จัดการผู้ดูแลที่เข้าถึงระบบได้ทุกปีการศึกษา</p>
         </div>
-        <div class="system-admin-actions">
-          <button id="systemAdminInviteToggle" type="button" class="btn-primary" aria-expanded="false" aria-controls="systemAdminInviteModal" aria-haspopup="dialog" hidden><span aria-hidden="true">＋</span> เชิญแอดมิน</button>
+        <div class="system-admin-actions staff-management-header-actions">
+          <button id="systemAdminInviteToggle" type="button" class="btn-primary staff-management-add-button" aria-expanded="false" aria-controls="systemAdminInviteModal" aria-haspopup="dialog" hidden>เพิ่มแอดมิน</button>
       <div id="systemAdminMainTabs" class="tabs system-admin-main-tabs" role="tablist" aria-label="มุมมองแอดมินระบบ" hidden>
         <button id="systemAdminManageTab" type="button" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="systemAdminPeople">จัดการผู้ดูแล</button>
         <button id="systemAdminHistoryTab" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="systemAdminHistory" tabindex="-1">ประวัติการจัดการ</button>
       </div>
-
         </div>
       </div>
       <nav id="systemAdminMobileNav" class="system-admin-mobile-nav" aria-label="เมนูแอดมินระบบ" hidden>
@@ -20,7 +19,7 @@
         <button id="systemAdminMobileInvitations" type="button" aria-pressed="false" aria-controls="systemAdminPending"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span>คำเชิญ</span></button>
         <button id="systemAdminMobileHistory" type="button" aria-pressed="false" aria-controls="systemAdminHistory"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>ประวัติ</span></button>
         <button id="systemAdminMobileRefresh" type="button" aria-label="รีเฟรชรายชื่อ"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 6a8 8 0 0 1 13 3M18 18A8 8 0 0 1 5 15"/></svg><span>รีเฟรช</span></button>
-        <button id="systemAdminMobileInvite" type="button" aria-haspopup="dialog" aria-controls="systemAdminInviteModal" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v8M15 12h8"/></svg><span>เชิญแอดมิน</span></button>
+        <button id="systemAdminMobileInvite" type="button" aria-haspopup="dialog" aria-controls="systemAdminInviteModal" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v8M15 12h8"/></svg><span>เพิ่มแอดมิน</span></button>
       </nav>
       <p id="systemAdminMessage" class="section-text-sm" role="status" aria-live="polite">เฉพาะแอดมินระบบที่จัดการตำแหน่งนี้ได้</p>
       <button id="systemAdminInitialize" type="button" class="btn-primary" hidden>ตั้งค่าแอดมินระบบเริ่มต้น</button>
