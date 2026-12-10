@@ -15,6 +15,7 @@ try {
   });
   await page.goto('http://sgcu.local/index.html');
   await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/login.html', root), 'utf8'));
+  await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/staff-manage.html', root), 'utf8'));
   await page.evaluate(() => {
     window.listeners = [];
     window.sgcuFirestore = {
@@ -45,9 +46,11 @@ try {
   });
   for (const [name, expected] of [['budget-approval-staff', '2'], ['borrow-assets-staff', '3'], ['meeting-room-staff', '3'], ['staff-approval', '1'], ['org-representative-approval-staff', '1']]) {
     const badges = page.locator(`a[data-page="${name}"] > .staff-menu-count`);
-    assert.ok(await badges.count() >= 2);
+    assert.ok(await badges.count() > 0);
+    assert.equal(await badges.count(), await page.locator(`a[data-page="${name}"]`).count(), 'Every entry point, including hub links, receives the queue count');
     assert.ok((await badges.allTextContents()).every(text => text === expected));
   }
+  assert.ok((await page.locator('a[data-page="staff-manage"] > .staff-menu-count').allTextContents()).every(text => text === '2'));
   assert.equal(await page.locator('[data-staff-mode="staff"] > .staff-menu-count').textContent(), '10', 'Mode switch sums each queue once');
   assert.equal(await page.locator('[data-staff-mode="normal"] > .staff-menu-count').count(), 0);
   for (const selector of ['#hamburgerBtn', '[data-account-mobile-mode="login"]']) {
@@ -72,6 +75,7 @@ try {
   await page.evaluate(() => window.authenticate({ allowedPages: ['meeting-room-staff'], isHeadStaff: false }));
   assert.equal(await page.evaluate(() => window.listeners.filter(item => !item.stopped).length), 1);
   assert.equal(await page.locator('.staff-menu-count:not([hidden])').count(), 0, 'Revocation clears stale totals');
+  await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/staff-manage.html', root), 'utf8'));
   await page.evaluate(() => {
     window.listeners[0].receive({ docs: [{ data: () => ({ status: 'pending' }) }] });
   });
@@ -119,7 +123,7 @@ try {
         const b = badge.getBoundingClientRect(), l = label.getBoundingClientRect(), p = node.getBoundingClientRect();
         return { label: label.textContent, transform: getComputedStyle(badge).transform, inside: b.left >= p.left && b.right <= p.right, separate: b.bottom <= l.top };
       });
-      assert.equal(geometry.label, 'คำขอ');
+      assert.equal(geometry.label, 'งบประมาณ');
       assert.equal(geometry.transform, 'none');
       assert.ok(geometry.inside && geometry.separate, `Mobile badge must fit its button without overlapping label at ${width}px`);
     }

@@ -38,6 +38,9 @@
     for (const [page] of definitions) {
       document.querySelectorAll(`a[data-page="${page}"]`).forEach(link => paintBadge(link, counts.get(page) || 0));
     }
+    const managementTotal = ['staff-approval', 'org-representative-approval-staff', 'staff-temporary-access-staff']
+      .reduce((sum, page) => sum + (counts.get(page) || 0), 0);
+    document.querySelectorAll('a[data-page="staff-manage"]').forEach(link => paintBadge(link, managementTotal));
     const staffTotal = [...counts.values()].reduce((sum, count) => sum + count, 0);
     const paintStaffTotal = target => paintBadge(target, staffTotal, 'งานสตาฟรอดำเนินการ');
     document.querySelectorAll('[data-staff-mode="staff"]:not(#work-panel [data-staff-mode])').forEach(paintStaffTotal);
@@ -56,7 +59,7 @@
       // The account group uses the actionable work queue, not all staff queues.
       if (group.querySelector('a[data-page="account-work"]')) return;
       const pages = new Set([...group.querySelectorAll('a[data-page]')].map(link => link.dataset.page));
-      const total = [...pages].reduce((sum, page) => sum + (counts.get(page) || 0), 0);
+      const total = [...pages].reduce((sum, page) => sum + (page === 'staff-manage' ? managementTotal : counts.get(page) || 0), 0);
       const toggle = group.querySelector('.nav-group-toggle, summary');
       if (toggle) paintBadge(toggle, total);
     });

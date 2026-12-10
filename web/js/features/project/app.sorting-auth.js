@@ -1045,6 +1045,32 @@ function updateNavVisibility(isAuthenticated) {
 }
 
 function syncDesktopNavGroupVisibility() {
+  document.querySelectorAll(".staff-manage-card").forEach(card => {
+    const allowed = getAllowedPagesForCurrentState();
+    card.hidden = !allowed.has("staff-manage");
+    card.querySelectorAll("a[data-page]").forEach(link => {
+      const enabled = allowed.has(link.dataset.page);
+      link.style.display = "";
+      link.setAttribute("aria-disabled", String(!enabled));
+      link.setAttribute("role", "link");
+      if (enabled) {
+        link.href = `#${link.dataset.page}`;
+        link.removeAttribute("tabindex");
+      } else {
+        link.removeAttribute("href");
+        link.setAttribute("tabindex", "-1");
+      }
+      let status = link.querySelector(".staff-manage-access");
+      if (!status) {
+        status = document.createElement("small");
+        status.className = "staff-manage-access";
+        status.textContent = "ไม่มีสิทธิ์เข้าถึง";
+        link.querySelector(".staff-manage-copy").append(status);
+      }
+      status.hidden = enabled;
+    });
+    card.querySelectorAll(".staff-manage-group").forEach(group => { group.hidden = false; });
+  });
   const navGroups = Array.from(document.querySelectorAll(".desktop-nav .nav-group"));
   navGroups.forEach((group) => {
     const toggleBtn = group.querySelector(".nav-group-toggle");
@@ -1094,7 +1120,7 @@ function syncMobileNavGroupVisibility() {
     const hasSingleVisibleLink = visibleLinks.length === 1;
 
     group.classList.toggle("is-single", hasSingleVisibleLink);
-    if (hasSingleVisibleLink) {
+    if (hasSingleVisibleLink && group.tagName === "DETAILS") {
       group.setAttribute("open", "");
     }
     group.style.display = hasVisibleLinks ? "" : "none";
@@ -1401,6 +1427,10 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
     // System administration cannot be granted through annual position allowlists.
     if (isUserAuthenticated && mode === "staff" && window.sgcuSystemAdminAccess?.isAdmin(email)) pages.add("system-admin-staff");
     else pages.delete("system-admin-staff");
+    // The hub grants no feature access; it only groups already permitted pages.
+    const managementPages = ["staff-approval", "org-representative-approval-staff", "system-admin-staff", "staff-temporary-access-staff", "staff-directory-staff", "content-news-staff", "content-documents-staff", "visitor-stats-staff", "activity-log-staff", "system-data-staff"];
+    if (isUserAuthenticated && mode === "staff" && managementPages.some(page => pages.has(page))) pages.add("staff-manage");
+    else pages.delete("staff-manage");
     return pages;
   };
   const publicAllowed = new Set(["home", "about", "news", "login"]);

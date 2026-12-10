@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 const html = await fs.readFile('dist/index.html', 'utf8');
 assert.equal((html.match(/id="work-panel"/g) || []).length, 1);
-assert.equal((html.match(/data-page="account-work" data-visible="protected"/g) || []).length, 3, 'Both desktop modes and mobile must link to work');
+assert.equal((html.match(/data-page="account-work" data-visible="protected"/g) || []).length, 4, 'Both desktop and mobile modes must link to work');
 for (const asset of ['css/pages/account-work.css', 'js/features/account-work/app.account-work-data.js', 'js/features/account-work/app.account-work.js']) {
   assert.ok(html.includes(asset));
   await fs.access('dist/' + asset);

@@ -8,12 +8,24 @@
   // Share the project-status bottom action bar styles and keep it outside page transforms.
   for (const nav of [workNav, loginNav]) {
     document.body.append(nav);
-    const icons = nav === workNav ? ['▦','◷','⌕','⇄'] : ['○','✓','⚙','⇄'];
+    const switchIcon = '<path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/>';
+    const icons = nav === workNav ? [
+      '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
+      '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      '<path d="M4 6h16M7 12h10m-7 6h4"/>',
+      switchIcon
+    ] : [
+      '<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+      '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+      '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
+      switchIcon
+    ];
     nav.querySelectorAll('button').forEach((button, index) => {
       button.classList.add('mobile-project-action');
       const icon = document.createElement('span');
       icon.className = 'mobile-project-action-icon';
-      icon.setAttribute('aria-hidden','true'); icon.textContent = icons[index];
+      icon.setAttribute('aria-hidden','true');
+      icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">${icons[index]}</svg>`;
       button.prepend(icon);
     });
   }

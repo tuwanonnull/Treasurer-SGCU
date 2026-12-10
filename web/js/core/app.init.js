@@ -229,7 +229,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   loginPageStatusEl = document.getElementById("loginPageStatus");
   staffModeToggleEl = document.getElementById("staffModeToggle");
   staffModeBtns = Array.from(document.querySelectorAll("[data-staff-mode]"));
-  navLinksAll = Array.from(document.querySelectorAll("header nav a[data-visible]"));
+  navLinksAll = Array.from(document.querySelectorAll("header nav a[data-visible], .staff-manage-page a[data-visible]"));
   viewToggleBtns = Array.from(document.querySelectorAll(".view-toggle-btn"));
   
   newsListEl        = document.getElementById("newsList");
@@ -408,25 +408,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // ===== 4) ระบบสลับหน้าแบบ SPA =====
-  const navLinks = document.querySelectorAll("header nav a[data-page]");
+  const navLinks = document.querySelectorAll("header nav a[data-page], .staff-manage-page a[data-page]");
   const pageViews = document.querySelectorAll(".page-view");
   const staffBreadcrumbs = {
-    "dashboard-staff": ["ภาพรวม", "ภาพรวมโครงการ"],
-    "treasurer-handover-staff": ["เครื่องมือ", "คู่มือการทำงาน"],
-    "system-data-staff": ["ข้อมูลระบบ", "Health Check"],
-    "activity-log-staff": ["ข้อมูลระบบ", "Activity Log"],
-    "visitor-stats-staff": ["ข้อมูลระบบ", "สถิติการเข้าใช้งาน"],
+    "account-work": ["บัญชีของฉัน", "งานและคำขอ"],
+    "dashboard-staff": ["โครงการ", "ภาพรวมโครงการ"],
+    "project-live-staff": ["โครงการ", "จัดการโครงการ"],
+    "treasurer-handover-staff": ["บัญชีของฉัน", "คู่มือ เหรัญญิก อบจ."],
+    "system-data-staff": ["จัดการ", "ดูแลระบบ", "Health Check"],
+    "activity-log-staff": ["จัดการ", "ดูแลระบบ", "Activity Log"],
+    "visitor-stats-staff": ["จัดการ", "ดูแลระบบ", "สถิติการเข้าใช้งาน"],
     "budget-approval-staff": ["คำขอ", "คำของบประมาณ"],
     "borrow-assets-staff": ["คำขอ", "ยืม-คืนพัสดุ"],
     "meeting-room-staff": ["คำขอ", "ห้องประชุม"],
-    "staff-approval": ["ผู้ใช้งาน", "สตาฟและคำขอ"],
-    "system-admin-staff": ["ผู้ใช้งาน", "แอดมินระบบ"],
-    "staff-directory-staff": ["ผู้ใช้งาน", "ทำเนียบรุ่น"],
-    "staff-temporary-access-staff": ["ผู้ใช้งาน", "สิทธิ์ชั่วคราว"],
-    "org-representative-approval-staff": ["ผู้ใช้งาน", "ตัวแทนองค์กร"],
-    "content-management-staff": ["เนื้อหา", "จัดการเนื้อหา"],
-    "content-news-staff": ["เนื้อหา", "ข่าวสาร"],
-    "content-documents-staff": ["เนื้อหา", "เอกสารการเงิน"]
+    "staff-approval": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "สตาฟและคำขอ"],
+    "system-admin-staff": ["จัดการ", "ดูแลระบบ", "แอดมินระบบ"],
+    "staff-directory-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "ทำเนียบรุ่น"],
+    "staff-temporary-access-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "สิทธิ์ชั่วคราว"],
+    "org-representative-approval-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "ตัวแทนองค์กร"],
+    "content-management-staff": ["จัดการ", "เนื้อหาเว็บไซต์"],
+    "content-news-staff": ["จัดการ", "เนื้อหาเว็บไซต์", "ข่าวสาร"],
+    "content-documents-staff": ["จัดการ", "เนื้อหาเว็บไซต์", "เอกสารการเงิน"]
   };
   const initStaffBreadcrumbs = () => {
     Object.entries(staffBreadcrumbs).forEach(([pageName, labels]) => {
@@ -440,7 +442,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       const list = document.createElement("ol");
       labels.forEach((label, index) => {
         const item = document.createElement("li");
-        item.textContent = label;
+        const parentPage = index === 0 ? { "จัดการ": "staff-manage", "บัญชีของฉัน": "login" }[label] : null;
+        if (parentPage) {
+          breadcrumb.classList.add("has-mobile-back");
+          const link = document.createElement("a");
+          link.href = `#${parentPage}`;
+          link.textContent = label;
+          item.appendChild(link);
+        } else {
+          item.textContent = label;
+        }
         if (index === labels.length - 1) item.setAttribute("aria-current", "page");
         list.appendChild(item);
       });
@@ -1428,6 +1439,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   navLinks.forEach((link) => {
     link.addEventListener("click", (e) => {
       e.preventDefault();
+      if (link.getAttribute("aria-disabled") === "true") return;
       const page = link.dataset.page;
       if (!page) return;
       const activePage = document.querySelector(".page-view.active")?.dataset.page || "";

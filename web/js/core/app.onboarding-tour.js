@@ -229,7 +229,9 @@
     };
     const mobile = visible(document.getElementById('hamburgerBtn'));
     const scope = document.querySelector(mobile ? '#mobileMenu' : (account().mode === 'staff' ? '#desktopNavStaff' : '#desktopNavGeneral'));
-    const link = scope?.querySelector(`[data-page="${step.page}"]`);
+    const managementLink = document.querySelector(`.staff-manage-page a[data-page="${step.page}"]`);
+    const link = scope?.querySelector(`[data-page="${step.page}"]`) ||
+      (managementLink && managementLink.style.display !== 'none' ? scope?.querySelector('[data-page="staff-manage"]') : null);
     if (!link || link.style.display === 'none') return null;
     if (mobile) {
       const menu = document.getElementById('mobileMenu');

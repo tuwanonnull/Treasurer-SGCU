@@ -46,6 +46,8 @@ try {
  await page.addScriptTag({content:await readFile('web/js/core/mobile/app.mobile-account.js','utf8')});
  await page.setViewportSize({width:390,height:844});
  await page.locator('#work-mobile-nav').waitFor({state:'visible'});
+ assert.equal(await page.locator('#work-mobile-nav .mobile-project-action-icon svg').count(),4);
+ assert.equal(await page.locator('#login-mobile-nav .mobile-project-action-icon svg').count(),4);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sgcu:staff-auth-updated',{detail:{isAuthenticated:true,email:'owner@example.com',hasStaff:true,allowedPages:['borrow-assets-staff']}})));
  assert.equal(await page.locator('#work-panel .page-switch').isVisible(),false);
  assert.equal(await page.locator('#work-mobile-nav').evaluate(el=>getComputedStyle(el).position),'fixed');

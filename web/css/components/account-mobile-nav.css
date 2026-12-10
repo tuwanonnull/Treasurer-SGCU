@@ -45,3 +45,5 @@
   /* Preserve rounded clipping without creating a scrollable ancestor for account links. */
   .page-view.has-account-mobile-nav .login-shell { overflow: clip; }
 }
+
+.account-mobile-subnav .mobile-project-action-icon svg { display: block; width: 21px; height: 21px; }

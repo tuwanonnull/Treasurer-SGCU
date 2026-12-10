@@ -21,7 +21,7 @@
     ['users', 'จัดการผู้ใช้งานและสิทธิ์', ['staff-approval', 'org-representative-approval-staff', 'staff-directory-staff', 'staff-temporary-access-staff']],
     ['system', 'ตรวจระบบและการเข้าใช้งาน', ['visitor-stats-staff', 'activity-log-staff', 'system-data-staff']],
     ['content', 'ดูแลข้อมูลบนเว็บไซต์', ['content-news-staff', 'content-documents-staff']],
-    ['account-guide', 'เปิดคู่มือจากเมนูบัญชี', ['treasurer-handover-staff']]
+    ['account-guide', 'เปิดคู่มือจากบัญชีของฉัน', ['treasurer-handover-staff']]
   ];
   const labels = {
     'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
@@ -68,7 +68,7 @@
     const steps = [{ id: 'mode', page: 'login', selector: '#staffModeToggle', mobileSelector: '[data-account-mobile-mode="login"]', title: 'ขณะนี้คุณอยู่ในโหมดสตาฟ', text: 'เมนูในโหมดนี้ใช้จัดการงานตามสิทธิ์ของคุณ สลับทั่วไป/สตาฟได้ที่หน้าบัญชีผู้ใช้' }];
     staffGroups.forEach(([id, title, pages]) => {
       const visible = pages.filter(p => allowed.has(p));
-      if (visible.length) steps.push({ id: `${id}:${visible.join(',')}`, page: visible[0], pageIds: visible, nav: true, group: true, title, text: `เมนูที่คุณใช้ได้: ${visible.map(p => labels[p]).join(' · ')} เปิดเมนูเพื่อดูรายละเอียดและดำเนินการตามสิทธิ์ของคุณ` });
+      if (visible.length) steps.push({ id: `${id}:${visible.join(',')}`, page: visible[0], pageIds: visible, nav: true, group: true, title, text: `เมนูที่คุณใช้ได้: ${visible.map(p => labels[p]).join(' · ')} เลือกเมนูหลักหรือหน้าจัดการเพื่อเปิดงานตามสิทธิ์ของคุณ` });
     });
     return { key: 'staff_v1', special: true, steps };
   }
@@ -79,7 +79,7 @@
       if (!step.pageIds) return seen.has(step.id) ? [] : [step];
       const pages = step.pageIds.filter(page => !seen.has(page));
       return pages.length ? [{ ...step, page: pages[0], pageIds: pages,
-        text: `เมนูที่คุณใช้ได้: ${pages.map(page => labels[page]).join(' · ')} เปิดเมนูเพื่อดูรายละเอียดและดำเนินการตามสิทธิ์ของคุณ` }] : [];
+        text: `เมนูที่คุณใช้ได้: ${pages.map(page => labels[page]).join(' · ')} เลือกเมนูหลักหรือหน้าจัดการเพื่อเปิดงานตามสิทธิ์ของคุณ` }] : [];
     });
   }
   function eligible(record = {}, session, now = Date.now()) {

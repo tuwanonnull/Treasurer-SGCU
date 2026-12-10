@@ -2,9 +2,9 @@
 (() => {
   const services = { staff: 'สตาฟและคำขอ', budget: 'งบประมาณ', borrow: 'ยืม–คืนพัสดุ', meeting: 'ห้องประชุม', temporary: 'สิทธิ์ชั่วคราว', representative: 'ตัวแทนองค์กร' };
   const icons = {
-    staff: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 9-6"/><circle cx="18" cy="17" r="3"/><circle cx="18" cy="17" r="1"/><path d="M18 12v2m0 6v2m-5-5h2m6 0h2m-8.5-3.5 1.4 1.4m4.2 4.2 1.4 1.4m0-7-1.4 1.4m-4.2 4.2-1.4 1.4"/>',
-    temporary: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
-    representative: '<path d="m3 9 9-6 9 6H3Zm2 0v11m5-11v11m4-11v11m5-11v11M3 21h18"/>',
+    staff: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-11 2 2 4-4"/>',
+    temporary: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    representative: '<path d="M4 21V7l8-4 8 4v14M9 21v-4h6v4M8 10h1m6 0h1m-8 3h1m6 0h1"/>',
     budget: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5M8 16h8"/>',
     borrow: '<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M7 5l9 4"/>',
     meeting: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 5h3"/>'
