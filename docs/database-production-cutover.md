@@ -1,5 +1,7 @@
 # การย้ายและสลับ Firestore production — 11 ธันวาคม 2569
 
+สถานะล่าสุด: **ย้ายครบ 8,743 เอกสารและเปิดใช้งาน grouped-v1/epoch 2 แล้ว** เวลา 02:35 น. วันที่ 11 ธันวาคม 2569 (Asia/Bangkok) คืน Scheduler ทั้ง 3 งานครบแล้ว เหลือเก็บกวาด legacy หลังครบช่วง 14 วันและผ่านการตรวจอีกครั้ง — ไม่ก่อนวันที่ 25 ธันวาคม 2569 เวลา 02:42 น. ไม่มีการตั้งงานลบอัตโนมัติ
+
 ## Release และการควบคุม
 
 เผยแพร่ managed client จาก commit `c8ce0d8fb60822b2cb6fd265cfe3c73cd31742b3` ผ่าน GitHub Pages แล้ว CI ทั้ง Static site check และ Deploy GitHub Pages สำเร็จ เว็บยังเลือก legacy ทุกหมวดและส่ง epoch 1
@@ -34,6 +36,31 @@ Candidate สำหรับการย้าย: `.local/database-releases/man
 
 ## ผลการย้าย
 
-Freeze สำเร็จเวลา 02:04 น. วันที่ 11 ธันวาคม 2569 (Asia/Bangkok), leases เป็นศูนย์ และ public HTTP probe ได้ 503 ตาม freeze ยังไม่สรุปว่าคัดลอกหรือสลับสำเร็จจนกว่าจะมี frozen backup, copy result, stage/open readback และ Scheduler resume result ครบ การเลือก grouped client ใน release policy เตรียมไว้เผยแพร่หลัง stage-grouped สำเร็จเท่านั้น
+Freeze สำเร็จเวลา 02:04 น. วันที่ 11 ธันวาคม 2569 (Asia/Bangkok), leases เป็นศูนย์ และ public HTTP probe ได้ 503 ตาม freeze สำเนา frozen มี 8,743 เอกสารและ missing parents 28 ตำแหน่ง ผ่าน restore/grouped copy/resume จาก 17 รายการ/typed content/source unchanged ใน Emulator ทั้งชุด
+
+เก็บ frozen backup ใน private bucket แบบ create-only และดาวน์โหลดตรวจแล้ว ขนาด 7,017,266 bytes, archive SHA-256 `9528d78b6f1f36589879d887b0e331ad605df25c908c6fd92bd3bd699a28f66c`; source checksum `879bb26e44ebd94e45cf913f8b56504d02b37010658457f230e308a48abc99ae`, frozen snapshot checksum `a7eb469d29751917ee167d8f73100ea1358fb85ba24b9ab297706f3360b4a7a0`
+
+Production copy plan `48585bf6848479b040f50b82a1a58e72d1b1891e39065ebf69c5fbd94f9ec51c` คัดลอก 8,743 / ตรวจเนื้อหา 8,743 / resumed 0 / sourceUnchanged true ครบแล้ว ไม่มีการลบหรือเขียนทับต้นทาง
+
+| หมวด | เอกสารธุรกิจที่คัดลอก |
+| --- | ---: |
+| identity — บัญชีและสิทธิ์ | 438 |
+| personnel — บุคลากร | 233 |
+| organizations — องค์กร | 443 |
+| projects — โครงการ | 413 |
+| services — พัสดุ/ห้องประชุม/งบประมาณ | 1,157 |
+| content — เนื้อหาเว็บไซต์ | 51 |
+| system — ค่าตั้งค่า/แคช/ประวัติ/สถิติและระบบ | 6,008 |
+| รวม | 8,743 |
+
+เวลา 02:28 น. เปลี่ยน markers 15 ตัวและ control พร้อมสร้าง category labels 15 เอกสาร ใน commit เดียว (31 writes), epoch 2/grouped-v1/writesPaused true ตรวจ public grouped read ได้ 200 พร้อม hash ตรง, legacy read ได้ 403, private read ที่ไม่เข้าสู่ระบบได้ 403 และ HTTP ยังได้ 503 จึงเริ่มเผยแพร่ grouped client จาก commit `c545934b970674f0e2d877b2fd9496d067cc9bcd`
+
+เปิดเขียนสำเร็จจาก server updateTime `2026-12-10T19:35:02.950862Z` ยืนยัน epoch 2/grouped-v1/writesPaused false หลังเปิดตรวจ public grouped read 200 พร้อมเนื้อหาตรง, legacy read 403, private read 403, HTTP epoch 2 ได้ 200, epoch 1 ได้ 409 และ admin endpoint ที่ไม่ส่ง Auth ได้ 401 ผลตรวจนี้ไม่สร้างรายการธุรกิจทดสอบ; workflow ที่แก้ข้อมูลและบทบาทต่าง ๆ ผ่านการซ้อมใน Emulator ตามเอกสารขั้น 4
+
+คืน Scheduler เดิมทั้ง 3 งานเป็น ENABLED โดยไม่เปลี่ยน schedule/target แล้ว บันทึกสรุปถาวรแบบ create-only ที่ `system/migrations/runs/48585bf6848479b040f50b82a1a58e72d1b1891e39065ebf69c5fbd94f9ec51c` เหนือ subcollection receipts พร้อม backup identity, จำนวนเอกสาร, status complete และกำหนดเก็บข้อมูลเดิม จำนวนในตารางไม่รวม category/control/receipt documents และสำเนา legacy ที่ยังเก็บอยู่
+
+`legacyCleanupNotBefore` คือ `2026-12-24T19:41:50.496Z` หรือ 25 ธันวาคม 2569 เวลา 02:41:50 น. Bangkok ระยะนี้เผื่ออายุแผนและยาวกว่า 14 วันหลังเปิดจริง ขณะนี้ `legacyDeleted:false`; cleanup review ยัง `readyToDelete:false` ต้องตรวจระบบ/สำเนา/ผู้อ่านเขียนเก่าก่อนลบ ห้ามเปิด legacy writer กลับเพื่อ rollback หลังรับงานใหม่ใน grouped
+
+หลักฐานตรวจรับใน private run folder: `frozen/restore-result.json`, `frozen/off-device-backup.json`, `frozen/copy-result.json`, `stage-grouped-result.json`, `staged-smoke.json`, `open-grouped-result.json`, `open-smoke.json`, `schedulers-resume-result.json`, `cutover-summary-result.json` และ `legacy-cleanup-review.json`
 
 การสร้าง commit ใหม่เปลี่ยนเฉพาะ version badge ใน index.html และ build-info.json ได้ เครื่องมือตรวจ published candidate แยกจาก candidate ที่ control ผูกอยู่ โดยเทียบทุก artifact และอนุญาตเฉพาะ metadata สองส่วนนี้ ก่อนเทียบเว็บจริงกับ published candidate แบบตรงไฟล์ จึงไม่ต้องเปลี่ยน releaseDigest ของ copy กลางทาง

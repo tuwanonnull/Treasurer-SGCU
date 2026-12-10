@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "predeploy": ["node tools/release/block-raw-firebase-deploy.mjs"],
     "public": "dist",
     "rewrites": [
       { "source": "/api/push/config", "function": "pushConfig" },
@@ -44,9 +45,11 @@
     ]
   },
   "functions": {
+    "predeploy": ["node tools/release/block-raw-firebase-deploy.mjs"],
     "source": "functions"
   },
   "firestore": {
+    "predeploy": ["node tools/release/block-raw-firebase-deploy.mjs"],
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   }

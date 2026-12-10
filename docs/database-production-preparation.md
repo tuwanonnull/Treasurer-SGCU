@@ -1,5 +1,7 @@
 # เตรียมย้ายฐานจริง — ขั้น 5
 
+อัปเดตล่าสุด: **ย้ายและสลับ production สำเร็จแล้ว** จาก frozen snapshot 8,743 เอกสาร เปิด grouped-v1/epoch 2 และคืน Scheduler ครบ ดู [ผล cutover](database-production-cutover.md) รายละเอียดสำเนา live-read 8,733 เอกสารด้านล่างเป็นหลักฐานรอบเตรียมก่อน freeze
+
 วันที่ 11 ธันวาคม 2569: **ชุดสำรองและตรวจข้อมูลจริงของขั้น 5 เสร็จแล้ว** — restore/copy 8,733 เอกสารใน Emulator ผ่าน และเก็บสำเนา Firestore นอกเครื่องพร้อมดาวน์โหลดตรวจ checksum แล้ว ต่อมา deploy compatible Functions 15 ตัว, rules และ indexes 38 รายการแล้ว ดู [ผลตรวจ deployment และตัวรันคัดลอกจริง](database-release-candidate.md) ยังไม่ย้ายหรือสลับ Firestore production
 
 ## สิ่งที่ตรวจก่อน compatible deployment

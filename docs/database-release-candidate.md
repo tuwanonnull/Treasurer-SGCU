@@ -1,8 +1,12 @@
 # ชุด release และตัวรันคัดลอกข้อมูลจริง
 
+อัปเดตล่าสุด: **production ใช้ grouped-v1/epoch 2 แล้ว** ย้ายและตรวจ 8,743 เอกสารครบ เปิดเขียนและคืน Scheduler แล้ว ดู [ผล cutover และกำหนดเก็บ legacy 14 วัน](database-production-cutover.md) รายละเอียดด้านล่างเก็บประวัติ candidate และ compatible deployment ก่อนการย้าย
+
 วันที่ 11 ธันวาคม 2569: deploy compatible Functions 15 ตัว, rules และชุด indexes 38 รายการจาก candidate นี้แล้ว ตัวรัน `snapshot → plan → apply` ผ่าน Emulator แต่ยังไม่ได้คัดลอกข้อมูลจริง, สร้าง migration control, freeze, สลับ layout หรือเผยแพร่เว็บใหม่ ดูผลตรวจ production ด้านล่าง
 
 ## Compatible deployment บน production
+
+หลังเริ่ม cutover ห้าม deploy จาก root baseline โดยตรง: `firebase.json` มี predeploy guard สำหรับ Functions/Firestore/Hosting เพราะ rules ใน root เป็น input สำหรับสร้าง rules รวม และ Functions source ยังมี retention exports ที่ถูกตัดออกจาก production release ใช้ candidate ที่ตรวจ digest และ private deployment overlay ตามขั้นตอนนี้เท่านั้น Guard ไม่ได้เปลี่ยน emulator configs หรือ candidate ที่ตรวจแล้ว และเว็บยังเผยแพร่ผ่าน GitHub Pages ตาม committed migration stage
 
 - เก็บ configuration, rules, indexes, Scheduler และ source archives รุ่นเดิมครบ 15 ตัวไว้ที่ `.local/database-deployments/before-compatible-2026-12-11/` ก่อน deploy; ข้อมูลชุดนี้เป็นส่วนตัวและไม่รวมใน Git
 - สร้าง private overlay ที่ `.local/database-deployments/compatible-2026-12-11/` จาก candidate ที่ตรวจ digest/source อีกครั้ง ไม่แก้ไฟล์ candidate เพิ่มเฉพาะ `.env.departmentwebsite-5aec1` ที่มี parameters เดิมและบันทึก hash แยก ไม่มี secret payload ในไฟล์นี้

@@ -31,7 +31,10 @@ try{
   const unauthorized=await fetch('https://asia-southeast1-departmentwebsite-5aec1.cloudfunctions.net/authDirectory',{method:'POST',headers:{'X-SGCU-Layout-Epoch':'2','Content-Type':'application/json',Origin:'https://treasurer.sgcu.in.th'},body:'{}',signal:AbortSignal.timeout(30000)});
   if(unauthorized.status!==401)throw Error('Unauthenticated admin endpoint not rejected');
  }
- if((await client.listDocuments('system/migrations/leases')).length)throw Error('Probe leases have not drained');
- const result={passed:true,mode,checkedAt:new Date().toISOString(),publicGroupedRead:200,legacyRead:403,privateRead:403,http:statuses,businessWrites:0};
+ const activeLeases=(await client.listDocuments('system/migrations/leases')).length;
+ if(mode==='staged'&&activeLeases)throw Error('Workers active during staged freeze');
+ // Open production may have legitimate concurrent requests; zero leases is a
+ // cutover precondition, not an availability requirement after reopening.
+ const result={passed:true,mode,checkedAt:new Date().toISOString(),publicGroupedRead:200,legacyRead:403,privateRead:403,http:statuses,activeLeases,businessWrites:0};
  await writeFile(path.join(folder,mode+'-smoke.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});console.log(JSON.stringify(result));
 }catch(error){console.error('Grouped smoke stopped: '+error.message);process.exitCode=1;}

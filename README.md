@@ -18,7 +18,7 @@
 | `dist/` | เว็บที่ build แล้ว สร้างใหม่ได้ ไม่แก้โดยตรง |
 | `.local/` | export และ log ในเครื่อง ไม่เข้า Git หรือเว็บที่เผยแพร่ |
 
-ไฟล์ config ของ npm, Firebase และ Firestore อยู่ที่ root เพื่อให้ CLI ใช้งานได้ตามเดิม
+ไฟล์ config ของ npm, Firebase และ Firestore อยู่ที่ root สำหรับพัฒนาและสร้าง release การ deploy production ต้องใช้ [ชุด migration release ที่ตรวจแล้ว](docs/database-release-candidate.md) และ deployment overlay; predeploy guard ป้องกันการนำ baseline rules/Functions จาก root ไปทับระบบที่ย้ายแล้ว
 ตัว build คัดลอกจาก `web/` เท่านั้น และประกอบ `partials/` เข้า HTML โดย URL ของหน้าเว็บและ assets ยังคงเดิม
 
 ## ไฟล์ที่แบ่งตามหน้าที่
@@ -101,7 +101,7 @@ The real-data work queue follows the agreed per-service/per-role visibility and 
 - งบประมาณที่อนุมัติแล้วเป็นประวัติฝั่งสตาฟ แต่ยังอยู่ในงานปัจจุบันของผู้ยื่นที่ต้องส่งเอกสารต่อ ประวัติการจองรวมรายการอนุมัติที่สิ้นสุดเวลาแล้ว ประวัติสิทธิ์ชั่วคราวรวมสิทธิ์หมดอายุ/ปิดสิทธิ์และรายการปฏิเสธ
 - ใช้ขอบเขตเจ้าของบัญชี/สิทธิ์หน้าสตาฟเดิม ล้าง session และเพิกเฉยต่อผลอ่านเก่าเมื่อเปลี่ยนบัญชีหรือสิทธิ์ รายละเอียดประวัติเป็นการอ่านสรุป ไม่เปิดปุ่มอนุมัติรายการเก่าจากหน้านี้
 
-ดัชนีอยู่ใน `firestore.indexes.json` เผยแพร่เฉพาะดัชนีด้วย `firebase deploy --only firestore:indexes --project departmentwebsite-5aec1` และรอให้พร้อมก่อนทดสอบข้อมูลจริง ไม่ต้องเปลี่ยน Firestore rules ทดสอบด้วย `npm run test:work-history` และ `npm run test:work-history:ui` (Chromium; ข้อมูลจำลองทั้งหมด ไม่มีการเชื่อม Firebase) ภาพตรวจหน้าจออยู่ใน `.local/work-history-qa/`
+ดัชนี baseline อยู่ใน `firestore.indexes.json`; production ที่จัดหมวดใช้ชุดรวมจาก `firestore.grouped.indexes.json` ผ่าน migration release candidate เท่านั้น หากเผยแพร่เฉพาะดัชนี ให้รัน `firebase deploy --only firestore:indexes --project departmentwebsite-5aec1` จาก deployment overlay ที่ตรวจแล้ว และรอ READY ก่อนทดสอบข้อมูลจริง ทดสอบประวัติงานด้วย `npm run test:work-history` และ `npm run test:work-history:ui` (Chromium; ข้อมูลจำลองทั้งหมด ไม่มีการเชื่อม Firebase) ภาพตรวจหน้าจออยู่ใน `.local/work-history-qa/`
 
 ## Design System
 

@@ -30,11 +30,22 @@ function originalHtml(html){
 export async function verifyPublishedStage(candidate,stage){
  if(!['managed','grouped','rollback'].includes(stage))throw Error('Unsupported published stage');
  const files=['migration-release.json','build-info.json','js/core/app.config.js','index.html','js/core/app.migration-runtime.js'];
+ const info=JSON.parse(await readFile(path.join(candidate,'sites',stage,'build-info.json'),'utf8'));
+ const html=await readFile(path.join(candidate,'sites',stage,'index.html'),'utf8');
  for(const file of files){
-  const r=await fetch('https://treasurer.sgcu.in.th/'+file+'?migrationCheck='+Date.now(),{signal:AbortSignal.timeout(30000)});
-  if(!r.ok)throw Error('Published file HTTP '+r.status);
+ const normal=file.startsWith('js/')?'?v='+info.assetVersion:'';
+ if(normal&&!html.includes('src="'+file+normal+'"'))throw Error('Versioned script reference missing');
+ for(const suffix of [normal,normal+(normal?'&':'?')+'migrationCheck='+Date.now()]){
+  let r;
+  for(let attempt=0;attempt<3;attempt++){
+   r=await fetch('https://treasurer.sgcu.in.th/'+file+suffix,{signal:AbortSignal.timeout(30000)});
+   if(![502,503,504].includes(r.status)||attempt===2)break;
+   await r.arrayBuffer();await new Promise(resolve=>setTimeout(resolve,2000));
+  }
+  if(!r.ok)throw Error('Published file HTTP '+r.status+': '+file);
   const live=await r.text(),expected=await readFile(path.join(candidate,'sites',stage,file),'utf8');
   if(sha(file.endsWith('.html')?originalHtml(live):live)!==sha(expected))throw Error('Published file differs: '+file);
  }
- return {verified:true,stage,files,cloudflareEmailTransformNormalized:true,checkedAt:new Date().toISOString()};
+ }
+ return {verified:true,stage,files,normalAndCacheBustedUrls:true,versionedAssetsVerified:true,cloudflareEmailTransformNormalized:true,checkedAt:new Date().toISOString()};
 }
