@@ -1434,10 +1434,12 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
     if (isUserAuthenticated && (pages.has("project-live-staff") || (globalThis.SGCU_APP_CONFIG?.projectLive?.enabled && ((email === "6534324223@student.chula.ac.th" || window.sgcuSystemAdminAccess?.isAdmin(email)) || (globalThis.SGCU_APP_CONFIG?.projectLive?.recordV2===true && pages.has("dashboard-staff")))) || pages.has("system-data-staff"))) pages.add("project-live-staff");
     else pages.delete("project-live-staff");
     // System administration cannot be granted through annual position allowlists.
-    if (isUserAuthenticated && mode === "staff" && window.sgcuSystemAdminAccess?.isAdmin(email)) pages.add("system-admin-staff");
-    else pages.delete("system-admin-staff");
+    for (const page of ["system-admin-staff", "retention-admin-staff"]) {
+      if (isUserAuthenticated && mode === "staff" && window.sgcuSystemAdminAccess?.isAdmin(email)) pages.add(page);
+      else pages.delete(page);
+    }
     // The hub grants no feature access; it only groups already permitted pages.
-    const managementPages = ["staff-approval", "org-representative-approval-staff", "system-admin-staff", "staff-temporary-access-staff", "staff-directory-staff", "content-news-staff", "content-documents-staff", "visitor-stats-staff", "activity-log-staff", "system-data-staff"];
+    const managementPages = ["staff-approval", "org-representative-approval-staff", "system-admin-staff", "retention-admin-staff", "staff-temporary-access-staff", "staff-directory-staff", "content-news-staff", "content-documents-staff", "visitor-stats-staff", "activity-log-staff", "system-data-staff"];
     if (isUserAuthenticated && mode === "staff" && managementPages.some(page => pages.has(page))) pages.add("staff-manage");
     else pages.delete("staff-manage");
     return pages;

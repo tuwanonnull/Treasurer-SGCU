@@ -224,13 +224,13 @@
     finally{busy=false;button.disabled=false;}
   }
   async function history(append=false){
-    const status=document.getElementById('retentionAdminStatus'),list=document.getElementById('retentionHistory');
+    const status=document.getElementById('retentionHistoryStatus')||document.getElementById('retentionAdminStatus'),list=document.getElementById('retentionHistory');
     try{
       const data=await call('history',append&&historyCursor?{cursor:historyCursor}:{});
-      if(!append)list.replaceChildren();
+      if(!append)list.replaceChildren();status.textContent='';
       for(const item of data.items)list.append(node('li',`${date(item.at)} · ${collectionName(item.collection)} · ${item.recordId.slice(0,16)} · ${item.result==='deleted'?'ลบสำเร็จ':'ล้มเหลว'} · ${reason(item.reason)}`));
       historyCursor=data.cursor;document.getElementById('retentionHistoryMore').hidden=!historyCursor;
-      if(!data.items.length&&!append)list.append(node('li','ยังไม่มีบันทึกการลบ'));
+      if(!data.items.length&&!append)list.append(styled('li','ยังไม่มีบันทึกการลบ','retention-admin-empty'));
     }catch(error){status.textContent=error.message;}
   }
   async function admin(){
@@ -240,7 +240,7 @@
     try {
       const result=await call('status');
       status.textContent=result.config?`โหมด: ${{preview:'ตรวจสอบอย่างเดียว',enabled:'ลบอัตโนมัติ',paused:'หยุดไว้'}[result.config.mode]} · วันเริ่มนับข้อมูลเก่า: ${date(result.config.legacyStartedAt)}${result.lastRun?` · รอบล่าสุด ${date(result.lastRun.at)}: เข้าเกณฑ์ ${result.lastRun.candidates || 0} รายการ / ลบ ${result.lastRun.deleted} รายการ / ล้มเหลว ${result.lastRun.failed} รายการ${result.lastRun.incomplete?" · ยังตรวจไม่ครบ จะทำต่อรอบถัดไป":""}`:''}`:'ยังไม่ได้บันทึกวันที่ระบบขึ้น main จึงยังไม่มีการลบอัตโนมัติ';
-      for(const button of panel.querySelectorAll('[data-retention-mode]'))button.disabled=!result.config;
+      for(const button of panel.querySelectorAll('[data-retention-mode]')){const selected=button.dataset.retentionMode===result.config?.mode;button.setAttribute('aria-pressed',String(selected));button.disabled=!result.config||selected;}
       await history();
     }catch(error){status.textContent=error.message;}
   }
@@ -248,12 +248,27 @@
     if(button.dataset.retentionMode==='enabled'&&!window.confirm('เปิดลบตามนโยบายอัตโนมัติ แม้ไม่มีผู้เปิดดูรายงาน? ข้อมูลที่ลบแล้วกู้จากประวัติการลบไม่ได้'))return;
     await act(button,'mode',{mode:button.dataset.retentionMode},document.getElementById('retentionAdminStatus'));await admin();
   }));
+  const retentionTabs=[...document.querySelectorAll('[data-retention-view-tab]')];
+  retentionTabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>{
+      if(window.sgcuSystemAdminAccess?.isAdmin()!==true)return;
+      const view=tab.dataset.retentionViewTab;
+      for(const button of retentionTabs){const selected=button===tab;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;button.classList.toggle('is-active',selected);}
+      document.querySelectorAll('[data-retention-view]').forEach(panel=>panel.hidden=panel.dataset.retentionView!==view);
+    });
+    tab.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?retentionTabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+retentionTabs.length)%retentionTabs.length;
+      retentionTabs[next].click();retentionTabs[next].focus();
+    });
+  });
   document.getElementById('retentionHistoryMore')?.addEventListener('click',()=>history(true));
   document.getElementById('retentionAdminRefresh')?.addEventListener('click',admin);
+
   document.getElementById('retentionNoticeRefresh')?.addEventListener('click',()=>notices());
   document.getElementById('retentionNoticeMore')?.addEventListener('click',()=>{if(visibleNoticeItems().length>noticeShown){noticeShown+=3;renderNotices();}else void notices(true);});
   document.getElementById('retentionHoldForm')?.addEventListener('submit',async event=>{
-    event.preventDefault();await act(event.submitter,'hold',{path:document.getElementById('retentionCollection').value+'/'+document.getElementById('retentionHoldPath').value.trim(),hold:document.getElementById('retentionHoldValue').checked},document.getElementById('retentionAdminStatus'));
+    event.preventDefault();await act(event.submitter,'hold',{path:document.getElementById('retentionCollection').value+'/'+document.getElementById('retentionHoldPath').value.trim(),hold:document.getElementById('retentionHoldValue').checked},document.getElementById('retentionHoldStatus'));
   });
   async function preview(append=false){
     const status=document.getElementById('retentionPreviewStatus'),list=document.getElementById('retentionPreviewList');
@@ -263,16 +278,25 @@
       const result=await call('preview',{collection,...(append&&previewCursor?{cursor:previewCursor}:{})});
       if(document.getElementById('retentionCollection').value!==collection)return;
       if(!append)list.replaceChildren();
-      for(const item of result.items)list.append(node('li',`${item.id}${item.positionCode?' · '+item.positionCode:''} · ${labels[item.state]||item.state} · กำหนดลบ ${date(item.deleteAt)} · ${reason(item.reason)}`));
+      for(const item of result.items){
+        const row=node('li',''),heading=styled('div','','retention-admin-record-heading');
+        heading.append(node('strong',item.id),styled('span',labels[item.state]||'รอตรวจสอบ',`badge badge-${['delete','warning'].includes(item.state)?'pending':item.state==='suspended'?'rejected':item.state==='hold'?'reviewing':'approved'}`));
+        row.append(heading);if(item.positionCode)row.append(styled('p',item.positionCode,'section-text-sm'));
+        row.append(node('p',`กำหนดลบ ${date(item.deleteAt)}`),styled('p',reason(item.reason),'section-text-sm'));
+        const choose=styled('button','จัดการการพัก','btn-ghost');choose.type='button';
+        choose.onclick=()=>{document.getElementById('retentionHoldPath').value=item.id;document.getElementById('retentionHoldValue').checked=item.state!=='hold';document.getElementById('retentionHoldStatus').textContent='';document.getElementById('retentionHoldPath').focus();};
+        row.append(choose);list.append(row);
+      }
+      if(!result.items.length&&!append)list.append(styled('li','ไม่มีรายการในประเภทข้อมูลนี้','retention-admin-empty'));
       previewCursor=result.cursor;document.getElementById('retentionPreviewMore').hidden=!previewCursor;status.textContent=result.note;
     }catch(error){status.textContent=error.message;}
   }
-  document.getElementById('retentionCollection')?.addEventListener('change',()=>{previewCursor=null;document.getElementById('retentionPreviewList').replaceChildren();document.getElementById('retentionPreviewMore').hidden=true;});
+  document.getElementById('retentionCollection')?.addEventListener('change',()=>{previewCursor=null;document.getElementById('retentionPreviewList').replaceChildren();document.getElementById('retentionPreviewMore').hidden=true;document.getElementById('retentionHoldPath').value='';document.getElementById('retentionHoldStatus').textContent='';document.getElementById('retentionPreviewStatus').textContent='';});
   document.getElementById('retentionPreview')?.addEventListener('click',()=>preview());
   document.getElementById('retentionPreviewMore')?.addEventListener('click',()=>preview(true));
   document.getElementById('retentionBudgetCloseForm')?.addEventListener('submit',async event=>{
     event.preventDefault();if(!window.confirm('ยืนยันว่าคำของบประมาณนี้ดำเนินการเสร็จแล้ว? ระบบจะเริ่มนับระยะเก็บข้อมูล 2 ปีจากวันนี้'))return;
-    await act(event.submitter,'closeBudget',{id:document.getElementById('retentionBudgetId').value.trim()},document.getElementById('retentionAdminStatus'));
+    await act(event.submitter,'closeBudget',{id:document.getElementById('retentionBudgetId').value.trim()},document.getElementById('retentionBudgetStatus'));
   });
   const activeNoticePage=()=>document.querySelector('.page-view.active')?.dataset.page;
   function activateNotices(page){
@@ -287,7 +311,7 @@
     if(slot)slot.append(panel);
     void notices();
   }
-  window.addEventListener('sgcu:page-active',event=>{activateNotices(event.detail?.page);if(event.detail?.page==='system-admin-staff')void admin();});
+  window.addEventListener('sgcu:page-active',event=>{activateNotices(event.detail?.page);if(event.detail?.page==='retention-admin-staff')void admin();});
   window.addEventListener('sgcu:staff-auth-updated',()=>{resetIdentity();if(noticeWorking)return;if(workDialog?.open)void autoRefresh();else activateNotices(activeNoticePage());});
   function resetIdentity(){
     const next=user()?.uid||null;if(next===identity)return;identity=next;generation++;routeGeneration++;historyCursor=noticeCursor=previewCursor=null;noticeItems.clear();noticeShown=3;noticeMessage('');workDialog?.close();publishWorkNotices();publishReviewNotices();
@@ -297,7 +321,7 @@
   }
   window.addEventListener('sgcu:auth-state',resetIdentity);
   window.addEventListener('sgcu:staff-auth-updated',resetIdentity);
-  window.addEventListener('sgcu:system-admin-updated',()=>{if(document.querySelector('.page-view[data-page="system-admin-staff"].active'))void admin();});
+  window.addEventListener('sgcu:system-admin-updated',()=>{if(document.querySelector('.page-view[data-page="retention-admin-staff"].active'))void admin();});
   identity=user()?.uid||null;
 
 })();

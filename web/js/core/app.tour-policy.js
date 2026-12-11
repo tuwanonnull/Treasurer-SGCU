@@ -20,11 +20,11 @@
     ['requests', 'ตรวจสอบคำขอที่รับผิดชอบ', ['budget-approval-staff', 'borrow-assets-staff', 'meeting-room-staff']],
     ['users', 'จัดการผู้ใช้งานและสิทธิ์', ['staff-approval', 'org-representative-approval-staff', 'staff-directory-staff', 'staff-temporary-access-staff']],
     ['content', 'ดูแลข้อมูลบนเว็บไซต์', ['content-news-staff', 'content-documents-staff']],
-    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['system-admin-staff', 'visitor-stats-staff', 'activity-log-staff', 'system-data-staff']],
+    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['system-admin-staff', 'retention-admin-staff', 'visitor-stats-staff', 'activity-log-staff', 'system-data-staff']],
     ['account-guide', 'เปิดคู่มือจากบัญชีของฉัน', ['treasurer-handover-staff']]
   ];
   const labels = {
-    'system-admin-staff': 'แอดมินระบบ', 'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
+    'system-admin-staff': 'แอดมินระบบ', 'retention-admin-staff': 'การเก็บข้อมูล', 'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
     'treasurer-handover-staff': 'คู่มือ เหรัญญิก อบจ.', 'system-data-staff': 'Health Check', 'activity-log-staff': 'Activity Log', 'visitor-stats-staff': 'สถิติการเข้าใช้งาน',
     'budget-approval-staff': 'คำของบประมาณ', 'borrow-assets-staff': 'ยืม-คืนพัสดุ',
     'meeting-room-staff': 'ห้องประชุม', 'staff-approval': 'สตาฟและคำขอ',
@@ -34,7 +34,7 @@
   };
   const groupPaths = { overview: 'โครงการ', requests: 'คำขอ', users: 'จัดการ → ผู้ใช้งานและสิทธิ์', system: 'จัดการ → ดูแลระบบ', content: 'จัดการ → เนื้อหาเว็บไซต์', 'account-guide': 'บัญชีของฉัน' };
   const managementGroups = new Set(['users', 'content', 'system']);
-  const groupText = (id, pages) => `${managementGroups.has(id) ? 'หมวด “' + groupPaths[id].split(' → ')[1] + '” ในหน้านี้' : 'ไปที่ “' + groupPaths[id] + '”'} เมนูที่คุณใช้ได้: ${pages.map(page => labels[page]).join(' · ')}`;
+  const groupText = (id, pages) => `${managementGroups.has(id) ? 'หมวด “' + groupPaths[id].split(' → ')[1] + '” ในหน้านี้' : 'ไปที่ “' + groupPaths[id] + '”'} เมนูที่คุณใช้ได้: ${pages.map(page => labels[page]).join(' · ')}` + (id === 'system' && pages.includes('retention-admin-staff') ? ' · หน้า “การเก็บข้อมูล” แบ่งเป็นภาพรวม รายการข้อมูล และประวัติการลบ' : '');
   function buildMenus(account) {
     const allowed = new Set(account.pages || []);
     return {key: 'account_menus_v1', title: 'เมนูสำหรับบัญชีของคุณ', steps: [

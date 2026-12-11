@@ -75,6 +75,7 @@
         "js/features/staff/app.staff-access.js"
       ],
       "system-admin-staff": ["js/features/staff/app.system-admin.js"],
+      "retention-admin-staff": [],
       "staff-approval": [
         "js/features/staff/app.staff-access.shared.js",
         "js/features/staff/app.staff-access.catalog.js",

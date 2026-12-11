@@ -4,7 +4,7 @@ import {chromium} from '@playwright/test';
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
- await page.setContent(await readFile('web/partials/account-work.html','utf8')+await readFile('web/partials/login.html','utf8')+await readFile('web/partials/staff-approval.html','utf8')+await readFile('web/partials/system-admin-staff.html','utf8'));
+ await page.setContent(await readFile('web/partials/account-work.html','utf8')+await readFile('web/partials/login.html','utf8')+await readFile('web/partials/staff-approval.html','utf8')+await readFile('web/partials/system-admin-staff.html','utf8')+await readFile('web/partials/retention-admin-staff.html','utf8'));
  await page.evaluate(()=>{
   window.calls=[];window.sgcuSystemAdminAccess={isAdmin:()=>true};
   window.sgcuAuth={auth:{app:{options:{projectId:'demo-retention'}},currentUser:{uid:'owner',email:'owner@example.com',getIdToken:async()=> 'token'}}};
@@ -48,7 +48,8 @@ try{
  assert.equal(await page.evaluate(()=>calls.filter(c=>c.action==='renew').length),0);
  await page.getByRole('button',{name:'ยืนยันต่ออายุ',exact:true}).click();
  assert.ok(await page.evaluate(()=>calls.some(c=>c.action==='renew'&&c.expectedExpiresAt===Date.parse('2026-12-10T00:00:00.123+07:00'))));
- await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sgcu:page-active',{detail:{page:'system-admin-staff'}})));
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sgcu:page-active',{detail:{page:'retention-admin-staff'}})));
+ await page.locator('#retentionRecordsTab').click();
  await page.getByRole('button',{name:'ดูรายการและกำหนดลบ'}).click();
  await page.waitForFunction(()=>document.getElementById('retentionPreviewList').textContent.includes('request-1'));
  assert.match(await page.locator('#retentionPreviewList').innerText(),/2569/);

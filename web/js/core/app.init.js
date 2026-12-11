@@ -423,6 +423,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     "meeting-room-staff": ["คำขอ", "ห้องประชุม"],
     "staff-approval": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "สตาฟและคำขอ"],
     "system-admin-staff": ["จัดการ", "ดูแลระบบ", "แอดมินระบบ"],
+    "retention-admin-staff": ["จัดการ", "ดูแลระบบ", "การเก็บข้อมูล"],
     "staff-directory-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "ทำเนียบรุ่น"],
     "staff-temporary-access-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "สิทธิ์ชั่วคราว"],
     "org-representative-approval-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "ตัวแทนองค์กร"],

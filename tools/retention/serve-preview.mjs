@@ -38,7 +38,7 @@ async function reset(){
  await set('retentionSettings/policy',{version:1,mode:'preview',legacyStartedAt:new Date(initialNow),mainCommit:'preview-only'});
 }
 const extract=(s,id)=>{const match=s.match(new RegExp('<section id="'+id+'"[\\s\\S]*?</section>'));if(!match)throw Error('Missing preview section '+id);return match[0];};
-const [work,admin]=await Promise.all([readFile('web/partials/account-work.html','utf8'),readFile('web/partials/system-admin-staff.html','utf8')]);
+const [work,admin]=await Promise.all([readFile('web/partials/account-work.html','utf8'),readFile('web/partials/retention-admin-staff.html','utf8')]);
 const noticePages=`<div class="page-view" data-page="login" hidden><h1>ข้อมูลบัญชี</h1><p>ดูและแก้ไขข้อมูลส่วนตัวของคุณ</p></div><div class="page-view" data-page="staff-approval" hidden><h1>สตาฟและคำขอ</h1><div id="previewRenewalQueue"></div></div>`;
 const nav=`<nav class="preview-nav" aria-label="หน้าที่ทดสอบ"><a href="#account-work" aria-current="page">งานและคำขอ</a><a href="#login">ข้อมูลบัญชี</a><a href="#staff-approval">สตาฟและคำขอ</a></nav>`;
 const html=`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ทดสอบการเก็บรักษาข้อมูล · SGCU</title>
@@ -47,7 +47,7 @@ const html=`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="vie
 <div class="lab"><label for="lab-role">ทดสอบในบทบาท</label><select id="lab-role"><option value="admin">แอดมิน</option><option value="member">สตาฟปี 2568 — ใกล้หมดอายุ</option><option value="expired">สตาฟปี 2568 — ผ่อนผันก่อนลบ</option><option value="head68">เหรัญญิกปี 2568</option><option value="head69">เหรัญญิกปี 2569 (ต่างปี)</option></select>
 <button id="lab-run">รันงานตามเวลาตอนนี้</button><button id="lab-advance">เลื่อนเวลา 7 วัน</button><button id="lab-reset">เริ่มข้อมูลจำลองใหม่</button><p id="lab-status" role="status"></p>
 <details><summary>แนวทางลองทดสอบ</summary><ol><li>เลือกสตาฟปี 2568 แล้วกดขอต่ออายุ จากนั้นสลับเป็นเหรัญญิกปี 2568 เพื่ออนุมัติ</li><li>สลับเป็นเหรัญญิกปี 2569 จะไม่เห็นรายการอนุมัติของสตาฟปี 2568</li><li>แอดมินดูรายการยืม: <code>borrow-due</code> เข้าเกณฑ์ลบ, <code>borrow-held</code> พักลบ, <code>borrow-open</code> ยังไม่คืน</li><li>รันงานในโหมดตรวจสอบก่อน จากนั้นเปิดลบอัตโนมัติ แล้วกดรันงานอีกครั้งเพื่อดูประวัติการลบข้อมูลจำลอง</li><li>ทดลองปิดเรื่องคำของบประมาณ <code>budget-open</code> และดูวันครบกำหนดใหม่</li><li>กดเริ่มข้อมูลจำลองใหม่ได้ทุกเมื่อ ไม่มีการส่งอีเมลหรือ push จริง</li></ol></details></div>
-${nav}${noticePages}<div id="retentionDialogSlot" hidden>${extract(work,'retentionNotices')}</div><div class="page-view active" data-page="system-admin-staff">${extract(admin,'retentionAdmin')}</div>
+${nav}${noticePages}<div id="retentionDialogSlot" hidden>${extract(work,'retentionNotices')}</div><div class="page-view active" data-page="retention-admin-staff">${extract(admin,'retentionAdmin')}</div>
 </main><script src="/lab.js"></script><script src="/retention.js"></script><script>window.labRefresh();</script></html>`;
 const builtIndex=await readFile('dist/index.html','utf8');
 const styleLinks=[...builtIndex.matchAll(/<link[^>]+rel="stylesheet"[^>]*>/g)].map(m=>m[0]).join('\n');
