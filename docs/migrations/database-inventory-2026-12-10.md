@@ -1,5 +1,7 @@
 # ผลสำรวจฐานข้อมูลก่อนจัดหมวดหมู่
 
+> เอกสารอ้างอิงย้อนหลัง: สถานะและชื่อ collection เป็นของช่วงที่บันทึก ไม่ใช่การยืนยันระบบปัจจุบัน ดู [ผล cutover](production-migration-report-2026-12-11.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data-sources-and-schema.md)
+
 ตรวจ production `departmentwebsite-5aec1` วันที่ 10 ธันวาคม 2569 ประมาณ 21:07–21:10 น. เวลาไทย ด้วยคำขออ่านอย่างเดียว ไม่แก้ Firestore, Auth, Storage, rules, Functions หรือ Scheduler
 
 ## ขอบเขตและผลรวม

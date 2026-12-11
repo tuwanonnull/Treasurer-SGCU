@@ -20,7 +20,7 @@ test('release depends on file contents and paths, not order or wall clock', () =
   assert.notEqual(hashAssetEntries(entries), hashAssetEntries([['js/a.js', 'changed'], entries[1]]));
   assert.notEqual(hashAssetEntries(entries), hashAssetEntries([['js/new.js', 'a'], entries[1]]));
   assert.ok(isReleaseInput('web/partials/login.html')); assert.ok(isReleaseInput('tools/lib/build-assets.mjs'));
-  assert.ok(!isReleaseInput('docs/handover.md')); assert.ok(!isReleaseInput('functions/index.js'));
+  assert.ok(!isReleaseInput('docs/maintainer-guide.md')); assert.ok(!isReleaseInput('functions/index.js'));
 });
 test('version replaces v while preserving other parameters/fragments and external URLs', () => {
   assert.equal(versionUrl('./js/a.js?mode=demo&v=old#section', release), `./js/a.js?mode=demo&v=${release}#section`);

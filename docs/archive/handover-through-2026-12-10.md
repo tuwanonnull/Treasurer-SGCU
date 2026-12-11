@@ -1,10 +1,12 @@
 # Handover Guide
 
+> เอกสารย้อนหลัง: เก็บต้นฉบับก่อนจัดระเบียบวันที่ 11 ธันวาคม 2569 ข้อความสถานะและคำสั่งในไฟล์นี้อาจถูกแทนที่แล้ว อ่าน [คู่มือปัจจุบัน](../maintainer-guide.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data-sources-and-schema.md) ก่อนใช้งาน
+
 เอกสารนี้เป็นคู่มือส่งต่อระบบ Treasurer SGCU ให้รุ่นถัดไป โดยเน้นสิ่งที่ต้องรู้ก่อนแก้เว็บหรือดูแลข้อมูล
 
 ## Current Status
 
-ตรวจเทียบกับซอร์สเมื่อ 23 พฤศจิกายน 2569 ดูแผนผังแหล่งข้อมูลล่าสุดใน [Data Model](data-model.md) ข้อความนี้ไม่ยืนยันว่า rules/functions/config ชุดนี้ถูก deploy แล้ว ต้องตรวจ release และ Firebase Console แยกต่างหาก
+ตรวจเทียบกับซอร์สเมื่อ 23 พฤศจิกายน 2569 ดูแผนผังแหล่งข้อมูลล่าสุดใน [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data-sources-and-schema.md) ข้อความนี้ไม่ยืนยันว่า rules/functions/config ชุดนี้ถูก deploy แล้ว ต้องตรวจ release และ Firebase Console แยกต่างหาก
 
 ระบบตอนนี้ยังเป็น static web app แต่ข้อมูลบางส่วนย้ายมา Firestore แล้ว และบางส่วนยังใช้ Google Sheets เป็น source หลัก
 
@@ -37,9 +39,9 @@
 - `web/js/core/app.audit-log.js`: helper บันทึก activity log ลง `auditLogs`
 - `firestore.rules`: สิทธิ์อ่าน/เขียน Firestore
 - `tools/build/build-static.mjs`: build static output
-- `docs/data-model.md`: รายละเอียด data source และ collection เป้าหมาย
-- `docs/migration-plan.md`: แผนย้ายข้อมูลจาก Sheets ไป Firestore
-- `docs/operations-monitoring.md`: คู่มือตั้ง budget alert, usage monitoring และ retention
+- `docs/data-sources-and-schema.md`: รายละเอียด data source และ collection เป้าหมาย
+- `docs/migrations/migration-plan.md`: แผนย้ายข้อมูลจาก Sheets ไป Firestore
+- `docs/monitoring-and-incidents.md`: คู่มือตั้ง budget alert, usage monitoring และ retention
 
 ## การจัดเก็บไฟล์
 
@@ -201,7 +203,7 @@ appSettings/global
 
 ## Operations Checklist
 
-อย่างน้อยเดือนละครั้งให้ดู `docs/operations-monitoring.md` และตรวจ:
+อย่างน้อยเดือนละครั้งให้ดู `docs/monitoring-and-incidents.md` และตรวจ:
 
 - Firebase/Google Cloud budget alert ยังส่งถึงอีเมลทีม
 - Firestore reads/writes/storage ไม่พุ่งผิดปกติ
@@ -240,7 +242,7 @@ appSettings/global
 - Push: โควตา/จำกัดอุปกรณ์อยู่ฝั่ง Functions; ต้อง deploy Functions จึงมีผล
 - สถิติ: ต้อง deploy Firestore Rules จึงบังคับวันที่/เวลา/ค่าตัวนับใหม่ได้
 - App Check: โค้ดรองรับแล้ว แต่ site key ว่างและ `PUSH_ENFORCE_APP_CHECK=false` โดยค่าเริ่มต้น ไม่ถือว่าเปิด protection บนคลาวด์แล้ว
-- ดูขั้นตอน rollout, ข้อจำกัด และการย้อนกลับใน [Web Push](web-push-setup.md) และ [Operations](operations-monitoring.md)
+- ดูขั้นตอน rollout, ข้อจำกัด และการย้อนกลับใน [Web Push](../web-push-setup.md) และ [Operations](../monitoring-and-incidents.md)
 
 ### ข้อมูล Google Sheets ไม่ขึ้น
 
@@ -729,7 +731,7 @@ User explicitly authorized changing the database and migrating legacy data. Adde
 
 **Production action completed:** `node tools/staff-accounts/migrate.mjs --project=departmentwebsite-5aec1 --apply` copied 37 accounts, 35 positions, 36 applications (108 document writes), zero preflight issues. Per-account live-source/content verification passed after each write. Private backup/report: `.local/staff-account-migration/2026-12-09T06-57-59-332Z/` (legacy-backup.json, preflight.json, applied.json). Earlier dry-run: `.local/staff-account-migration/2026-12-09T06-54-57-577Z/`. No source profile/application writes or deletes, no permission changes, no main merge or publication.
 
-**Publication pending:** source includes two server triggers (`syncStaffProfileAccount`, `syncStaffApplicationAccount`) and read-only owner/staff rules for new account collections. They are NOT deployed. Therefore new account data is currently a migration snapshot, not an automatically maintained view. Existing website and year-scoped mutations still use legacy collections. After explicit publication approval, deploy only these triggers and account rules, rerun migration/verify to cover intervening changes, then consider account-view readers. Full UID-only writes and removal of legacy consumers are not implemented and must not be claimed complete. See docs/staff-account-migration.md for architecture, commands and rollback.
+**Publication pending:** source includes two server triggers (`syncStaffProfileAccount`, `syncStaffApplicationAccount`) and read-only owner/staff rules for new account collections. They are NOT deployed. Therefore new account data is currently a migration snapshot, not an automatically maintained view. Existing website and year-scoped mutations still use legacy collections. After explicit publication approval, deploy only these triggers and account rules, rerun migration/verify to cover intervening changes, then consider account-view readers. Full UID-only writes and removal of legacy consumers are not implemented and must not be claimed complete. See docs/migrations/staff-account-migration.md for architecture, commands and rollback.
 
 UI: preview current staff now groups multiple assignments into one account row, lists years/codes, and lets reviewer select one position inside the dialog. Pending requests remain individually actionable. Production grouping prefers UID over email and includes year in assignment options without guessing absent years. Fixture regression verifies one account/two years and revoking only selected assignment; applicant journey passes.
 

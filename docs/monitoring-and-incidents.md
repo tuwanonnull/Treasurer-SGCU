@@ -1,4 +1,6 @@
-# Operations Monitoring
+# คู่มือเฝ้าระวังระบบและรับมือเหตุขัดข้อง
+
+> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](migrations/production-migration-report-2026-12-11.md)
 
 คู่มือนี้ใช้ตั้งค่า monitoring และ budget alert สำหรับ Firebase/Google Cloud ของ Treasurer SGCU
 
@@ -51,17 +53,17 @@ departmentwebsite-5aec1
 - storage/index โตต่อเนื่องทั้งที่ไม่มี workflow ใหม่
 - มี error ให้สร้าง Firestore index ใน browser console
 
-## Collection Watchlist
+## Collection Watchlist (grouped production)
 
 คอลเลกชันที่ควรจับตาก่อน:
 
 | Collection | เหตุผล | แนวทางดูแล |
 | --- | --- | --- |
-| `meetingRoomBookings` | โตตามเวลาและ public อ่านได้ | จำกัดช่วงวันที่, archive ข้อมูลเก่า |
-| `borrowAssetRequests` | มีทั้งคิวปัจจุบันและประวัติ | แยก active/history query, export ประวัติรายปี |
-| `budgetApprovalRequests` | ข้อมูลการเงินสำคัญ | เคลียร์/backup รายปีตาม workflow |
-| `auditLogs` | โตจากทุก workflow | เก็บตาม retention policy |
-| `organizationRepresentativeApplications` | ใช้กับสิทธิ์องค์กร | ตรวจ query และสิทธิ์ staff |
+| `services/rooms/bookings` | โตตามเวลาและ public อ่านได้ | จำกัดช่วงวันที่, archive ข้อมูลเก่า |
+| `services/borrowing/requests` | มีทั้งคิวปัจจุบันและประวัติ | แยก active/history query, export ประวัติรายปี |
+| `services/budget/requests` | ข้อมูลการเงินสำคัญ | สำรองและเก็บตามวันปิดเรื่อง/นโยบาย retention |
+| `system/audit/generalEvents` | โตจากทุก workflow | เก็บตาม retention policy |
+| `organizations/main/representativeApplications` | ใช้กับสิทธิ์องค์กร | ตรวจ query และสิทธิ์ staff |
 
 ## Monthly Checklist
 
@@ -87,19 +89,15 @@ departmentwebsite-5aec1
 5. ถ้าเกิดจาก query อ่านกว้าง ให้จำกัดด้วย `where`, `limit`, หรือโหลดเมื่อเปิด tab เท่านั้น
 6. ถ้าเกิดจากข้อมูลเก่าสะสม ให้ export แล้ว archive/ลบตาม policy
 
-## Retention Recommendation
+## การเก็บข้อมูลและ cleanup
 
-คำแนะนำเริ่มต้น:
+ใช้ [นโยบาย retention](data-retention.md) เป็นเกณฑ์เดียวสำหรับอายุข้อมูล ไม่ลบคำของบหรือ audit เพียงเพราะสิ้นปีหรือ export สำเร็จ คำของบต้องมีหลักฐานปิดเรื่อง และรายการค้าง/พักลบต้องเก็บต่อ
 
-- `budgetApprovalRequests`: backup แล้วเคลียร์รายปี ถ้า workflow ทีมทำแบบนี้อยู่แล้ว
-- `meetingRoomBookings`: เก็บ active/current year ในระบบหลัก, export ข้อมูลเก่ารายปี
-- `borrowAssetRequests`: เก็บ active ในระบบหลัก, export history รายปีหรือรายเทอม
-- `auditLogs`: เก็บ 1-2 ปี ถ้าไม่มีข้อกำหนดอื่น
+ตาม [หลักฐาน release](migrations/production-release-guide.md) งาน `retention` และ `expireRetainedData` ถูกตัดออกจาก production release จึงไม่ควรคาดว่ามีงานลบตามนโยบายกำลังทำงานอยู่ การเปิดใช้งานต้องเป็น release แยกที่ตรวจรับแล้ว
 
-ก่อนลบข้อมูล production ให้ export collection และยืนยันกับ Head Staff ทุกครั้ง
+การเก็บ legacy หลัง cutover เป็นคนละเรื่องกับ business retention: ใช้กำหนดและเงื่อนไขใน [ผล cutover](migrations/production-migration-report-2026-12-11.md) ก่อน cleanup ต้องตรวจ backup และผู้อ่าน/เขียนเก่า การครบ 14 วันไม่ใช่คำสั่งให้ลบเอง
 
-
-## Abuse protection — source state 2026-11-23
+## Abuse protection — ตรวจซอร์ส 11 ธันวาคม 2569
 
 ยังไม่ได้ตรวจหรือเปลี่ยน configuration บน production ในงานนี้
 
@@ -109,11 +107,13 @@ departmentwebsite-5aec1
 | อุปกรณ์ | สูงสุด 10 subscription ต่อ UID; lock ป้องกันสมัครพร้อมกัน; ไม่เขียนทับเจ้าของ endpoint | รายการเก่าที่เกิน 10 ไม่ถูกลบอัตโนมัติ; ต้องตรวจและยกเลิกอุปกรณ์เก่า |
 | Push delivery | ตรวจ allowlist HTTPS ทุกครั้งก่อนส่ง รวมข้อมูลเก่า; timeout 10 วินาที | ผู้ให้บริการนอก allowlist ต้องผ่านการทบทวนก่อนเพิ่ม |
 | Visitor Rules | เพิ่มครั้งละ 1, เริ่มที่ 1, server timestamp, เฉพาะ bucket วันที่กรุงเทพฯ ปัจจุบัน, unique marker แบบ atomic | ไม่ใช่ rate limit ต่อบุคคล; ผู้โจมตีสร้าง browser ID ใหม่หรือเพิ่มตัวนับวันนี้ซ้ำได้ |
-| App Check | รองรับ reCAPTCHA Enterprise บน client และตรวจ token ใน Push API แบบเปิดด้วย parameter | ยังต้องลงทะเบียน site key และเปิด enforcement ใน Console; ไม่แทน authentication หรือ quota |
+| App Check | รองรับ reCAPTCHA Enterprise บน client และตรวจ token ใน Push API แบบเปิดด้วย parameter | สถานะ site key/enforcement บนคลาวด์ต้องตรวจแยก; ไม่แทน authentication หรือ quota |
 
 Budget alerts ไม่ใช่ hard spending cap และ maxInstances ไม่ใช่เพดานค่าใช้จ่ายรวม เฝ้าดู 429, Functions invocation, Firestore rejected requests/reads/writes และการเติบโตของ unique browser markers ร่วมกัน
 
 ### เปิด App Check อย่างเป็นขั้นตอน
+
+การเปลี่ยน Functions ทุกขั้นใช้ [release ที่ตรวจแล้วและ deployment overlay](migrations/production-release-guide.md) คง layout/epoch ปัจจุบัน ไม่ deploy จาก root baseline
 
 1. ลงทะเบียนเว็บและโดเมนที่ใช้งานจริงใน Firebase App Check/reCAPTCHA Enterprise แล้วใส่ public site key ที่ `SGCU_APP_CONFIG.appCheck.siteKey` (ห้ามใส่ secret/debug token)
 2. เผยแพร่ client ก่อน ทดสอบการเข้าสู่ระบบ หน้าอ่านข้อมูล เขียนคำขอ สถิติ Push คำร้องขอสิทธิ์เข้าระบบ (Firebase app แยก) และ `meeting-room-calendar.html` บนเบราว์เซอร์/อุปกรณ์จริง
@@ -126,7 +126,7 @@ Budget alerts ไม่ใช่ hard spending cap และ maxInstances ไม
 ### สำรองและซ้อมกู้คืน
 
 - งาน `projectLiveBackup` สำรองเฉพาะระบบโครงการ ไม่ครอบคลุมคำของบ/ยืมพัสดุ/จองห้องหรือทุก collection ของเว็บ
-- ตรวจ `projectBackupStatus/2568`: verified, failed, datasetId และ backupAt ต้องตรง active dataset และรอบปัจจุบัน อย่าใช้บันทึกความสำเร็จเก่าแทนการตรวจรอบล่าสุด
+- ตรวจ `projects/2568/backupStatus/latest`: verified, failed, datasetId และ backupAt ต้องตรง active dataset และรอบปัจจุบัน อย่าใช้บันทึกความสำเร็จเก่าแทนการตรวจรอบล่าสุด
 - เก็บสำเนาที่ตรวจ checksum แล้วนอกบัญชีผู้ดูแลชุดเดียวกันตามนโยบายทีม; ห้ามนำ backup ใส่ `web/`, `dist/` หรือ Git
-- ซ้อม restore ในสภาพแวดล้อมแยก ตรวจจำนวนรายการ ยอดรวม ประวัติ และสิทธิ์ก่อนอนุมัติการกู้ production; ดูรูปแบบ v1/v2 ใน `project-live-web.md`
+- ซ้อม restore ในสภาพแวดล้อมแยก ตรวจจำนวนรายการ ยอดรวม ประวัติ และสิทธิ์ก่อนอนุมัติการกู้ production; ดูรูปแบบ v1/v2 ใน `project-management-guide.md`
 - Quota และ device-lock documents มีจำนวนคงที่ต่อบัญชี แต่ยังสะสมตามจำนวนบัญชี ให้ล้างเฉพาะบัญชีที่เลิกใช้ตามนโยบาย; อย่าลบ lock ของบัญชีที่ยังมีการสมัครพร้อมกัน

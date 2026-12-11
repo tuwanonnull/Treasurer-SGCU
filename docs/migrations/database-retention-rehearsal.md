@@ -1,5 +1,7 @@
 # Retention ของหมวดองค์กรระหว่างย้าย
 
+> เอกสารอ้างอิงย้อนหลัง: สถานะและชื่อ collection เป็นของช่วงที่บันทึก ไม่ใช่การยืนยันระบบปัจจุบัน ดู [ผล cutover](production-migration-report-2026-12-11.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data-sources-and-schema.md)
+
 ปรับ source ใน workspace ให้ retention รองรับคำขอตัวแทนที่ย้ายไป `organizations/main/representativeApplications` โดยยังใช้ policy ชื่อ `organizationRepresentativeApplications` และวันหมดอายุเดิม ไม่เปลี่ยนหรือเปิดโหมด retention ใน production
 
 ## พฤติกรรม

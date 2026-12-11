@@ -1,12 +1,12 @@
 # แบบย้ายฐานข้อมูลรุ่น 1: จัดหมวดก่อนเปลี่ยนโมเดล
 
-สถานะล่าสุด (11 ธันวาคม 2569): ขั้น 4 ผ่านครบ 6 กลุ่มใน Emulator และ **ย้าย/สลับ production เป็น grouped-v1/epoch 2 แล้ว** คัดลอกและตรวจ 8,743 เอกสาร เปิดเขียนและคืน Scheduler ครบ ตาม [ผล cutover production](database-production-cutover.md) เหลือ cleanup หลังครบ 14 วัน ข้อความความคืบหน้าด้านล่างเป็นประวัติแต่ละรอบ
+สถานะล่าสุด (11 ธันวาคม 2569): ขั้น 4 ผ่านครบ 6 กลุ่มใน Emulator และ **ย้าย/สลับ production เป็น grouped-v1/epoch 2 แล้ว** คัดลอกและตรวจ 8,743 เอกสาร เปิดเขียนและคืน Scheduler ครบ ตาม [ผล cutover production](production-migration-report-2026-12-11.md) เหลือ cleanup หลังครบ 14 วัน ข้อความความคืบหน้าด้านล่างเป็นประวัติแต่ละรอบ
 
 สถานะเมื่อออกแบบ: ล็อกแบบเส้นทางและเงื่อนไขการย้ายสำหรับพัฒนาเครื่องมือ ขั้นที่ 2 เสร็จในขอบเขตนี้ ยังไม่มีเครื่องมือเขียน production และยังไม่ผ่าน content/reference preflight หรือการซ้อมกู้คืน
 
 อัปเดตขั้นที่ 3: มี [เครื่องมือสำรองและซ้อมย้าย](database-transfer-tooling.md) พร้อมการทดสอบ restore ด้วย fixtures ใน Emulator แล้ว ข้อความว่าไม่ผ่านการซ้อมกู้คืนข้างต้นหมายถึงข้อมูลจริงและ workflow production ไม่ใช่การทดสอบเครื่องมือด้วย fixtures
 
-อ้างอิง main `710db73`, [ผลสำรวจ](database-inventory-2026-12-10.md) และ [แผนภาพรวม](database-organization-plan.md) แบบที่ใช้ตรวจด้วยเครื่องอยู่ใน [database-layout.mjs](../tools/migrations/database-layout.mjs)
+อ้างอิง main `710db73`, [ผลสำรวจ](database-inventory-2026-12-10.md) และ [แผนภาพรวม](database-organization-plan.md) แบบที่ใช้ตรวจด้วยเครื่องอยู่ใน [database-layout.mjs](../../tools/migrations/database-layout.mjs)
 
 ## สิ่งที่ล็อกแล้ว
 

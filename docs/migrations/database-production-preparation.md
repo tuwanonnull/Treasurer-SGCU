@@ -1,8 +1,12 @@
 # เตรียมย้ายฐานจริง — ขั้น 5
 
-อัปเดตล่าสุด: **ย้ายและสลับ production สำเร็จแล้ว** จาก frozen snapshot 8,743 เอกสาร เปิด grouped-v1/epoch 2 และคืน Scheduler ครบ ดู [ผล cutover](database-production-cutover.md) รายละเอียดสำเนา live-read 8,733 เอกสารด้านล่างเป็นหลักฐานรอบเตรียมก่อน freeze
+อัปเดตล่าสุด: **ย้ายและสลับ production สำเร็จแล้ว** จาก frozen snapshot 8,743 เอกสาร เปิด grouped-v1/epoch 2 และคืน Scheduler ครบ ดู [ผล cutover](production-migration-report-2026-12-11.md) รายละเอียดสำเนา live-read 8,733 เอกสารด้านล่างเป็นหลักฐานรอบเตรียมก่อน freeze
 
-วันที่ 11 ธันวาคม 2569: **ชุดสำรองและตรวจข้อมูลจริงของขั้น 5 เสร็จแล้ว** — restore/copy 8,733 เอกสารใน Emulator ผ่าน และเก็บสำเนา Firestore นอกเครื่องพร้อมดาวน์โหลดตรวจ checksum แล้ว ต่อมา deploy compatible Functions 15 ตัว, rules และ indexes 38 รายการแล้ว ดู [ผลตรวจ deployment และตัวรันคัดลอกจริง](database-release-candidate.md) ยังไม่ย้ายหรือสลับ Firestore production
+## บันทึกรอบเตรียมก่อน cutover
+
+ข้อความ “ยังไม่ย้าย/งานถัดไป/ขั้น 5 ยังไม่เสร็จ” ด้านล่างเป็นสถานะก่อน cutover และถูกแทนที่โดยผล production ที่ลิงก์ด้านบน จำนวน 8,733 เป็นสำเนารอบเตรียม ไม่ใช่ frozen snapshot 8,743 ที่ใช้ย้ายจริง
+
+วันที่ 11 ธันวาคม 2569: **ชุดสำรองและตรวจข้อมูลจริงของขั้น 5 เสร็จแล้ว** — restore/copy 8,733 เอกสารใน Emulator ผ่าน และเก็บสำเนา Firestore นอกเครื่องพร้อมดาวน์โหลดตรวจ checksum แล้ว ต่อมา deploy compatible Functions 15 ตัว, rules และ indexes 38 รายการแล้ว ดู [ผลตรวจ deployment และตัวรันคัดลอกจริง](production-release-guide.md) ยังไม่ย้ายหรือสลับ Firestore production
 
 ## สิ่งที่ตรวจก่อน compatible deployment
 
@@ -102,4 +106,4 @@ node --test tools/tests/test-production-preparation.mjs
 - Browser Firestore writes ต้องถูกควบคุมด้วย rules; Admin SDK scripts/CI/import jobs ต้องสำรวจแยก เพราะไม่ผ่าน rules และอาจไม่มี lease
 - ไม่ deploy `retention`/`expireRetainedData` หรือเรียก cleanup/import/delete เพื่อให้ตัวเลขตรงกัน
 
-ขั้น 5 ยังไม่เสร็จ: สำเนานอกเครื่องและการซ้อมข้อมูลจริงผ่านแล้ว เตรียม candidate และตัวรันจริงแล้วตาม [ผล release](database-release-candidate.md) เหลือ release acceptance/deployment และการย้ายตามแผนที่ตรวจแล้ว รอบนี้สร้างเฉพาะไฟล์สำรองใหม่ใน private Storage ไม่เขียน Firestore production และไม่ deploy
+ขั้น 5 ยังไม่เสร็จ: สำเนานอกเครื่องและการซ้อมข้อมูลจริงผ่านแล้ว เตรียม candidate และตัวรันจริงแล้วตาม [ผล release](production-release-guide.md) เหลือ release acceptance/deployment และการย้ายตามแผนที่ตรวจแล้ว รอบนี้สร้างเฉพาะไฟล์สำรองใหม่ใน private Storage ไม่เขียน Firestore production และไม่ deploy

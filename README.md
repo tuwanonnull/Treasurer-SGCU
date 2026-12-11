@@ -2,6 +2,20 @@
 
 เว็บฝ่ายเหรัญญิก อบจ. ใช้ JavaScript และ Firebase
 
+## เริ่มอ่านจากตรงไหน
+
+| ต้องการทำอะไร | เอกสาร |
+| --- | --- |
+| ดูเอกสารทั้งหมด | [สารบัญเอกสาร](docs/README.md) |
+| รับช่วงดูแลหรือเริ่มแก้ระบบ | [คู่มือดูแลและส่งต่อระบบ](docs/maintainer-guide.md) |
+| เข้าใจแหล่งข้อมูลและเส้นทาง Firestore | [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](docs/data-sources-and-schema.md) |
+| ดูแลระบบจัดการโครงการ | [คู่มือระบบจัดการโครงการ](docs/project-management-guide.md) |
+| ตรวจบริการและรับมือเหตุขัดข้อง | [คู่มือเฝ้าระวังระบบ](docs/monitoring-and-incidents.md) |
+| เตรียมเผยแพร่รุ่นใหม่ | [คู่มือ production release](docs/migrations/production-release-guide.md) |
+| ตรวจผลการย้ายฐานข้อมูล | [รายงานย้ายฐานข้อมูล 11 ธันวาคม 2569](docs/migrations/production-migration-report-2026-12-11.md) |
+
+คู่มือปัจจุบันอยู่ใน `docs/`, แผนและหลักฐานการย้ายฐานข้อมูลอยู่ใน `docs/migrations/`, ประวัติเอกสารอยู่ใน `docs/archive/` ข้อความสถานะในประวัติอาจถูกแทนที่แล้ว ให้เริ่มจากคู่มือปัจจุบันตามตารางนี้
+
 ## โครงสร้างโปรเจกต์
 
 | ตำแหน่ง | ใช้สำหรับ |
@@ -18,7 +32,7 @@
 | `dist/` | เว็บที่ build แล้ว สร้างใหม่ได้ ไม่แก้โดยตรง |
 | `.local/` | export และ log ในเครื่อง ไม่เข้า Git หรือเว็บที่เผยแพร่ |
 
-ไฟล์ config ของ npm, Firebase และ Firestore อยู่ที่ root สำหรับพัฒนาและสร้าง release การ deploy production ต้องใช้ [ชุด migration release ที่ตรวจแล้ว](docs/database-release-candidate.md) และ deployment overlay; predeploy guard ป้องกันการนำ baseline rules/Functions จาก root ไปทับระบบที่ย้ายแล้ว
+ไฟล์ config ของ npm, Firebase และ Firestore อยู่ที่ root สำหรับพัฒนาและสร้าง release การ deploy production ต้องใช้ [ชุด migration release ที่ตรวจแล้ว](docs/migrations/production-release-guide.md) และ deployment overlay; predeploy guard ป้องกันการนำ baseline rules/Functions จาก root ไปทับระบบที่ย้ายแล้ว
 ตัว build คัดลอกจาก `web/` เท่านั้น และประกอบ `partials/` เข้า HTML โดย URL ของหน้าเว็บและ assets ยังคงเดิม
 
 ## ไฟล์ที่แบ่งตามหน้าที่
@@ -53,14 +67,14 @@ npm run serve:dist
 - `npm run preview:work-requests`: ตัวอย่างหน้า “งานและคำขอ” ที่ http://127.0.0.1:4189 ใช้โครงหน้า เมนู ฟอนต์ และ CSS จากเว็บจริงที่ build แล้ว พร้อมข้อมูลจำลอง ไม่เชื่อม Firebase; สลับทั่วไป/สตาฟ กรองรายการ เปิดรายละเอียด และลองบทบาทสตาฟเฉพาะห้องประชุมได้ ทดสอบด้วย `npm run test:work-requests`
 - `npm run preview:documents`: พรีวิวเอกสารที่ http://127.0.0.1:4174
 - `npm run preview:staff-positions`: ทดลองหน้าจัดการตำแหน่งสตาฟที่ http://127.0.0.1:4177 (ชุดตำแหน่งและสิทธิ์ที่อ่านจากระบบจริง แก้ไขเฉพาะในเบราว์เซอร์); รหัสและสิทธิ์ที่จำลองอาจต่างจากระบบจริง
-- `npm run preview:staff-positions:refresh`: อ่าน `staffPositionCatalog` แบบ read-only ผ่านบัญชี Firebase CLI ที่ลงชื่อเข้าใช้ เก็บ snapshot ใน `.local/staff-position-preview/catalog.json` ไม่เขียนฐานข้อมูลจริง; หน้าทดลองใช้รายการหน้าจาก `STAFF_PAGE_OPTIONS` ในโค้ดโดยตรง แต่ละ snapshot มี draft ในเบราว์เซอร์แยกกัน
+- `npm run preview:staff-positions:refresh`: อ่าน legacy `staffPositionCatalog` แบบ read-only ผ่านบัญชี Firebase CLI ที่ลงชื่อเข้าใช้ (เครื่องมือนี้ยังอ่าน root เดิม จึงไม่ใช่ snapshot ตำแหน่งล่าสุดหลัง grouped cutover) เก็บ snapshot ใน `.local/staff-position-preview/catalog.json` ไม่เขียนฐานข้อมูลจริง; หน้าทดลองใช้รายการหน้าจาก `STAFF_PAGE_OPTIONS` ในโค้ดโดยตรง แต่ละ snapshot มี draft ในเบราว์เซอร์แยกกัน
 - `npm run preview:projects`: พรีวิวโครงการด้วยข้อมูลจำลองที่ http://127.0.0.1:4175
 - หากพอร์ตพรีวิวโครงการไม่ว่าง ใช้ `PORT=4185 npm run preview:projects`
 - `npm run meeting:emulators`: เปิด Auth และ Firestore Emulator (ต้องติดตั้ง Firebase CLI)
 - `npm run meeting:seed`: เพิ่มบัญชีทดสอบใน Emulator ที่เปิดอยู่
 - `npm run test:push`: ทดสอบระบบแจ้งเตือนฝั่ง Functions
 
-ดูรายละเอียดใน [คู่มือส่งต่องาน](docs/handover.md) และ [คู่มือระบบโครงการ](docs/project-live-web.md)
+ดูรายละเอียดใน [คู่มือส่งต่องาน](docs/maintainer-guide.md) และ [คู่มือระบบโครงการ](docs/project-management-guide.md)
 
 ## ทัวร์แนะนำการใช้งาน
 
@@ -70,7 +84,7 @@ npm run serve:dist
 - บัญชีที่สร้างก่อน `onboarding.rolloutAt` จะไม่ถูกเสนอทัวร์เดิมอัตโนมัติ แต่เปิดดูซ้ำได้ สิทธิ์ที่อนุมัติหลังวันดังกล่าวจะแนะนำเฉพาะส่วนเพิ่ม บันทึกฐานสิทธิ์เดิมใน `rollout_v1` และไม่ควรเลื่อนวันเริ่มนี้ในการ deploy ครั้งต่อไป หากไม่มีวันที่สร้างบัญชีหรือวันที่อนุมัติ จะถือว่าเป็นข้อมูลเดิม
 - ทดลองบัญชีเดิมด้วย `http://127.0.0.1:4187/?legacy=1&autologin=1`
 - ปิดทัวร์ได้ด้วย `onboarding.enabled: false` ใน `web/js/core/app.config.js`
-- ทัวร์รอข้อมูลส่วนตัว ความยินยอม และสิทธิ์พร้อมก่อนเริ่ม สถานะเก็บใน `userProfiles/{uid}.onboardingTours` แยก `general_v1`, `meeting_v1`, `representative_v1`, `staff_v1` ใช้กฎสิทธิ์เจ้าของบัญชีเดิม
+- ทัวร์รอข้อมูลส่วนตัว ความยินยอม และสิทธิ์พร้อมก่อนเริ่ม สถานะเก็บใน `identity/main/users/{uid}.onboardingTours` บน grouped production (baseline ใช้ `userProfiles`) แยก `general_v1`, `meeting_v1`, `representative_v1`, `staff_v1` ใช้กฎสิทธิ์เจ้าของบัญชีเดิม
 - “ไว้ภายหลัง” รออย่างน้อย 24 ชั่วโมงและการเปิดเว็บครั้งถัดไป “ข้าม” บันทึกว่าข้ามขั้นที่มีสิทธิ์ในขณะนั้น สิทธิ์ใหม่จะมีคำแนะนำเฉพาะส่วนที่เพิ่ม
 - เก็บความคืบหน้าในเครื่องหากเขียนบัญชีไม่สำเร็จ แล้วลองซิงก์ใหม่เมื่อเชื่อมต่อได้ หากอ่านบัญชีไม่สำเร็จและไม่มีข้อมูลในเครื่อง จะรอก่อนเพื่อไม่ตีความว่าเป็นผู้ใช้ใหม่
 - หน้าพรีวิวตรวจ UI และสถานะจำลอง การตรวจข้ามอุปกรณ์กับ Firebase จริงควรทำด้วยบัญชีทดสอบก่อนเผยแพร่

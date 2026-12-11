@@ -1,6 +1,8 @@
 # ชุด release และตัวรันคัดลอกข้อมูลจริง
 
-อัปเดตล่าสุด: **production ใช้ grouped-v1/epoch 2 แล้ว** ย้ายและตรวจ 8,743 เอกสารครบ เปิดเขียนและคืน Scheduler แล้ว ดู [ผล cutover และกำหนดเก็บ legacy 14 วัน](database-production-cutover.md) รายละเอียดด้านล่างเก็บประวัติ candidate และ compatible deployment ก่อนการย้าย
+> บันทึกย้อนหลังของ compatible deployment และการเตรียม copy ก่อน cutover ข้อความ “งานถัดไป/ยังไม่ย้าย” เป็นสถานะขณะนั้น ใช้ [คู่มือ release ปัจจุบัน](../migrations/production-release-guide.md) สำหรับงานต่อ
+
+อัปเดตล่าสุด: **production ใช้ grouped-v1/epoch 2 แล้ว** ย้ายและตรวจ 8,743 เอกสารครบ เปิดเขียนและคืน Scheduler แล้ว ดู [ผล cutover และกำหนดเก็บ legacy 14 วัน](../migrations/production-migration-report-2026-12-11.md) รายละเอียดด้านล่างเก็บประวัติ candidate และ compatible deployment ก่อนการย้าย
 
 วันที่ 11 ธันวาคม 2569: deploy compatible Functions 15 ตัว, rules และชุด indexes 38 รายการจาก candidate นี้แล้ว ตัวรัน `snapshot → plan → apply` ผ่าน Emulator แต่ยังไม่ได้คัดลอกข้อมูลจริง, สร้าง migration control, freeze, สลับ layout หรือเผยแพร่เว็บใหม่ ดูผลตรวจ production ด้านล่าง
 

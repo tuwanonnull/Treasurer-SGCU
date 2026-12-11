@@ -1,5 +1,7 @@
 # Full-site local preview
 
+> Source review 2026-12-11: this fixture preview copies baseline rules and enables local HTTP handlers, including retention. It does not reproduce the grouped production release or prove that those handlers are deployed. Use the [release guide](../../docs/migrations/production-release-guide.md) for production scope.
+
 Run `npm run preview:full`, then open http://127.0.0.1:4298/#account-work.
 
 The preview serves the current built website, including all 29 page views, production navigation and role guards. The top bar selects a demo account or page; selecting a page switches between normal and staff mode as needed. The original consent screen remains available.

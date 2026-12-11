@@ -1,6 +1,11 @@
 # แผนจัดหมวดหมู่ฐานข้อมูล
 
-สถานะล่าสุด: **ขั้น 5 ย้ายข้อมูลจริงและขั้น 6 สลับใช้งานเสร็จแล้ว** — คัดลอก/ตรวจ 8,743 เอกสาร เปิด grouped-v1/epoch 2 และคืน Scheduler ครบ 3 งาน ตาม [ผล cutover production](database-production-cutover.md) เหลือขั้น 7 เก็บกวาด legacy หลังครบ 14 วัน ไม่ก่อน 25 ธันวาคม 2569 เวลา 02:42 น. Bangkok และต้องตรวจอีกครั้งก่อนลบ
+สถานะล่าสุด: **ขั้น 5 ย้ายข้อมูลจริงและขั้น 6 สลับใช้งานเสร็จแล้ว** — คัดลอก/ตรวจ 8,743 เอกสาร เปิด grouped-v1/epoch 2 และคืน Scheduler ครบ 3 งาน ตาม [ผล cutover production](production-migration-report-2026-12-11.md) เหลือขั้น 7 เก็บกวาด legacy หลังครบ 14 วัน ไม่ก่อน 25 ธันวาคม 2569 เวลา 02:42 น. Bangkok และต้องตรวจอีกครั้งก่อนลบ
+
+
+> เอกสารแผนและประวัติ: สรุปสถานะด้านบนอ้างอิงผล cutover ส่วนความคืบหน้าด้านล่างเป็นบันทึกก่อนจบงาน ตารางเป้าหมายบางส่วนเป็นข้อเสนอที่ไม่ได้ใช้ในรอบ A; เส้นทางที่ใช้จริงยึด [mapping ในซอร์ส](../../tools/migrations/database-layout.mjs) และ [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data-sources-and-schema.md)
+
+## ประวัติความคืบหน้าก่อน cutover
 
 ขอบเขต: ผู้ใช้เห็นชอบทิศทาง 7 หมวดในบทสนทนา; เอกสารนี้เป็นแบบเสนอสำหรับตรวจฐานจริงและออกแบบ migration ไม่ใช่ schema ที่ deploy แล้ว และไม่ใช่คำอนุมัติให้ลบข้อมูล production
 
@@ -8,7 +13,7 @@
 
 สำรวจ metadata production และสถานะ cloud แล้ว ดู [ผลสำรวจวันที่ 10 ธันวาคม](database-inventory-2026-12-10.md): 44 collection ระดับบน รวมข้อมูลลูก 8,726 เอกสาร โครงการจริงเป็น v1, retention ยังไม่พบ config/Functions และ rules ต่างจาก main ต้องใช้ข้อค้นพบเหล่านี้ในการล็อก mapping; ยังไม่ได้ย้ายข้อมูล
 
-ขั้นที่ 2 ล็อกแบบรอบแรกแล้วใน [database-cutover-design.md](database-cutover-design.md) และ [mapping ที่ตรวจด้วยเครื่อง](../tools/migrations/database-layout.mjs): **ย้าย path โดยคงโมเดลก่อน** แล้วแยกการรวมสตาฟ/แปลงโครงการเป็นงานรอบถัดไป ตารางด้านล่างเป็นทิศทางปลายทาง; กรณีที่ต้องเก็บข้อมูล legacy ชั่วคราวให้ยึดแบบ cutover รุ่น 1
+ขั้นที่ 2 ล็อกแบบรอบแรกแล้วใน [database-cutover-design.md](database-cutover-design.md) และ [mapping ที่ตรวจด้วยเครื่อง](../../tools/migrations/database-layout.mjs): **ย้าย path โดยคงโมเดลก่อน** แล้วแยกการรวมสตาฟ/แปลงโครงการเป็นงานรอบถัดไป ตารางด้านล่างเป็นทิศทางปลายทาง; กรณีที่ต้องเก็บข้อมูล legacy ชั่วคราวให้ยึดแบบ cutover รุ่น 1
 
 ขั้นที่ 3 มี [เครื่องมือ export/plan/copy/verify และ restore](database-transfer-tooling.md) สำหรับทดสอบใน Emulator แล้ว ไม่มี production writer และยังไม่ย้ายฐานจริง
 
@@ -26,13 +31,13 @@ UI pilot องค์กรผ่านเพิ่ม/แก้ทะเบี�
 
 ผู้สมัครส่งคำขอผ่าน UI → หัวหน้าอนุมัติผ่าน UI → ส่งฟอร์มงบผ่าน HTTP handler เดียวกับ Cloud Functions → ยกเลิกอนุมัติแล้ว HTTP ปฏิเสธ ผ่านการซ้อมต่อเนื่องแล้ว (403 → 200 → 403) พร้อม owner-only reads เพิ่มการซ้อมผ่าน Functions runtime และ Auth Emulator แล้ว รวม freeze/บัญชี disabled/ถอน email verification และ token ผิดรูปแบบ ผ่านทั้งหมดโดยไม่สร้างงบเพิ่ม ยังคงใช้ Firestore REST bridge และ shell ซ้อม ไม่ใช่ full-site/Firebase browser SDK หรือ Google login จริง
 
-ความคืบหน้าขั้น 5: **จบชุดสำรองและตรวจข้อมูลจริง** — ตรวจ main/cloud/indexes ใหม่, restore/copy 8,733 เอกสารใน Emulator ผ่าน และเก็บ archive ใน private bucket พร้อมดาวน์โหลดตรวจ checksum แล้ว ตาม [ผลเตรียมย้ายฐานจริง](database-production-preparation.md) ต่อมา deploy [compatible Functions/rules/indexes](database-release-candidate.md) แล้ว ยังไม่ย้าย/สลับ Firestore production; งานถัดไปเตรียม client/control ก่อน freeze และสร้างแผนย้ายจากสำเนารอบใหม่
+ความคืบหน้าขั้น 5: **จบชุดสำรองและตรวจข้อมูลจริง** — ตรวจ main/cloud/indexes ใหม่, restore/copy 8,733 เอกสารใน Emulator ผ่าน และเก็บ archive ใน private bucket พร้อมดาวน์โหลดตรวจ checksum แล้ว ตาม [ผลเตรียมย้ายฐานจริง](database-production-preparation.md) ต่อมา deploy [compatible Functions/rules/indexes](production-release-guide.md) แล้ว ยังไม่ย้าย/สลับ Firestore production; งานถัดไปเตรียม client/control ก่อน freeze และสร้างแผนย้ายจากสำเนารอบใหม่
 
 ## ผลตรวจรับทั้ง 6 กลุ่มในขั้น 4
 
 ติดตามเป็นกลุ่มงาน โดยการผ่านหนึ่งเส้นทางไม่เท่ากับผ่านทั้งกลุ่ม:
 
-| กลุ่ม | สถานะล่าสุด / สิ่งที่เหลือ |
+| กลุ่ม | ผลในรอบซ้อม / ข้อจำกัดขณะนั้น |
 | --- | --- |
 | 1. เว็บเต็มระบบและเปลี่ยนบัญชี | **เสร็จตามเกณฑ์ Emulator**: bootstrap/navigation, desktop/mobile, deep link, forced token refresh, สลับบัญชี/ออกข้ามแท็บ, ถอนสิทธิ์สองแท็บ และบทบาทผู้ชม/นิสิต/หัวหน้า/สตาฟทั่วไป ผ่านชุด `--group-one`; ดูเกณฑ์และขอบเขตในผลซ้อมองค์กร |
 | 2. งานบริการ | **เสร็จตามเกณฑ์ Emulator**: ยืม–คืน/stock/counter, ห้องประชุม/ปฏิทิน/งานอัตโนมัติ, งบ/รอบ/ประชุม/ลงคะแนน, rules ทั้งสอง layout, retention และ copy/restore ผ่าน; ดู [ผลซ้อมบริการ](database-services-rehearsal.md) |
@@ -161,8 +166,8 @@ system/migrations/{runs,issues,staffAccountSyncState}
 
 Firebase Auth ไม่ได้ย้ายตาม Firestore path; การลบตำแหน่งไม่ลบบัญชีทั่วไป ไฟล์ Storage และ private bucket ต้องทำ inventory และ mapping แยก ไม่ย้าย object เพียงเพราะย้าย metadata ส่วน Google Sheets ที่ยังเป็นแหล่งข้อมูลให้คงพฤติกรรมเดิมจนมีแผนย้ายของบริการนั้น
 
-เอกสารอ้างอิง: [โมเดลปัจจุบัน](data-model.md), [บัญชีสตาฟ](staff-account-migration.md), [retention](data-retention.md), [project-live](project-live-web.md), [การสำรองและเฝ้าระวัง](operations-monitoring.md)
+เอกสารอ้างอิง: [โมเดลปัจจุบัน](../data-sources-and-schema.md), [บัญชีสตาฟ](staff-account-migration.md), [retention](../data-retention.md), [project-live](../project-management-guide.md), [การสำรองและเฝ้าระวัง](../monitoring-and-incidents.md)
 
-ผลซ้อมล่าสุด: workflow ผู้สมัคร/อนุมัติ/ยื่นงบผ่าน Firebase browser SDK 10.12.2 กับ Auth, Firestore และ Functions Emulator แล้ว รวมการแก้ไขด้วย Timestamp จริง และการปฏิเสธฟอร์มค้างด้วย 409 โดยรักษาข้อมูลใหม่ ไม่มี production writes ยังเหลือ full-site bootstrap/navigation, workflow อื่น และหมวดข้อมูลอื่น ขั้นที่ 4 ยังไม่เสร็จ
+บันทึกซ้อมระหว่างพัฒนา: workflow ผู้สมัคร/อนุมัติ/ยื่นงบผ่าน Firebase browser SDK 10.12.2 กับ Auth, Firestore และ Functions Emulator แล้ว รวมการแก้ไขด้วย Timestamp จริง และการปฏิเสธฟอร์มค้างด้วย 409 โดยรักษาข้อมูลใหม่ ไม่มี production writes ยังเหลือ full-site bootstrap/navigation, workflow อื่น และหมวดข้อมูลอื่น ขั้นที่ 4 ยังไม่เสร็จ
 
-สถานะล่าสุด (11 ธันวาคม 2569): **ขั้น 4 เสร็จครบทั้ง 6 กลุ่มตามเกณฑ์ Emulator** ดู [ผลซ้อม cutover และเงื่อนไขก่อนย้ายจริง](database-cutover-rehearsal.md) ข้อความผลซ้อมก่อนหน้านี้เป็นประวัติความคืบหน้า เหลือขั้น 5 ย้ายข้อมูลจริง, ขั้น 6 สลับ production และขั้น 7 เก็บกวาด โดยต้องเตรียม backup/restore ของข้อมูลจริงและตรวจ release ก่อน ยังไม่เขียน Firestore production หรือ deploy; มีสำเนานอกเครื่องใน private Storage ตามผลขั้น 5 แล้ว; rollback หลังเปิดเขียนใช้แอปรุ่นที่รองรับ grouped และคง grouped active ไม่เปิดเส้นทาง legacy ให้แท็บเก่ากลับมาเขียน
+บันทึกก่อนย้ายจริง (11 ธันวาคม 2569): **ขั้น 4 เสร็จครบทั้ง 6 กลุ่มตามเกณฑ์ Emulator** ดู [ผลซ้อม cutover และเงื่อนไขก่อนย้ายจริง](database-cutover-rehearsal.md) ข้อความผลซ้อมก่อนหน้านี้เป็นประวัติความคืบหน้า เหลือขั้น 5 ย้ายข้อมูลจริง, ขั้น 6 สลับ production และขั้น 7 เก็บกวาด โดยต้องเตรียม backup/restore ของข้อมูลจริงและตรวจ release ก่อน ยังไม่เขียน Firestore production หรือ deploy; มีสำเนานอกเครื่องใน private Storage ตามผลขั้น 5 แล้ว; rollback หลังเปิดเขียนใช้แอปรุ่นที่รองรับ grouped และคง grouped active ไม่เปิดเส้นทาง legacy ให้แท็บเก่ากลับมาเขียน

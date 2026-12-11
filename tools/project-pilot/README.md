@@ -1,5 +1,7 @@
 # ทดลองจัดการโครงการในเครื่อง
 
+> ขอบเขตทบทวน 11 ธันวาคม 2569: หน้านี้เป็นคู่มือเครื่องมือทดลองและบันทึกพัฒนาสะสม ข้อความ “ล่าสุด/ยังไม่ deploy/รออนุมัติ” ในแต่ละรอบเป็นประวัติ ไม่ใช้ยืนยัน production ปัจจุบัน สำหรับสิทธิ์ แหล่งข้อมูล backup และการเผยแพร่ ใช้ [คู่มือโครงการปัจจุบัน](../../docs/project-management-guide.md) และ [คู่มือ release](../../docs/migrations/production-release-guide.md) เครื่องมือที่ผูก dataset หรือเส้นทาง legacy ต้องตรวจ source ก่อนใช้กับ grouped
+
 ## การจัดเก็บไฟล์และคอมมิท
 
 - เก็บโค้ด เครื่องมือ ทดสอบ HTML/CSS และ `firebase.emulator.json` ใน Git; โมดูลแกนกลางอยู่ `functions/project-live/` และไฟล์ชื่อเดียวกันในโฟลเดอร์นี้เป็น adapter ของเครื่องมือเดิม
@@ -22,7 +24,7 @@
 
 โค้ดหลักย้ายไป functions/project-live และเครื่องมือเดิม import ต่อจากที่เดียวกัน หน้าเว็บหลักใช้ Google session เดิม เพิ่มการแก้เงิน/สถานะ/ประวัติ/สำรอง และ admin-only สำหรับเปิด–ระงับสิทธิ์เหรัญญิก/กู้คืนแบบมี safety backup การแก้ของแอดมินใช้ UID จริงใน audit ไม่สวมบัญชีเหรัญญิก
 
-สร้าง private source จาก candidate ที่อนุมัติและตรวจ checksum อ่านกลับบน bucket แยกพร้อม public access prevention แล้ว ไม่มีการ import checkpoint ใหม่หรือเปลี่ยนเงิน เมิร์จ PR #81 เข้า main และเผยแพร่เว็บหลักแล้ว เวอร์ชัน 0.5.69 (4001da56fd4e917071b8091d21a7b286ef3b6765) ตรวจ build-info/หน้าใหม่/API URL/ไม่มี server source บนเว็บจริงผ่าน เหลือเจ้าของบัญชียืนยัน Google login แอดมินบนเว็บหลัก API และ scheduled backup deploy ที่ asia-southeast1 ด้วย Node 22; cloud backup แรก 2026-11-14T06:46:28.089Z ตรวจ checksum และซ้อมกู้ใน Emulator ผ่านครบ 407 โครงการ/audit 0 มีสำเนาส่วนตัว cloud-backup-2ea689657c13b9587b89fd1a7d9f16679facc2ed9716eea35fef0f048a6a4770.json ดูรายละเอียด docs/project-live-web.md
+สร้าง private source จาก candidate ที่อนุมัติและตรวจ checksum อ่านกลับบน bucket แยกพร้อม public access prevention แล้ว ไม่มีการ import checkpoint ใหม่หรือเปลี่ยนเงิน เมิร์จ PR #81 เข้า main และเผยแพร่เว็บหลักแล้ว เวอร์ชัน 0.5.69 (4001da56fd4e917071b8091d21a7b286ef3b6765) ตรวจ build-info/หน้าใหม่/API URL/ไม่มี server source บนเว็บจริงผ่าน เหลือเจ้าของบัญชียืนยัน Google login แอดมินบนเว็บหลัก API และ scheduled backup deploy ที่ asia-southeast1 ด้วย Node 22; cloud backup แรก 2026-11-14T06:46:28.089Z ตรวจ checksum และซ้อมกู้ใน Emulator ผ่านครบ 407 โครงการ/audit 0 มีสำเนาส่วนตัว cloud-backup-2ea689657c13b9587b89fd1a7d9f16679facc2ed9716eea35fef0f048a6a4770.json ดูรายละเอียด docs/project-management-guide.md
 
 ทดสอบ: เดิม 99 ข้อ, functions 17 ข้อ, main-site check/build, integration admin+restore+revocation และ Chrome ผ่าน (mock เฉพาะ session; ข้อมูลอยู่ Emulator และบล็อก network ภายนอก) Local 4189 restart รองรับ admin แล้ว; หลัง cloud restore ต้องเปิด local ใหม่โดยใช้ active datasetId
 

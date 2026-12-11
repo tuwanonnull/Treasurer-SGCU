@@ -1,5 +1,7 @@
 # Web Push setup and test
 
+> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](migrations/production-migration-report-2026-12-11.md)
+
 ขั้นนี้เปิดระบบสมัครอุปกรณ์ ยกเลิกอุปกรณ์ และส่งข้อความทดสอบจาก Firebase Functions
 โดย endpoint ทุกตัวที่แก้ไขข้อมูลต้องได้รับ Firebase ID token ของผู้ใช้
 
@@ -11,7 +13,9 @@ npm run build
 npm run check
 ```
 
-## 2. สร้าง VAPID key
+## 2. VAPID key สำหรับการตั้งค่าครั้งแรก
+
+production มี VAPID configuration ตาม [บันทึก compatible deployment](archive/release-candidate-before-cutover.md) อยู่แล้ว การ deploy ตามปกติต้องคง key/subject และ secret version ที่ตรวจไว้ ไม่สร้าง key ใหม่ตามขั้นตอนนี้ทุกครั้ง ขั้นตอนต่อไปนี้ใช้เมื่อตั้งระบบใหม่หรือมีแผนเปลี่ยน key โดยเฉพาะ
 
 รันคำสั่งด้านล่างบนเครื่องผู้ดูแล และเก็บค่า private key เป็นความลับ
 
@@ -29,7 +33,7 @@ WEB_PUSH_VAPID_SUBJECT=mailto:อีเมลผู้ดูแล
 ห้ามบันทึก private key ลงไฟล์หรือ commit เข้า Git ให้บันทึกด้วย Secret Manager:
 
 ```bash
-npx firebase functions:secrets:set WEB_PUSH_VAPID_PRIVATE_KEY
+npx firebase functions:secrets:set WEB_PUSH_VAPID_PRIVATE_KEY --project departmentwebsite-5aec1
 ```
 
 เมื่อ CLI ถามค่า secret ให้วาง Private Key ที่ได้จากขั้นตอนสร้าง VAPID key
@@ -38,11 +42,11 @@ npx firebase functions:secrets:set WEB_PUSH_VAPID_PRIVATE_KEY
 
 Firebase Functions และ Cloud Secret Manager ต้องใช้โปรเจกต์ที่เปิด billing ตามข้อกำหนดของ Firebase
 
-```bash
-npx firebase deploy --only functions:pushConfig,functions:subscribePush,functions:unsubscribePush,functions:testPush,functions:dispatchMeetingPush,functions:sendMeetingReminders --project departmentwebsite-5aec1
-```
+ใช้ [คู่มือ release ปัจจุบัน](migrations/production-release-guide.md) เพื่อสร้าง candidate ตรวจ digest/source และ deploy จาก private deployment overlay เท่านั้น root baseline มี predeploy guard และไม่ใช่ชุด production grouped
 
-เว็บหลักเผยแพร่ผ่าน GitHub Pages ตาม workflow ของ repository; ถ้าใช้งาน URL `/api/push/*` บน Firebase Hosting ต้อง deploy Hosting แยกโดยตรวจ target ก่อน GitHub Pages ไม่ใช้ rewrites จาก `firebase.json` ส่วน Project API/backup ไม่จำเป็นต้อง deploy สำหรับการแก้ Push นี้
+Push exports ที่ต้องพิจารณาเมื่อแก้ระบบนี้คือ `pushConfig`, `subscribePush`, `unsubscribePush`, `testPush`, `dispatchMeetingPush` และ `sendMeetingReminders` เลือกรายการตามผลกระทบของการเปลี่ยนและตรวจ parameters/secrets ของแต่ละฟังก์ชันก่อนเผยแพร่
+
+เว็บหลักเผยแพร่ผ่าน GitHub Pages ตาม committed migration stage; ไม่ใช้ rewrites จาก `firebase.json` การเปิด Firebase Hosting เป็นงานแยกที่ต้องตรวจ target/config ให้ตรงระบบ ไม่รวมอยู่ใน candidate production นี้
 
 ## 4. ทดสอบบนอุปกรณ์จริง
 
@@ -58,7 +62,7 @@ npx firebase deploy --only functions:pushConfig,functions:subscribePush,function
 
 ## ข้อมูลที่จัดเก็บ
 
-Firestore collection `pushSubscriptions` เก็บ subscription แยกตามอุปกรณ์ โดยใช้ SHA-256
+Firestore collection `system/notifications/subscriptions` (ชื่อใน baseline: `pushSubscriptions`) เก็บ subscription แยกตามอุปกรณ์ โดยใช้ SHA-256
 ของ endpoint เป็น document ID พร้อม `uid`, email, user agent และเวลาแก้ไข ข้อมูล collection นี้
 ไม่เปิดให้อ่านหรือเขียนโดยตรงจากหน้าเว็บ การเข้าถึงทำผ่าน Firebase Admin SDK ใน Functions เท่านั้น
 
@@ -80,7 +84,7 @@ Endpoint ยอมรับเฉพาะ HTTPS พอร์ตปกติ ไ
 
 การส่งถึงผู้รับอ่านเฉพาะ subscription ของอีเมลนั้น สูงสุด 10 รายการ ไม่ scan subscription ทั้งระบบ การแจ้งเหตุการณ์ห้องประชุมใช้ version/status จากฐานข้อมูลเป็นกุญแจกันซ้ำ ไม่ใช้ previousStatus ที่ client ส่งมาเป็นส่วนของกุญแจ การ claim event ยังเกิดก่อนส่ง: หากส่งล้มเหลวหลัง claim อาจไม่ส่งซ้ำ จึงไม่ใช่ระบบรับประกันการส่งถึง
 
-`pushRateLimits` และ `pushDeviceLocks` ใช้ Admin SDK เท่านั้น และถูกปิดด้วย default-deny Firestore Rules ไม่มีการลบอุปกรณ์หรือข้อมูล production อัตโนมัติในการอัปเกรดนี้
+`system/notifications/rateLimits` และ `system/notifications/deviceLocks` ใช้ Admin SDK เท่านั้น และถูกปิดด้วย default-deny Firestore Rules ไม่มีการลบอุปกรณ์หรือข้อมูล production อัตโนมัติในการอัปเกรดนี้
 
 ## ทดสอบการแข่งกันเขียนบน Emulator
 
@@ -90,4 +94,4 @@ firebase emulators:exec --only firestore --project demo-budget-meeting --config 
 
 ชุดทดสอบ quota ตรวจคำขอพร้อมกัน โควตาแยกบัญชี การสมัครพร้อมกันเมื่อใกล้เต็ม การต่ออายุ และการห้ามยึด endpoint ของบัญชีอื่น คำสั่ง `npm run test:push` อย่างเดียวจะข้ามส่วน Emulator ถ้าไม่มี `FIRESTORE_EMULATOR_HOST`
 
-App Check ค่าเริ่มต้นยังไม่ enforce จนกว่า client/site key จะพร้อม ดู rollout ใน [Operations Monitoring](operations-monitoring.md) ต้องเผยแพร่ client, Functions และ Rules จึงครบทั้งสามส่วน อย่าเปิด enforcement ของ Firestore ก่อน client ส่ง token ได้
+App Check ในซอร์สใช้ parameter ควบคุม enforcement; สถานะจริงของ production ต้องตรวจ configuration และ metrics ก่อนเปลี่ยน ดู rollout ใน [Operations Monitoring](monitoring-and-incidents.md) ต้องเผยแพร่ client, Functions และ Rules จึงครบทั้งสามส่วน อย่าเปิด enforcement ของ Firestore ก่อน client ส่ง token ได้

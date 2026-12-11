@@ -1,5 +1,7 @@
 # การซ้อม rules ร่วมกัน: เนื้อหาและองค์กร
 
+> เอกสารอ้างอิงย้อนหลัง: สถานะและชื่อ collection เป็นของช่วงที่บันทึก ไม่ใช่การยืนยันระบบปัจจุบัน ดู [ผล cutover](production-migration-report-2026-12-11.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data-sources-and-schema.md)
+
 วันที่ 10 ธันวาคม 2569: ทดสอบใน Emulator ด้วยข้อมูลจำลอง ไม่ได้ deploy rules หรือแก้ `firebase.json` ขั้นที่ 4 ของแผนรวมยังไม่ครบ
 
 ตัวสร้าง rules ขององค์กรรองรับ `--with-content` โดยสร้าง content rules จาก source ปัจจุบันก่อน แล้วเพิ่มเงื่อนไของค์กร ผลอยู่ที่ `.local/combined-rehearsal/firestore.rules` แยกจากไฟล์ซ้อมหมวดเดี่ยว

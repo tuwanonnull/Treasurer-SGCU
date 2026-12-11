@@ -1,5 +1,7 @@
 # Local budget project-code test
 
+> Source review 2026-12-11: `copy-production.mjs` still reads the legacy root paths listed in `shared.mjs`; refreshing it after grouped cutover does not capture current grouped requests. Existing snapshots are fixtures, not proof of current production state. Review/adapt the copier before using it for a new production snapshot; see the [current data model](../../../docs/data-sources-and-schema.md).
+
 This workspace uses a minimized production snapshot in a separate Firebase demo project, `demo-budget-codes`. It loads the production budget staff feature script and actual Firebase client SDK against local Auth and Firestore emulators. Production data is never written by these tools.
 
 ## Start

@@ -1,8 +1,10 @@
 # เครื่องมือสำรองและซ้อมย้ายฐานข้อมูล
 
-ขั้นที่ 3: มีเครื่องมือ export, plan, copy/resume, verify และ restore สำหรับซ้อมแล้ว การเขียนบังคับเฉพาะ Firestore Emulator บน `127.0.0.1` และ project ชื่อ `demo-*` ไม่มีคำสั่ง apply production, deploy, ลบข้อมูล หรือเปลี่ยน runtime ของเว็บไซต์
+ขอบเขตเฉพาะ `transfer-database.mjs` สำหรับการซ้อมขั้นที่ 3: มีเครื่องมือ export, plan, copy/resume, verify และ restore สำหรับซ้อมแล้ว การเขียนบังคับเฉพาะ Firestore Emulator บน `127.0.0.1` และ project ชื่อ `demo-*` ไม่มีคำสั่ง apply production, deploy, ลบข้อมูล หรือเปลี่ยน runtime ของเว็บไซต์
 
-CLI: [transfer-database.mjs](../tools/migrations/transfer-database.mjs)
+ตัวรัน production เป็นอีกเครื่องมือหนึ่ง (`execute-production-copy.mjs`) และถูกใช้งานแล้วตาม [ผล cutover](production-migration-report-2026-12-11.md) ข้อความว่าไม่มี apply production ในหน้านี้หมายถึง CLI ซ้อมนี้เท่านั้น
+
+CLI: [transfer-database.mjs](../../tools/migrations/transfer-database.mjs)
 
 ## ความสามารถ
 
