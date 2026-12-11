@@ -47,9 +47,9 @@ Firestore SDK ไม่ส่ง header นี้ Rules ปิดเส้นท
 node tools/migrations/prepare-cutover-rehearsal.mjs --with-content
 npm run build
 node tools/migrations/prepare-people-runtime-rehearsal.mjs
-npx firebase emulators:exec --only firestore --project demo-cutover --config firebase.cutover-migration-test.json 'node tools/migrations/test-cutover-recovery.mjs'
-npx firebase emulators:exec --only auth,firestore,functions --project demo-organization-rehearsal --config firebase.cutover-runtime-migration-test.json 'node tools/migrations/test-cutover-browser.mjs'
-npx firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.cutover-system-test.json 'node tools/migrations/run-system-rehearsal.mjs --cutover && node tools/migrations/test-system-transfer.mjs --managed'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-cutover --config config/firebase/migrations/firebase.cutover-migration-test.json 'node tools/migrations/test-cutover-recovery.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only auth,firestore,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.cutover-runtime-migration-test.json 'node tools/migrations/test-cutover-browser.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/migrations/firebase.cutover-system-test.json 'node tools/migrations/run-system-rehearsal.mjs --cutover && node tools/migrations/test-system-transfer.mjs --managed'
 npm run check
 npm --prefix functions test
 ```

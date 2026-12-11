@@ -37,7 +37,7 @@
 
 ```sh
 node tools/migrations/verify-release-candidate.mjs .local/database-releases/pages-1796927555670 168115ff7c47d2e8c2e55fce1a37bb326b44db03ed713dfac2a5ab60421e66c3 --check-source
-npx firebase emulators:exec --only firestore --project demo-production-copy --config firebase.production-copy-test.json 'node tools/migrations/test-production-copy.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-production-copy --config config/firebase/migrations/firebase.production-copy-test.json 'node tools/migrations/test-production-copy.mjs'
 ```
 
 ## สิ่งที่อยู่ใน candidate

@@ -113,16 +113,24 @@
       if (!budget.remaining) return false;
       budget.remaining--;
       let docs;
-      if (stream.ownerDocument) {
-        const doc=await f.getDoc(f.doc(f.db,stream.collection,s.ctx.state.email));
+      try {
+        if (stream.ownerDocument) {
+          const doc=await f.getDoc(f.doc(f.db,stream.collection,s.ctx.state.email));
+          if (s!==session || s.version!==version) return false;
+          docs=doc.exists()?[doc]:[];stream.done=true;
+        } else {
+          const cursor=stream.cursor?[f.startAfter(stream.cursor)]:[];
+          const snap=await f.getDocs(f.query(f.collection(f.db,stream.collection),...stream.constraints,...cursor,f.limit(PAGE_SIZE)));
+          if (s!==session || s.version!==version) return false;
+          docs=snap.docs;stream.done=docs.length<PAGE_SIZE;
+          if (docs.length) stream.cursor=docs.at(-1);
+        }
+      } catch(error) {
         if (s!==session || s.version!==version) return false;
-        docs=doc.exists()?[doc]:[];stream.done=true;
-      } else {
-        const cursor=stream.cursor?[f.startAfter(stream.cursor)]:[];
-        const snap=await f.getDocs(f.query(f.collection(f.db,stream.collection),...stream.constraints,...cursor,f.limit(PAGE_SIZE)));
-        if (s!==session || s.version!==version) return false;
-        docs=snap.docs;stream.done=docs.length<PAGE_SIZE;
-        if (docs.length) stream.cursor=docs.at(-1);
+        if (error.code!=='permission-denied') throw error;
+        // Skip inaccessible history in either mode, including owner-only documents.
+        stream.done=true;stream.buffer=[];
+        return true;
       }
       stream.buffer=docs.map(doc=>normalize(stream.service,doc,s.mode,s.ctx)).filter(row=>row && Number.isFinite(row.updatedMs) && (s.filters.status==='all' || row.outcome===s.filters.status) && (!stream.range.from || row.updatedMs>=+stream.range.from) && (!stream.range.to || row.updatedMs<+stream.range.to) && (!stream.ownerDocument || !s.filters.query || row.requestNo===s.filters.query));
     }

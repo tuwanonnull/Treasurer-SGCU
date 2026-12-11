@@ -38,7 +38,7 @@ rules สำหรับการซ้อมสร้างแยกใน `.lo
 ```sh
 node tools/migrations/prepare-content-rehearsal.mjs
 node --test tools/tests/test-content-layout.mjs
-firebase emulators:exec --only firestore --project demo-content-rehearsal --config firebase.content-migration-test.json 'node tools/migrations/test-content-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-content-rehearsal --config config/firebase/migrations/firebase.content-migration-test.json 'node tools/migrations/test-content-rehearsal.mjs'
 ```
 
 ต้องมี Firebase CLI, Java และ Playwright ตามสภาพแวดล้อมพัฒนา ชุดทดสอบใช้ demo project และ localhost เท่านั้น `npm run build` และ `npm run check` ผ่านสำหรับการเปลี่ยน runtime รอบนี้ด้วย

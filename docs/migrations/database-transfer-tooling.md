@@ -36,7 +36,7 @@ receipt และเอกสารปลายทางเกิดใน commi
 
 ```sh
 node --test tools/tests/test-database-layout.mjs tools/tests/test-database-transfer.mjs
-firebase emulators:exec --only firestore --project demo-database-transfer --config firebase.database-migration-test.json 'node tools/migrations/test-transfer-emulator.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-database-transfer --config config/firebase/migrations/firebase.database-migration-test.json 'node tools/migrations/test-transfer-emulator.mjs'
 ```
 
 ชุด integration สร้างข้อมูลจำลองใน demo databases ที่แยกจาก production ตรวจ export, parent ที่ไม่มีอยู่, copy ค้างแล้ว resume, run ซ้ำ, typed reference, restore ข้าม demo database, source เปลี่ยน, target ถูกแก้, target ที่ไม่ได้สร้างโดย run นี้ และเอกสารเกินแผน รวมถึง CLI export/plan/copy/verify และ permission ของไฟล์

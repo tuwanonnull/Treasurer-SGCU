@@ -72,7 +72,7 @@ npm --prefix functions test
 npm run check
 npm run build
 node tools/retention/test-ui.mjs
-firebase emulators:exec --only firestore --project demo-retention --config firebase.retention-test.json 'node tools/retention/test-emulator.mjs && node tools/tests/test-borrow-year-rules.mjs && node tools/tests/test-budget-meeting-rules.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-retention --config config/firebase/emulators/firebase.retention-test.json 'node tools/retention/test-emulator.mjs && node tools/tests/test-borrow-year-rules.mjs && node tools/tests/test-budget-meeting-rules.mjs'
 ```
 
 ชุดทดสอบใหม่ใช้เฉพาะ emulator และโปรเจกต์ demo ปฏิเสธการรัน integration หากไม่มี FIRESTORE_EMULATOR_HOST ครอบคลุมขอบเขตวัน/เดือน สิทธิ์เหรัญญิกต่างปี แอดมิน คำขอต่ออายุ การระงับสิทธิ์ การลบสำเนา การเก็บบัญชีทั่วไป การลบพร้อมกัน การพักรายการ ข้อมูลลูก โหมดจำลอง สถิติแบบยอดรวม และการปิดสิทธิ์ใน Firestore rules

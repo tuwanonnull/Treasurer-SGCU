@@ -197,7 +197,15 @@
      if (service === 'meeting') meetingSnapshots.set(mode, docs);
      results.set(id,docs.map(doc=>normalize(service,doc,mode)).filter(Boolean));
      statuses.set(id,snapshot.size===300?'แสดงไม่เกิน 300 รายการ':'โหลดแล้ว');publish();
-    },error=>{if(current!==generation)return;if(service==='meeting') meetingSnapshots.delete(mode);adminSnapshots.delete(id);results.delete(id);statuses.set(id,error.code==='permission-denied'?'ไม่มีสิทธิ์อ่านข้อมูล':'โหลดไม่สำเร็จ ('+(error.code || 'unknown')+')');publish();})); }
+    },error=>{
+     if(current!==generation)return;
+     if(service==='meeting') meetingSnapshots.delete(mode);
+     adminSnapshots.delete(id);results.delete(id);
+     // Inaccessible staff request queues stay empty without a permission banner.
+     if(mode==='staff' && error.code==='permission-denied') statuses.delete(id);
+     else statuses.set(id,error.code==='permission-denied'?'ไม่มีสิทธิ์อ่านข้อมูล':'โหลดไม่สำเร็จ ('+(error.code || 'unknown')+')');
+     publish();
+    })); }
     catch {statuses.set(id,'เชื่อมต่อไม่ได้');}
    }
   }

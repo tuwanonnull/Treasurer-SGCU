@@ -131,7 +131,7 @@ npm run build
 node tools/migrations/prepare-organization-rehearsal.mjs --with-content
 node tools/migrations/prepare-budget-runtime-rehearsal.mjs
 node tools/migrations/prepare-organization-sdk-rehearsal.mjs --full-site
-firebase emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config firebase.budget-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.budget-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs'
 ```
 
 ### มือถือและแท็บที่เปิดค้างเมื่อถอนสิทธิ์
@@ -153,7 +153,7 @@ firebase emulators:exec --only firestore,auth,functions --project demo-organizat
 รันหลังเตรียม build/rules/runtime/vendor ตามชุดเว็บเต็มระบบ:
 
 ```sh
-firebase emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config firebase.budget-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --mobile-session'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.budget-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --mobile-session'
 ```
 
 ### ปิดกลุ่ม 1: เกณฑ์เว็บเต็มระบบใน Emulator
@@ -178,7 +178,7 @@ firebase emulators:exec --only firestore,auth,functions --project demo-organizat
 `npm run check` ผ่าน รวม regression ใหม่ `test-initial-route.mjs` และ `test-representative-dialog-session.mjs` ยังไม่ deploy และไม่มี production writes ขอบเขต Emulator ไม่ใช่การรับรอง Google popup, App Check บน production, การรอ token หมดอายุตามเวลาจริง หรือฮาร์ดแวร์ iOS/Android; สิ่งเหล่านี้ไม่ถูกนับว่าทดสอบแล้ว
 
 ```sh
-firebase emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config firebase.budget-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --group-one'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.budget-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --group-one'
 ```
 
 ### ทำเนียบรุ่นและแคชผังองค์กร
@@ -193,17 +193,17 @@ firebase emulators:exec --only firestore,auth,functions --project demo-organizat
 
 ```sh
 node tools/migrations/prepare-organization-rehearsal.mjs
-firebase emulators:exec --only firestore --project demo-organization-rehearsal --config firebase.organization-migration-test.json 'node tools/migrations/test-organization-rehearsal.mjs'
-firebase emulators:exec --only firestore --project demo-organization-rehearsal --config firebase.organization-migration-test.json 'node tools/migrations/test-organization-budget-rehearsal.mjs'
-firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.organization-migration-test.json 'node tools/tests/test-budget-years-integration.mjs'
-firebase emulators:exec --only firestore --project demo-organization-rehearsal --config firebase.organization-migration-test.json 'node tools/migrations/test-organization-ui-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-organization-rehearsal --config config/firebase/migrations/firebase.organization-migration-test.json 'node tools/migrations/test-organization-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-organization-rehearsal --config config/firebase/migrations/firebase.organization-migration-test.json 'node tools/migrations/test-organization-budget-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/migrations/firebase.organization-migration-test.json 'node tools/tests/test-budget-years-integration.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-organization-rehearsal --config config/firebase/migrations/firebase.organization-migration-test.json 'node tools/migrations/test-organization-ui-rehearsal.mjs'
 node tools/migrations/prepare-organization-rehearsal.mjs --with-content
-firebase emulators:exec --only firestore --project demo-organization-rehearsal --config firebase.combined-migration-test.json 'node tools/migrations/test-directory-ui-rehearsal.mjs'
-firebase emulators:exec --only firestore --project demo-organization-rehearsal --config firebase.combined-migration-test.json 'node tools/migrations/test-representative-application-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-organization-rehearsal --config config/firebase/migrations/firebase.combined-migration-test.json 'node tools/migrations/test-directory-ui-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-organization-rehearsal --config config/firebase/migrations/firebase.combined-migration-test.json 'node tools/migrations/test-representative-application-rehearsal.mjs'
 node tools/migrations/prepare-budget-runtime-rehearsal.mjs
-firebase emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config firebase.budget-runtime-migration-test.json 'node tools/migrations/test-representative-application-rehearsal.mjs --functions-runtime'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.budget-runtime-migration-test.json 'node tools/migrations/test-representative-application-rehearsal.mjs --functions-runtime'
 node tools/migrations/prepare-organization-sdk-rehearsal.mjs
-firebase emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config firebase.budget-runtime-migration-test.json 'node tools/migrations/test-representative-application-rehearsal.mjs --browser-sdk'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.budget-runtime-migration-test.json 'node tools/migrations/test-representative-application-rehearsal.mjs --browser-sdk'
 ```
 
 ตัวสร้าง rules คง predicate สิทธิ์จาก `firestore.rules` แล้วเพิ่มเงื่อนไข layout/freeze ให้แต่ละ operation โดยใช้ marker `system/migrations/layout/organizations` (`activeLayout: legacy | grouped-v1`, `writesPaused: boolean`) ไฟล์ที่สร้างอยู่ใต้ `.local/organization-rehearsal/` และใช้เฉพาะ config ทดสอบ หากระบุ `--with-content` จะสร้าง rules รวมแยกใต้ `.local/combined-rehearsal/` โดยไม่แก้ `firebase.json`

@@ -376,7 +376,7 @@ HTML ระดับรากที่เพิ่มใหม่จะเข้
 npm run check
 npm --prefix functions test
 node tools/tests/test-system-admin-ui.mjs
-firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.budget-meeting-emulator.json 'node tools/tests/test-system-admin-rules.mjs && node tools/tests/test-system-admin-integration.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/emulators/firebase.budget-meeting-emulator.json 'node tools/tests/test-system-admin-rules.mjs && node tools/tests/test-system-admin-integration.mjs'
 firebase emulators:exec --only auth,firestore --project demo-project-pilot --config tools/project-pilot/firebase.emulator.json 'node tools/tests/test-project-record-store.mjs'
 ```
 

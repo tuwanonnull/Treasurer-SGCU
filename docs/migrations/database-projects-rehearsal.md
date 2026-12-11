@@ -56,7 +56,7 @@ Client Firestore ยังถูกปฏิเสธทั้งโครงส
 ```sh
 node tools/migrations/read-project-rehearsal-source.mjs
 node tools/migrations/prepare-services-rehearsal.mjs --with-content
-firebase emulators:exec --only auth,firestore --project demo-project-pilot --config firebase.projects-migration-test.json 'node tools/migrations/run-projects-rehearsal.mjs && node tools/migrations/test-projects-transfer.mjs && node tools/migrations/test-projects-runtime.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only auth,firestore --project demo-project-pilot --config config/firebase/migrations/firebase.projects-migration-test.json 'node tools/migrations/run-projects-rehearsal.mjs && node tools/migrations/test-projects-transfer.mjs && node tools/migrations/test-projects-runtime.mjs'
 npm run check
 npm --prefix functions test
 ```

@@ -10,7 +10,7 @@ test('build publishes web assets without repository tools or local data', async 
   for (const name of ['index.html', 'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'sw.js']) {
     await fs.access(new URL(name, dir));
   }
-  for (const name of ['web', 'partials', 'tools', 'functions', 'docs', '.local', 'README.md', 'firebase.budget-meeting-emulator.json']) {
+  for (const name of ['web', 'partials', 'tools', 'functions', 'docs', '.local', 'README.md', 'config']) {
     await assert.rejects(fs.access(new URL(name, dir)), { code: 'ENOENT' });
   }
 });

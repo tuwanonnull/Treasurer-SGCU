@@ -34,8 +34,8 @@
 
 ```sh
 node tools/migrations/prepare-organization-rehearsal.mjs --with-content
-firebase emulators:exec --only firestore --project demo-organization-retention --config firebase.combined-migration-test.json 'node tools/migrations/test-organization-retention-rehearsal.mjs'
-firebase emulators:exec --only firestore --project demo-retention --config firebase.combined-migration-test.json 'node tools/retention/test-emulator.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-organization-retention --config config/firebase/migrations/firebase.combined-migration-test.json 'node tools/migrations/test-organization-retention-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-retention --config config/firebase/migrations/firebase.combined-migration-test.json 'node tools/retention/test-emulator.mjs'
 ```
 
 ยังต้องตรวจสถานะ deploy ใหม่ก่อนย้ายจริง: inventory รอบก่อนยังไม่พบ config/Functions retention ใน production จึงห้ามถือว่าการแก้ source นี้เป็นการเปิดใช้งาน policy แล้ว

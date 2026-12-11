@@ -43,11 +43,11 @@ DocumentReference ภายใน cohort ถูกเปลี่ยนตาม
 
 ```sh
 node tools/migrations/prepare-services-rehearsal.mjs --with-content
-firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.services-migration-test.json 'node tools/migrations/run-services-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/migrations/firebase.services-migration-test.json 'node tools/migrations/run-services-rehearsal.mjs'
 node tools/migrations/prepare-budget-runtime-rehearsal.mjs
 node tools/migrations/prepare-organization-sdk-rehearsal.mjs --full-site
 npm run build
-firebase emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config firebase.services-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --services'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore,auth,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.services-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --services'
 npm run check
 npm --prefix functions test
 ```

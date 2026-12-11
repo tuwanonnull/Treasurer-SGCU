@@ -42,8 +42,8 @@ Scheduled sync ใช้ fingerprint แยก `source-personnel-grouped-v1` จ
 node tools/migrations/prepare-people-rehearsal.mjs --with-content
 node tools/migrations/prepare-people-runtime-rehearsal.mjs
 npm run build
-npx firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.people-migration-test.json 'node tools/migrations/run-people-rehearsal.mjs && node tools/migrations/test-people-transfer.mjs'
-npx firebase emulators:exec --only auth,firestore,functions --project demo-organization-rehearsal --config firebase.people-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --group-one --people'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/migrations/firebase.people-migration-test.json 'node tools/migrations/run-people-rehearsal.mjs && node tools/migrations/test-people-transfer.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only auth,firestore,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.people-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --group-one --people'
 npm run check
 npm --prefix functions test
 ```

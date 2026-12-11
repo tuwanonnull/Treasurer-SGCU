@@ -89,7 +89,7 @@ Endpoint ยอมรับเฉพาะ HTTPS พอร์ตปกติ ไ
 ## ทดสอบการแข่งกันเขียนบน Emulator
 
 ```sh
-firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.budget-meeting-emulator.json 'node tools/tests/test-visitor-rules.mjs && node --test functions/test/push-limits.test.js'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/emulators/firebase.budget-meeting-emulator.json 'node tools/tests/test-visitor-rules.mjs && node --test functions/test/push-limits.test.js'
 ```
 
 ชุดทดสอบ quota ตรวจคำขอพร้อมกัน โควตาแยกบัญชี การสมัครพร้อมกันเมื่อใกล้เต็ม การต่ออายุ และการห้ามยึด endpoint ของบัญชีอื่น คำสั่ง `npm run test:push` อย่างเดียวจะข้ามส่วน Emulator ถ้าไม่มี `FIRESTORE_EMULATOR_HOST`

@@ -57,7 +57,7 @@
 ```sh
 node tools/migrations/export-production-source.mjs .local/database-transfer/phase5-2026-12-11/source.json
 node tools/migrations/prepare-production-migration.mjs .local/database-transfer/phase5-2026-12-11/source.json .local/database-inventory/2026-12-10T17-34-26-771Z/inventory.json
-npx firebase emulators:exec --only firestore --project demo-production-preparation --config firebase.database-migration-test.json 'node tools/migrations/rehearse-production-source.mjs .local/database-transfer/phase5-2026-12-11/source.json .local/database-inventory/2026-12-10T17-34-26-771Z/inventory.json'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-production-preparation --config config/firebase/migrations/firebase.database-migration-test.json 'node tools/migrations/rehearse-production-source.mjs .local/database-transfer/phase5-2026-12-11/source.json .local/database-inventory/2026-12-10T17-34-26-771Z/inventory.json'
 node --test tools/tests/test-production-preparation.mjs
 ```
 

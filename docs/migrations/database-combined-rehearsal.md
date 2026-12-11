@@ -27,9 +27,9 @@ workflow ข่าว–เอกสารเดิมผ่านบน rules �
 
 ```sh
 node tools/migrations/prepare-organization-rehearsal.mjs --with-content
-firebase emulators:exec --only firestore --project demo-combined-rehearsal --config firebase.combined-migration-test.json 'node tools/migrations/test-combined-rehearsal.mjs'
-firebase emulators:exec --only firestore --project demo-organization-rehearsal --config firebase.combined-migration-test.json 'node tools/migrations/test-organization-rehearsal.mjs'
-firebase emulators:exec --only firestore --project demo-content-rehearsal --config firebase.combined-migration-test.json 'node tools/migrations/test-content-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-combined-rehearsal --config config/firebase/migrations/firebase.combined-migration-test.json 'node tools/migrations/test-combined-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-organization-rehearsal --config config/firebase/migrations/firebase.combined-migration-test.json 'node tools/migrations/test-organization-rehearsal.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-content-rehearsal --config config/firebase/migrations/firebase.combined-migration-test.json 'node tools/migrations/test-content-rehearsal.mjs'
 ```
 
 ยังไม่ใช่ rules พร้อม deploy ทุกหมวด: projects/personnel/identity และระบบส่วนอื่นยังต้องซ้อมตาม dependency รวมถึง full-site/Firebase SDK/HTTP integration, retention adapters และ rollback หลังเปิดเขียน

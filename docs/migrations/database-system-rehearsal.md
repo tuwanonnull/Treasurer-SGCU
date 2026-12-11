@@ -45,8 +45,8 @@ Retention อ่าน policy/audit/cursor จากหมวดระบบท�
 node tools/migrations/prepare-system-rehearsal.mjs --with-content
 node tools/migrations/prepare-people-runtime-rehearsal.mjs
 npm run build
-npx firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.system-migration-test.json 'node tools/migrations/run-system-rehearsal.mjs && node tools/migrations/test-system-transfer.mjs && node tools/migrations/test-system-isolation.mjs'
-npx firebase emulators:exec --only auth,firestore,functions --project demo-organization-rehearsal --config firebase.system-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --group-one --people --system'
+node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/migrations/firebase.system-migration-test.json 'node tools/migrations/run-system-rehearsal.mjs && node tools/migrations/test-system-transfer.mjs && node tools/migrations/test-system-isolation.mjs'
+node tools/emulator/run-firebase.mjs emulators:exec --only auth,firestore,functions --project demo-organization-rehearsal --config config/firebase/migrations/firebase.system-runtime-migration-test.json 'node tools/migrations/test-organization-full-site.mjs --group-one --people --system'
 npm run check
 npm --prefix functions test
 ```

@@ -10,7 +10,7 @@ function setup(data={}) {
  const calls=[],emitted=[];let result,hook=null;
  let ctx={state:{isAuthenticated:true,email:'owner@example.com',hasStaff:true},definitions,allowedServices:definitions.map(([service])=>service),ownerEmail:()=> 'owner@example.com',roomName:()=>''};
  const field=(d,key)=>key==='__name__'?d.id:key.split('.').reduce((v,k)=>v?.[k],d.data());
- const f={db:{},where:(field,op,value)=>({kind:'where',field,op,value}),orderBy:(field,direction)=>({kind:'order',field,direction}),limit:n=>({kind:'limit',n}),startAfter:doc=>({kind:'cursor',doc}),collection:(_,name)=>name,doc:(_,collection,id)=>({collection,id}),query:(collection,...constraints)=>({collection,constraints}),getDoc:async ref=>{calls.push(ref);return (data[ref.collection]||[]).find(d=>d.id===ref.id)||{exists:()=>false};},getDocs:async q=>{
+ const f={db:{},where:(field,op,value)=>({kind:'where',field,op,value}),orderBy:(field,direction)=>({kind:'order',field,direction}),limit:n=>({kind:'limit',n}),startAfter:doc=>({kind:'cursor',doc}),collection:(_,name)=>name,doc:(_,collection,id)=>({collection,id}),query:(collection,...constraints)=>({collection,constraints}),getDoc:async ref=>{calls.push(ref);if(hook)await hook(ref);return (data[ref.collection]||[]).find(d=>d.id===ref.id)||{exists:()=>false};},getDocs:async q=>{
   calls.push(q);if(hook)await hook(q);
   let rows=[...(data[q.collection]||[])];
   for(const c of q.constraints.filter(c=>c.kind==='where')) rows=rows.filter(d=>{const v=field(d,c.field);return c.op==='=='?v===c.value:c.op==='in'?c.value.includes(v):c.op==='>='?v>=c.value:v<c.value;});
@@ -90,4 +90,23 @@ await h.api.configure('normal',{...filters,service:'meeting'});assert.equal(h.ca
 h=setup({borrowAssetRequests:Array.from({length:30},(_,i)=>record('r'+i,i)),meetingRoomBookings:[record('m',50,{status:'cancelled'})]});
 let failures=1;h.hook(q=>{if(q.collection==='meetingRoomBookings'&&failures-- > 0)throw Object.assign(Error('offline'),{code:'unavailable'});});
 await h.api.configure('normal',filters);assert.ok(h.result().error);assert.equal(h.result().rows.length,0);await h.api.loadMore();while(h.result().hasMore)await h.api.loadMore();assert.equal(h.result().rows.length,31);assert.equal(new Set(h.result().rows.map(r=>r.id)).size,31);
+// A denied staff stream must not block permitted history or leave load-more spinning.
+for(const mode of ['normal','staff']) for(const [service,collection] of definitions) {
+ const permitted=service==='borrow'?'meetingRoomBookings':'borrowAssetRequests';
+ h=setup({[permitted]:[record('allowed',1,{status:'cancelled'})]});
+ h.hook(q=>{if(q.collection===collection)throw {code:'permission-denied'};});
+ await h.api.configure(mode,filters);
+ assert.equal(h.result().error,'');
+ assert.deepEqual(Array.from(h.result().rows,r=>r.recordId),['allowed']);
+ assert.equal(h.result().hasMore,false);
+}
+h=setup();h.hook(()=>{throw {code:'permission-denied'};});
+await h.api.configure('staff',filters);assert.equal(h.result().error,'');assert.equal(h.result().hasMore,false);
+await h.api.configure('normal',filters);assert.equal(h.result().error,'');assert.equal(h.result().hasMore,false);
+await h.api.configure('normal',{...filters,service:'temporary'});assert.equal(h.result().error,'');assert.equal(h.result().hasMore,false);
+// Transient staff failures still report an error and permit retry.
+h=setup({borrowAssetRequests:[record('retry',1)]});
+h.hook(()=>{throw {code:'unavailable'};});
+await h.api.configure('staff',{...filters,service:'borrow'});assert.match(h.result().error,/โหลดประวัติไม่สำเร็จ/);
+h.hook(null);await h.api.loadMore();assert.equal(h.result().rows[0].recordId,'retry');assert.equal(h.result().error,'');
 console.log('History: lazy reads, server cursors beyond 300, exact search, merged ordering, permissions, date/status filters, stale requests, bounded scans and retry passed.');

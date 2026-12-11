@@ -22,6 +22,7 @@
 | --- | --- |
 | `web/` | ซอร์สหน้าเว็บ: HTML, `partials/`, `js/`, `css/`, `img/` และฟอนต์ |
 | `functions/` | Firebase Functions พร้อมชุดทดสอบ backend |
+| `config/firebase/` | config แยกตาม emulator, preview และ migration ดู [วิธีใช้](config/firebase/README.md) |
 | `tools/build/` และ `tools/lib/` | สร้างเว็บและจัดการเวอร์ชัน assets |
 | `tools/checks/` | ตรวจ audit log และธีม |
 | `tools/tests/` | ชุดทดสอบหน้าเว็บและฟีเจอร์ |
@@ -32,7 +33,7 @@
 | `dist/` | เว็บที่ build แล้ว สร้างใหม่ได้ ไม่แก้โดยตรง |
 | `.local/` | export และ log ในเครื่อง ไม่เข้า Git หรือเว็บที่เผยแพร่ |
 
-ไฟล์ config ของ npm, Firebase และ Firestore อยู่ที่ root สำหรับพัฒนาและสร้าง release การ deploy production ต้องใช้ [ชุด migration release ที่ตรวจแล้ว](docs/migrations/production-release-guide.md) และ deployment overlay; predeploy guard ป้องกันการนำ baseline rules/Functions จาก root ไปทับระบบที่ย้ายแล้ว
+ไฟล์ config หลักของ npm, Firebase และ Firestore อยู่ที่ root สำหรับพัฒนาและสร้าง release ส่วน config ทดสอบและพรีวิวแยกไว้ใน `config/firebase/` การ deploy production ต้องใช้ [ชุด migration release ที่ตรวจแล้ว](docs/migrations/production-release-guide.md) และ deployment overlay; predeploy guard ป้องกันการนำ baseline rules/Functions จาก root ไปทับระบบที่ย้ายแล้ว
 ตัว build คัดลอกจาก `web/` เท่านั้น และประกอบ `partials/` เข้า HTML โดย URL ของหน้าเว็บและ assets ยังคงเดิม
 
 ## ไฟล์ที่แบ่งตามหน้าที่

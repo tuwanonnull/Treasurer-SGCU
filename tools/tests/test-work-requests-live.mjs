@@ -82,6 +82,25 @@ for (const [service,collection] of [['budget','budgetApprovalRequests'],['borrow
 feed('budgetApprovalRequests','normal',{status:'approved'});
 assert.equal(window.sgcuWorkAction(row('budget','normal')).page,'budget-approval-request');
 assert.equal(window.sgcuWorkAction({service:'unknown',recordId:'x',mode:'normal'}),null);
+// Staff queues denied by access rules stay empty; unrelated failures remain visible.
+for(const [service,collection,label,requestType] of [
+ ['budget','budgetApprovalRequests','งบประมาณ',undefined],
+ ['staff','staffApplications','สตาฟและคำขอ','staff_application'],
+ ['representative','organizationRepresentativeApplications','ตัวแทนองค์กร','organization_representative'],
+ ['meeting','meetingRoomBookings','ห้องประชุม',undefined],
+ ['temporary','authEmailAccess','สิทธิ์ชั่วคราว',undefined]
+]) {
+ feed(collection,'staff',{status:'pending',requestType,date:'2099-01-01'});
+ assert.ok(row(service,'staff'));
+ sub(collection,'staff').failure({code:'permission-denied'});
+ assert.equal(row(service,'staff'),undefined);
+ assert.ok(!node('live-work-status').textContent.includes(`${label} (สตาฟ):`));
+ sub(collection,'staff').failure({code:'unavailable'});
+ assert.ok(node('live-work-status').textContent.includes(`${label} (สตาฟ): โหลดไม่สำเร็จ (unavailable)`));
+ sub(collection,'staff').failure({code:'permission-denied'});
+ assert.ok(!node('live-work-status').textContent.includes(`${label} (สตาฟ):`));
+}
+feed('meetingRoomBookings','staff',{status:'pending',date:'2099-01-01'});
 const savedActionRow=row('meeting','staff');
 const old=sub('budgetApprovalRequests','normal');const start=subscriptions.length;
 auth({isAuthenticated:true,email:'other@example.com',hasStaff:true,isHeadStaff:false,allowedPages:pages});assert.ok(subscriptions.slice(0,start).every(s=>s.stopped));assert.equal(displayed.length,0);
@@ -89,6 +108,14 @@ old.success({size:1,docs:[doc('stale',{status:'pending'})]});assert.equal(displa
 assert.equal(window.sgcuWorkAction({service:'temporary',recordId:'x',mode:'staff'}),null);
 assert.equal(sub('staffApplications','staff'),undefined);assert.equal(sub('authEmailAccess','staff'),undefined);assert.equal(sub('organizationRepresentativeApplications','staff'),undefined);
 sub('budgetApprovalRequests','normal').failure({code:'permission-denied'});assert.match(node('live-work-status').textContent,/ไม่มีสิทธิ์/);
+feed('borrowAssetRequests','staff',{status:'pending',academicYear:'2569'});
+sub('borrowAssetRequests','staff').failure({code:'permission-denied'});
+assert.equal(row('borrow','staff'),undefined);
+assert.doesNotMatch(node('live-work-status').textContent,/พัสดุ \(สตาฟ\)/);
+sub('borrowAssetRequests','staff').failure({code:'unavailable'});
+assert.match(node('live-work-status').textContent,/พัสดุ \(สตาฟ\): โหลดไม่สำเร็จ \(unavailable\)/);
+sub('borrowAssetRequests','normal').failure({code:'permission-denied'});
+assert.match(node('live-work-status').textContent,/พัสดุ \(ของฉัน\): ไม่มีสิทธิ์อ่านข้อมูล/);
 events.get('sgcu:auth-state')({detail:{isAuthenticated:false}});assert.equal(displayed.length,0);assert.equal(hasStaff,false);assert.ok(subscriptions.every(s=>s.stopped));
 assert.equal(window.sgcuWorkAction(savedActionRow),null);
 console.log('Work queue: all requested status/role messages and exclusions, per-year council routing, notes, room names, expiry, owner/head access and logout isolation passed.');
