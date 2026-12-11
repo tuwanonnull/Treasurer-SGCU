@@ -7,7 +7,7 @@ export function canReadAuthDirectory(email, profile, catalog = [], { systemAdmin
     [value.positionCodeYY, value.divisionCodeYY, ...(value.divisionCodesYY || [])].includes('00') ||
     ['เหรัญญิก', 'เลขานุการฝ่ายเหรัญญิก'].includes(value.position);
   if (head(profile)) return true;
-  const grants = value => value && PAGE_KEYS.some(key => Array.isArray(value[key]) && value[key].includes('system-data-staff'));
+  const grants = value => value && PAGE_KEYS.some(key => Array.isArray(value[key]) && value[key].includes('visitor-stats-staff'));
   return grants(profile) || (profile.positions || []).some(position => {
     const name = String(position.name || position.position || '').trim().toLowerCase();
     const yy = String(position.yy || position.positionCodeYY || position.divisionCodeYY || '').padStart(2, '0');

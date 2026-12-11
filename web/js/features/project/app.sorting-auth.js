@@ -1176,10 +1176,11 @@ const STAFF_PAGE_OPTIONS = [
   "project-live-staff",
   "treasurer-handover-staff",
   "system-data-staff",
+  "activity-log-staff",
+  "visitor-stats-staff",
   "borrow-assets-staff",
   "meeting-room-staff",
   "budget-approval-staff",
-  "content-management-staff",
   "content-news-staff",
   "content-documents-staff",
   "staff-approval",
@@ -1356,7 +1357,7 @@ function normalizeAllowedStaffPages(pages, fallbackYY = "") {
 function getDefaultAllowedStaffPagesByYY(yy, roleValue = "") {
   const normalizedYY = normalizeDivisionCodeYY(yy);
   if (normalizedYY === "00") {
-    return new Set(["treasurer-handover-staff", "dashboard-staff", "system-data-staff", "borrow-assets-staff", "meeting-room-staff", "budget-approval-staff", "content-management-staff", "content-news-staff", "content-documents-staff", "staff-approval", "staff-directory-staff", "staff-temporary-access-staff", "org-representative-approval-staff", "login"]);
+    return new Set(["treasurer-handover-staff", "dashboard-staff", "system-data-staff", "activity-log-staff", "visitor-stats-staff", "borrow-assets-staff", "meeting-room-staff", "budget-approval-staff", "content-news-staff", "content-documents-staff", "staff-approval", "staff-directory-staff", "staff-temporary-access-staff", "org-representative-approval-staff", "login"]);
   }
   return new Set(["login"]);
 }
@@ -1425,10 +1426,6 @@ function hasNavigableStaffPages(profile) {
 
 function getAllowedPagesForCurrentState(mode = staffViewMode) {
   const withProjectLive = pages => {
-    if (isUserAuthenticated && pages.has("system-data-staff")) {
-      pages.add("activity-log-staff");
-      pages.add("visitor-stats-staff");
-    }
     if (isUserAuthenticated) pages.add("account-work");
     const email = (window.sgcuAuth?.auth?.currentUser?.email || "").toLowerCase();
     if (isUserAuthenticated && (pages.has("project-live-staff") || (globalThis.SGCU_APP_CONFIG?.projectLive?.enabled && ((email === "6534324223@student.chula.ac.th" || window.sgcuSystemAdminAccess?.isAdmin(email)) || (globalThis.SGCU_APP_CONFIG?.projectLive?.recordV2===true && pages.has("dashboard-staff")))) || pages.has("system-data-staff"))) pages.add("project-live-staff");
@@ -1438,6 +1435,9 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
       if (isUserAuthenticated && mode === "staff" && window.sgcuSystemAdminAccess?.isAdmin(email)) pages.add(page);
       else pages.delete(page);
     }
+    // Content navigation follows the editor grants; a legacy hub grant grants no editor access.
+    if (isUserAuthenticated && mode === "staff" && ["content-news-staff", "content-documents-staff"].some(page => pages.has(page))) pages.add("content-management-staff");
+    else pages.delete("content-management-staff");
     // The hub grants no feature access; it only groups already permitted pages.
     const managementPages = ["staff-approval", "org-representative-approval-staff", "system-admin-staff", "retention-admin-staff", "staff-temporary-access-staff", "staff-directory-staff", "content-news-staff", "content-documents-staff", "visitor-stats-staff", "activity-log-staff", "system-data-staff"];
     if (isUserAuthenticated && mode === "staff" && managementPages.some(page => pages.has(page))) pages.add("staff-manage");
@@ -1475,7 +1475,6 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
       yyAllowed.add("staff-directory-staff");
       yyAllowed.add("staff-temporary-access-staff");
       yyAllowed.add("org-representative-approval-staff");
-      yyAllowed.add("content-management-staff");
       yyAllowed.add("content-news-staff");
       yyAllowed.add("content-documents-staff");
       yyAllowed.add("dashboard-staff");

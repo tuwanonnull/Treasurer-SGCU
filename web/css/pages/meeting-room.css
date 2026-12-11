@@ -37,100 +37,6 @@
   font-weight: 600;
 }
 
-#meetingReminderBanner {
-  margin-top: 10px;
-  margin-left: auto;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 12px;
-  line-height: 1.4;
-  font-weight: 500;
-  color: #6b4861;
-}
-
-#meetingReminderBanner.is-card {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.meeting-reminder-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.meeting-reminder-card-item {
-  width: 100%;
-  border-radius: 12px;
-  border: 1px solid rgba(236, 72, 153, 0.16);
-  background: #ffffff;
-  padding: 10px 11px;
-  box-shadow: 0 4px 10px rgba(190, 24, 93, 0.04);
-}
-
-.meeting-reminder-card-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: #8d3158;
-}
-
-.meeting-reminder-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.meeting-reminder-pill {
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(236, 72, 153, 0.35);
-  background: #ffffff;
-  color: #db2777;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.meeting-reminder-card-room {
-  margin-top: 7px;
-  font-size: 14px;
-  line-height: 1.35;
-  font-weight: 700;
-  color: #643b56;
-  word-break: break-word;
-}
-
-.meeting-reminder-card-datetime {
-  margin-top: 4px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #7a4a64;
-  flex-wrap: wrap;
-}
-
-.meeting-reminder-dot {
-  opacity: 0.7;
-}
-
-@media (max-width: 1024px) {
-  .meeting-reminder-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .meeting-reminder-list {
-    grid-template-columns: 1fr;
-  }
-}
-
 .meeting-form-panel .panel-body {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 249, 252, 0.9));
   border-radius: 14px;
@@ -238,7 +144,7 @@
 }
 
 .meeting-secondary-section {
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 .meeting-form-secondary-grid {
@@ -354,6 +260,33 @@
   flex: 1 1 220px;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+@media (min-width: 841px) {
+  #meetingRoomBookingForm,
+  #meetingCancelForm,
+  #meetingManageRescheduleFields {
+    display: grid;
+    gap: 16px;
+  }
+
+  #meetingRoomBookingForm > .borrow-form-row,
+  #meetingCancelForm .borrow-form-row {
+    margin-bottom: 0;
+  }
+
+  #meetingRoomBookingForm > .borrow-form-row > .borrow-form-field:only-child {
+    grid-column: 1 / -1;
+  }
+
+  #meetingRoomBookingForm > .meeting-form-actions,
+  #meetingCancelForm > .meeting-form-actions {
+    margin-top: 0;
+  }
+
+  #meetingBookingMessage {
+    order: -1;
+  }
 }
 
 #meetingBookingMessage {

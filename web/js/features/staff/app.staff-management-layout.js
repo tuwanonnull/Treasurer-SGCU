@@ -112,11 +112,44 @@ window.addEventListener('DOMContentLoaded', () => {
  window.addEventListener('sgcu:position-form-sync',scheduleForm);
  const pagesBox=$('staffPositionAllowedPages');
  const pagesHeading=pagesBox.parentElement.querySelector('label.login-label');
- const pageCount=document.createElement('span');pageCount.className='live-label-note';pagesHeading.append(pageCount);
+ const pageCount=document.createElement('span');pageCount.className='live-label-note live-pages-count';pageCount.setAttribute('aria-live','polite');pagesHeading.append(pageCount);
  const pageObserver=new MutationObserver(arrangePages);
- function updatePageCount(){pageCount.textContent=` (${pagesBox.querySelectorAll('[data-role="page-checkbox"]:checked').length} หน้า)`}
- function arrangePages(){pageObserver.disconnect();const all=pagesBox.querySelector('.staff-position-page-option-all');const labels=[...pagesBox.querySelectorAll('.staff-position-page-option:not(.staff-position-page-option-all)')];if(labels.length){const scroll=document.createElement('div');scroll.className='live-pages-scroll staff-position-pages-grid';labels.forEach(label=>scroll.append(label));pagesBox.replaceChildren();if(all)pagesBox.append(all);pagesBox.append(scroll)}updatePageCount();pageObserver.observe(pagesBox,{childList:true})}
- pagesBox.addEventListener('change',()=>queueMicrotask(updatePageCount));arrangePages();
+ const pageGroups=[
+  {title:'โครงการและงบประมาณ',pages:['dashboard-staff','project-live-staff','budget-approval-staff']},
+  {title:'พัสดุและห้องประชุม',pages:['borrow-assets-staff','meeting-room-staff']},
+  {title:'สมาชิกและสิทธิ์',pages:['staff-approval','staff-directory-staff','staff-temporary-access-staff','org-representative-approval-staff']},
+  {title:'เนื้อหาเว็บไซต์',pages:['content-news-staff','content-documents-staff']},
+  {title:'คู่มือและข้อมูลระบบ',pages:['treasurer-handover-staff','system-data-staff','activity-log-staff','visitor-stats-staff']}
+ ];
+ function updatePageCount(){
+  const inputs=[...pagesBox.querySelectorAll('[data-role="page-checkbox"]')];
+  const count=inputs.filter(input=>input.checked).length;
+  pageCount.textContent=`เลือกแล้ว ${count} จาก ${inputs.length} หน้า`;
+ }
+ function arrangePages(){
+  pageObserver.disconnect();
+  const all=pagesBox.querySelector('.staff-position-page-option-all');
+  const labels=[...pagesBox.querySelectorAll('.staff-position-page-option:not(.staff-position-page-option-all)')];
+  if(labels.length){
+   const scroll=document.createElement('div');scroll.className='live-pages-scroll';
+   const remaining=new Map(labels.map(label=>[label.querySelector('input').value,label]));
+   for(const group of [...pageGroups,{title:'หน้าอื่น ๆ',pages:[...remaining.keys()].filter(id=>!pageGroups.some(group=>group.pages.includes(id)))}]){
+    const items=group.pages.filter(id=>remaining.has(id));if(!items.length)continue;
+    const fieldset=document.createElement('fieldset');fieldset.className='live-pages-group';
+    const legend=document.createElement('legend');legend.textContent=group.title;fieldset.append(legend);
+    const grid=document.createElement('div');grid.className='live-pages-options';
+    for(const id of items){grid.append(remaining.get(id));remaining.delete(id)}
+    fieldset.append(grid);scroll.append(fieldset);
+   }
+   pagesBox.replaceChildren();if(all)pagesBox.append(all);pagesBox.append(scroll);
+  }
+  const inputs=[...pagesBox.querySelectorAll('[data-role="page-checkbox"]')];
+  const count=inputs.filter(input=>input.checked).length;
+  if(all){all.checked=inputs.length>0&&count===inputs.length;all.indeterminate=count>0&&count<inputs.length}
+  updatePageCount();pageObserver.observe(pagesBox,{childList:true});
+ }
+ // Run after all change listeners, including the lazily loaded permission handler.
+ pagesBox.addEventListener('change',()=>setTimeout(updatePageCount,0));arrangePages();
  const observer=new MutationObserver(groupPositions);
  function groupPositions(){observer.disconnect();const chips=[...list.querySelectorAll('[data-select-position-id]')];if(!chips.length){observer.observe(list,{childList:true});return}
  const selected=filter.value;filter.replaceChildren(new Option('ฝ่าย: ทุกฝ่าย',''));const groups=new Map();

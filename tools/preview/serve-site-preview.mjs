@@ -4,7 +4,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
-const root=path.resolve(fileURLToPath(new URL('../../dist/',import.meta.url)));
+// Pin this server to the prepared release. Build checks rewrite dist with the
+// default layout, which may no longer match the production database rules.
+const release=JSON.parse(await fs.readFile(new URL('../../.local/pages-release.json',import.meta.url),'utf8'));
+const root=path.resolve(release.candidate,'sites',release.stage);
+await fs.access(path.join(root,'index.html'));
 const imageRoot=fileURLToPath(new URL('../../web/img/',import.meta.url));
 const preview=fileURLToPath(new URL('./',import.meta.url));
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};

@@ -8,10 +8,11 @@ function deps(overrides={}) {
 }
 test('only approved directory grants; no broad staff fallback',()=>{
  assert.equal(canReadAuthDirectory('x@chula.ac.th',null),false);
+ for(const page of ['system-data-staff','activity-log-staff']) assert.equal(canReadAuthDirectory('x@chula.ac.th',{allowedPages:[page]}),false);
  assert.equal(canReadAuthDirectory('x@chula.ac.th',{allowedPages:['dashboard-staff']}),false);
- assert.equal(canReadAuthDirectory('x@chula.ac.th',{allowedPages:['system-data-staff']}),true);
- assert.equal(canReadAuthDirectory('x@chula.ac.th',{positions:[{permissions:{allowedPages:['system-data-staff']}}]}),true);
- assert.equal(canReadAuthDirectory('x@chula.ac.th',{disabled:true,allowedPages:['system-data-staff']}),false);
+ assert.equal(canReadAuthDirectory('x@chula.ac.th',{allowedPages:['visitor-stats-staff']}),true);
+ assert.equal(canReadAuthDirectory('x@chula.ac.th',{positions:[{permissions:{allowedPages:['visitor-stats-staff']}}]}),true);
+ assert.equal(canReadAuthDirectory('x@chula.ac.th',{disabled:true,allowedPages:['visitor-stats-staff']}),false);
 });
 test('reject missing, revoked, disabled and unauthorized callers before listing',async()=>{
  await assert.rejects(readAuthDirectory('',{},deps()),{status:401});
@@ -39,13 +40,13 @@ test('bounded scan and malformed filters',async()=>{
  await assert.rejects(readAuthDirectory('Bearer token',{status:'invalid'},deps()),{status:400});
 });
 test('live position catalog grants and revocations override embedded position permissions',()=>{
- const profile={positions:[{name:'ตรวจระบบ',allowedPages:['system-data-staff']}]};
+ const profile={positions:[{name:'ตรวจระบบ',allowedPages:['visitor-stats-staff']}]};
  assert.equal(canReadAuthDirectory('x@chula.ac.th',profile,[{name:'ตรวจระบบ',allowedPages:[]}]),false);
- assert.equal(canReadAuthDirectory('x@chula.ac.th',{positions:[{name:'ตรวจระบบ'}]},[{name:'ตรวจระบบ',allowedPages:['system-data-staff']}]),true);
+ assert.equal(canReadAuthDirectory('x@chula.ac.th',{positions:[{name:'ตรวจระบบ'}]},[{name:'ตรวจระบบ',allowedPages:['visitor-stats-staff']}]),true);
 });
 test('temporary accounts require a current approved access interval',async()=>{
  const user={...caller,email:'temporary@example.com'};
- const d=deps({verifyIdToken:async()=>user,getUser:async()=>user});d.getProfile=async()=>({allowedPages:['system-data-staff']});
+ const d=deps({verifyIdToken:async()=>user,getUser:async()=>user});d.getProfile=async()=>({allowedPages:['visitor-stats-staff']});
  await assert.rejects(readAuthDirectory('Bearer token',{},d),{status:403});
  const now=Date.now();d.now=now;d.getAccess=async()=>({email:user.email,active:true,status:'approved',startsAt:new Date(now-1000).toISOString(),endsAt:new Date(now+1000).toISOString()});
  assert.equal((await readAuthDirectory('Bearer token',{},d)).rows.length,1);

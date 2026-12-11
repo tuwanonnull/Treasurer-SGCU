@@ -51,7 +51,6 @@ function initMeetingRoomBookingApp() {
   const projectCodeState = document.getElementById("meetingProjectCodeState");
   const projectNamePreview = document.getElementById("meetingProjectNamePreview");
   const messageEl = document.getElementById("meetingBookingMessage");
-  const reminderBannerEl = document.getElementById("meetingReminderBanner");
   let tableBody = document.getElementById("meetingRoomTableBody");
   const calendarPanel = document.getElementById("meetingRoomCalendar");
   const calendarTitle = document.getElementById("meetingCalendarTitle");
@@ -532,43 +531,6 @@ function initMeetingRoomBookingApp() {
     targetEl.style.color = color;
   };
 
-  const setReminderBanner = (text = "", color = "#9f1239") => {
-    if (!reminderBannerEl) return;
-    reminderBannerEl.classList.remove("is-card");
-    reminderBannerEl.textContent = text || "";
-    reminderBannerEl.style.color = color;
-    reminderBannerEl.hidden = !text;
-  };
-
-  const setReminderBannerCards = (items = []) => {
-    if (!reminderBannerEl) return;
-    if (!Array.isArray(items) || !items.length) {
-      setReminderBanner("");
-      return;
-    }
-    reminderBannerEl.classList.add("is-card");
-    reminderBannerEl.style.color = "";
-    reminderBannerEl.hidden = false;
-    reminderBannerEl.innerHTML = `
-      <div class="meeting-reminder-list">
-        ${items.map((item) => `
-          <div class="meeting-reminder-card-item">
-            <div class="meeting-reminder-card-head">
-              <div class="meeting-reminder-card-title">การประชุมใกล้ถึงเวลา</div>
-              <div class="meeting-reminder-pill">${escapeText(item.remainingText || "-")}</div>
-            </div>
-            <div class="meeting-reminder-card-room">${escapeText(item.room || "-")}</div>
-            <div class="meeting-reminder-card-datetime">
-              <span>${escapeText(item.dateText || "-")}</span>
-              <span class="meeting-reminder-dot">•</span>
-              <span>${escapeText(item.timeText || "-")}</span>
-            </div>
-          </div>
-        `).join("")}
-      </div>
-    `;
-  };
-
   const readReminderState = () => {
     try {
       const raw = window.localStorage?.getItem(REMINDER_STORAGE_KEY);
@@ -779,35 +741,9 @@ function initMeetingRoomBookingApp() {
   const runMeetingReminders = () => {
     const nowMs = Date.now();
     const eligible = getReminderEligibleBookings(nowMs);
-    if (!eligible.length) {
-      setReminderBanner("");
-      return;
-    }
+    if (!eligible.length) return;
 
     const maxWindowMs = Math.max(...REMINDER_WINDOWS.map((item) => item.ms));
-    const nearestInWindow = eligible
-      .map((booking) => {
-        const start = parseBookingStartDateTime(booking);
-        if (!start) return null;
-        const remainingMs = start.getTime() - nowMs;
-        if (remainingMs <= 0 || remainingMs > maxWindowMs) return null;
-        return { booking, remainingMs };
-      })
-      .filter(Boolean)
-      .slice(0, 3);
-    if (nearestInWindow.length) {
-      setReminderBannerCards(
-        nearestInWindow.map(({ booking, remainingMs }) => ({
-          room: normalizeRoomDisplay(booking.roomId, booking.roomName),
-          dateText: formatDate(booking.date),
-          timeText: `${booking.startTime || "-"}-${booking.endTime || "-"}`,
-          remainingText: formatRemaining(remainingMs)
-        }))
-      );
-    } else {
-      setReminderBanner("");
-    }
-
     const reminderState = readReminderState();
     eligible.forEach((booking) => {
       const startAt = parseBookingStartDateTime(booking);
@@ -1634,8 +1570,10 @@ function initMeetingRoomBookingApp() {
     if (cancelBookingSelect) cancelBookingSelect.value = isEditing ? booking.id : "";
     if (meetingFormTitle) meetingFormTitle.textContent = !hasBooking ? "แบบฟอร์มขอจองห้องประชุม" : isReschedule ? "แก้ไขคำขอจองห้องประชุม" : isCancel ? "ขอยกเลิกการจอง" : "รายละเอียดคำขอจองห้องประชุม";
     if (meetingFormCaption) {
-      meetingFormCaption.hidden = hasBooking;
-      meetingFormCaption.textContent = "ระบบจะเช็คเวลาทับซ้อนอัตโนมัติ และส่งเข้าคิวรออนุมัติ";
+      meetingFormCaption.hidden = hasBooking && !isReschedule;
+      meetingFormCaption.textContent = isReschedule
+        ? "ปรับห้อง วันที่ หรือเวลา และระบุเหตุผลก่อนบันทึกการแก้ไข"
+        : "ระบบจะเช็คเวลาทับซ้อนอัตโนมัติ และส่งเข้าคิวรออนุมัติ";
     }
     if (manageRescheduleFields) manageRescheduleFields.hidden = !isReschedule;
     if (manageReasonRow) manageReasonRow.hidden = !isEditing;
@@ -3424,7 +3362,7 @@ function initMeetingRoomBookingApp() {
     renderOwnBookingOptions();
     updateManageActionUI();
     renderMyRequests();
-    meetingFormTitle?.scrollIntoView({ behavior: "smooth", block: "start" });
+    meetingFormTitle?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     meetingFormTitle?.focus({ preventScroll: true });
   });
 
@@ -3487,7 +3425,6 @@ function initMeetingRoomBookingApp() {
       if (myRequestsNotice) { myRequestsNotice.hidden = true; myRequestsNotice.textContent = ""; }
       resolveFirestoreBridge();
       subscribeMyBookings();
-      if (!currentUserEmail) setReminderBanner("");
       flushApprovalEventsForCurrentUser();
       restoreMeetingProfileForCurrentUser();
       void readMeetingProfileFromFirestore().then((profile) => {
@@ -3509,7 +3446,6 @@ function initMeetingRoomBookingApp() {
   setupRoomOptions();
   currentUserEmail = readCurrentUserEmail();
   void verifyMeetingRoomStaffAccess();
-  if (!currentUserEmail) setReminderBanner("");
   flushApprovalEventsForCurrentUser();
   restoreMeetingProfileForCurrentUser();
   void readMeetingProfileFromFirestore().then((profile) => {

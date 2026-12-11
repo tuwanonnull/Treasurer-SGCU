@@ -580,8 +580,9 @@
                   </select>
                 </div>
                 <div class="staff-position-field staff-position-field-pages">
-                  <label class="login-label">หน้าที่อนุญาตให้แสดง</label>
-                  <div id="staffPositionAllowedPages" class="staff-position-pages-grid"></div>
+                  <label class="login-label">หน้าที่เข้าถึงได้</label>
+                  <p id="staffPositionPagesHint" class="live-label-note">เลือกหน้าสำหรับตำแหน่งนี้ หากไม่เลือก จะเข้าถึงได้เฉพาะหน้าบัญชี ไม่มีหน้าสตาฟ</p>
+                  <div id="staffPositionAllowedPages" class="staff-position-pages-grid" role="group" aria-label="หน้าที่เข้าถึงได้" aria-describedby="staffPositionPagesHint"></div>
                 </div>
                 <div class="staff-position-field staff-position-field-submit">
                   <button id="staffPositionManageCancelBtn" class="btn-ghost" type="button" hidden>ยกเลิกแก้ไข</button>

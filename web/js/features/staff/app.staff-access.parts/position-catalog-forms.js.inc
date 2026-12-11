@@ -148,7 +148,7 @@
             data-role="all-page-checkbox"
             ${allSelected ? "checked" : ""}
           />
-          <span>แสดงทุกหน้า</span>
+          <span>เลือกทุกหน้า</span>
         </label>
       `,
       ...STAFF_PAGE_OPTIONS

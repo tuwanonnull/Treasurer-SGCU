@@ -13,9 +13,10 @@ try {
 } finally {globalThis.fetch=originalFetch;}
 const source=await readFile('web/js/features/project/app.sorting-auth.js','utf8');
 const fn=source.slice(source.indexOf('function getAllowedPagesForCurrentState('),source.indexOf('\nfunction getStaffProfileByEmail'));
-for(const authenticated of [true,false]) for(const system of [true,false]) {
- const ctx=vm.createContext({window:{},isUserAuthenticated:authenticated,currentUserProfileType:'staff',staffViewMode:'staff',staffAuthUser:{},currentRepresentativeApprovalState:{},getAllowedStaffPagesByProfile:()=>new Set(system?['system-data-staff']:['dashboard-staff']),isHeadStaffProfile:()=>false});
+const routes=['system-data-staff','activity-log-staff','visitor-stats-staff'];
+for(const authenticated of [true,false]) for(const grant of routes) {
+ const ctx=vm.createContext({window:{},isUserAuthenticated:authenticated,currentUserProfileType:'staff',staffViewMode:'staff',staffAuthUser:{},currentRepresentativeApprovalState:{},getAllowedStaffPagesByProfile:()=>new Set([grant]),isHeadStaffProfile:()=>false});
  vm.runInContext(fn,ctx);
- for(const route of ['activity-log-staff','visitor-stats-staff']) assert.equal(ctx.getAllowedPagesForCurrentState().has(route),authenticated&&system);
+ for(const route of routes) assert.equal(ctx.getAllowedPagesForCurrentState().has(route),authenticated&&grant===route,`${grant} must not grant ${route}`);
 }
 console.log('Auth directory client: authenticated requests, error propagation and route permissions passed.');
