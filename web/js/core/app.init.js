@@ -627,22 +627,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   let currentPage = null;
   let pendingConsentPage = null;
   let consentAuthIdentity = { uid: "", email: "" };
-  const globalConsentVersion = "v3";
-  const globalConsentKeyPrefix = `globalServiceConsent-${globalConsentVersion}`;
-  const globalConsentPersistentKeyPrefix = `globalServiceConsent-persistent-${globalConsentVersion}`;
-  const consentRequiredPages = new Set(["borrow-assets", "meeting-room-booking"]);
+  const globalConsentVersion = "v4";
+  const globalPrivacyVersion = "v4";
+  const globalConsentKeyPrefix = `globalServiceConsent-${globalConsentVersion}-privacy-${globalPrivacyVersion}`;
+  const globalConsentPersistentKeyPrefix = `globalServiceConsent-persistent-${globalConsentVersion}-privacy-${globalPrivacyVersion}`;
+  const consentRequiredPages = new Set(Array.from(pageViews, (section) => section.dataset.page)
+    .filter((page) => page && !["home", "about", "news", "login"].includes(page)));
   const profileGateExemptPages = new Set(["login"]);
   const globalConsentModal = document.getElementById("globalConsentModal");
   const globalConsentConfirm = document.getElementById("globalConsentConfirm");
   const globalConsentCancel = document.getElementById("globalConsentCancel");
   const globalConsentClose = document.getElementById("globalConsentClose");
   const globalConsentRules = document.getElementById("globalConsentRules");
-  const globalConsentPdpa = document.getElementById("globalConsentPdpa");
+  const globalPrivacyAcknowledged = document.getElementById("globalPrivacyAcknowledged");
+  const globalConsentMessage = document.getElementById("globalConsentMessage");
+  let consentBusy = false;
+  let consentReadOnly = false;
   const loginViewConsentBtn = document.getElementById("loginViewConsentBtn");
-  const consentSections = globalConsentModal
-    ? Array.from(globalConsentModal.querySelectorAll(".modal-section"))
-    : [];
-  let consentAccordionReady = false;
   const consentStore = window.sgcuFirestore || {};
   const remoteConsentCollection = globalThis.sgcuPeopleLayout?.collection("userProfiles") || "userProfiles";
   let remoteConsentSyncPromise = null;
@@ -945,7 +946,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const data = snap.data() || {};
         const accepted = data.globalServiceConsentAccepted === true;
         const version = (data.globalServiceConsentVersion || "").toString().trim();
-        if (accepted && version === globalConsentVersion) {
+        if (accepted && version === globalConsentVersion &&
+            data.privacyNoticeAcknowledged === true && data.privacyNoticeVersion === globalPrivacyVersion) {
           writeGlobalConsentAccepted();
           return true;
         }
@@ -960,21 +962,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const writeRemoteConsentAccepted = async () => {
     const ref = buildRemoteConsentRef();
-    if (!ref) return;
-    try {
-      await consentStore.setDoc(
-        ref,
-        {
-          globalServiceConsentAccepted: true,
-          globalServiceConsentVersion: globalConsentVersion,
-          globalServiceConsentAcceptedAt: consentStore.serverTimestamp(),
-          globalServiceConsentUpdatedAt: consentStore.serverTimestamp()
-        },
-        { merge: true }
-      );
-    } catch (_) {
-      // ignore remote consent write failures and keep local acceptance
-    }
+    if (!ref) throw new Error("Consent store unavailable");
+    await consentStore.setDoc(
+      ref,
+      {
+        globalServiceConsentAccepted: true,
+        globalServiceConsentVersion: globalConsentVersion,
+        globalServiceConsentAcceptedAt: consentStore.serverTimestamp(),
+        globalServiceConsentUpdatedAt: consentStore.serverTimestamp(),
+        privacyNoticeAcknowledged: true,
+        privacyNoticeVersion: globalPrivacyVersion,
+        privacyNoticeAcknowledgedAt: consentStore.serverTimestamp()
+      },
+      { merge: true }
+    );
   };
 
   const ensureGlobalConsentAccepted = async () => {
@@ -993,71 +994,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   const updateGlobalConsentState = () => {
-    if (!globalConsentConfirm || !globalConsentRules || !globalConsentPdpa) return;
-    globalConsentConfirm.disabled = !(globalConsentRules.checked && globalConsentPdpa.checked);
-  };
-
-  const setConsentSectionCollapsed = (section, collapsed) => {
-    if (!section) return;
-    const header = section.querySelector(".modal-section-header");
-    const contentNodes = Array.from(section.children).filter(
-      (node) => !node.classList.contains("modal-section-header")
-    );
-    section.classList.toggle("is-collapsed", collapsed);
-    contentNodes.forEach((node) => {
-      node.hidden = collapsed;
-    });
-    if (header) {
-      header.setAttribute("aria-expanded", String(!collapsed));
-    }
-  };
-
-  const resetConsentAccordion = () => {
-    consentSections.forEach((section, index) => {
-      setConsentSectionCollapsed(section, index !== 0);
-    });
-  };
-
-  const initializeConsentAccordion = () => {
-    if (consentAccordionReady || !consentSections.length) return;
-    consentSections.forEach((section) => {
-      const header = section.querySelector(".modal-section-header");
-      if (!header) return;
-      header.classList.add("consent-accordion-trigger");
-      header.setAttribute("role", "button");
-      header.setAttribute("tabindex", "0");
-      header.setAttribute("aria-expanded", "true");
-
-      const cue = document.createElement("span");
-      cue.className = "consent-accordion-cue";
-      cue.setAttribute("aria-hidden", "true");
-      cue.textContent = "⌄";
-      header.appendChild(cue);
-
-      const toggle = () => {
-        const shouldCollapse = !section.classList.contains("is-collapsed");
-        setConsentSectionCollapsed(section, shouldCollapse);
-      };
-
-      header.addEventListener("click", toggle);
-      header.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggle();
-        }
-      });
-    });
-
-    consentAccordionReady = true;
-    resetConsentAccordion();
+    if (!globalConsentConfirm || !globalConsentRules) return;
+    globalConsentConfirm.disabled = consentBusy || consentReadOnly || !globalConsentRules.checked || !globalPrivacyAcknowledged?.checked;
+    globalConsentRules.disabled = consentBusy || consentReadOnly;
+    if (globalPrivacyAcknowledged) globalPrivacyAcknowledged.disabled = consentBusy || consentReadOnly;
+    if (globalConsentCancel) globalConsentCancel.disabled = consentBusy;
+    if (globalConsentClose) globalConsentClose.disabled = consentBusy;
   };
 
   const showGlobalConsentModal = ({ prefillAccepted = false } = {}) => {
     if (!globalConsentModal) return;
-    initializeConsentAccordion();
-    resetConsentAccordion();
+    consentReadOnly = prefillAccepted || !isConsentCheckReady();
+    if (globalConsentMessage) globalConsentMessage.textContent = "";
+    if (globalConsentConfirm) globalConsentConfirm.hidden = consentReadOnly;
+    if (globalConsentCancel) globalConsentCancel.textContent = consentReadOnly ? "ปิด" : "ไม่ยอมรับและออกจากระบบ";
+    if (globalConsentClose) globalConsentClose.setAttribute("aria-label", consentReadOnly ? "ปิด" : "ไม่ยอมรับและออกจากระบบ");
     if (globalConsentRules) globalConsentRules.checked = Boolean(prefillAccepted);
-    if (globalConsentPdpa) globalConsentPdpa.checked = Boolean(prefillAccepted);
+    if (globalPrivacyAcknowledged) globalPrivacyAcknowledged.checked = Boolean(prefillAccepted);
     updateGlobalConsentState();
     globalConsentModal.classList.add("show");
     globalConsentModal.setAttribute("aria-hidden", "false");
@@ -1071,42 +1024,74 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.body.classList.remove("has-modal");
   };
 
+  const consentScrollButton = document.getElementById("globalConsentScrollBottom");
+  const consentScrollBody = globalConsentModal?.querySelector?.(".borrow-consent-body");
+  const updateConsentScrollButton = () => {
+    if (!consentScrollButton || !consentScrollBody || !consentScrollBody.clientHeight) return;
+    consentScrollButton.hidden = consentScrollBody.scrollHeight - consentScrollBody.clientHeight - consentScrollBody.scrollTop <= 4;
+  };
+  consentScrollBody?.addEventListener("scroll", updateConsentScrollButton, { passive: true });
+  if (consentScrollBody && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(updateConsentScrollButton).observe(consentScrollBody);
+  }
+  consentScrollButton?.addEventListener("click", () => {
+    const body = globalConsentModal?.querySelector(".borrow-consent-body");
+    body?.scrollTo({
+      top: body.scrollHeight,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    });
+  });
   if (globalConsentRules) {
     globalConsentRules.addEventListener("change", updateGlobalConsentState);
   }
-  if (globalConsentPdpa) {
-    globalConsentPdpa.addEventListener("change", updateGlobalConsentState);
-  }
+  globalPrivacyAcknowledged?.addEventListener("change", updateGlobalConsentState);
   if (globalConsentConfirm) {
-    globalConsentConfirm.addEventListener("click", () => {
-      writeGlobalConsentAccepted();
-      void writeRemoteConsentAccepted();
-      hideGlobalConsentModal();
-      if (pendingConsentPage) {
-        const target = pendingConsentPage;
+    globalConsentConfirm.addEventListener("click", async () => {
+      if (consentBusy || consentReadOnly || !globalConsentRules?.checked || !globalPrivacyAcknowledged?.checked) return;
+      const uid = getConsentUid();
+      if (!uid) return;
+      consentBusy = true;
+      updateGlobalConsentState();
+      if (globalConsentMessage) globalConsentMessage.textContent = "กำลังบันทึกการยอมรับข้อกำหนด…";
+      try {
+        await writeRemoteConsentAccepted();
+        if (getConsentUid() !== uid) return;
+        writeGlobalConsentAccepted();
+        hideGlobalConsentModal();
+        const target = pendingConsentPage || currentPage || "home";
         pendingConsentPage = null;
-        void switchPage(target, { fromHash: true, bypassConsent: true });
+        await switchPage(target, { fromHash: true });
+      } catch (_) {
+        if (getConsentUid() === uid && globalConsentMessage) globalConsentMessage.textContent = "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง";
+      } finally {
+        consentBusy = false;
+        updateGlobalConsentState();
       }
     });
   }
-  if (globalConsentCancel) {
-    globalConsentCancel.addEventListener("click", () => {
+  const dismissGlobalConsent = async () => {
+    if (consentBusy) return;
+    if (consentReadOnly || !isConsentCheckReady()) {
       hideGlobalConsentModal();
       pendingConsentPage = null;
-      if (!currentPage) {
-        void switchPage("home", { fromHash: true, bypassConsent: true });
-      }
-    });
-  }
-  if (globalConsentClose) {
-    globalConsentClose.addEventListener("click", () => {
+      return;
+    }
+    consentBusy = true;
+    updateGlobalConsentState();
+    try {
+      await window.sgcuAuth.signOut(window.sgcuAuth.auth);
       hideGlobalConsentModal();
       pendingConsentPage = null;
-      if (!currentPage) {
-        void switchPage("home", { fromHash: true, bypassConsent: true });
-      }
-    });
-  }
+      await switchPage("home", { fromHash: true });
+    } catch (_) {
+      if (globalConsentMessage) globalConsentMessage.textContent = "ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง";
+    } finally {
+      consentBusy = false;
+      updateGlobalConsentState();
+    }
+  };
+  globalConsentCancel?.addEventListener("click", dismissGlobalConsent);
+  globalConsentClose?.addEventListener("click", dismissGlobalConsent);
   if (loginViewConsentBtn) {
     loginViewConsentBtn.addEventListener("click", async () => {
       pendingConsentPage = null;
@@ -1758,6 +1743,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ปุ่ม Esc: ปิดโมดัลที่เปิดอยู่ หรือปิดเมนูมือถือ
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    if (globalConsentModal?.classList.contains("show")) {
+      e.preventDefault();
+      void dismissGlobalConsent();
+      return;
+    }
     const activeDialogEl =
       typeof getActiveDialog === "function" ? getActiveDialog() : null;
     if (activeDialogEl) {

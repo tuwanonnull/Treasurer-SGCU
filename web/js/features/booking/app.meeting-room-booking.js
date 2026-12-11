@@ -2902,7 +2902,7 @@ function initMeetingRoomBookingApp() {
     const startAt = toDateTime(date, startTime);
     const endAt = toDateTime(date, endTime);
     const now = new Date();
-    const earliestAllowed = new Date(now.getTime() - (60 * 60 * 1000));
+    const earliestAllowed = now;
     const latestAllowed = new Date(now);
     latestAllowed.setMonth(latestAllowed.getMonth() + 1);
     const allowLongAdvanceBooking = isStaffUser();
@@ -2911,7 +2911,7 @@ function initMeetingRoomBookingApp() {
       return;
     }
     if (startAt < earliestAllowed) {
-      setMessage("จองย้อนหลังได้ไม่เกิน 1 ชั่วโมง", "#b91c1c");
+      setMessage("กรุณาเลือกเวลาเริ่มจองตั้งแต่เวลาปัจจุบันเป็นต้นไป", "#b91c1c");
       return;
     }
     if (!allowLongAdvanceBooking && startAt > latestAllowed) {
@@ -3198,7 +3198,7 @@ function initMeetingRoomBookingApp() {
     const nextStartAt = toDateTime(nextDate, nextStartTime);
     const nextEndAt = toDateTime(nextDate, nextEndTime);
     const now = new Date();
-    const earliestAllowed = new Date(now.getTime() - (60 * 60 * 1000));
+    const earliestAllowed = now;
     const latestAllowed = new Date(now);
     latestAllowed.setMonth(latestAllowed.getMonth() + 1);
     if (!(nextStartAt < nextEndAt)) {
@@ -3206,7 +3206,7 @@ function initMeetingRoomBookingApp() {
       return;
     }
     if (nextStartAt < earliestAllowed) {
-      setRescheduleMessage("ปรับเวลาเป็นย้อนหลังได้ไม่เกิน 1 ชั่วโมง", "#b91c1c");
+      setRescheduleMessage("กรุณาเลือกเวลาเริ่มใหม่ตั้งแต่เวลาปัจจุบันเป็นต้นไป", "#b91c1c");
       return;
     }
     if (!isStaffUser() && nextStartAt > latestAllowed) {

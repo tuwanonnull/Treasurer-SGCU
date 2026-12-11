@@ -1194,26 +1194,140 @@
   gap: 14px;
 }
 
-.consent-accordion-trigger {
+@media (max-width: 840px) {
+  #globalConsentTitle {
+    font-size: clamp(15px, 4.4vw, 18px);
+    line-height: 1.5;
+  }
+  #globalConsentTitle > span {
+    display: block;
+    white-space: nowrap;
+  }
+  #globalConsentModal #globalConsentClose {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Same Kanit used by the website, available locally for the preview too. */
+@font-face {
+  font-family: "Kanit";
+  src: url("../../fonts/table-preview/font-0.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Kanit";
+  src: url("../../fonts/table-preview/font-1.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Kanit";
+  src: url("../../fonts/table-preview/font-2.ttf") format("truetype");
+  font-weight: 600 700;
+  font-display: swap;
+}
+#globalConsentModal .consent-scroll-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  clip-path: inset(0 round 20px);
+}
+#globalConsentModal .borrow-consent-body {
+  margin-top: 0;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+#globalConsentModal .borrow-consent-body > * { flex-shrink: 0; }
+#globalConsentModal .consent-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+#globalConsentModal .consent-scroll-button {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--theme-border);
+  border-radius: 50%;
+  color: var(--theme-pink-700);
+  background: var(--preview-raised, #fff);
   cursor: pointer;
 }
-
-.consent-accordion-trigger:focus-visible {
-  outline: 2px solid #0f766e;
-  outline-offset: 4px;
-  border-radius: 10px;
+#globalConsentModal .consent-scroll-button[hidden] { display: none; }
+#globalConsentModal .consent-scroll-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+#globalConsentModal .consent-version {
+  min-width: 0;
+  margin-bottom: 0;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.consent-accordion-cue {
-  margin-left: auto;
-  color: #6b7280;
-  font-size: 14px;
-  line-height: 1;
-  transition: transform 0.2s ease;
+/* Both reading cards use the site's existing modal typography. */
+.consent-document { overflow-wrap: anywhere; line-height: 1.4; }
+.consent-document h2 { margin: 0 0 16px; }
+.consent-document h3 { margin: 16px 0 6px; }
+.consent-document h4 { margin: 12px 0 4px; }
+.consent-document .consent-subsection { margin-inline-start: 12px; }
+.consent-document p { margin: 0 0 6px; }
+.consent-document .consent-list { margin-inline-start: 24px; line-height: 1.4; }
+.consent-document li { margin-bottom: 3px; }
+.consent-document table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  margin: 12px 0;
+  font-size: inherit;
+  border: 1px solid var(--preview-border, #e5e7eb);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--preview-raised, #fff);
+  box-shadow: none;
 }
-
-.modal-section.is-collapsed .consent-accordion-cue {
-  transform: rotate(-90deg);
+.consent-document th, .consent-document td {
+  border: 0;
+  border-bottom: 1px solid var(--preview-border, #e5e7eb);
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  line-height: 1.4;
+}
+.consent-document th {
+  font-weight: 600;
+  color: var(--preview-text, #374151);
+  background: var(--preview-surface, #f3f4f6);
+}
+.consent-document tbody tr:nth-child(even) { background: transparent; }
+.consent-document tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 600px) {
+  .consent-document th, .consent-document td { padding: 5px; }
 }
 
 .consent-list {
