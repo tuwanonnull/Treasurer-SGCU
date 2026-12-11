@@ -96,7 +96,7 @@
 
   const refreshSummaryCounts = () => {
     if (staffApprovalPendingCountEl) {
-      staffApprovalPendingCountEl.textContent = String(currentPendingApplications.length);
+      staffApprovalPendingCountEl.textContent = String(currentPendingApplications.length + (window.sgcuRetentionReview?.rows.length || 0));
     }
     if (staffApprovalApprovedCountEl) {
       staffApprovalApprovedCountEl.textContent = String(currentApprovedHistory.length);

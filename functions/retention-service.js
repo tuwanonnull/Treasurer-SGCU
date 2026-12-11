@@ -268,9 +268,13 @@ export async function manageRetention(header,input,runtime) {
     }
     if(action==='notices'){
       const years=positionsOf(permission.profile).filter(p=>canRenew(permission.profile,positionYear(p),now)).map(positionYear);
-      const queries=[db.collection('staffRetentionNotices').where('email','==',actor.email).limit(100)];
-      if(permission.admin)queries.push(db.collection('staffRetentionNotices').limit(100));
-      else for(const year of [...new Set(years)])queries.push(db.collection('staffRetentionNotices').where('academicYear','==',year).limit(100));
+      const scope=input.scope||'all';
+      if(!['all','own','review'].includes(scope))fail(400,'มุมมองรายการไม่ถูกต้อง');
+      const queries=scope==='review'?[]:[db.collection('staffRetentionNotices').where('email','==',actor.email).limit(100)];
+      if(scope!=='own'){
+        if(permission.admin)queries.push(db.collection('staffRetentionNotices').limit(100));
+        else for(const year of [...new Set(years)])queries.push(db.collection('staffRetentionNotices').where('academicYear','==',year).limit(100));
+      }
       if(input.cursor && !/^[a-f0-9]{64}$/.test(input.cursor))fail(400,'หน้ารายการไม่ถูกต้อง');
       const found=new Map();
       for(let q of queries){q=q.orderBy('__name__');if(input.cursor)q=q.startAfter(input.cursor);for(const doc of (await tx.get(q)).docs)found.set(doc.id,{id:doc.id,...doc.data(),canApprove:permission.admin||canRenew(permission.profile,doc.data().academicYear,now)});}

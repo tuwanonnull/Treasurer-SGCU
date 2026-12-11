@@ -86,13 +86,15 @@
   if (approvalBodyEl) {
     approvalBodyEl.addEventListener("click", (event) => {
       if (!(event.target instanceof Element) || event.target.closest('input,select,button,a')) return;
+      const renewal = event.target.closest('tr[data-renewal-id]');
+      if (renewal) { const item=renewalApplications().find(entry=>entry.renewalId===renewal.dataset.renewalId); if(item)openStaffAccountReview(item); return; }
       const row = event.target.closest('tr[data-application-id]');
       const item = currentPendingApplications.find(entry => String(entry.id) === row?.dataset.applicationId);
       if (item) openStaffAccountReview(item);
     });
 
     approvalBodyEl.addEventListener('keydown', event => {
-      if (event.target.matches('tr[data-application-id]') && ['Enter',' '].includes(event.key)) { event.preventDefault(); event.target.click(); }
+      if (event.target.matches('tr[data-application-id],tr[data-renewal-id]') && ['Enter',' '].includes(event.key)) { event.preventDefault(); event.target.click(); }
     });
 
     approvalBodyEl.addEventListener("change", (event) => {

@@ -1,12 +1,6 @@
 
     <section id="work-panel" class="page-view work-preview" data-page="account-work"><div class="page">
       <div class="page-header-flex page-heading"><div><h1 class="page-title">งานและคำขอ</h1><p class="page-subtitle" id="page-description">ติดตามคำขอของคุณ และดูสิ่งที่ต้องทำต่อ</p></div><div class="staff-mode-toggle login-staff-mode-toggle tabs mode-switch page-switch" data-mode="normal" role="group" aria-label="โหมดงานและคำขอ"><button type="button" class="staff-mode-btn tab-btn view-toggle-btn is-active" data-staff-mode="normal" aria-pressed="true">ทั่วไป</button><button type="button" class="staff-mode-btn tab-btn view-toggle-btn" data-staff-mode="staff" aria-pressed="false">สตาฟ <span id="staff-count"></span></button></div></div>
-      <section id="retentionNotices" class="panel" hidden aria-labelledby="retentionNoticeTitle">
-        <h2 id="retentionNoticeTitle" class="panel-title">วันหมดอายุสิทธิ์สตาฟ</h2>
-        <p class="panel-caption">ต่ออายุโดยเหรัญญิกประจำปีของตำแหน่ง หรือแอดมินระบบ บัญชีทั่วไปยังใช้งานได้เมื่อสิทธิ์สตาฟหมดอายุ</p>
-        <p id="retentionNoticeStatus" role="status" aria-live="polite"></p>
-        <ul id="retentionNoticeList"></ul><button id="retentionNoticeMore" type="button" class="btn-ghost" hidden>ดูรายการเพิ่มเติม</button><button id="retentionNoticeRefresh" type="button" class="btn-ghost">ตรวจสอบอีกครั้ง</button>
-      </section>
       <nav id="work-mobile-nav" class="account-mobile-subnav" aria-label="เมนูงานและคำขอ" hidden>
         <button type="button" data-work-mobile-tab="current" aria-pressed="true">งานปัจจุบัน</button>
         <button type="button" data-work-mobile-tab="history" aria-pressed="false">ประวัติ</button>
@@ -73,4 +67,23 @@
       <p id="work-action-status" role="status" aria-live="polite"></p>
       <button id="work-next-action" class="btn-primary" type="button" hidden></button>
     </div>
+  </dialog>
+
+  <dialog id="retentionWorkDialog" class="modal-dialog" aria-labelledby="retentionDialogTitle">
+    <div class="dialog-heading modal-header"><div><span class="detail-service-heading"><span class="work-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-11 2 2 4-4"/></svg></span><span class="service-label">สตาฟและคำขอ</span></span><h2 id="retentionDialogTitle" class="modal-title">ต่ออายุสิทธิ์สตาฟ</h2></div><div id="retentionDialogTools"><button id="retentionDialogClose" type="button" class="modal-close" aria-label="ปิดรายละเอียดการต่ออายุ" autofocus>×</button></div></div>
+    <div id="retentionDialogSlot" class="work-detail-body">
+      <section id="retentionNotices" class="panel retention-panel" hidden aria-labelledby="retentionNoticeTitle">
+        <div class="retention-heading">
+          <span class="retention-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div><h2 id="retentionNoticeTitle" class="panel-title">ต่ออายุสิทธิ์สตาฟ</h2><p id="retentionNoticeSummary" class="panel-caption">ดูวันหมดอายุและติดตามการต่ออายุ</p></div>
+          <button id="retentionNoticeRefresh" type="button" class="btn-ghost retention-refresh" aria-label="รีเฟรชรายการต่ออายุ" title="รีเฟรชรายการ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg></button>
+        </div>
+        <p id="retentionNoticeStatus" class="retention-feedback" role="status" aria-live="polite" tabindex="-1" hidden></p>
+        <div id="retentionNoticeLoading" class="retention-loading" hidden aria-hidden="true"><span></span><span></span></div>
+        <ul id="retentionNoticeList" class="retention-list" aria-label="รายการต่ออายุสิทธิ์สตาฟ"></ul>
+        <button id="retentionNoticeMore" type="button" class="btn-ghost retention-more" hidden>ดูรายการเพิ่มเติม</button>
+        <p id="retentionNoticeHelp" class="retention-help">เมื่อสิทธิ์สตาฟหมดอายุ บัญชีทั่วไปยังใช้ยืมของและจองห้องได้ตามสิทธิ์เดิม</p>
+      </section>
+    </div>
+    <div id="retentionDialogFooter" class="work-detail-footer work-detail-actions"></div>
   </dialog>

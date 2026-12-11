@@ -1,6 +1,6 @@
 /* Layout for the new page only. Typography, header, navigation, buttons, cards,
    form controls, theme and footer come from the real site's built CSS. */
-.work-preview [hidden], #request-dialog [hidden], #toast[hidden] { display: none !important; }
+.work-preview [hidden], :is(#request-dialog, #retentionWorkDialog) [hidden], #toast[hidden] { display: none !important; }
 .work-preview .work-preview-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 18px; font-size: 12px; color: var(--preview-muted, #64748b); }
 .work-preview-controls > span { margin-right: auto; }
 .work-preview-controls select { max-width: 190px; }
@@ -28,17 +28,17 @@
 .work-preview .empty-state p { margin: 0; color: var(--preview-muted, #64748b); font-size: 12px; line-height: 1.7; }
 .work-preview .empty-state .btn-ghost { margin-top: 4px; min-height: 36px; padding: 7px 16px; font-size: 12px; font-weight: 500; }
 .work-preview .list-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--preview-border, #e5e7eb); }
-#request-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; transform: none; overflow-y: auto; color: var(--preview-text, #111827); }
-#request-dialog:not([open]) { display: none; }
-#request-dialog::backdrop { background: #0f172a80; }
-#request-dialog .dialog-heading, #request-dialog .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-#request-dialog h3 { font-size: 14px; }
-#request-dialog .service-label { font-size: 13px; color: var(--preview-accent, var(--theme-pink-600)); }
-#request-dialog .next-step { margin: 16px 0; }
-#request-dialog .next-step p { font-size: 14px; }
-#request-dialog #detail-timeline { padding-left: 22px; font-size: 13px; color: var(--preview-muted, #64748b); }
-#request-dialog #detail-timeline li { margin-bottom: 10px; }
-#request-dialog .dialog-actions { justify-content: flex-end; }
+:is(#request-dialog, #retentionWorkDialog) { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; transform: none; overflow-y: auto; color: var(--preview-text, #111827); }
+:is(#request-dialog, #retentionWorkDialog):not([open]) { display: none; }
+:is(#request-dialog, #retentionWorkDialog)::backdrop { background: #0f172a80; }
+:is(#request-dialog, #retentionWorkDialog) .dialog-heading, :is(#request-dialog, #retentionWorkDialog) .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+:is(#request-dialog, #retentionWorkDialog) h3 { font-size: 14px; }
+:is(#request-dialog, #retentionWorkDialog) .service-label { font-size: 13px; color: var(--preview-accent, var(--theme-pink-600)); }
+:is(#request-dialog, #retentionWorkDialog) .next-step { margin: 16px 0; }
+:is(#request-dialog, #retentionWorkDialog) .next-step p { font-size: 14px; }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline { padding-left: 22px; font-size: 13px; color: var(--preview-muted, #64748b); }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline li { margin-bottom: 10px; }
+:is(#request-dialog, #retentionWorkDialog) .dialog-actions { justify-content: flex-end; }
 #toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 10000; border-radius: 14px; padding: 12px 20px; background: #334155; color: #fff; font-size: 13px; max-width: calc(100vw - 32px); width: max-content; }
 .work-preview #staff-count { font-size: 11px; margin-left: 5px; }
 html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
@@ -104,14 +104,14 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
 /* Keep the demo controls compact while using the site's filter field styling. */
 .work-preview .work-preview-controls { flex-direction: row; }
 .work-preview .work-preview-controls select { width: auto; }
-#request-dialog { height: fit-content; min-height: 0; border-radius: 26px; }
-#request-dialog > * { flex-shrink: 0; }
-#request-dialog .demo-disclaimer { font-size: 11px; line-height: 1.6; color: var(--preview-muted, #6b7280); }
-#request-dialog .next-step h3, #request-dialog .next-step p { margin: 0; }
+:is(#request-dialog, #retentionWorkDialog) { height: fit-content; min-height: 0; border-radius: 26px; }
+:is(#request-dialog, #retentionWorkDialog) > * { flex-shrink: 0; }
+:is(#request-dialog, #retentionWorkDialog) .demo-disclaimer { font-size: 11px; line-height: 1.6; color: var(--preview-muted, #6b7280); }
+:is(#request-dialog, #retentionWorkDialog) .next-step h3, :is(#request-dialog, #retentionWorkDialog) .next-step p { margin: 0; }
 @media (max-width: 600px) {
   .work-preview .work-preview-controls { gap: 6px 8px; }
   .work-preview .work-preview-controls select { max-width: 145px; }
-  #request-dialog { border-radius: 24px; }
+  :is(#request-dialog, #retentionWorkDialog) { border-radius: 24px; }
 }
 
 /* Shared filter pills, aligned with the site's labeled search field. */
@@ -144,59 +144,59 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
 .work-preview .request-row:hover { background: var(--preview-raised, #fff7fb); }
 .work-preview .request-row:focus-visible { outline-offset: -2px; }
 .work-preview .request-title, .work-preview .request-next, .work-preview .request-deadline { display: block; }
-#request-dialog { padding: 0; overflow: hidden; }
-#request-dialog[open] { display: flex; }
-#request-dialog .dialog-heading { margin: 0; padding: 18px 20px 14px; background: transparent; border: 0; border-bottom: 1px solid var(--preview-border, #f3e8ef); border-radius: 0; align-items: flex-start; }
-#request-dialog .dialog-heading > div { min-width: 0; }
-#request-dialog .modal-title { margin: 6px 0; overflow-wrap: anywhere; }
-#request-dialog .modal-subtitle { margin: 0; }
-#request-dialog .work-detail-body { padding: 16px 20px; overflow-y: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
-#request-dialog .detail-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
-#request-dialog .detail-facts dt { color: var(--preview-muted, #6b7280); font-size: 11px; }
-#request-dialog .detail-facts dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
-#request-dialog .next-step { box-shadow: none; }
-#request-dialog #detail-timeline { list-style: none; padding: 0; margin-bottom: 0; }
-#request-dialog #detail-timeline li { position: relative; padding: 0 0 16px 18px; margin: 0; border-left: 1px solid var(--preview-border, #f9a8d4); }
-#request-dialog #detail-timeline li::before { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--preview-accent, #db2777); left: -4px; top: 6px; }
-#request-dialog #detail-timeline li:last-child { border-color: transparent; padding-bottom: 0; }
-#request-dialog .work-detail-footer { padding: 12px 20px 16px; border-top: 1px solid var(--preview-border, #f3e8ef); }
-#request-dialog .demo-disclaimer { margin: 0 0 10px; }
+:is(#request-dialog, #retentionWorkDialog) { padding: 0; overflow: hidden; }
+:is(#request-dialog, #retentionWorkDialog)[open] { display: flex; }
+:is(#request-dialog, #retentionWorkDialog) .dialog-heading { margin: 0; padding: 18px 20px 14px; background: transparent; border: 0; border-bottom: 1px solid var(--preview-border, #f3e8ef); border-radius: 0; align-items: flex-start; }
+:is(#request-dialog, #retentionWorkDialog) .dialog-heading > div { min-width: 0; }
+:is(#request-dialog, #retentionWorkDialog) .modal-title { margin: 6px 0; overflow-wrap: anywhere; }
+:is(#request-dialog, #retentionWorkDialog) .modal-subtitle { margin: 0; }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-body { padding: 16px 20px; overflow-y: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+:is(#request-dialog, #retentionWorkDialog) .detail-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+:is(#request-dialog, #retentionWorkDialog) .detail-facts dt { color: var(--preview-muted, #6b7280); font-size: 11px; }
+:is(#request-dialog, #retentionWorkDialog) .detail-facts dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+:is(#request-dialog, #retentionWorkDialog) .next-step { box-shadow: none; }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline { list-style: none; padding: 0; margin-bottom: 0; }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline li { position: relative; padding: 0 0 16px 18px; margin: 0; border-left: 1px solid var(--preview-border, #f9a8d4); }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline li::before { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--preview-accent, #db2777); left: -4px; top: 6px; }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline li:last-child { border-color: transparent; padding-bottom: 0; }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-footer { padding: 12px 20px 16px; border-top: 1px solid var(--preview-border, #f3e8ef); }
+:is(#request-dialog, #retentionWorkDialog) .demo-disclaimer { margin: 0 0 10px; }
 @media (max-width: 600px) {
   .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .work-preview .search-field { grid-column: 1 / -1; }
   .work-preview #result-count { width: auto; }
   .work-preview .request-row { grid-template-columns: 30px minmax(0, 1fr); gap: 8px 10px; }
   .work-preview .request-state { grid-column: 2; grid-row: 2; }
-  #request-dialog .detail-facts { grid-template-columns: 1fr; gap: 12px; }
-  #request-dialog .dialog-heading, #request-dialog .work-detail-body, #request-dialog .work-detail-footer { padding: 14px 16px; }
+  :is(#request-dialog, #retentionWorkDialog) .detail-facts { grid-template-columns: 1fr; gap: 12px; }
+  :is(#request-dialog, #retentionWorkDialog) .dialog-heading, :is(#request-dialog, #retentionWorkDialog) .work-detail-body, :is(#request-dialog, #retentionWorkDialog) .work-detail-footer { padding: 14px 16px; }
 }
 
 /* Detail polish: consistent hierarchy, quiet surfaces and clear current state. */
-#request-dialog .detail-service-heading { display: inline-flex; align-items: center; gap: 8px; }
-#request-dialog #detail-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--preview-raised, #fce7f3); color: var(--preview-accent, #be185d); }
-#request-dialog #detail-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#request-dialog .modal-title { font-size: 18px; line-height: 1.5; margin: 10px 0 6px; }
-#request-dialog .modal-close { flex-shrink: 0; }
-#request-dialog .detail-status-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-#request-dialog .detail-status-line > span { font-size: 11px; color: var(--preview-muted, #6b7280); }
-#request-dialog .detail-facts { padding: 16px 0; margin: 0; gap: 14px 20px; }
-#request-dialog .detail-facts dd { line-height: 1.6; }
-#request-dialog .detail-facts .is-overdue { color: #b91c1c; }
-html[data-theme="dark"] #request-dialog .detail-facts .is-overdue { color: #fca5a5; }
-#request-dialog .next-step { border-radius: 14px; margin: 0 0 20px; padding: 12px 14px; gap: 6px; background: var(--preview-raised, #fff7fb); border-color: var(--preview-border, #fce7f3); }
-#request-dialog .next-step h3 { font-size: 13px; }
-#request-dialog .next-step p { font-size: 13px; line-height: 1.65; }
-#request-dialog .timeline-heading { margin: 0 0 14px; font-size: 13px; }
-#request-dialog #detail-timeline { padding-left: 4px; line-height: 1.6; font-size: 12px; }
-#request-dialog #detail-timeline li::before { background: var(--preview-muted, #c4b5be); }
-#request-dialog #detail-timeline .latest-step { color: var(--preview-text, #334155); font-weight: 500; }
-#request-dialog #detail-timeline .latest-step::before { background: var(--preview-accent, #db2777); box-shadow: 0 0 0 3px var(--preview-raised, #fce7f3); }
-#request-dialog .work-detail-footer { background: var(--preview-surface, #fff); }
-#request-dialog .dialog-actions button { min-height: 40px; }
+:is(#request-dialog, #retentionWorkDialog) .detail-service-heading { display: inline-flex; align-items: center; gap: 8px; }
+:is(#request-dialog, #retentionWorkDialog) #detail-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--preview-raised, #fce7f3); color: var(--preview-accent, #be185d); }
+:is(#request-dialog, #retentionWorkDialog) #detail-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(#request-dialog, #retentionWorkDialog) .modal-title { font-size: 18px; line-height: 1.5; margin: 10px 0 6px; }
+:is(#request-dialog, #retentionWorkDialog) .modal-close { flex-shrink: 0; }
+:is(#request-dialog, #retentionWorkDialog) .detail-status-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+:is(#request-dialog, #retentionWorkDialog) .detail-status-line > span { font-size: 11px; color: var(--preview-muted, #6b7280); }
+:is(#request-dialog, #retentionWorkDialog) .detail-facts { padding: 16px 0; margin: 0; gap: 14px 20px; }
+:is(#request-dialog, #retentionWorkDialog) .detail-facts dd { line-height: 1.6; }
+:is(#request-dialog, #retentionWorkDialog) .detail-facts .is-overdue { color: #b91c1c; }
+html[data-theme="dark"] :is(#request-dialog, #retentionWorkDialog) .detail-facts .is-overdue { color: #fca5a5; }
+:is(#request-dialog, #retentionWorkDialog) .next-step { border-radius: 14px; margin: 0 0 20px; padding: 12px 14px; gap: 6px; background: var(--preview-raised, #fff7fb); border-color: var(--preview-border, #fce7f3); }
+:is(#request-dialog, #retentionWorkDialog) .next-step h3 { font-size: 13px; }
+:is(#request-dialog, #retentionWorkDialog) .next-step p { font-size: 13px; line-height: 1.65; }
+:is(#request-dialog, #retentionWorkDialog) .timeline-heading { margin: 0 0 14px; font-size: 13px; }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline { padding-left: 4px; line-height: 1.6; font-size: 12px; }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline li::before { background: var(--preview-muted, #c4b5be); }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline .latest-step { color: var(--preview-text, #334155); font-weight: 500; }
+:is(#request-dialog, #retentionWorkDialog) #detail-timeline .latest-step::before { background: var(--preview-accent, #db2777); box-shadow: 0 0 0 3px var(--preview-raised, #fce7f3); }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-footer { background: var(--preview-surface, #fff); }
+:is(#request-dialog, #retentionWorkDialog) .dialog-actions button { min-height: 40px; }
 @media (max-width: 600px) {
-  #request-dialog .dialog-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-  #request-dialog .dialog-actions:has(#demo-action[hidden]) { grid-template-columns: 1fr; }
-  #request-dialog .dialog-actions button { min-height: 44px; }
+  :is(#request-dialog, #retentionWorkDialog) .dialog-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  :is(#request-dialog, #retentionWorkDialog) .dialog-actions:has(#demo-action[hidden]) { grid-template-columns: 1fr; }
+  :is(#request-dialog, #retentionWorkDialog) .dialog-actions button { min-height: 44px; }
 }
 
 .work-preview #work-history-retry { display: flex; margin: 12px auto 16px; }
@@ -204,64 +204,64 @@ html[data-theme="dark"] #request-dialog .detail-facts .is-overdue { color: #fca5
 .work-preview[data-live="true"] .list-footer { display: none; }
 .work-preview .list-heading #result-count { margin-top: 4px; padding: 0; width: auto; text-align: left; font-size: 11px; color: var(--preview-muted, #6b7280); }
 .work-preview .list-heading .panel-title { margin: 0; }
-#request-dialog #detail-purpose-field { grid-column: 1 / -1; }
+:is(#request-dialog, #retentionWorkDialog) #detail-purpose-field { grid-column: 1 / -1; }
 
 .work-preview .list-tools { grid-template-columns: minmax(140px, 200px) minmax(140px, 200px) minmax(0, 1fr) auto; }
 .work-preview #reset-work-filters { min-height: 36px; white-space: nowrap; }
 body.work-detail-open { overflow: hidden; }
-#request-dialog .work-detail-footer:has(#demo-action[hidden]) { display: none; }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-footer:has(#demo-action[hidden]) { display: none; }
 @media (max-width: 600px) {
   .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .work-preview #reset-work-filters { grid-column: 2; justify-self: end; }
-  #request-dialog { inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
-  #request-dialog[open] { animation: work-sheet-enter 240ms var(--motion-ease); }
-  #request-dialog .modal-close { min-width: 44px; min-height: 44px; }
-  #request-dialog .dialog-actions { grid-template-columns: 1fr; }
+  :is(#request-dialog, #retentionWorkDialog) { inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  :is(#request-dialog, #retentionWorkDialog)[open] { animation: work-sheet-enter 240ms var(--motion-ease); }
+  :is(#request-dialog, #retentionWorkDialog) .modal-close { min-width: 44px; min-height: 44px; }
+  :is(#request-dialog, #retentionWorkDialog) .dialog-actions { grid-template-columns: 1fr; }
   @keyframes work-sheet-enter { from { transform: translateY(100%); } to { transform: translateY(0); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  #request-dialog[open] { animation: none; }
+  :is(#request-dialog, #retentionWorkDialog)[open] { animation: none; }
 }
 
 /* Match the account-page mode switch, including badge alignment on mobile. */
 .work-preview .page-switch > .staff-mode-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .work-preview .page-switch #staff-count { min-width: 18px; height: 18px; font-size: 11px; margin-left: 0; }
 .work-preview .list-tools { grid-template-columns: minmax(140px, 200px) minmax(140px, 200px) minmax(0, 1fr); }
-#request-dialog[open] { animation: work-dialog-enter 240ms var(--motion-ease) both; }
-#request-dialog.is-closing { animation: work-dialog-leave 180ms ease-in both; }
-#request-dialog::backdrop { background: rgba(15, 23, 42, .42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: work-backdrop-enter 240ms ease-out both; }
-#request-dialog.is-closing::backdrop { animation: work-backdrop-leave 180ms ease-in both; }
+:is(#request-dialog, #retentionWorkDialog)[open] { animation: work-dialog-enter 240ms var(--motion-ease) both; }
+:is(#request-dialog, #retentionWorkDialog).is-closing { animation: work-dialog-leave 180ms ease-in both; }
+:is(#request-dialog, #retentionWorkDialog)::backdrop { background: rgba(15, 23, 42, .42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: work-backdrop-enter 240ms ease-out both; }
+:is(#request-dialog, #retentionWorkDialog).is-closing::backdrop { animation: work-backdrop-leave 180ms ease-in both; }
 @keyframes work-dialog-enter { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes work-dialog-leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px) scale(.98); } }
 @keyframes work-backdrop-enter { from { opacity: 0; backdrop-filter: blur(0); } to { opacity: 1; backdrop-filter: blur(6px); } }
 @keyframes work-backdrop-leave { from { opacity: 1; backdrop-filter: blur(6px); } to { opacity: 0; backdrop-filter: blur(0); } }
 @media (max-width: 600px) {
   .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  #request-dialog[open] { animation-name: work-sheet-enter; }
-  #request-dialog.is-closing { animation: work-sheet-leave 180ms ease-in both; }
+  :is(#request-dialog, #retentionWorkDialog)[open] { animation-name: work-sheet-enter; }
+  :is(#request-dialog, #retentionWorkDialog).is-closing { animation: work-sheet-leave 180ms ease-in both; }
   @keyframes work-sheet-leave { from { transform: translateY(0); } to { transform: translateY(100%); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  #request-dialog[open], #request-dialog::backdrop, #request-dialog.is-closing::backdrop { animation: none; }
+  :is(#request-dialog, #retentionWorkDialog)[open], :is(#request-dialog, #retentionWorkDialog)::backdrop, :is(#request-dialog, #retentionWorkDialog).is-closing::backdrop { animation: none; }
 }
 
 /* Light cards keep the next step readable against the dialog surface. */
-html:not([data-theme="dark"]) #request-dialog .next-step {
+html:not([data-theme="dark"]) :is(#request-dialog, #retentionWorkDialog) .next-step {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   color: #334155;
 }
-html:not([data-theme="dark"]) #request-dialog .next-step h3 { color: var(--theme-pink-800, #9d174d); }
-html:not([data-theme="dark"]) #request-dialog .next-step p { color: #334155; }
-#request-dialog .work-detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; margin: 0; }
-#request-dialog .work-detail-actions .btn-primary { flex: 0 1 auto; width: auto; max-width: 100%; margin-left: auto; white-space: normal; min-height: 0; }
-#request-dialog .work-detail-actions:has(#work-next-action[hidden]):has(#work-action-status:empty) { display: none; }
+html:not([data-theme="dark"]) :is(#request-dialog, #retentionWorkDialog) .next-step h3 { color: var(--theme-pink-800, #9d174d); }
+html:not([data-theme="dark"]) :is(#request-dialog, #retentionWorkDialog) .next-step p { color: #334155; }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; margin: 0; }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-actions .btn-primary { flex: 0 1 auto; width: auto; max-width: 100%; margin-left: auto; white-space: normal; min-height: 0; }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-actions:has(#work-next-action[hidden]):has(#work-action-status:empty) { display: none; }
 #work-action-status { flex: 1 1 180px; margin: 0; font-size: 14px; color: var(--preview-muted, #64748b); }
 #work-action-status:empty { display: none; }
 [data-work-budget-id]:focus { outline: 2px solid var(--primary, #0f766e); outline-offset: -2px; }
 
 /* Notes share the request number typography and remain secondary. */
-#request-dialog .work-detail-note { margin: 0 0 20px; padding: 0; border: 0; white-space: pre-line; overflow-wrap: anywhere; }
+:is(#request-dialog, #retentionWorkDialog) .work-detail-note { margin: 0 0 20px; padding: 0; border: 0; white-space: pre-line; overflow-wrap: anywhere; }
 
 .work-preview .work-history-tabs { display: inline-flex; flex: 0 0 auto; gap: 4px; margin-left: auto; }
 .work-preview .work-history-tabs .tab-btn { min-height: 0; padding: 4px 12px; white-space: nowrap; }
@@ -340,4 +340,102 @@ html[data-theme="dark"] body .work-preview .page-switch .tab-btn.is-active { col
 @media (max-width: 840px) {
   .work-preview .work-history-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .work-preview .work-history-actions > button { width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; }
+}
+
+/* Staff renewal: an actionable notice, separate from ordinary service requests. */
+.retention-panel { --retention-muted: var(--preview-muted, #64748b); --retention-line: var(--preview-border, #e5e7eb); margin-bottom: 20px; padding: 20px; }
+.retention-panel [hidden] { display: none !important; }
+.retention-heading { display: flex; align-items: center; gap: 12px; }
+.retention-heading > div { flex: 1; min-width: 0; }
+.retention-heading .panel-title { margin: 0; font-size: 16px; }
+.retention-heading .panel-caption { margin: 4px 0 0; font-size: 12px; color: var(--retention-muted); }
+.retention-symbol { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; background: var(--preview-raised, #fff1f6); color: var(--theme-pink-600, #be185d); }
+.retention-symbol svg, .retention-refresh svg { width: 21px; height: 21px; }
+.retention-panel .retention-refresh { display: grid; place-items: center; width: 40px; min-height: 40px; padding: 8px; flex: 0 0 40px; }
+.retention-list { list-style: none; padding: 0; margin: 16px 0 0; }
+.retention-item { display: grid; grid-template-columns: minmax(0,1fr) minmax(150px,220px); align-items: center; gap: 20px; padding: 20px 0; border-top: 1px solid var(--retention-line); }
+.retention-item-main { min-width: 0; }
+.retention-item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.retention-category { font-size: 11px; color: var(--retention-muted); }
+.retention-item-title { margin: 0; color: var(--preview-text, #1f2937); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.retention-item-year, .retention-instruction { margin: 5px 0 0; color: var(--retention-muted); font-size: 12px; line-height: 1.7; }
+.retention-expired-note { margin: 5px 0 0; color: #a52a29; font-size: 12px; }
+.retention-dates { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 14px 0 0; }
+.retention-dates dt { color: var(--retention-muted); font-size: 11px; }
+.retention-dates dd { margin: 4px 0 0; font-size: 13px; font-weight: 500; color: var(--preview-text, #1f2937); }
+.retention-details { margin-top: 12px; color: var(--retention-muted); font-size: 11px; overflow-wrap: anywhere; }
+.retention-details summary { cursor: pointer; width: fit-content; padding: 5px 0; }
+.retention-details p { margin: 5px 0 0; }
+.retention-item-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
+.retention-item-actions:empty { display: none; }
+.retention-item-actions button { min-height: 40px; font-size: 12px; white-space: normal; }
+.retention-confirm { border: 1px solid var(--retention-line); border-radius: 12px; padding: 12px; background: var(--preview-raised, #fff7fb); }
+.retention-confirm p { margin: 0 0 10px; font-size: 12px; overflow-wrap: anywhere; line-height: 1.7; }
+.retention-confirm button { width: 100%; margin-top: 6px; }
+.retention-help { margin: 4px 0 0; padding-top: 14px; border-top: 1px solid var(--retention-line); color: var(--retention-muted); font-size: 11px; line-height: 1.7; }
+.retention-panel .retention-more { margin: 0 0 16px; min-height: 40px; font-size: 12px; }
+.retention-feedback { margin: 16px 0; padding: 12px 14px; border-radius: 10px; background: var(--preview-raised, #f6f7fa); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.retention-feedback[data-tone="success"] { background: var(--theme-pink-50, #fff1f7); color: var(--preview-text, #334155); border: 1px solid var(--theme-border, #f3dce8); }
+.retention-feedback[data-tone="error"] { background: #fff1ef; color: #9f2929; }
+.retention-panel button:focus-visible, .retention-details summary:focus-visible { outline: 2px solid var(--theme-pink-500, #db2777); outline-offset: 3px; }
+.retention-panel button:disabled { cursor: wait; opacity: .6; }
+.retention-loading { display: grid; gap: 10px; margin: 16px 0; }
+.retention-loading span { height: 14px; width: 65%; border-radius: 6px; background: var(--retention-line); }
+.retention-loading span + span { width: 42%; }
+html[data-theme="dark"] .retention-panel { --retention-muted: var(--preview-muted, #b8b8c2); --retention-line: var(--preview-border, #3c3c46); }
+html[data-theme="dark"] .retention-item-title, html[data-theme="dark"] .retention-dates dd { color: #f1edf2; }
+html[data-theme="dark"] .retention-symbol, html[data-theme="dark"] .retention-confirm, html[data-theme="dark"] .retention-feedback { background: #302630; color: #eee3ed; }
+html[data-theme="dark"] .retention-feedback[data-tone="success"] { background: var(--preview-raised, #302630); color: var(--preview-text, #eee3ed); border-color: var(--preview-border, #59404d); }
+html[data-theme="dark"] .retention-expired-note { color: #ffc1bd; }
+@media(max-width:600px) {
+  .retention-panel { padding: 16px; margin-bottom: 16px; }
+  .retention-heading { gap: 9px; align-items: flex-start; }
+  .retention-heading .panel-title { font-size: 15px; }
+  .retention-symbol { width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; }
+  .retention-item { grid-template-columns: minmax(0,1fr); gap: 14px; padding: 18px 0; }
+  .retention-item-actions button { min-height: 44px; }
+  .retention-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .retention-dates dd { font-size: 12px; }
+  .retention-heading .panel-caption { font-size: 11px; }
+}
+
+/* Work dialogs share the same header, facts, next step, footer and mobile sheet. */
+.retention-panel, .retention-panel button { font-family: var(--font-body); }
+.retention-details { padding-top: 12px; border-top: 1px solid var(--retention-line); }
+#retentionWorkDialog { font-family: var(--font-body); animation: none; transition: none; }
+#retentionWorkDialog[open], #retentionWorkDialog::backdrop { animation: none; }
+#retentionWorkDialog .retention-panel { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+#retentionWorkDialog .retention-heading { display: none; }
+#retentionWorkDialog .retention-list { margin: 0; }
+#retentionWorkDialog .retention-item { display: block; padding: 0; border: 0; }
+#retentionWorkDialog .retention-details { margin: 0 0 16px; padding: 0; border: 0; }
+#retentionWorkDialog .retention-help { padding: 0; border: 0; margin: 0; }
+#retentionDialogSlot { flex-shrink: 1; }
+#retentionDialogTools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+#retentionDialogTools > button { display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 8px; border: 0; background: transparent; box-shadow: none; color: inherit; }
+#retentionDialogFooter .retention-feedback { margin: 0; width: 100%; box-sizing: border-box; text-align: left; font-family: inherit; font-weight: 400; }
+#retentionDialogFooter .retention-item-actions { align-items: stretch; }
+#retentionWorkDialog .work-service-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--preview-raised, #fce7f3); color: var(--preview-accent, #be185d); }
+#retentionWorkDialog .work-service-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="dark"] #retentionWorkDialog { color: var(--preview-text, #f1edf2); }
+html[data-theme="dark"] .retention-feedback[data-tone="error"] { background: #42292c; color: #ffc1bd; }
+
+#retentionDialogFooter:not(:has(.retention-item-actions > button)):not(:has(.retention-confirm:not([hidden]))):not(:has(.retention-feedback:not([hidden]))) { display:none; }
+/* Native dialog transitions retain focus handling and animate both open and close. */
+#retentionWorkDialog {
+ opacity:0; transform:translateY(10px);
+ transition:opacity 180ms ease, transform 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+}
+#retentionWorkDialog[open] { opacity:1; transform:translateY(0); }
+#retentionWorkDialog::backdrop {
+ opacity:0;
+ transition:opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+}
+#retentionWorkDialog[open]::backdrop { opacity:1; }
+@starting-style {
+ #retentionWorkDialog[open] { opacity:0; transform:translateY(10px); }
+ #retentionWorkDialog[open]::backdrop { opacity:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+ #retentionWorkDialog, #retentionWorkDialog::backdrop { transition:none; transform:none; }
 }

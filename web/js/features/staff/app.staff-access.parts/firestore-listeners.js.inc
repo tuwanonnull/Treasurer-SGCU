@@ -165,7 +165,7 @@
     }
     if (!getCurrentAuthEmail()) {
       currentPendingApplications = [];
-      approvalBodyEl.innerHTML = `<tr><td colspan="4">กรุณาเข้าสู่ระบบก่อนใช้งานหน้านี้</td></tr>`;
+      approvalBodyEl.innerHTML = `<tr><td colspan="5">กรุณาเข้าสู่ระบบก่อนใช้งานหน้านี้</td></tr>`;
       setMessage(approvalMessageEl, "", "#6b7280");
       return;
     }
@@ -206,7 +206,7 @@
         const msg = code === "unauthenticated"
           ? "กรุณาเข้าสู่ระบบก่อนใช้งานหน้านี้"
           : buildListenerErrorText("ไม่สามารถโหลดคำขอรออนุมัติได้ในขณะนี้", error);
-        approvalBodyEl.innerHTML = `<tr><td colspan="4">${toSafeText(msg)}</td></tr>`;
+        approvalBodyEl.innerHTML = `<tr><td colspan="5">${toSafeText(msg)}</td></tr>`;
         setMessage(approvalMessageEl, msg, "#b91c1c");
       }
     );

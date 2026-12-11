@@ -322,3 +322,52 @@ html[data-theme=dark] #staffAccountReviewDialog .staff-account-more-options .sta
  #staffAccountReviewDialog #staffAccountReviewSave { flex-basis:100%; }
 }
 @media(prefers-reduced-motion:reduce) { .staff-account-more-toggle > span { transition:none; } }
+
+#staffApprovalPendingTable td:is([data-label="ประเภทคำขอ"], [data-label="เวลายื่นคำขอ"]) { text-align:center; }
+@media(max-width:760px) {
+ #staffApprovalPendingTable td:is([data-label="ประเภทคำขอ"], [data-label="เวลายื่นคำขอ"]) { display:grid; grid-template-columns:92px minmax(0,1fr); align-items:center; }
+ #staffApprovalPendingTable td:is([data-label="ประเภทคำขอ"], [data-label="เวลายื่นคำขอ"])::before { text-align:left; }
+ #staffApprovalPendingTable td[data-label="ประเภทคำขอ"] .badge { justify-self:center; }
+}
+
+/* Keep mobile actions visible while the account details scroll. */
+@media(max-width:768px) {
+ #staffAccountReviewDialog { padding:14px 12px max(12px,env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
+ #staffAccountReviewDialog > h2.modal-title { margin-bottom:12px; }
+ #staffAccountReviewDialog > .staff-account-review-content { gap:10px; }
+ #staffAccountReviewDialog .staff-account-summary { gap:8px; }
+ #staffAccountReviewDialog .staff-account-workspace .representative-roster { padding:10px; }
+ #staffAccountReviewDialog .representative-roster-list { display:flex; overflow-x:auto; scroll-snap-type:x proximity; }
+ #staffAccountReviewDialog .representative-person { min-width:0; flex:0 0 170px; scroll-snap-align:start; }
+ #staffAccountReviewDialog .representative-person:only-child { flex:1 1 auto; }
+ #staffAccountReviewDialog .staff-account-selected { padding:12px; gap:12px; }
+ #staffAccountReviewDialog .login-input { font-size:16px; }
+ #staffAccountReviewDialog > .staff-account-actions { flex:0 0 auto; display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; padding:12px 0 0; border-top:1px solid var(--theme-border); }
+ #staffAccountReviewDialog > .staff-account-actions > button { flex:1 1 0; min-width:0; min-height:44px; margin:0; }
+ #staffAccountReviewDialog > .staff-account-actions .staff-account-more-toggle { flex:0 0 44px; width:44px; height:44px; min-height:44px; }
+ #staffAccountReviewDialog > .staff-account-actions:has(.btn-primary:not([hidden])) #staffAccountAddPosition { flex-basis:100%; }
+ #staffAccountReviewDialog > .staff-account-actions #staffAccountReviewSave { flex:1 1 0; }
+}
+@media(max-width:360px) {
+ #staffAccountReviewDialog .staff-account-selected .modal-section-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+}
+
+/* Mobile request cards: identity first, request type and date as compact metadata. */
+@media(max-width:760px) {
+ #staffApprovalPendingTable tr.staff-account-request-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 12px; padding:14px; border:1px solid var(--theme-border); border-radius:16px; background:var(--preview-surface,#fff); margin-bottom:12px; }
+ #staffApprovalPendingTable tr.staff-account-request-row > td { min-width:0; padding:0; border:0; }
+ #staffApprovalPendingTable td[data-label="ผู้ยื่นคำขอ"] { display:block; grid-column:1/-1; text-align:left; overflow-wrap:anywhere; }
+ #staffApprovalPendingTable td[data-label="ผู้ยื่นคำขอ"]::before { display:none; }
+ #staffApprovalPendingTable td[data-label="ผู้ยื่นคำขอ"] > div:first-child { font-weight:600; }
+ #staffApprovalPendingTable td[data-label="ประเภทคำขอ"] { display:flex; grid-column:1/-1; justify-content:flex-start; }
+ #staffApprovalPendingTable td[data-label="ประเภทคำขอ"]::before { display:none; }
+ #staffApprovalPendingTable td[data-label="ตำแหน่งที่ขอ"] { display:block; grid-column:1/-1; padding-top:10px; border-top:1px solid var(--theme-border); text-align:left; }
+ #staffApprovalPendingTable td[data-label="ตำแหน่งที่ขอ"]::before { display:none; }
+ #staffApprovalPendingTable td[data-label="เวลายื่นคำขอ"] { display:block; grid-column:1/-1; font-size:12px; color:var(--theme-text-muted,#64748b); text-align:left; }
+ #staffApprovalPendingTable td[data-label="เวลายื่นคำขอ"]::before { display:inline; content:'ยื่นคำขอ '; margin-right:6px; font-weight:400; }
+ #staffApprovalPendingTable tr.staff-account-request-row > .staff-bulk-select-cell { grid-column:2; grid-row:1; }
+ #staffAccountReviewDialog > .staff-account-actions #staffAccountAddPosition { flex:1 1 0; }
+ #staffAccountReviewDialog .representative-person { padding:10px 12px; border-radius:12px; }
+ #staffAccountReviewDialog .representative-person-name { line-height:1.6; }
+ #staffAccountReviewDialog .staff-account-record-meta { align-items:center; margin-top:6px; }
+}

@@ -24,6 +24,8 @@ try {
  assert.deepEqual((await read('staffProfiles/member@example.com')).allowedPages,[]);
  const notices=await call('member',{action:'notices'});assert.equal(notices.items.length,1);
  const notice=notices.items[0];assert.equal(notice.canApprove,false);
+ for(const [uid,scope,count] of [['member','own',1],['member','review',0],['head68','own',0],['head68','review',1],['head69','review',0],['admin','review',1],['admin','own',0]])assert.equal((await call(uid,{action:'notices',scope})).items.length,count,uid+' '+scope);
+ await assert.rejects(call('member',{action:'notices',scope:'invalid'}),{status:400});
  await call('member',{action:'requestRenewal',noticeId:notice.id});
  await assert.rejects(call('head69',{action:'renew',noticeId:notice.id,expectedExpiresAt:now}),{status:403});
  await call('head68',{action:'renew',noticeId:notice.id,expectedExpiresAt:now});

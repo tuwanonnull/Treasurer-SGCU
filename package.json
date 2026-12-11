@@ -47,7 +47,8 @@
     "preview:acceptance": "npm run build && firebase emulators:exec --only firestore --project demo-budget-meeting --config firebase.acceptance-preview.json \"node tools/preview/serve-acceptance-preview.mjs\"",
     "test:retention": "npm --prefix functions test && node tools/retention/test-ui.mjs",
     "test:retention:emulator": "firebase emulators:exec --only firestore --project demo-retention --config firebase.retention-test.json 'node tools/retention/test-emulator.mjs'",
-    "preview:retention": "firebase emulators:exec --only firestore --project demo-retention-preview --config firebase.retention-test.json 'node tools/retention/serve-preview.mjs'"
+    "preview:retention": "firebase emulators:exec --only firestore --project demo-retention-preview --config firebase.retention-test.json 'node tools/retention/serve-preview.mjs'",
+    "preview:full": "npm run build && node tools/full-preview/prepare.mjs && firebase emulators:exec --only auth,firestore,functions --project demo-sgcu-full --config .local/full-site-preview/firebase.json \"node tools/full-preview/serve.mjs\""
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1"

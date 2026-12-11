@@ -5,6 +5,7 @@ const source=await readFile('web/js/features/staff/app.staff-access.parts/accoun
 const browser=await chromium.launch();
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[];
+ page.setDefaultTimeout(12000);
  page.on('pageerror',error=>errors.push(error.message));
  await page.route('http://localhost:4378/',route=>route.fulfill({contentType:'text/html',body:'<div id="staffApprovalMainPanel"></div><p id="staffApprovalMessage"></p>'}));
  await page.goto('http://localhost:4378/');
@@ -24,7 +25,7 @@ try{
    const revokeApprovedApplication=async(...args)=>{window.reviewCalls.push(['revoke',...args]);return true};
    const updateApprovedPosition=async(...args)=>{window.reviewCalls.push(['edit',...args]);return true};
    const deleteStaffApplication=async(...args)=>{window.reviewCalls.push(['delete',...args]);return true};
-   eval(source+'; window.openProductionReview=()=>openStaffAccountReview(currentPendingApplications[0]);');
+   eval(source+'; window.openProductionReview=()=>openStaffAccountReview(currentPendingApplications[0]);window.openRenewalReview=()=>openStaffAccountReview({id:"renewal-test"});');
   `)(source);window.openProductionReview();
  },source);
  await expect(page.locator('#staffAccountReviewDialog')).toBeVisible();
@@ -40,7 +41,7 @@ try{
  await expect(page.locator('#staffAccountReviewSave')).toBeHidden();
  await expect(page.locator('#staffAccountReviewRevoke')).toBeHidden();
  await expect(page.locator('#staffAccountAddPosition')).toBeVisible();
- assert(await page.locator('#staffAccountAddPosition').evaluate(el=>el.nextElementSibling?.id==='staffAccountReviewMore'));
+ assert(await page.locator('#staffAccountReviewMore').evaluate(el=>el.parentElement.lastElementChild===el));
  await page.locator('#staffAccountReviewPosition').fill('สตาฟที่แก้ไข');
  await expect(page.locator('#staffAccountReviewSave')).toBeVisible();
  await page.locator('#staffAccountReviewPosition').fill('สตาฟ');
@@ -67,6 +68,7 @@ try{
  await mobileContent.hover();await page.mouse.wheel(0,2000);
  await expect.poll(()=>mobileContent.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  await expect(page.locator('#staffAccountAddPosition')).toBeInViewport();
+ assert(await page.locator('#staffAccountReviewMore').evaluate(el=>el.parentElement.parentElement.id==='staffAccountReviewDialog'));
  await mobileContent.evaluate(el=>el.scrollTop=0);
  await page.setViewportSize({width:390,height:844});
  assert(await page.locator('#staffAccountReviewDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
@@ -85,5 +87,40 @@ try{
  await page.locator('#staffAccountReviewSave').click();
  await page.locator('#staffAccountReviewConfirm').click();
  assert.deepEqual(await page.evaluate(()=>reviewCalls.at(-1)),['edit','existing','สตาฟที่แก้ไข']);
+ await page.evaluate(()=>{
+  window.sgcuRetentionReview={rows:[{id:'test',email:'owner@example.com',positionCode:'SGCU68.10.01.04-001',academicYear:'2568',requestedAt:Date.now(),expiresAt:Date.parse('2024-02-29T00:30:00+07:00'),canApprove:true}],renew:async(id,expiry)=>{window.reviewCalls.push(['renew',id,expiry]);}};
+  window.openRenewalReview();
+ });
+ await expect(page.locator('#staffAccountReviewDetailTitle')).toHaveText('คำขอต่ออายุสิทธิ์สตาฟ');
+ await expect(page.locator('#staffAccountReviewDialog > .staff-account-actions > button:not(.staff-account-more-toggle):visible')).toHaveCount(1);
+ await page.locator('#staffAccountReviewMore').click();
+ await expect(page.locator('#staffAccountAddPosition')).toBeVisible();
+ await page.keyboard.press('Escape');
+
+ await expect(page.locator('#staffAccountReviewPosition')).toBeVisible();
+ await expect(page.locator('#staffAccountReviewDialog')).toContainText('28 กุมภาพันธ์ 2568');
+ await expect(page.locator('#staffAccountReviewDialog .representative-person')).toHaveCount(2);
+ await expect(page.locator('#staffAccountReviewDialog [data-assignment-id="existing"]')).toHaveCount(0);
+ await page.locator('#staffAccountReviewDialog [data-assignment-id="request"]').click();
+ await expect(page.locator('#staffAccountReviewPosition')).toBeVisible();
+ await page.locator('#staffAccountReviewDialog [data-assignment-id="renewal-test"]').click();
+ await page.locator('#staffAccountReviewRenew').click();
+ await page.locator('#staffAccountReviewBack').click();
+ await expect(page.locator('#staffAccountReviewPosition')).toBeVisible();
+ await page.locator('#staffAccountReviewRenew').click();
+ await page.locator('#staffAccountReviewConfirm').click();
+ assert.deepEqual(await page.evaluate(()=>reviewCalls.at(-1)),['renew','test',Date.parse('2024-02-29T00:30:00+07:00')]);
+ await page.evaluate(()=>window.openRenewalReview());
+ await page.locator('#staffAccountReviewPosition').fill('ตำแหน่งที่แก้ระหว่างรอต่ออายุ');
+ await expect(page.locator('#staffAccountReviewRenew')).toBeHidden();
+ await page.locator('#staffAccountReviewSave').click();
+ await page.locator('#staffAccountReviewConfirm').click();
+ assert.deepEqual(await page.evaluate(()=>reviewCalls.at(-1)),['edit','existing','ตำแหน่งที่แก้ระหว่างรอต่ออายุ']);
+ await page.evaluate(()=>window.openRenewalReview());
+ await page.locator('#staffAccountReviewMore').click();
+ await page.locator('#staffAccountReviewRevoke').click();
+ await page.locator('#staffAccountReviewConfirm').click();
+ assert.deepEqual((await page.evaluate(()=>reviewCalls.at(-1))).slice(0,3),['revoke','existing','rejected']);
+
  assert.deepEqual(errors,[]);console.log('Production staff review: real view, multiple records, missing year, explicit ID/year/position, confirmation cancellation, server failure and mobile passed');
 }finally{await browser.close()}

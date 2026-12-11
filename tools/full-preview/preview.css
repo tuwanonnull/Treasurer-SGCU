@@ -1,0 +1,8 @@
+#fullPreviewBar { position: relative; z-index: 110; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 12px 20px; border-bottom: 1px solid #f3cddd; background: #fff4fa; color: #831843; font: 12px/1.6 var(--font-body); }
+#fullPreviewBar label { display: flex; align-items: center; gap: 6px; }
+#fullPreviewBar select { font: inherit; max-width: 230px; background: white; color: #422638; border: 1px solid #efbdd2; border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+#fullPreviewStatus { flex: 1; }
+#fullPreviewBar .preview-limit { font-size: 11px; color: #846477; }
+html[data-theme=dark] #fullPreviewBar { background: #2c2029; border-color: #614357; color: #f9bdd7; }
+html[data-theme=dark] #fullPreviewBar select { background: #211c21; color: #eee; border-color: #614357; }
+@media(max-width:600px) { #fullPreviewBar { padding: 10px 12px; gap: 8px; } #fullPreviewBar strong, #fullPreviewStatus { flex-basis: 100%; } #fullPreviewBar select { max-width: 190px; } }

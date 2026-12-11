@@ -336,6 +336,10 @@
     const payload = {
       academicYear:yearInput.value,
       requestType: "staff_application",
+      staffRequestKind: currentAccessProfileEmail===applicantEmail
+        ? (currentAccessProfile?.positions?.length || currentAccessProfile?.positionCode || currentMyApplications.some(item=>item.approvedPositionCode)
+          ? 'additional' : currentMyApplications.length===0 && !currentAccessProfile ? 'first' : 'unknown')
+        : 'unknown',
       applicantUid: (user.uid || "").toString(),
       applicantEmail,
       accountEmail: currentAccountEmail,

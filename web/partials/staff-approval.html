@@ -409,7 +409,7 @@
                 <button id="staffCurrentSelectionToggleBtn" class="btn-ghost staff-selection-mode-btn" type="button" aria-pressed="false" style="display:none;">เลือกหลายรายการ</button>
                 <div class="tabs staff-approval-view-toggle" role="tablist" aria-label="เลือกมุมมองสมาชิกสตาฟ">
                   <button id="staffApprovalShowPendingBtn" type="button" class="tab-btn view-toggle-btn is-active" role="tab" aria-selected="true">
-                    คำขอเข้าร่วม
+                    รายการรออนุมัติ
                   </button>
                   <button id="staffApprovalShowHistoryBtn" type="button" class="tab-btn view-toggle-btn" role="tab" aria-selected="false">
                     สตาฟปัจจุบัน
@@ -433,14 +433,15 @@
                       <th class="staff-bulk-select-cell">
                         <input id="staffApprovalSelectAll" type="checkbox" aria-label="เลือกคำขอทั้งหมดในผลลัพธ์ที่กรอง" />
                       </th>
-                      <th>ผู้สมัคร</th>
+                      <th>ผู้ยื่นคำขอ</th>
+                      <th>ประเภทคำขอ</th>
                       <th>เวลายื่นคำขอ</th>
                       <th>ตำแหน่งที่ขอ</th>
 
                     </tr>
                   </thead>
                   <tbody id="staffApprovalPendingBody">
-                    <tr><td colspan="4">กำลังโหลดข้อมูล...</td></tr>
+                    <tr><td colspan="5">กำลังโหลดข้อมูล...</td></tr>
                   </tbody>
                 </table>
               </div>

@@ -23,7 +23,9 @@
   const historyDates = {normal:{from:'',to:''},staff:{from:'',to:''}};
   const inHistory = () => workTab === 'history';
   const canStaff = () => role !== 'user';
-  const visibleRows = () => (inHistory() ? historyState.rows : rows).filter(row => row.mode === mode && (mode !== 'staff' || role !== 'meeting' || row.service === 'meeting'));
+  const currentRows = () => [...rows, ...(window.sgcuRetentionWork?.rows || [])];
+  const allowedServices = () => [...(window.sgcuWorkAllowedServices || []), ...(currentRows().some(row => row.retentionNoticeId && row.mode === 'staff') ? ['staff'] : [])];
+  const visibleRows = () => (inHistory() ? historyState.rows : currentRows()).filter(row => row.mode === mode && (mode !== 'staff' || role !== 'meeting' || row.service === 'meeting'));
   const isDue = row => row.bucket !== 'done' && row.due !== null && row.due <= 3;
   const matchesBucket = (row, bucket) => bucket === 'all' || (bucket === 'due' ? isDue(row) : row.bucket === bucket);
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -49,14 +51,14 @@
       const selected = button.dataset.workTab === workTab;
       button.classList.toggle('is-active', selected); button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
     });
-    if (live && mode === 'staff' && filter.service !== 'all' && !(window.sgcuWorkAllowedServices || []).includes(filter.service)) filter.service = 'all';
+    if (live && mode === 'staff' && filter.service !== 'all' && !allowedServices().includes(filter.service)) filter.service = 'all';
     if ((live || mode === 'staff') && filter.bucket === 'done') filter.bucket = 'all';
     for (const option of $('status-filter').options) {
       const available = history ? ['all','done','rejected','cancelled'].includes(option.value) : !['done','rejected','cancelled'].includes(option.value);
       option.hidden = option.disabled = !available;
     }
     window.sgcuWorkShell.render(mode, role, section);
-    const staffCount = rows.filter(row => row.mode === 'staff' && row.bucket === 'action' && (role !== 'meeting' || row.service === 'meeting')).length;
+    const staffCount = currentRows().filter(row => row.mode === 'staff' && row.bucket === 'action' && (role !== 'meeting' || row.service === 'meeting')).length;
     $('staff-count').textContent = staffCount > 99 ? '99+' : String(staffCount);
     $('staff-count').hidden = !staffCount;
     $('staff-count').classList.add('staff-menu-count');
@@ -75,7 +77,7 @@
       button.classList.toggle('scope-pill-active', button.dataset.bucket === filter.bucket);
     });
     for (const option of $('service-filter').options) {
-      option.hidden = option.disabled = (!live && ['temporary','representative'].includes(option.value)) || (live && mode === 'normal' && option.value === 'representative') || mode === 'staff' && (live ? option.value !== 'all' && !(window.sgcuWorkAllowedServices || []).includes(option.value) : role === 'meeting' && !['all', 'meeting'].includes(option.value));
+      option.hidden = option.disabled = (!live && ['temporary','representative'].includes(option.value)) || (live && mode === 'normal' && option.value === 'representative') || mode === 'staff' && (live ? option.value !== 'all' && !allowedServices().includes(option.value) : role === 'meeting' && !['all', 'meeting'].includes(option.value));
     }
     $('work-search').placeholder = history ? 'เลขคำขอหรือรหัสโครงการแบบตรงตัว' : 'ชื่อรายการ เลขคำขอ หรือหน่วยงาน';
     if (history) { renderHistory(); return; }
@@ -103,7 +105,7 @@
   }
   function renderHistory() {
     const filter = historyFilters[mode];
-    if (mode === 'staff' && filter.service !== 'all' && !(window.sgcuWorkAllowedServices || []).includes(filter.service)) filter.service = 'all';
+    if (mode === 'staff' && filter.service !== 'all' && !allowedServices().includes(filter.service)) filter.service = 'all';
     $('service-filter').value = filter.service;
     $('status-filter').value = filter.status;
     $('work-search').value = historyQueries[mode];
@@ -206,6 +208,7 @@
   function showDetails(id) {
     const row = visibleRows().find(item => item.id === id);
     if (!row) return;
+    if (row.retentionNoticeId) { window.sgcuRetentionWork?.open(row.retentionNoticeId, row.mode); return; }
     selectedId = id;
     const action = window.sgcuWorkAction?.(row);
     $('work-next-action').hidden = !action;
@@ -342,5 +345,6 @@
     const box = event.target.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeDetails();
   });
+  window.addEventListener('sgcu:retention-work-updated', () => render());
   render();
 })();

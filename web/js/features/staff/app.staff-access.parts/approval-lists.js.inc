@@ -44,6 +44,8 @@
         if (match?.[1]) codes.add(normalizeCode2(match[1]));
       });
     }
+    const positionCodeMatch = (item.approvedPositionCode || "").match(/\.10\.(\d{2})\./);
+    if (positionCodeMatch) codes.add(normalizeCode2(positionCodeMatch[1]));
     return Array.from(codes);
   };
 
@@ -258,20 +260,39 @@
     });
   };
 
+  const renewalApplications = () => (window.sgcuRetentionReview?.rows || []).map(item => {
+    const original=currentApprovedHistory.find(entry=>entry.approvedPositionCode===item.positionCode&&normalizeAccountEmail(entry.applicantEmail)===normalizeAccountEmail(item.email));
+    return ({
+    id: `renewal-${item.id}`, renewalId: item.id, applicantEmail: item.email,
+    applicantName: original?.applicantName||item.email, academicYear: item.academicYear,
+    requestedPosition: original?.approvedPosition||original?.requestedPosition||item.positionCode, approvedPositionCode: item.positionCode,
+    createdAt: new Date(typeof item.requestedAt === 'number' ? item.requestedAt : (item.requestedAt._seconds ?? item.requestedAt.seconds) * 1000)
+  });});
+  window.addEventListener('sgcu:retention-review-updated', () => renderApprovalRows());
+
+  const staffRequestTypeLabel = item => {
+    if(item.renewalId)return 'ต่ออายุสิทธิ์';
+    if(item.staffRequestKind==='first')return 'สมัครครั้งแรก';
+    if(item.staffRequestKind==='additional')return 'เพิ่มตำแหน่ง';
+    const prior=currentApprovedHistory.some(entry=>
+      normalizeAccountEmail(entry.applicantEmail)===normalizeAccountEmail(item.applicantEmail) &&
+      getStaffApprovalItemTime(entry)>0 && getStaffApprovalItemTime(entry)<getStaffApprovalItemTime(item));
+    return prior?'เพิ่มตำแหน่ง':'สมัครสตาฟ';
+  };
   const renderApprovalRows = () => {
     if (!approvalBodyEl || !approvalCaptionEl) return;
 
     try {
-      const filteredApplications = filterAndSortStaffApprovalItems(currentPendingApplications, false);
+      const filteredApplications = filterAndSortStaffApprovalItems([...currentPendingApplications, ...renewalApplications()], false);
       const validPendingIds = new Set(currentPendingApplications.map((item) => (item.id || "").toString()).filter(Boolean));
       Array.from(selectedPendingApplicationIds).forEach((id) => {
         if (!validPendingIds.has(id)) selectedPendingApplicationIds.delete(id);
       });
-      visiblePendingApplicationIds = filteredApplications.map((item) => (item.id || "").toString()).filter(Boolean);
-      approvalCaptionEl.textContent = `แสดงผล ${filteredApplications.length} จาก ${currentPendingApplications.length} รายการ`;
+      visiblePendingApplicationIds = filteredApplications.filter(item => !item.renewalId).map((item) => (item.id || "").toString()).filter(Boolean);
+      approvalCaptionEl.textContent = `แสดงผล ${filteredApplications.length} จาก ${currentPendingApplications.length + renewalApplications().length} รายการ`;
       setMessage(approvalMessageEl, "", "#6b7280");
       if (!filteredApplications.length) {
-        approvalBodyEl.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState(currentPendingApplications.length ? "ไม่พบรายการที่ตรงกับตัวกรอง" : "ไม่มีคำขอที่รออนุมัติ", "ตรวจสอบตัวกรองที่เลือก หรือกลับมาดูเมื่อมีรายการใหม่")}</td></tr>`;
+        approvalBodyEl.innerHTML = `<tr><td colspan="5" class="list-empty-cell">${renderListEmptyState((currentPendingApplications.length + renewalApplications().length) ? "ไม่พบรายการที่ตรงกับตัวกรอง" : "ไม่มีคำขอที่รออนุมัติ", "ตรวจสอบตัวกรองที่เลือก หรือกลับมาดูเมื่อมีรายการใหม่")}</td></tr>`;
         syncPendingBulkSelectionUi();
         refreshSummaryCounts();
         syncApprovalPanelCaption();
@@ -290,18 +311,19 @@
           const requestedPosition = (item.requestedPosition || "").toString();
           return `
             <tr class="staff-account-request-row" tabindex="0"
-              data-application-id="${toSafeText(id)}"
+              ${item.renewalId ? `data-renewal-id="${toSafeText(item.renewalId)}"` : `data-application-id="${toSafeText(id)}"`}
               data-applicant-email="${toSafeText(applicantEmail)}"
               data-applicant-name="${toSafeText(applicantName)}"
               data-applicant-nick="${toSafeText(applicantNick)}"
             >
               <td class="staff-bulk-select-cell" data-label="เลือก">
-                <input class="staff-approval-row-select" type="checkbox" data-application-id="${toSafeText(id)}" aria-label="เลือกคำขอของ ${toSafeText(applicantName)}" ${selectedPendingApplicationIds.has(id) ? "checked" : ""} />
+                ${item.renewalId ? '<span aria-label="พิจารณาต่ออายุทีละรายการ">—</span>' : `<input class="staff-approval-row-select" type="checkbox" data-application-id="${toSafeText(id)}" aria-label="เลือกคำขอของ ${toSafeText(applicantName)}" ${selectedPendingApplicationIds.has(id) ? "checked" : ""} />`}
               </td>
-              <td data-label="ผู้สมัคร">
+              <td data-label="ผู้ยื่นคำขอ">
                 <div>${toSafeText(applicantName)}</div>
-                <div class="section-text-sm">${toSafeText(applicantEmail || "-")}</div>
+                ${applicantName.toLowerCase()!==applicantEmail ? `<div class="section-text-sm">${toSafeText(applicantEmail || "-")}</div>` : ''}
               </td>
+              <td data-label="ประเภทคำขอ"><span class="badge badge-${item.renewalId ? 'reviewing' : 'pending'}">${toSafeText(staffRequestTypeLabel(item))}</span></td>
               <td data-label="เวลายื่นคำขอ">${toSafeText(createdAtText)}</td>
               <td data-label="ตำแหน่งที่ขอ"><div class="staff-request-position"><div class="staff-request-position-name">${toSafeText(requestedPosition || "ยังไม่ระบุ")}</div><div class="section-text-sm staff-request-position-year">ปีการศึกษา ${toSafeText(item.academicYear || "ยังไม่ระบุ")}</div></div></td>
             </tr>
@@ -313,7 +335,7 @@
       syncApprovalPanelCaption();
     } catch (error) {
       console.error("renderApprovalRows failed - app.staff-access.js:2991", error);
-      approvalBodyEl.innerHTML = `<tr><td colspan="4">แสดงผลคำขอไม่สำเร็จ: ${toSafeText(error?.message || "unknown")}</td></tr>`;
+      approvalBodyEl.innerHTML = `<tr><td colspan="5">แสดงผลคำขอไม่สำเร็จ: ${toSafeText(error?.message || "unknown")}</td></tr>`;
       setMessage(approvalMessageEl, "แสดงผลคำขอไม่สำเร็จ กรุณาลองใหม่", "#b91c1c");
     }
   };
