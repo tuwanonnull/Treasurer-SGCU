@@ -1295,6 +1295,21 @@
 .consent-document p { margin: 0 0 6px; }
 .consent-document .consent-list { margin-inline-start: 24px; line-height: 1.4; }
 .consent-document li { margin-bottom: 3px; }
+@media screen {
+  html[data-theme="dark"] #globalConsentModal .consent-list {
+    color: var(--preview-muted, #b8b8b8);
+  }
+  html[data-theme="dark"] #globalConsentModal .consent-scroll-button {
+    color: var(--preview-accent, #f9a8d4);
+    border-color: var(--preview-border, #404040);
+  }
+  html[data-theme="dark"] #globalConsentModal .consent-document th {
+    box-shadow: none;
+  }
+  html[data-theme="dark"] #globalConsentModal .consent-document tbody tr:hover {
+    background: var(--preview-surface, #222222);
+  }
+}
 .consent-document table {
   width: 100%;
   border-collapse: separate;
