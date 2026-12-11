@@ -271,6 +271,7 @@ export const dispatchMeetingPush = onRequest({ ...pushHttpOptions, secrets: [vap
 export const sendMeetingReminders = onSchedule({
   schedule: "every 5 minutes",
   timeZone: "Asia/Bangkok",
+  memory: "512MiB",
   secrets: [vapidPrivateKey],
   retryCount: 1
 }, async () => {

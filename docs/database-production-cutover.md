@@ -64,3 +64,15 @@ Production copy plan `48585bf6848479b040f50b82a1a58e72d1b1891e39065ebf69c5fbd94f
 หลักฐานตรวจรับใน private run folder: `frozen/restore-result.json`, `frozen/off-device-backup.json`, `frozen/copy-result.json`, `stage-grouped-result.json`, `staged-smoke.json`, `open-grouped-result.json`, `open-smoke.json`, `schedulers-resume-result.json`, `cutover-summary-result.json` และ `legacy-cleanup-review.json`
 
 การสร้าง commit ใหม่เปลี่ยนเฉพาะ version badge ใน index.html และ build-info.json ได้ เครื่องมือตรวจ published candidate แยกจาก candidate ที่ control ผูกอยู่ โดยเทียบทุก artifact และอนุญาตเฉพาะ metadata สองส่วนนี้ ก่อนเทียบเว็บจริงกับ published candidate แบบตรงไฟล์ จึงไม่ต้องเปลี่ยน releaseDigest ของ copy กลางทาง
+
+## การตรวจหลังเปิดใช้งานและแก้หน่วยความจำ — 11 ธันวาคม 2569
+
+ตรวจข้อมูลเต็มชุดเสร็จเวลา 10:55 น. (Bangkok): legacy 8,743 เอกสารยังมีเนื้อหาและ updateTime ตรง frozen snapshot ทั้งหมด, missing parents เดิมครบ ไม่มีรายการเพิ่ม/หาย/เปลี่ยน ฝั่ง grouped มีเอกสารธุรกิจ 8,755 รายการ: คงเดิม 8,616, เปลี่ยน 127, เพิ่ม 12, ไม่พบรายการที่ย้ายมาแล้วหาย การอ่านขณะเปิดระบบเป็นการสังเกตหลายเวลา ไม่ใช่ snapshot เดียว จึงไม่บังคับให้ข้อมูลใหม่เท่ากับสำเนาตอนย้าย ตรวจฟิลด์ที่เปลี่ยนแล้วอยู่ในงานซิงก์ staff accounts, onboarding และ analytics ส่วน root collections มี 7 หมวดใหม่กับ 44 roots เดิม ไม่มี root นอกแผน
+
+พบ `sendMeetingReminders` ล้มซ้ำด้วย OOM: หน่วยความจำใช้งานเกิน 256 MiB จึงเพิ่มเฉพาะ memory เป็น 512 MiB ผ่าน Cloud Functions v2 PATCH และระบุ CPU เดิม 1 vCPU เพื่อไม่ให้ API คำนวณค่าเริ่มต้นใหม่ คง concurrency, timeout, secrets, environment, Scheduler และ code เดิม เปรียบเทียบเนื้อหาไฟล์ใน pinned source archives ก่อน/หลังครบ 57 ไฟล์ตรงกัน แม้ API สร้าง build และ source generation ใหม่ ตั้ง `memory: "512MiB"` ใน source เพื่อให้การ deploy ครั้งถัดไปคงค่านี้ด้วย
+
+หลักฐานอยู่ใน private `audits/`: ผลตรวจข้อมูลเต็มชุด, `grouped-change-details.json`, `meeting-memory-before.json`, `meeting-memory-after.json`, `meeting-source-comparison.json` และ logs ของ Scheduler ห้ามนำ capture ที่มี environment หรือข้อมูลผู้ใช้เข้า Git baseline ตอน cutover ยังคงเดิม; การตรวจหลังแก้ต้องยอมรับเฉพาะ resource patch ที่มีหลักฐานนี้ ไม่เปลี่ยน digest ของ copy plan/control ย้อนหลัง
+
+ข้อมูล legacy ยังไม่ถูกลบและไม่พร้อม cleanup ก่อนครบระยะ 14 วัน สำเนานอกเครื่องยังอยู่ใน pinned generation และ bucket ปิด public; รอบนี้ตรวจ metadata ของ object โดยไม่ได้ดาวน์โหลด archive สำรองข้อมูลทั้งชุดซ้ำ
+
+ยืนยันรอบ Scheduler ปกติวันที่ 11 ธันวาคม 2569 เวลา 11:01 น. (Bangkok) บน revision `sendmeetingreminders-00004-sug` ทำงานจบและได้ HTTP 200: ตรวจ pending 28 และ approved 444 รายการ ไม่มี auto-approval หรือ push ที่ส่งสำเร็จในรอบนี้ ไม่ได้เรียก handler เพื่อทดสอบเอง ผลนี้ยืนยันการจบงานหลังแก้ OOM ไม่ใช่การรับรองการส่ง push ถึงอุปกรณ์ ชุดทดสอบ Functions ผ่าน 88/ข้าม 1 และ `npm run check` ผ่าน
