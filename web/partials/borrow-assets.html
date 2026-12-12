@@ -39,7 +39,6 @@
                         <select id="borrowProjectName" class="login-input" required>
                           <option value="" selected disabled>เลือกประเภทองค์กร</option>
                         </select>
-                        <input id="borrowProjectNameOther" class="login-input" type="text" placeholder="ระบุประเภทองค์กร" aria-label="ระบุประเภทองค์กร" style="display:none" />
                       </div>
                       <div class="borrow-form-field borrow-context-year">
                         <span class="login-label">ปีการศึกษา</span>
@@ -76,11 +75,10 @@
 
                     <div class="borrow-form-field">
                       <label class="login-label" for="borrowProjectDept">หน่วยงาน <span class="borrow-required" aria-hidden="true">*</span></label>
-                      <select id="borrowProjectDept" class="login-input" required aria-describedby="borrowDeptHint">
+                      <select id="borrowProjectDept" class="login-input" required>
                         <option value="">เลือกประเภทองค์กรก่อน</option>
                       </select>
-                      <input id="borrowProjectDeptOther" class="login-input" type="text" maxlength="200" placeholder="เช่น ฝ่ายกิจกรรม ฝ่ายสถานที่" aria-describedby="borrowDeptHint" style="display:none" disabled />
-                      <p id="borrowDeptHint" class="section-text-sm">เลือกประเภทองค์กรเพื่อระบุหน่วยงานที่รับผิดชอบ</p>
+                      <input id="borrowProjectDeptOther" class="login-input" type="text" maxlength="200" placeholder="เช่น ฝ่ายกิจกรรม ฝ่ายสถานที่" style="display:none" disabled />
                     </div>
                     <div class="borrow-context-purpose borrow-form-field">
                       <label class="login-label" for="borrowProjectDetail">รายละเอียดการใช้งาน <span class="borrow-required" aria-hidden="true">*</span></label>
@@ -97,7 +95,7 @@
                       <span>รหัสพัสดุ</span>
                       <span>ชื่อพัสดุ</span>
                       <span>จำนวน</span>
-                      <span>จัดการ</span>
+                      <span></span>
                     </div>
                     <div id="borrowAssetList" class="borrow-asset-list is-quick-horizontal">
                       <div class="borrow-asset-row" data-asset-row>
@@ -136,14 +134,14 @@
                               inputmode="numeric"
                               min="1"
                               step="1"
-                              placeholder="จำนวนที่ต้องการยืม"
+                              placeholder="จำนวน" aria-label="จำนวนที่ต้องการยืม"
                               data-asset-field="qty"
                               required
                             />
                           </div>
                         </div>
                         <div class="borrow-asset-row-actions">
-                          <button class="btn-ghost borrow-asset-remove" type="button" data-asset-remove hidden>ลบรายการ</button>
+                          <button class="modal-close borrow-asset-remove" type="button" data-asset-remove title="ลบรายการ" aria-label="ลบรายการ"><span aria-hidden="true">×</span></button>
                         </div>
                       </div>
                     </div>
@@ -175,20 +173,19 @@
                   </section>
 
                   <div class="borrow-submit-actions">
-                    <button id="borrowRequestSubmitBtn" class="btn-primary" type="button">ส่งคำขอ</button>
-                    <button id="borrowRequestClearBtn" class="btn-ghost borrow-clear-form-btn" type="button">
-                      ล้างการกรอก
-                    </button>
-                    <!-- Temporarily removed LINE OA contact button. Restore when contact is available.
                     <a
                       class="btn-ghost borrow-line-contact-link"
+                      hidden
                       href="https://line.me/R/ti/p/@982vawfo"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       ติดต่อ LINE OA
                     </a>
-                    -->
+                    <button id="borrowRequestClearBtn" class="btn-ghost borrow-clear-form-btn" type="button">
+                      ล้างการกรอก
+                    </button>
+                    <button id="borrowRequestSubmitBtn" class="btn-primary" type="button">ส่งคำขอ</button>
                   </div>
                 </div>
               </div>

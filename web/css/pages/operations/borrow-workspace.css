@@ -94,21 +94,25 @@
 }
 
 .borrow-asset-remove {
-  border-color: #fecaca;
-  color: #b91c1c;
-  background: #fff;
-  font-weight: 600;
-}
-
-.borrow-asset-remove:hover {
-  border-color: #fca5a5;
-  background: #fee2e2;
-  box-shadow: 0 8px 18px rgba(239, 68, 68, 0.18);
-}
-
-.borrow-asset-remove:active {
-  transform: translateY(0);
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   box-shadow: none;
+}
+
+.borrow-asset-remove:focus-visible {
+  outline: 2px solid var(--theme-pink-500);
+  outline-offset: 2px;
+}
+
+.borrow-asset-remove:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .borrow-form-field {

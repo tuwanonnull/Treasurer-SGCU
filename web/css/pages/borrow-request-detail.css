@@ -1,0 +1,124 @@
+/* Borrowing detail: the same quiet surfaces and hierarchy as project details. */
+#borrowRequestDetailModal {
+  --borrow-detail-dialog: #fff;
+  --borrow-detail-ink: #1f2937;
+  --borrow-detail-muted: #64748b;
+  --borrow-detail-surface: #f8fafc;
+  --borrow-detail-border: #e5e7eb;
+  --borrow-detail-accent: var(--theme-pink-700, #9d174d);
+}
+html[data-theme="dark"] #borrowRequestDetailModal {
+  --borrow-detail-dialog: var(--preview-surface);
+  --borrow-detail-ink: var(--preview-text);
+  --borrow-detail-muted: var(--preview-muted);
+  --borrow-detail-surface: var(--preview-raised);
+  --borrow-detail-border: var(--preview-border);
+  --borrow-detail-accent: var(--preview-accent);
+}
+#borrowRequestDetailModal .modal-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  max-height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+}
+html body #borrowRequestDetailModal .modal-header {
+  padding: 20px 24px 12px;
+  margin: 0;
+  border: 0;
+  align-items: center;
+}
+#borrowRequestDetailModal .modal-title { font-size: 19px; line-height: 1.5; }
+#borrowRequestDetailModal .borrow-detail-eyebrow { color: var(--borrow-detail-muted); font-size: 11px; margin-bottom: 3px; }
+#borrowRequestDetailModal .borrow-request-detail-body {
+  padding: 4px 24px 22px;
+  margin: 0;
+  max-height: none;
+  color: var(--borrow-detail-ink);
+  overflow-x: hidden;
+}
+#borrowRequestDetailModal .borrow-request-detail-shell { gap: 20px; min-width: 0; }
+#borrowRequestDetailModal .borrow-detail-label { display: block; color: var(--borrow-detail-muted); font-size: 12px; line-height: 1.6; }
+#borrowRequestDetailModal .borrow-detail-overview { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+#borrowRequestDetailModal .borrow-detail-request-no { display: block; margin-top: 3px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+#borrowRequestDetailModal .borrow-detail-dates { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; padding: 16px 20px; border-radius: 12px; background: var(--borrow-detail-surface); }
+#borrowRequestDetailModal .borrow-detail-dates strong { display: block; font-size: 15px; font-weight: 600; margin-top: 4px; }
+#borrowRequestDetailModal .borrow-detail-date-arrow { color: var(--borrow-detail-muted); font-size: 20px; }
+#borrowRequestDetailModal .borrow-detail-info { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+#borrowRequestDetailModal .borrow-detail-info-group { min-width: 0; }
+#borrowRequestDetailModal h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; line-height: 1.6; color: var(--borrow-detail-ink); }
+#borrowRequestDetailModal .borrow-detail-person { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#borrowRequestDetailModal :is(.borrow-detail-person, .borrow-detail-organization) { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+#borrowRequestDetailModal .borrow-detail-info-group p { margin: 5px 0 0; font-size: 12px; line-height: 1.7; color: var(--borrow-detail-muted); overflow-wrap: anywhere; }
+#borrowRequestDetailModal :is(.borrow-detail-purpose, .borrow-detail-note) p { margin: 0; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+#borrowRequestDetailModal .borrow-detail-note { padding: 12px 16px; border-radius: 10px; background: var(--borrow-detail-surface); border-left: 3px solid var(--borrow-detail-accent); }
+#borrowRequestDetailModal .borrow-detail-note h3 { margin-bottom: 4px; }
+#borrowRequestDetailModal :is(.borrow-detail-original-date, .borrow-detail-updated) { margin: 0; font-size: 11px; color: var(--borrow-detail-muted); }
+#borrowRequestDetailModal .borrow-detail-original-date { margin-top: -12px; }
+#borrowRequestDetailModal .borrow-detail-updated { text-align: right; }
+#borrowRequestDetailModal .borrow-request-detail-section { border: 0; padding: 0; border-radius: 0; background: transparent; }
+#borrowRequestDetailModal .borrow-detail-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+#borrowRequestDetailModal .borrow-request-assets-wrap { border-color: var(--borrow-detail-border); border-radius: 12px; }
+#borrowRequestDetailModal .borrow-request-assets-table td { padding: 12px; }
+#borrowRequestDetailModal .borrow-request-detail-controls { gap: 12px; }
+#borrowRequestDetailModal .borrow-request-detail-actions button { min-height: 38px; }
+#borrowRequestDetailModal .borrow-detail-quantity-unit { display: none; }
+@media (max-width: 600px) {
+  #borrowRequestDetailModal .modal-dialog { width: calc(100vw - 20px); max-height: 92dvh; border-radius: 16px; }
+  html body #borrowRequestDetailModal .modal-header { padding: 14px 16px 10px; }
+  #borrowRequestDetailModal .modal-title { font-size: 16px; }
+  #borrowRequestDetailModal .borrow-request-detail-body { padding: 2px 16px 16px; max-height: none; }
+  #borrowRequestDetailModal .borrow-request-detail-shell { gap: 18px; }
+  #borrowRequestDetailModal .borrow-detail-info { grid-template-columns: 1fr; gap: 18px; }
+  #borrowRequestDetailModal .borrow-detail-dates { gap: 8px; padding: 12px; }
+  #borrowRequestDetailModal .borrow-detail-dates strong { font-size: 13px; }
+  #borrowRequestDetailModal .borrow-detail-date-arrow { font-size: 16px; }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px;
+    box-shadow: none;
+    border-color: var(--borrow-detail-border);
+  }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody td { display: block; padding: 0; border: 0; min-width: 0; }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody td::before { display: none; }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody td:is([data-label="#"], [data-label="หน่วย"]) { display: none; }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody td[data-label="รายการ"] { grid-area: 1 / 1; width: auto; align-self: end; font-size: 13px; }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody td[data-label="รหัส"] { grid-area: 2 / 1; font-size: 11px; color: var(--borrow-detail-muted); }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody td[data-label="จำนวน"] { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  #borrowRequestDetailModal .borrow-detail-quantity { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  #borrowRequestDetailModal .borrow-detail-quantity-unit { display: inline; font-size: 12px; font-weight: 400; color: var(--borrow-detail-muted); }
+  #borrowRequestDetailModal .borrow-request-assets-table tbody td[colspan] { grid-column: 1 / -1; }
+  #borrowRequestDetailModal .borrow-request-asset-qty-input { width: 56px; min-height: 44px; font-size: 16px; text-align: center; }
+  #borrowRequestDetailModal .borrow-request-detail-schedule-row { grid-template-columns: 1fr; }
+  #borrowRequestDetailModal .borrow-request-detail-actions button { width: 100%; min-height: 44px; }
+}
+
+/* Keep staff decisions beside the request instead of extending a long document. */
+html body #borrowRequestDetailModal .modal-dialog { background: var(--borrow-detail-dialog); }
+#borrowRequestDetailModal .borrow-detail-main { display: grid; gap: 18px; min-width: 0; }
+#borrowRequestDetailModal.is-staff-detail .modal-dialog { width: min(1040px, calc(100vw - 32px)); max-width: 1040px; }
+#borrowRequestDetailModal.is-staff-detail .borrow-request-detail-shell { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 20px 24px; }
+#borrowRequestDetailModal.is-staff-detail .borrow-detail-dates { display: none; }
+#borrowRequestDetailModal.is-staff-detail .borrow-detail-original-date { margin-top: 0; }
+#borrowRequestDetailModal .borrow-detail-staff-panel { position: sticky; top: 0; min-width: 0; padding: 18px; border-radius: 12px; background: var(--borrow-detail-surface); }
+#borrowRequestDetailModal .borrow-detail-staff-panel h3 { margin-bottom: 4px; }
+#borrowRequestDetailModal .borrow-detail-staff-caption { margin: 0 0 16px; color: var(--borrow-detail-muted); font-size: 12px; line-height: 1.7; }
+#borrowRequestDetailModal .borrow-detail-staff-panel .borrow-request-detail-schedule-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#borrowRequestDetailModal .borrow-detail-staff-panel .login-label { margin-bottom: 0; color: var(--borrow-detail-muted); font-size: 12px; }
+#borrowRequestDetailModal .borrow-detail-staff-panel :is(.login-input, .staff-status-select) { min-width: 0; width: 100%; box-sizing: border-box; min-height: 40px; font-size: 13px; }
+#borrowRequestDetailModal .borrow-detail-staff-panel input[type="date"] { appearance: none; min-inline-size: 0; }
+#borrowRequestDetailModal .borrow-detail-staff-panel .borrow-request-detail-note { min-height: 72px; }
+#borrowRequestDetailModal .borrow-detail-staff-panel .borrow-request-detail-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+#borrowRequestDetailModal .borrow-detail-staff-panel #borrowRequestDetailStatusMessage:empty { display: none; }
+#borrowRequestDetailModal .borrow-detail-staff-panel #borrowRequestDetailApplyStatus { width: 100%; margin: 0; box-shadow: none; }
+#borrowRequestDetailModal .borrow-detail-updated { grid-column: 1 / -1; }
+@media (max-width: 840px) {
+  #borrowRequestDetailModal.is-staff-detail .modal-dialog { width: min(600px, calc(100vw - 20px)); }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-detail-shell { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  #borrowRequestDetailModal .borrow-detail-staff-panel { position: static; padding: 14px; }
+  #borrowRequestDetailModal .borrow-detail-staff-panel :is(.login-input, .staff-status-select) { min-height: 44px; font-size: 16px; }
+}

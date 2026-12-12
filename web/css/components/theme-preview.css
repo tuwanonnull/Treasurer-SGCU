@@ -571,44 +571,6 @@
   html[data-theme="dark"] body #projectModal .project-document-collapse:is(:hover, :focus-visible) { color: var(--preview-accent); }
 }
 
-/* A consistent close control, independent of the original × / ✕ font glyph. */
-@media screen {
-  html[data-theme="dark"] body :is(.modal-close, .person-modal-close, .receipt-dialog-close, #organizationCatalogEditorClose)[type="button"] {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    color: var(--preview-muted);
-    box-shadow: none;
-    font-size: 0;
-    line-height: 1;
-  }
-  html[data-theme="dark"] body :is(.modal-close, .person-modal-close, .receipt-dialog-close, #organizationCatalogEditorClose)[type="button"] > * { display: none; }
-  html[data-theme="dark"] body :is(.modal-close, .person-modal-close, .receipt-dialog-close, #organizationCatalogEditorClose)[type="button"]::before {
-    content: "";
-    width: 16px;
-    height: 16px;
-    background: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 6 12 12M18 6 6 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-  html[data-theme="dark"] body :is(.modal-close, .person-modal-close, .receipt-dialog-close, #organizationCatalogEditorClose)[type="button"]:is(:hover, :focus-visible) {
-    color: var(--preview-accent);
-  }
-}
-@media screen and (max-width: 840px) {
-  html[data-theme="dark"] body :is(.modal-close, .person-modal-close, .receipt-dialog-close, #organizationCatalogEditorClose)[type="button"] {
-    width: 44px;
-    height: 44px;
-    flex-basis: 44px;
-  }
-}
-
 /* Mobile navigation keeps one continuous surface beneath the moving indicator. */
 @media screen {
   html[data-theme="dark"] body .mobile-bottom-nav {

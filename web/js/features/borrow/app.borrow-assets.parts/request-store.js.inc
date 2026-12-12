@@ -429,7 +429,6 @@
       }
       try {
         borrowRequestForm.reset();
-        toggleBorrowProjectNameOther();
         renderManagedBorrowProjects();
         resetAssetRows();
         setBorrowMessage(successMessage, "#15803d");

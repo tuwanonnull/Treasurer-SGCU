@@ -1,0 +1,54 @@
+/* Shared project-detail close control. Important visual properties intentionally
+   supersede older per-dialog rules, including dynamically rendered dialogs. */
+@media screen {
+  :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"] {
+    --close-color: #6b7280;
+    --close-hover-color: var(--theme-pink-700, #be185d);
+    --close-target-size: 36px;
+    appearance: none;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box;
+    width: var(--close-target-size) !important;
+    min-width: var(--close-target-size) !important;
+    height: var(--close-target-size) !important;
+    min-height: var(--close-target-size) !important;
+    flex: 0 0 var(--close-target-size) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--close-color) !important;
+    box-shadow: none !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    cursor: pointer;
+    transform: none !important;
+  }
+  :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"] > * { display: none !important; }
+  :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"]::before {
+    content: "" !important;
+    display: block !important;
+    width: 16px !important;
+    height: 16px !important;
+    flex: 0 0 16px !important;
+    background: currentColor !important;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 6 12 12M18 6 6 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  }
+  :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"]:is(:hover, :focus-visible) { color: var(--close-hover-color) !important; }
+  :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"]:focus-visible {
+    outline: 2px solid var(--close-hover-color) !important;
+    outline-offset: 2px !important;
+  }
+  :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"][hidden] { display: none !important; }
+  html[data-theme="dark"] :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"] {
+    --close-color: var(--preview-muted, #aaa);
+    --close-hover-color: var(--preview-accent, #f9a8d4);
+  }
+  .modal-close.borrow-asset-remove[type="button"] { --close-target-size: 36px; }
+}
+@media screen and (max-width: 840px) {
+  :is(.modal-close, .person-modal-close, .receipt-dialog-close, .mobile-filter-close)[type="button"] { --close-target-size: 44px; }
+  .modal-close.borrow-asset-remove[type="button"] { --close-target-size: 48px; }
+}

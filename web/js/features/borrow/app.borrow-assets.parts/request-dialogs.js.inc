@@ -306,11 +306,12 @@
     modal.className = "modal";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "borrowRequestDetailTitle");
     modal.setAttribute("aria-hidden", "true");
     modal.innerHTML = `
       <div class="modal-dialog">
         <div class="modal-header">
-          <div id="borrowRequestDetailTitle" class="modal-title">รายละเอียดคำขอยืมพัสดุ</div>
+          <div><div class="borrow-detail-eyebrow">ยืม–คืนพัสดุ</div><div id="borrowRequestDetailTitle" class="modal-title">รายละเอียดคำขอยืมพัสดุ</div></div>
           <button id="borrowRequestDetailClose" class="modal-close" type="button" aria-label="ปิด">×</button>
         </div>
         <div id="borrowRequestDetailBody" class="modal-body borrow-request-detail-body"></div>
@@ -344,11 +345,8 @@
       })
       : "-";
     const assets = Array.isArray(item.assets) ? item.assets : [];
-    const assetsCount = assets.reduce((sum, asset) => {
-      const qty = Number(asset?.qty || 0);
-      return sum + (Number.isFinite(qty) ? qty : 0);
-    }, 0);
     const canManageStatus = ensureStaffPermission(true);
+    borrowDetailModalEl.classList.toggle("is-staff-detail", canManageStatus);
     const assetsRows = assets.length
       ? assets.map((asset, index) => {
         const qtyNum = Number(asset.qty || 0);
@@ -358,7 +356,7 @@
             <td data-label="#">${index + 1}</td>
             <td data-label="รหัส">${safeEscape(asset.code || "-")}</td>
             <td data-label="รายการ">${safeEscape(asset.name || "-")}</td>
-            <td data-label="จำนวน">${canManageStatus
+            <td data-label="จำนวน"><div class="borrow-detail-quantity">${canManageStatus
               ? `<input
                   class="borrow-request-asset-qty-input"
                   type="number"
@@ -370,7 +368,7 @@
                   aria-label="จำนวน ${safeEscape(asset.name || asset.code || `รายการที่ ${index + 1}`)}"
                 />`
               : safeEscape(qtyText)
-            }</td>
+            }<span class="borrow-detail-quantity-unit">${safeEscape(asset.unit || "-")}</span></div></td>
             <td data-label="หน่วย">${safeEscape(asset.unit || "-")}</td>
           </tr>
         `;
@@ -385,56 +383,43 @@
     const requesterEmailMeta = (item.requesterEmail || "").toString().trim();
     const contactMeta = [item.phone, item.lineId ? `Line: ${item.lineId}` : ""].filter(Boolean).join(" • ");
     const academicYearMeta = item.academicYear ? `ปีการศึกษา ${item.academicYear}` : "";
-    const projectMeta = [academicYearMeta, item.projectName, item.projectDept, item.borrowProjectName].filter(Boolean).join(" • ");
     const activityMeta = (item.projectDetail || "").toString().trim();
     const originalPickupDate = (item.originalPickupDate || "").toString().trim();
     const hasChangedPickupDate = !!originalPickupDate && originalPickupDate !== item.pickupDate;
     borrowDetailBodyEl.innerHTML = `
       <div class="borrow-request-detail-shell">
-        <div class="borrow-request-detail-hero">
-          <div class="borrow-request-detail-hero-main">
-            <div class="borrow-request-detail-hero-label">ผู้ยื่นคำขอ</div>
-            <div class="borrow-request-detail-hero-name borrow-requester-identity"><span>${safeEscape(fullName)}</span>${item.requesterSnapshot ? `<span class="borrow-requester-type-badge is-${safeEscape(item.requesterSnapshot.profileType)}">${safeEscape(requesterSnapshots.label(item.requesterSnapshot.profileType, item.requesterSnapshot))}</span>` : ""}</div>
-            ${requesterEmailMeta ? `<div class="borrow-request-detail-hero-meta">อีเมล: ${safeEscape(requesterEmailMeta)}</div>` : ""}
-            ${studentMeta ? `<div class="borrow-request-detail-hero-meta">${safeEscape(studentMeta)}</div>` : ""}
-            ${projectMeta ? `<div class="borrow-request-detail-hero-meta">${safeEscape(projectMeta)}</div>` : ""}
-            ${activityMeta ? `<div class="borrow-request-detail-hero-meta">${safeEscape(activityMeta)}</div>` : ""}
-            ${contactMeta ? `<div class="borrow-request-detail-hero-meta">${safeEscape(contactMeta)}</div>` : ""}
-          </div>
-          <div class="borrow-request-detail-hero-side">
-            <div class="borrow-request-detail-hero-label">สถานะปัจจุบัน</div>
-            <div class="borrow-request-detail-hero-badge">${statusBadge(item.status)}</div>
-          </div>
+        <div class="borrow-detail-main">
+        <div class="borrow-detail-overview">
+          <div><span class="borrow-detail-label">เลขที่คำขอ</span><strong class="borrow-detail-request-no">${safeEscape(item.requestNo || item.id || "-")}</strong></div>
+          <div class="borrow-detail-status">${statusBadge(item.status)}</div>
         </div>
-
-        <div class="borrow-request-detail-summary">
-          <div class="borrow-request-summary-card">
-            <div class="borrow-request-summary-label">เลขที่คำขอ</div>
-            <div class="borrow-request-summary-value borrow-request-code">${safeEscape(item.requestNo || item.id || "-")}</div>
-          </div>
-          <div class="borrow-request-summary-card">
-            <div class="borrow-request-summary-label">ช่วงยืม</div>
-            <div class="borrow-request-summary-value">${safeEscape(formatDateRange(item.pickupDate, item.returnDate))}</div>
-          </div>
-          <div class="borrow-request-summary-card">
-            <div class="borrow-request-summary-label">จำนวนที่ขอ</div>
-            <div class="borrow-request-summary-value">${safeEscape(String(assetsCount))} ชิ้น</div>
-          </div>
-          <div class="borrow-request-summary-card">
-            <div class="borrow-request-summary-label">วันที่อัปเดตล่าสุด</div>
-            <div class="borrow-request-summary-value">${safeEscape(updatedDateText)}</div>
-          </div>
+        <div class="borrow-detail-dates">
+          <div><span class="borrow-detail-label">วันรับพัสดุ</span><strong>${safeEscape(formatDate(item.pickupDate))}</strong></div>
+          <span class="borrow-detail-date-arrow" aria-hidden="true">→</span>
+          <div><span class="borrow-detail-label">วันคืนพัสดุ</span><strong>${safeEscape(formatDate(item.returnDate))}</strong></div>
         </div>
-
-        <div class="borrow-request-detail-grid">
-          <div class="borrow-request-detail-item borrow-request-detail-item-full"><span class="borrow-request-detail-label">หมายเหตุ Staff</span><span class="borrow-request-detail-value">${safeEscape(item.staffNote || "ยังไม่มีหมายเหตุ")}</span></div>
-          ${hasChangedPickupDate
-            ? `<div class="borrow-request-detail-item"><span class="borrow-request-detail-label">วันรับที่ผู้ขอเลือกเดิม</span><span class="borrow-request-detail-value">${safeEscape(formatDate(originalPickupDate))}</span></div>`
-            : ""}
+        ${hasChangedPickupDate ? `<p class="borrow-detail-original-date">เปลี่ยนวันรับจาก ${safeEscape(formatDate(originalPickupDate))}</p>` : ""}
+        <div class="borrow-detail-info">
+          <section class="borrow-detail-info-group">
+            <h3>ผู้ยื่นคำขอ</h3>
+            <div class="borrow-detail-person">${safeEscape(fullName)}${item.requesterSnapshot ? `<span class="borrow-requester-type-badge is-${safeEscape(item.requesterSnapshot.profileType)}">${safeEscape(requesterSnapshots.label(item.requesterSnapshot.profileType, item.requesterSnapshot))}</span>` : ""}</div>
+            ${studentMeta ? `<p>${safeEscape(studentMeta)}</p>` : ""}
+            ${requesterEmailMeta ? `<p>${safeEscape(requesterEmailMeta)}</p>` : ""}
+            ${contactMeta ? `<p>${safeEscape(contactMeta)}</p>` : ""}
+          </section>
+          <section class="borrow-detail-info-group">
+            <h3>องค์กรและโครงการ</h3>
+            <div class="borrow-detail-organization">${safeEscape(item.projectDept || item.projectName || "-")}</div>
+            ${item.projectDept && item.projectName ? `<p>${safeEscape(item.projectName)}</p>` : ""}
+            ${item.borrowProjectName ? `<p>${safeEscape(item.borrowProjectName)}</p>` : ""}
+            ${academicYearMeta ? `<p>${safeEscape(academicYearMeta)}</p>` : ""}
+          </section>
         </div>
+        ${activityMeta ? `<section class="borrow-detail-purpose"><h3>รายละเอียดการใช้งาน</h3><p>${safeEscape(activityMeta)}</p></section>` : ""}
+        ${item.staffNote ? `<aside class="borrow-detail-note"><h3>หมายเหตุจากเจ้าหน้าที่</h3><p>${safeEscape(item.staffNote)}</p></aside>` : ""}
 
         <div class="borrow-request-detail-section">
-          <div class="borrow-request-detail-section-title">รายการพัสดุ</div>
+          <div class="borrow-detail-section-heading"><h3 class="borrow-request-detail-section-title">รายการพัสดุ</h3><span class="borrow-detail-label">${assets.length} รายการ</span></div>
           <div class="borrow-request-assets-wrap">
             <table class="borrow-request-assets-table">
               <thead>
@@ -453,10 +438,12 @@
           </div>
         </div>
 
+        </div>
         ${canManageStatus
           ? `
-            <div class="borrow-request-detail-section">
-              <div class="borrow-request-detail-section-title">ปรับสถานะและวันนัดรับ</div>
+            <section class="borrow-detail-staff-panel" aria-labelledby="borrowDetailStaffHeading">
+              <h3 id="borrowDetailStaffHeading">ดำเนินการคำขอ</h3>
+              <p class="borrow-detail-staff-caption">ตรวจสอบจำนวนพัสดุและกำหนดวันรับ–คืนก่อนบันทึก</p>
               <div class="borrow-request-detail-controls">
                   <div class="borrow-request-detail-schedule-row">
                     <div class="borrow-form-field">
@@ -495,12 +482,15 @@
                       </select>
                     </div>
                   </div>
-	                  <textarea
+                  <div class="borrow-form-field">
+                  <label class="login-label" for="borrowRequestDetailNoteInput">หมายเหตุถึงผู้ยืม</label>
+                  <textarea
                     id="borrowRequestDetailNoteInput"
                     class="login-input borrow-request-detail-note"
-                    rows="3"
-                  placeholder="หมายเหตุสำหรับผู้ขอ (ถ้ามี)"
+                    rows="2"
+                    placeholder="ระบุเพิ่มเติม (ถ้ามี)"
                   >${safeEscape(item.staffNote || "")}</textarea>
+                  </div>
                 <div class="borrow-request-detail-actions">
                   <span
                     id="borrowRequestDetailStatusMessage"
@@ -518,10 +508,11 @@
                   </button>
                 </div>
               </div>
-            </div>
+            </section>
           `
           : ""
         }
+        <p class="borrow-detail-updated">อัปเดตล่าสุด ${safeEscape(updatedDateText)}</p>
       </div>
     `;
   };

@@ -218,7 +218,7 @@
     const deptOptions = selectedOrg === EXTERNAL_ORG_FILTER_VALUE
       ? [
         ...getRequestOnlyValues("projectDept", (item) => isExternalBorrowRequest(item, masterOrgTypeSet)),
-        ...getRequestOnlyValues("projectName", (item) => isExternalBorrowRequest(item, masterOrgTypeSet))
+        ...getRequestOnlyValues("projectName", (item) => isExternalBorrowRequest(item, masterOrgTypeSet) && item.projectName !== EXTERNAL_ORG_LABEL)
       ]
       : [
         ...collectBorrowOrgNameOptions(selectedOrg),

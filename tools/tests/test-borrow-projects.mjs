@@ -227,7 +227,7 @@ assert.equal(validations, validationsBeforeDeptRequest + 1, 'SGCU department-onl
 console.log('Optional SGCU project and department mode switching tests passed.');
 
 vm.runInContext('globalThis.deptLabel = getBorrowDeptLabel;', deptContext);
-for (const [type, label] of [['องค์การบริหารสโมสรนิสิต', 'ฝ่าย'], ['สภานิสิต', 'ฝ่าย'], ['ชมรมฝ่ายกีฬา', 'ชมรม'], ['ชมรมฝ่ายวิชาการ', 'ชมรม'], ['__other__', 'หน่วยงาน']]) {
+for (const [type, label] of [['องค์การบริหารสโมสรนิสิต', 'ฝ่าย'], ['สภานิสิต', 'ฝ่าย'], ['ชมรมฝ่ายกีฬา', 'ชมรม'], ['ชมรมฝ่ายวิชาการ', 'ชมรม'], ['__other__', 'องค์กร / หน่วยงาน']]) {
   deptContext.borrowProjectName.value = type;
   assert.equal(deptContext.deptLabel(), label);
 }

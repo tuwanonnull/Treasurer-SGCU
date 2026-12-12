@@ -65,13 +65,13 @@
 
 /* Borrower context: organization, optional project, responsible department. */
 .page-view[data-page="borrow-assets"] .borrow-request-context {
-  gap: 20px;
-  padding: 22px;
+  gap: 12px;
+  padding: 16px;
 }
 .borrow-context-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px;
+  gap: 12px;
   align-items: start;
 }
 .borrow-context-year { min-width: 110px; }
@@ -105,26 +105,23 @@
 .borrow-selected-project {
   display: grid;
   gap: 6px;
-  padding-top: 14px;
-  border-top: 1px solid #e2e8f0;
+  padding-top: 0;
 }
 .borrow-selected-project[hidden] { display: none; }
 .borrow-selected-project-label { font-size: 12px; color: #64748b; }
 .borrow-selected-project-name { font-weight: 600; color: #1e293b; line-height: 1.6; overflow-wrap: anywhere; }
 .borrow-project-window { margin: 0; color: #475569; font-size: 13px; line-height: 1.6; }
 .borrow-request-context .section-text-sm { margin: 0; color: #64748b; line-height: 1.6; }
-.borrow-context-purpose { padding-top: 18px; border-top: 1px solid #e2e8f0; }
+.borrow-context-purpose { padding-top: 0; }
 .borrow-request-context .login-input:focus-visible { outline: 3px solid #fbcfe8; outline-offset: 2px; }
 @media (max-width: 600px) {
-  .page-view[data-page="borrow-assets"] .borrow-request-context { padding: 16px; gap: 18px; }
+  .page-view[data-page="borrow-assets"] .borrow-request-context { padding: 12px; gap: 12px; }
   .borrow-context-top { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .borrow-context-year { display: flex; align-items: center; gap: 10px; }
   .borrow-year-value { padding: 0; }
   .borrow-project-choice { padding: 14px; }
   .borrow-request-context select.login-input, .borrow-request-context input.login-input { min-height: 46px; }
 }
-.borrow-request-context .borrow-detail-section-title { font-size: 16px; }
-.borrow-request-context .borrow-detail-section-caption { font-size: 13px; line-height: 1.6; }
 .borrow-context-year #borrowAcademicYearDisplay { background: transparent; color: #475569; }
 @media (max-width: 600px) {
   .borrow-request-context .borrow-context-year { flex-direction: row; justify-content: flex-start; align-items: center; }
@@ -133,10 +130,10 @@
 }
 
 /* Explicit borrowing mode selection. */
-.borrow-project-choice { background: #fff; padding: 20px; border-color: #e8dce3; gap: 18px; }
+.borrow-project-choice { background: #fff; padding: 14px; border-color: #e8dce3; gap: 12px; }
 .borrow-mode-picker { border: 0; margin: 0; padding: 0; min-width: 0; }
 .borrow-mode-picker legend { padding: 0; font-size: 15px; font-weight: 700; color: #334155; }
-.borrow-mode-intro { margin: 5px 0 14px; color: #64748b; font-size: 13px; }
+.borrow-mode-intro { margin: 4px 0 10px; color: #64748b; font-size: 13px; }
 .borrow-mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .borrow-mode-option {
   display: flex;
@@ -157,11 +154,11 @@
 .borrow-mode-option-copy strong { font-size: 14px; color: #334155; line-height: 1.5; }
 .borrow-mode-option-copy > span { font-size: 12px; color: #64748b; line-height: 1.6; }
 .borrow-mode-option:has(input:checked) strong { color: #9d174d; }
-.borrow-project-selector { border-top: 1px solid #e2e8f0; padding-top: 18px; }
+.borrow-project-selector { padding-top: 0; }
 #borrowProjectSelector[hidden] { display: none; }
 @media (max-width: 600px) {
   .borrow-mode-options { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .borrow-project-choice { padding: 16px; }
+  .borrow-project-choice { padding: 12px; }
   .borrow-mode-option { padding: 14px; min-height: 78px; }
 }
 @media (prefers-reduced-motion: reduce) { .borrow-mode-option { transition: none; } }

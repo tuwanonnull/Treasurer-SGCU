@@ -173,16 +173,6 @@
       .sort((a, b) => compareBorrowOrgNameByCode(a, b, codeByName));
   };
 
-  const toggleBorrowProjectNameOther = () => {
-    if (!borrowProjectNameOther || !borrowProjectName) return;
-    const showOther = borrowProjectName.value === OTHER_ORG_VALUE;
-    borrowProjectNameOther.style.display = showOther ? "" : "none";
-    borrowProjectNameOther.required = showOther;
-    if (!showOther) {
-      borrowProjectNameOther.value = "";
-    }
-  };
-
   const populateBorrowProjectTypeOptions = () => {
     if (!(borrowProjectName instanceof HTMLSelectElement)) return;
     const currentValue = borrowProjectName.value;
@@ -213,18 +203,17 @@
       const hasCurrent = Array.from(borrowProjectName.options).some((opt) => opt.value === currentValue);
       if (hasCurrent) {
         borrowProjectName.value = currentValue;
-      } else if (borrowProjectNameOther && currentValue !== OTHER_ORG_VALUE) {
+      } else if (currentValue !== OTHER_ORG_VALUE) {
         borrowProjectName.value = OTHER_ORG_VALUE;
-        borrowProjectNameOther.value = currentValue;
+        if (borrowProjectDeptOther && !borrowProjectDeptOther.value) borrowProjectDeptOther.value = currentValue;
       }
     }
-    toggleBorrowProjectNameOther();
   };
 
   const getBorrowProjectNameValueForSubmit = () => {
     const selected = (borrowProjectName?.value || "").toString().trim();
     if (selected === OTHER_ORG_VALUE) {
-      return (borrowProjectNameOther?.value || "").toString().trim();
+      return EXTERNAL_ORG_LABEL;
     }
     return selected;
   };
@@ -235,6 +224,7 @@
 
   const getBorrowDeptLabel = () => {
     const type = borrowProjectName?.value || "";
+    if (type === OTHER_ORG_VALUE) return "องค์กร / หน่วยงาน";
     if (type.includes("ชมรม")) return "ชมรม";
     if (type.includes("องค์การบริหาร") || type.includes("สภานิสิต")) return "ฝ่าย";
     return "หน่วยงาน";
@@ -258,10 +248,6 @@
       label.innerHTML = `${deptLabel} <span class="borrow-required" aria-hidden="true">*</span>`;
     }
     borrowProjectDeptOther.placeholder = `กรอกชื่อ${deptLabel}ที่รับผิดชอบ`;
-    const hint = document.getElementById("borrowDeptHint");
-    if (hint) hint.textContent = manual
-      ? `กรอกชื่อ${deptLabel}ที่รับผิดชอบการยืมครั้งนี้`
-      : selectedType ? `เลือก${deptLabel}ที่รับผิดชอบการยืมจากรายการ` : "กรุณาเลือกประเภทองค์กรด้านบนก่อน";
     if (manual) return;
     const names = selectedType ? collectBorrowOrgNameOptions(selectedType) : [];
     borrowProjectDept.innerHTML = `<option value="">${selectedType ? `เลือก${deptLabel}` : "เลือกประเภทองค์กรก่อน"}</option>` +

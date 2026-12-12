@@ -1,3 +1,4 @@
+@import url("./close-controls.css");
 /* The preview controls share the main site's pink palette and rounded surfaces. */
 .receipt-toolbar, .receipt-print-dialog {
   --receipt-pink: #be185d;

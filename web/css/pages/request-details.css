@@ -1447,3 +1447,5 @@
   font-size: 90%;
   padding: 0.45rem 0.9rem;
 }
+
+@import url("./borrow-request-detail.css");

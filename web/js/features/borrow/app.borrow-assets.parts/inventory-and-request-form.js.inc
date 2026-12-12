@@ -240,6 +240,26 @@
     });
   };
 
+  const animateBorrowAssetRow = (row, removing = false) => {
+    if (!row.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+    const style = getComputedStyle(row);
+    const full = {
+      opacity: 1, transform: "translateY(0)",
+      height: `${row.getBoundingClientRect().height}px`,
+      paddingTop: style.paddingTop, paddingBottom: style.paddingBottom,
+      borderTopWidth: style.borderTopWidth, borderBottomWidth: style.borderBottomWidth,
+      marginBottom: "0px", overflow: "hidden", boxSizing: "border-box", minHeight: "0px"
+    };
+    const collapsed = {
+      ...full, opacity: 0, transform: "translateY(-6px)", height: "0px",
+      paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", borderBottomWidth: "0px",
+      marginBottom: `-${parseFloat(getComputedStyle(borrowAssetList).rowGap) || 0}px`
+    };
+    return row.animate(removing ? [full, collapsed] : [collapsed, full], {
+      duration: removing ? 160 : 200, easing: "ease-out"
+    }).finished.catch(() => {});
+  };
+
   const bindRow = (row) => {
     const codeInput = row.querySelector('[data-asset-field="code"]');
     const nameInput = row.querySelector('[data-asset-field="name"]');
@@ -298,10 +318,21 @@
     }
 
     if (removeBtn) {
-      removeBtn.addEventListener("click", () => {
+      removeBtn.addEventListener("click", async () => {
+        if (removeBtn.disabled) return;
         const rows = borrowAssetList.querySelectorAll("[data-asset-row]");
-        if (rows.length <= 1) return;
-        row.remove();
+        if (rows.length <= 1) {
+          resetAssetRows();
+          codeInput.focus();
+          return;
+        }
+        removeBtn.disabled = true;
+        await animateBorrowAssetRow(row, true);
+        if (row.isConnected) {
+          if (borrowAssetList.querySelectorAll("[data-asset-row]").length > 1) row.remove();
+          else resetAssetRows();
+        }
+        removeBtn.disabled = false;
       });
     }
   };
@@ -319,7 +350,7 @@
     const warning = firstRow.querySelector("[data-asset-warning]");
     if (warning) warning.hidden = true;
     const removeBtn = firstRow.querySelector("[data-asset-remove]");
-    if (removeBtn) removeBtn.hidden = true;
+    if (removeBtn) removeBtn.hidden = false;
     const codeInput = firstRow.querySelector('[data-asset-field="code"]');
     if (codeInput) codeInput.dispatchEvent(new Event("input"));
   };
@@ -328,7 +359,6 @@
     if (!borrowRequestForm) return;
     borrowRequestForm.reset();
     populateBorrowProjectTypeOptions();
-    toggleBorrowProjectNameOther();
     renderManagedBorrowProjects();
     resetAssetRows();
     setBorrowMessage("ล้างข้อมูลที่กรอกแล้ว", "#374151");

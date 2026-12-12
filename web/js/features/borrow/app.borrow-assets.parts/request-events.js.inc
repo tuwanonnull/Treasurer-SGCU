@@ -15,7 +15,6 @@
         const projectMode = document.getElementById("borrowModeProject");
         if (departmentMode) departmentMode.checked = true;
         if (projectMode) projectMode.checked = false;
-        toggleBorrowProjectNameOther();
         renderManagedBorrowProjects();
       });
       borrowProjectName.addEventListener("focus", () => {
@@ -41,9 +40,10 @@
       const warning = newRow.querySelector("[data-asset-warning]");
       if (warning) warning.hidden = true;
       const removeBtn = newRow.querySelector("[data-asset-remove]");
-      if (removeBtn) removeBtn.hidden = false;
+      if (removeBtn) { removeBtn.hidden = false; removeBtn.disabled = false; }
       borrowAssetList.appendChild(newRow);
       bindRow(newRow);
+      void animateBorrowAssetRow(newRow);
     });
 
     if (borrowSubmitBtn) {

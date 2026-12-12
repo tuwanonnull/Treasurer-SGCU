@@ -21,7 +21,6 @@ function initBorrowAssetsApp() {
 
 
   const borrowProjectName = document.getElementById("borrowProjectName");
-  const borrowProjectNameOther = document.getElementById("borrowProjectNameOther");
   const borrowProjectDept = document.getElementById("borrowProjectDept");
   const borrowProjectDeptOther = document.getElementById("borrowProjectDeptOther");
   const borrowProjectDetail = document.getElementById("borrowProjectDetail");
