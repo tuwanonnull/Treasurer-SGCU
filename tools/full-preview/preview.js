@@ -12,7 +12,14 @@
    status.textContent='กำลังสลับบัญชีทดสอบ…';await wait(()=>window.sgcuAuth?.signInWithEmailAndPassword);
    const a=window.sgcuAuth;await a.signOut(a.auth);
    if(role.value!=='guest'){
-    const account=accounts[role.value];await a.signInWithEmailAndPassword(a.auth,account.email,account.password);
+    const account=accounts[role.value];
+    // Skip the consent prompt only for isolated demo accounts in the local preview.
+    if (!['127.0.0.1','localhost'].includes(location.hostname) || !a.auth.app.options.projectId.startsWith('demo-')) throw Error('ต้องใช้ระบบจำลองในเครื่องเท่านั้น');
+    for (const subject of [`uid:${account.uid}`,`email:${account.email}`]) {
+      sessionStorage.setItem(`globalServiceConsent-v4-privacy-v4:${subject}`,'accepted');
+      localStorage.setItem(`globalServiceConsent-persistent-v4-privacy-v4:${subject}`,'accepted');
+    }
+    await a.signInWithEmailAndPassword(a.auth,account.email,account.password);
     await wait(()=>window.sgcuLoginProfileState?.authEmail===account.email&&window.sgcuLoginProfileState?.isComplete&&!window.sgcuLoginProfileState?.isLoading);
     if(['admin','head68','head69','member'].includes(role.value))await wait(()=>window.sgcuCurrentUserHasStaffAccess===true);
    }

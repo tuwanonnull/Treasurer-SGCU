@@ -4,7 +4,7 @@
 
 Run `npm run preview:full`, then open http://127.0.0.1:4298/#account-work.
 
-The preview serves the current built website, including all 29 page views, production navigation and role guards. The top bar selects a demo account or page; selecting a page switches between normal and staff mode as needed. The original consent screen remains available.
+The preview serves the current built website, including all 29 page views, production navigation and role guards. The top bar selects a demo account or page; selecting a page switches between normal and staff mode as needed. Local demo accounts skip the terms/privacy prompt using preview-origin browser storage; the original documents remain available through the account link. Production consent checks are unchanged.
 
 Local services are isolated under `demo-sgcu-full`: Auth 9120, Firestore 8320, Functions 5020, website 4298. These ports must be free. Preparation copies the current rules and HTTP function modules into `.local/full-site-preview`; no scheduled jobs run. A restart seeds fresh fictional accounts and records. Nothing is deployed.
 

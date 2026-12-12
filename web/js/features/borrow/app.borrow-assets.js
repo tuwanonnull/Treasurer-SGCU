@@ -1,5 +1,6 @@
 /* Borrow assets: request flow + assets tables + staff approval queue */
 function initBorrowAssetsApp() {
+  /* @include ../../core/app.requester-snapshot.js.inc */
   if (window.__sgcuBorrowAssetsInitialized) return;
   window.__sgcuBorrowAssetsInitialized = true;
   const borrowAssetList = document.getElementById("borrowAssetList");

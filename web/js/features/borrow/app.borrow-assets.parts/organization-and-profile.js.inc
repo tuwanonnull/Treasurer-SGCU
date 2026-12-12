@@ -573,6 +573,7 @@
     if (!profile || typeof profile !== "object") return;
     const snapshotProfile = normalizeBorrowProfileAcademicSnapshot(profile);
     activeBorrowProfile = {
+      profileType: snapshotProfile.profileType || "student",
       firstName: (snapshotProfile.firstName || "").toString().trim(),
       lastName: (snapshotProfile.lastName || "").toString().trim(),
       nickname: (snapshotProfile.nickname || "").toString().trim(),
@@ -582,7 +583,12 @@
       phone: (snapshotProfile.phone || "").toString().trim(),
       lineId: (snapshotProfile.lineId || "").toString().trim()
     };
-    const fullName = [activeBorrowProfile.firstName, activeBorrowProfile.lastName].filter(Boolean).join(" ");
+    const type = requesterSnapshots.currentType(activeBorrowProfile, window.sgcuAuth?.auth?.currentUser || {email:currentUserEmail});
+    for (const el of [borrowProfileStudentIdEl, borrowProfileFacultyYearEl]) {
+      const field = el?.closest('.borrow-form-field');
+      if (field) field.hidden = type !== 'student';
+    }
+    const fullName = [activeBorrowProfile.firstName, activeBorrowProfile.lastName].filter(Boolean).join(" ") + ` · ${requesterSnapshots.label(type, {isAlumni:isAlumniChulaEmail(currentUserEmail)})}`;
     setBorrowProfileText(borrowProfileFullNameEl, fullName);
     setBorrowProfileText(borrowProfileNicknameEl, activeBorrowProfile.nickname);
     setBorrowProfileText(borrowProfileStudentIdEl, formatStudentId(activeBorrowProfile.studentId));

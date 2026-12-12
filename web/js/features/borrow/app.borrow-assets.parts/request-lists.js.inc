@@ -237,7 +237,7 @@
         </header>
         <div class="borrow-staff-card-main">
           <div class="borrow-queue-label">ผู้ขอ / หน่วยงาน</div>
-          <div class="borrow-staff-card-name">${safeEscape(fullName)}</div>
+          <div class="borrow-staff-card-name borrow-requester-identity"><span>${safeEscape(fullName)}</span>${item.requesterSnapshot ? `<span class="borrow-requester-type-badge is-${safeEscape(item.requesterSnapshot.profileType)}">${safeEscape(requesterSnapshots.label(item.requesterSnapshot.profileType, item.requesterSnapshot))}</span>` : ""}</div>
           ${orgMeta ? `<div class="borrow-staff-card-meta">${safeEscape(orgMeta)}</div>` : ""}
           ${item.borrowProjectName ? `<div class="borrow-queue-project"><span>โครงการ</span>${safeEscape(item.borrowProjectName)}</div>` : ""}
           ${contactMeta ? `<div class="borrow-staff-card-contact">${safeEscape(contactMeta)}</div>` : ""}

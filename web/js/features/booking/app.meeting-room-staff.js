@@ -1,5 +1,6 @@
 /* Meeting room booking staff approval (Firestore shared data) */
 function initMeetingRoomStaffApproval() {
+  /* @include ../../core/app.requester-snapshot.js.inc */
   if (window.__meetingRoomStaffInitDone) return true;
   const queueBody = document.getElementById("meetingRoomStaffQueueBody");
   const approvedCountEl = document.getElementById("meetingRoomApprovedCount");
@@ -233,27 +234,20 @@ function initMeetingRoomStaffApproval() {
     const text = (value || "").toString().trim().toLowerCase();
     if (text === "affairs" || text === "staff" || text === "personnel" || text === "บุคลากร") return "affairs";
     if (text === "student" || text === "นิสิต") return "student";
+    if (text === "admin" || text === "temporary") return text;
     return "";
   };
-  const getRequesterProfileTypeLabel = (value = "") => {
-    const type = normalizeRequesterProfileType(value);
-    if (type === "affairs") return "บุคลากร";
-    if (type === "student") return "นิสิต";
-    return "";
+  const getRequesterProfileTypeLabel = (value = "", snapshot = null) => {
+    return requesterSnapshots.label(normalizeRequesterProfileType(value), snapshot);
   };
   const deriveRequesterProfileType = (item = {}) => {
-    const explicitType = normalizeRequesterProfileType(item.requesterProfileType || item.profileType);
+    const explicitType = normalizeRequesterProfileType(requesterSnapshots.read(item.requesterSnapshot)?.profileType || item.requesterProfileType || item.profileType);
     if (explicitType) return explicitType;
-    const email = (item.requesterEmail || item.email || "").toString().trim().toLowerCase();
-    if (!email) return "";
-    const domain = email.split("@")[1] || "";
-    if (domain.startsWith("student.") || domain.includes(".student.")) return "student";
-    if (domain === "chula.ac.th" || domain.endsWith(".chula.ac.th")) return "affairs";
     return "";
   };
   const formatRequesterDisplay = (item = {}) => {
     const requester = (item.requester || "").toString().trim() || "-";
-    const label = getRequesterProfileTypeLabel(deriveRequesterProfileType(item));
+    const label = getRequesterProfileTypeLabel(deriveRequesterProfileType(item), item.requesterSnapshot);
     return requester !== "-" && label ? `${requester} (${label})` : requester;
   };
   // Hide the legacy status marker in UI/export text; retain raw values for writes.
@@ -563,6 +557,7 @@ function initMeetingRoomStaffApproval() {
         ["วันที่", formatDate(booking.date)],
         ["เวลา", `${booking.startTime || "-"} - ${booking.endTime || "-"}`],
         ["ผู้ขอ", formatRequesterDisplay(booking)],
+        ["อีเมล", booking.requesterEmail || "-"],
         ["ข้อมูลติดต่อ", contactText],
         ["วัตถุประสงค์", booking.purpose || "-"],
         ["สถานะ", statusText(booking.status)]
@@ -671,7 +666,7 @@ function initMeetingRoomStaffApproval() {
   };
 
   const mapSnapshotDoc = (docItem) => {
-    const data = docItem.data() || {};
+    const data = requesterSnapshots.bookingData(docItem.data() || {});
     const roomId = data.roomId || "";
     const normalizedDbStatus = normalizeStatus(data.status);
     const derivedStatus =
@@ -680,6 +675,7 @@ function initMeetingRoomStaffApproval() {
         : normalizedDbStatus;
     return {
       id: docItem.id,
+      requesterSnapshot: requesterSnapshots.read(data.requesterSnapshot),
       roomId,
       roomDisplay: normalizeRoomDisplay(roomId, data.roomName),
       roomName: data.roomName || "",
@@ -1386,12 +1382,12 @@ function initMeetingRoomStaffApproval() {
         (snapshot) => {
           const loaded = snapshot.docs
             .map((docItem) => {
-              const data = docItem.data() || {};
+              const data = requesterSnapshots.bookingData(docItem.data() || {});
               const name = (data.name || "").toString().trim();
               if (!name) return null;
               return {
                 id: docItem.id,
-                name,
+      requesterSnapshot: requesterSnapshots.read(data.requesterSnapshot),                name,
                 bookingAccess: normalizeRoomBookingAccess(data.bookingAccess),
                 isDefault: false
               };
@@ -1456,12 +1452,12 @@ function initMeetingRoomStaffApproval() {
         (snapshot) => {
           customHolidays = snapshot.docs
             .map((docItem) => {
-              const data = docItem.data() || {};
+              const data = requesterSnapshots.bookingData(docItem.data() || {});
               const date = (data.date || "").toString().trim();
               if (!date) return null;
               return {
                 id: docItem.id,
-                date,
+      requesterSnapshot: requesterSnapshots.read(data.requesterSnapshot),                date,
                 name: (data.name || "วันหยุด").toString().trim() || "วันหยุด"
               };
             })
@@ -2237,7 +2233,7 @@ function initMeetingRoomStaffApproval() {
           .map((booking) => {
             const requester = (booking.requester || "").toString().trim() || "-";
             const requesterProfileType = deriveRequesterProfileType(booking);
-            const requesterType = getRequesterProfileTypeLabel(requesterProfileType);
+            const requesterType = getRequesterProfileTypeLabel(requesterProfileType, booking.requesterSnapshot);
             const roomName = normalizeRoomDisplay(booking.roomId, booking.roomName);
             const dateText = formatDate(booking.date);
             const timeText = `${booking.startTime || "-"} - ${booking.endTime || "-"}`;

@@ -1,5 +1,6 @@
 /* Meeting room booking (Firestore shared data) */
 function initMeetingRoomBookingApp() {
+  /* @include ../../core/app.requester-snapshot.js.inc */
   if (window.__sgcuMeetingRoomBookingInitialized) return;
   window.__sgcuMeetingRoomBookingInitialized = true;
   const form = document.getElementById("meetingRoomBookingForm");
@@ -166,13 +167,11 @@ function initMeetingRoomBookingApp() {
     const text = (value || "").toString().trim().toLowerCase();
     if (text === "affairs" || text === "staff" || text === "personnel" || text === "บุคลากร") return "affairs";
     if (text === "student" || text === "นิสิต") return "student";
+    if (text === "admin" || text === "temporary") return text;
     return "";
   };
-  const getRequesterProfileTypeLabel = (value = "") => {
-    const type = normalizeRequesterProfileType(value);
-    if (type === "affairs") return "บุคลากร";
-    if (type === "student") return "นิสิต";
-    return "";
+  const getRequesterProfileTypeLabel = (value = "", snapshot = null) => {
+    return requesterSnapshots.label(normalizeRequesterProfileType(value), snapshot);
   };
   const getRequesterYearAtBooking = (profile = {}, booking = {}) => {
     const email = (profile.authEmail || booking.requesterEmail || profile.email || "").toString().trim();
@@ -191,18 +190,14 @@ function initMeetingRoomBookingApp() {
     return yearLevel >= 1 && yearLevel <= 8 ? String(yearLevel) : profile.year || "";
   };
   const deriveRequesterProfileType = (item = {}) => {
-    const explicitType = normalizeRequesterProfileType(item.requesterProfileType || item.profileType);
+    const explicitType = normalizeRequesterProfileType(requesterSnapshots.read(item.requesterSnapshot)?.profileType || item.requesterProfileType || item.profileType);
     if (explicitType) return explicitType;
-    const email = (item.requesterEmail || item.email || "").toString().trim().toLowerCase();
-    if (!email) return "";
-    const domain = email.split("@")[1] || "";
-    if (domain.startsWith("student.") || domain.includes(".student.")) return "student";
-    if (domain === "chula.ac.th" || domain.endsWith(".chula.ac.th")) return "affairs";
+    // Old records without an explicit type remain unclassified.
     return "";
   };
   const formatRequesterDisplay = (item = {}) => {
     const requester = (item.requester || "").toString().trim() || "-";
-    const label = getRequesterProfileTypeLabel(deriveRequesterProfileType(item));
+    const label = getRequesterProfileTypeLabel(deriveRequesterProfileType(item), item.requesterSnapshot);
     return requester !== "-" && label ? `${requester} (${label})` : requester;
   };
   const isNoShowReason = (reason) =>
@@ -876,6 +871,7 @@ function initMeetingRoomBookingApp() {
   };
 
   const buildStorageBooking = (item) => ({
+    ...(requesterSnapshots.read(item.requesterSnapshot) ? {requesterSnapshot: requesterSnapshots.read(item.requesterSnapshot)} : {}),
     roomId: item.roomId || "",
     roomName: item.roomName || "",
     date: item.date || "",
@@ -1044,7 +1040,8 @@ function initMeetingRoomBookingApp() {
   const requesterProfileByEmail = new Map();
 
   const mapSnapshotDoc = (docItem) => {
-    const data = docItem.data() || {};
+    const data = requesterSnapshots.bookingData(docItem.data() || {});
+    const requesterSnapshot = requesterSnapshots.read(data.requesterSnapshot);
     const roomId = data.roomId || "";
     const normalizedDbStatus = normalizeStatus(data.status);
     const derivedStatus =
@@ -1053,6 +1050,7 @@ function initMeetingRoomBookingApp() {
         : normalizedDbStatus;
     const booking = {
       id: docItem.id,
+      requesterSnapshot,
       roomId,
       roomName: data.roomName || "",
       date: data.date || "",
@@ -1491,7 +1489,7 @@ function initMeetingRoomBookingApp() {
       const label = item.status === "rejected" ? (item.cancelledByRequester ? "ยกเลิกแล้ว" : "ไม่อนุมัติ") : statusText(item.status);
 
       const requesterProfileType = deriveRequesterProfileType(item);
-      const requesterType = getRequesterProfileTypeLabel(requesterProfileType);
+      const requesterType = getRequesterProfileTypeLabel(requesterProfileType, item.requesterSnapshot);
       const isEditable = editableBookingIds.has(item.id);
       const roomName = escapeText(normalizeRoomDisplay(item.roomId, item.roomName));
       const roomContent = isEditable
@@ -2040,7 +2038,7 @@ function initMeetingRoomBookingApp() {
       ["ประเภทคำขอ", projectText],
       ["วัตถุประสงค์", booking.purpose || "-"]
     ];
-    if (allowStatusEdit && deriveRequesterProfileType(booking) === "student") {
+    if (allowStatusEdit && !booking.requesterSnapshot && deriveRequesterProfileType(booking) === "student") {
       const profile = booking.requesterProfile || {};
       rows.splice(1, 0,
         ["คณะ", profile.faculty || "-"],
@@ -2049,7 +2047,7 @@ function initMeetingRoomBookingApp() {
       );
     }
     if (includeContact) {
-      rows.push(["ข้อมูลติดต่อ", contactText]);
+      rows.push(["อีเมล", booking.requesterEmail || "-"], ["ข้อมูลติดต่อ", contactText]);
     }
     if (requestedRoom !== "-") rows.push(["ห้องใหม่ที่ขอ", requestedRoom]);
     if (requestedDate !== "-") rows.push(["วันที่ใหม่ที่ขอ", formatDate(requestedDate)]);
@@ -2137,7 +2135,7 @@ function initMeetingRoomBookingApp() {
     const hydrateStaffOnlyDetail = () => {
       if (!booking || activeDetailBookingId !== (booking.id || "") || !canEditBookingStatusInModal(options)) return;
       setBookingDetailBody(booking, options);
-      if (deriveRequesterProfileType(booking) !== "student") return;
+      if (booking.requesterSnapshot || deriveRequesterProfileType(booking) !== "student") return;
       void loadRequesterProfileForStaff(booking, options).then((profile) => {
         if (!profile || activeDetailBookingId !== (booking.id || "")) return;
         booking.requesterProfile = profile;
@@ -2552,6 +2550,7 @@ function initMeetingRoomBookingApp() {
             date: payload.date,
             startTime: payload.startTime,
             endTime: payload.endTime,
+            ...(requesterSnapshots.read(payload.requesterSnapshot) ? {requesterSnapshot: requesterSnapshots.read(payload.requesterSnapshot)} : {}),
             requester: payload.requester,
             requesterProfileType: normalizeRequesterProfileType(payload.requesterProfileType || payload.profileType),
             requesterEmail: payload.requesterEmail || "",
@@ -2848,7 +2847,9 @@ function initMeetingRoomBookingApp() {
     const requester = meetingProfile
       ? [meetingProfile.firstName, meetingProfile.lastName].filter(Boolean).join(" ")
       : "";
-    const requesterProfileType = normalizeRequesterProfileType(meetingProfile?.profileType || window.currentUserProfileType || "student");
+    const requesterSnapshot = meetingProfile ? requesterSnapshots.build(meetingProfile,
+      window.sgcuAuth?.auth?.currentUser || {email:readCurrentUserEmail()}, {publicBooking:true}) : null;
+    const requesterProfileType = requesterSnapshot?.profileType || "";
     const contactPhone = (meetingProfile?.phone || "").toString().trim();
     const contactInfo = (meetingProfile?.lineId || "").toString().trim();
     const projectMode = (document.getElementById("meetingProjectMode")?.value || DEFAULT_PROJECT_MODE).toString();
@@ -2968,6 +2969,7 @@ function initMeetingRoomBookingApp() {
         startTime,
         endTime,
         requester,
+        requesterSnapshot,
         requesterProfileType,
         purpose,
         contactPhone,

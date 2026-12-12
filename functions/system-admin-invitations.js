@@ -63,7 +63,7 @@ export async function manageAdminInvitations(caller, input, { db, timestamp }) {
     tx.set(registryRef, {members:[...members, {uid:caller.uid,email}], invitations:remaining,
       actors:{...(data.actors || {}), [caller.uid]:{id:caller.uid,role:'admin',name}}, updatedAt:at, updatedBy:caller.uid}, {merge:true});
     tx.set(db.collection('systemAdminGrants').doc(caller.uid), {uid:caller.uid,email,active:true,positionId:'system-admin',updatedAt:at});
-    tx.set(db.collection('userProfiles').doc(caller.uid), {...profile,profileType:'personal',uid:caller.uid,email,updatedAt:at}, {merge:true});
+    tx.set(db.collection('userProfiles').doc(caller.uid), {...profile,profileType:'admin',uid:caller.uid,email,updatedAt:at}, {merge:true});
     tx.set(staffRef, {email,name,nick:profile.nickname,phone:profile.phone,
       systemPosition:{id:'system-admin',name:'แอดมินระบบ',scope:'system',uid:caller.uid}}, {merge:true});
     tx.set(inviteRef, {status:'accepted',acceptedBy:caller.uid,acceptedAt:at,updatedAt:at}, {merge:true});

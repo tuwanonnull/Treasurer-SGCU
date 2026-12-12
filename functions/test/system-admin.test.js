@@ -102,6 +102,7 @@ test('invite an email before registration; invitation alone grants no access', a
  await f.call('new',{action:'acceptInvite',invitationId:state.invitationId,profile});
  assert.equal(f.records.get('systemAccess/administrators').members.length,2);
  assert.equal(f.records.get('userProfiles/new').firstName,profile.firstName);
+ assert.equal(f.records.get('userProfiles/new').profileType,'admin');
  assert.equal(f.records.get('systemAdminInvitations/new@example.com').status,'accepted');
 });
 test('cancel and re-invite reject stale acceptance; accept/cancel contention stays consistent', async()=>{

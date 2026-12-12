@@ -2493,7 +2493,7 @@ function initAuthUI() {
     const firstName = (safeProfile.firstName || "").toString().trim();
     const lastName = (safeProfile.lastName || "").toString().trim();
     if (!firstName || !lastName) return false;
-    if (profileType === "personal") return Boolean(safeProfile.nickname?.trim() && /^0\d{9}$/.test(safeProfile.phone || ""));
+    if (profileType === "admin") return Boolean(safeProfile.nickname?.trim() && /^0\d{9}$/.test(safeProfile.phone || ""));
     if (profileType === "affairs") return true;
     if (profileType === "temporary") {
       return Boolean(getLoginTemporaryAccess(safeProfile.authEmail || safeProfile.email) &&
@@ -2576,10 +2576,12 @@ function initAuthUI() {
 
   function resolveLoginProfileType(email, storedType = "student") {
     const normalized = (email || "").toString().trim().toLowerCase();
-    if (storedType === "personal") return "personal";
+    if (window.sgcuSystemAdminAccess?.isAdmin(normalized)) return "admin";
     if (getLoginTemporaryAccess(normalized)) return "temporary";
     if (getStudentIdFromEmail(normalized)) return "student";
     if (/^[^@]+@chula\.ac\.th$/.test(normalized)) return "affairs";
+    // Retired profile types never imply student status or grant access.
+    if (["personal", "admin", "temporary"].includes(storedType)) return "temporary";
     return storedType === "affairs" ? "affairs" : "student";
   }
 
@@ -2590,41 +2592,48 @@ function initAuthUI() {
   function renderLoginProfileTypeSummary() {
     const display = document.getElementById("loginProfileTypeDisplay");
     if (!display) return;
-    const email = (auth.currentUser?.email || "").toString().trim().toLowerCase();
-    display.textContent = email === "tuwanon.kimchiang@gmail.com"
-      ? "แอดมิน"
-      : { student: "นิสิต", affairs: "บุคลากร", temporary: "ผู้ใช้งานชั่วคราว", personal: "บุคคล" }[getLoginProfileType()];
+    const profileType = getLoginProfileType();
+    display.textContent = profileType === "student" && isAlumniChulaEmail(auth.currentUser?.email)
+      ? "นิสิตเก่า"
+      : { student: "นิสิต", affairs: "บุคลากร", temporary: "ผู้ใช้งานชั่วคราว", admin: "แอดมิน" }[profileType];
   }
 
   function applyLoginProfileTypeUI() {
     const temporaryAccess = getLoginTemporaryAccess();
-    const isTemporary = !!temporaryAccess;
-    const isStudent = getLoginProfileType() === "student";
-    const isPersonal = getLoginProfileType() === "personal";
+    const profileType = getLoginProfileType();
+    const isTemporary = profileType === "temporary";
+    const isStudent = profileType === "student";
+    const isAdmin = profileType === "admin";
     const title = document.getElementById("loginProfileTitle");
     if (title) title.textContent = isTemporary ? "ข้อมูลผู้ใช้งานชั่วคราว" : "ข้อมูลบัญชีผู้ใช้";
     const typeSection = document.getElementById("loginProfileTypeSection");
     if (typeSection) typeSection.hidden = isTemporary;
     const info = document.getElementById("loginProfileTemporaryInfo");
-    if (info) info.hidden = !isTemporary;
+    if (info) info.hidden = !isTemporary || !temporaryAccess;
     const expiry = document.getElementById("loginProfileTemporaryExpiry");
     if (expiry) {
       const endsAt = temporaryAccess?.endsAt;
       const date = endsAt?.toDate ? endsAt.toDate() : new Date(endsAt?.seconds != null ? endsAt.seconds * 1000 : endsAt);
-      expiry.textContent = isTemporary ? `คุณได้รับสิทธิ์เข้าใช้ถึง ${date.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "long", timeStyle: "short" })} น. (เวลาไทย)` : "";
+      expiry.textContent = isTemporary && temporaryAccess ? `คุณได้รับสิทธิ์เข้าใช้ถึง ${date.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "long", timeStyle: "short" })} น. (เวลาไทย)` : "";
     }
     const organizationField = document.getElementById("loginProfileOrganizationField");
     if (organizationField) organizationField.hidden = !isTemporary;
     if (loginProfileOrganizationEl) loginProfileOrganizationEl.required = isTemporary;
     if (loginProfileStudentFieldsEl) {
-      loginProfileStudentFieldsEl.style.display = isStudent || isPersonal ? "" : "none";
-      loginProfileStudentFieldsEl.querySelector('.login-profile-academic-row')?.toggleAttribute('hidden', isPersonal);
-      loginProfileStudentIdEl?.closest('.borrow-form-field')?.toggleAttribute('hidden', isPersonal);
+      loginProfileStudentFieldsEl.style.display = isStudent || isAdmin ? "" : "none";
+      loginProfileStudentFieldsEl.querySelector('.login-profile-academic-row')?.toggleAttribute('hidden', isAdmin);
+      loginProfileStudentIdEl?.closest('.borrow-form-field')?.toggleAttribute('hidden', isAdmin);
     }
     if (loginProfileContactRowEl) {
       loginProfileContactRowEl.classList.toggle("is-affairs-contact", !isStudent && !isTemporary);
     }
-    if (loginProfileNicknameEl) loginProfileNicknameEl.required = isStudent || isPersonal;
+    const phoneField = loginProfilePhoneEl?.closest('.borrow-form-field');
+    const nicknameRow = loginProfileNicknameEl?.closest('.borrow-form-field')?.parentElement;
+    if (phoneField && nicknameRow && loginProfileContactRowEl) {
+      if (isAdmin) nicknameRow.append(phoneField);
+      else loginProfileContactRowEl.prepend(phoneField);
+    }
+    if (loginProfileNicknameEl) loginProfileNicknameEl.required = isStudent || isAdmin;
     if (loginProfileStudentIdEl) {
       const emailStudentId = getStudentIdFromEmail(auth?.currentUser?.email);
       loginProfileStudentIdEl.required = isStudent;
@@ -2638,7 +2647,7 @@ function initAuthUI() {
       }
     }
     if (loginProfilePhoneEl) {
-      if (isStudent || isTemporary || isPersonal) {
+      if (isStudent || isTemporary || isAdmin) {
         loginProfilePhoneEl.required = true;
         loginProfilePhoneEl.type = "tel";
         loginProfilePhoneEl.pattern = "^0\\d{9}$";
@@ -2711,7 +2720,7 @@ function initAuthUI() {
       ? { ...sourceProfile, profileType: "temporary", studentId: "", faculty: "", year: "", nickname: "" }
       : { ...sourceProfile, profileType: resolvedType };
     const profileType = (safeProfile.profileType || "student").toString().trim().toLowerCase();
-    if (["affairs", "temporary", "personal"].includes(profileType)) return safeProfile;
+    if (["affairs", "temporary", "admin"].includes(profileType)) return safeProfile;
 
     const studentId = getStudentIdFromEmail(safeProfile.authEmail || safeProfile.email) || (safeProfile.studentId || "").toString().trim();
     if (!studentId) return safeProfile;
@@ -2921,7 +2930,7 @@ function initAuthUI() {
     const profileType = getLoginProfileType();
     currentUserProfileType = profileType;
     const isStudent = profileType === "student";
-    if (profileType === "personal" && (!loginProfileNicknameEl?.reportValidity() || !loginProfilePhoneEl?.reportValidity())) return false;
+    if (profileType === "admin" && (!loginProfileNicknameEl?.reportValidity() || !loginProfilePhoneEl?.reportValidity())) return false;
     if (profileType === "temporary") {
       if (loginProfileOrganizationEl) loginProfileOrganizationEl.value = loginProfileOrganizationEl.value.trim();
       if (!loginProfileOrganizationEl?.reportValidity() || !loginProfilePhoneEl?.reportValidity()) return false;
@@ -2964,7 +2973,7 @@ function initAuthUI() {
 
     const firstName = (loginProfileFirstNameEl?.value || "").toString().trim();
     const lastName = (loginProfileLastNameEl?.value || "").toString().trim();
-    const nickname = (isStudent || profileType === "personal") ? (loginProfileNicknameEl?.value || "").toString().trim() : "";
+    const nickname = (isStudent || profileType === "admin") ? (loginProfileNicknameEl?.value || "").toString().trim() : "";
     const studentId = isStudent ? normalizeStudentId(loginProfileStudentIdEl?.value) : "";
     const faculty = isStudent ? (loginProfileFacultyEl?.value || "").toString().trim() : "";
     const year = isStudent ? (loginProfileYearEl?.value || "").toString().trim() : "";
@@ -2976,16 +2985,20 @@ function initAuthUI() {
     profiles[email] = {
       ...existing,
       profileType,
-      organization: profileType === "temporary" ? (loginProfileOrganizationEl?.value || "").trim() : "",
+      // Hidden admin fields retain their stored values. Omit absent fields so
+      // the merged remote write cannot erase data that has not loaded locally.
+      ...(profileType === "admin" ? {} : {
+        organization: profileType === "temporary" ? (loginProfileOrganizationEl?.value || "").trim() : "",
+        studentId,
+        faculty,
+        year
+      }),
       authEmail,
       email,
       accountEmail: email,
       firstName,
       lastName,
       nickname,
-      studentId,
-      faculty,
-      year,
       phone,
       lineId,
       updatedAt: Date.now()
@@ -3493,7 +3506,7 @@ function initAuthUI() {
           : isSupported ? "ยังไม่อนุญาต" : "ไม่รองรับ";
       const subscriptionText = state?.subscribed ? " • เชื่อมต่ออุปกรณ์แล้ว" : "";
       summaryEl.textContent = `การแจ้งเตือน: ${permissionText}${subscriptionText}`;
-      summaryEl.style.color = permission === "denied" ? "#b91c1c" : "#6b7280";
+      summaryEl.style.color = permission === "denied" ? "#b91c1c" : "";
 
       if (!isSupported) {
         enableBtn.disabled = true;

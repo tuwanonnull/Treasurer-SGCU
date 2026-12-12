@@ -394,7 +394,7 @@
         <div class="borrow-request-detail-hero">
           <div class="borrow-request-detail-hero-main">
             <div class="borrow-request-detail-hero-label">ผู้ยื่นคำขอ</div>
-            <div class="borrow-request-detail-hero-name">${safeEscape(fullName)}</div>
+            <div class="borrow-request-detail-hero-name borrow-requester-identity"><span>${safeEscape(fullName)}</span>${item.requesterSnapshot ? `<span class="borrow-requester-type-badge is-${safeEscape(item.requesterSnapshot.profileType)}">${safeEscape(requesterSnapshots.label(item.requesterSnapshot.profileType, item.requesterSnapshot))}</span>` : ""}</div>
             ${requesterEmailMeta ? `<div class="borrow-request-detail-hero-meta">อีเมล: ${safeEscape(requesterEmailMeta)}</div>` : ""}
             ${studentMeta ? `<div class="borrow-request-detail-hero-meta">${safeEscape(studentMeta)}</div>` : ""}
             ${projectMeta ? `<div class="borrow-request-detail-hero-meta">${safeEscape(projectMeta)}</div>` : ""}

@@ -9,11 +9,15 @@
   };
 
   const normalizeBorrowRequest = (id, data) => {
-    const safeData = data && typeof data === "object" ? data : {};
+    const rawData = data && typeof data === "object" ? data : {};
+    const requesterSnapshot = requesterSnapshots.read(rawData.requesterSnapshot);
+    const safeData = requesterSnapshot ? {...rawData, ...requesterSnapshot,
+      requesterEmail: requesterSnapshot.email, studentId:requesterSnapshot.studentId || '',
+      faculty:requesterSnapshot.faculty || '', year:requesterSnapshot.year || ''} : rawData;
     const createdAtMs = timestampToMillis(data.createdAt) || Number(data.submittedAtMs) || 0;
     const updatedAtMs = timestampToMillis(data.updatedAt) || createdAtMs;
     const studentId = (safeData.studentId || "").toString().trim();
-    const yearAtSubmit = deriveBorrowStudentYearFromId(studentId, createdAtMs || safeData.createdAt || new Date()) ||
+    const yearAtSubmit = requesterSnapshot ? (requesterSnapshot.year || "") : deriveBorrowStudentYearFromId(studentId, createdAtMs || safeData.createdAt || new Date()) ||
       (safeData.year || "").toString().trim();
     const rawAssets = Array.isArray(safeData.assets) ? safeData.assets : [];
     const assets = rawAssets
@@ -30,6 +34,7 @@
       .filter(Boolean);
     return {
       id,
+      requesterSnapshot,
       requestNo: (safeData.requestNo || "").toString().trim().toUpperCase(),
       status: normalizeRequestStatus(safeData.status),
       isDeleted: normalizeDeletedFlag(safeData.isDeleted),
@@ -351,15 +356,15 @@
       setBorrowMessage("ไม่พบข้อมูลผู้ใช้งาน กรุณากรอกและบันทึกที่หน้าเข้าสู่ระบบก่อน", "#b91c1c");
       return;
     }
+    const requesterSnapshot = requesterSnapshots.build(requesterProfile, window.sgcuAuth?.auth?.currentUser || {email:currentUserEmail});
+    const isStudentRequester = requesterSnapshot.profileType === 'student';
     if (
       !requesterProfile.firstName ||
       !requesterProfile.lastName ||
-      !requesterProfile.nickname ||
-      !requesterProfile.studentId ||
-      !requesterProfile.faculty ||
-      !requesterProfile.year ||
+      ((isStudentRequester || requesterSnapshot.profileType === "admin") && !requesterProfile.nickname) ||
+      (isStudentRequester && (!requesterProfile.studentId || !requesterProfile.faculty || !requesterProfile.year)) ||
       !requesterProfile.phone ||
-      !requesterProfile.lineId
+      (isStudentRequester && !requesterProfile.lineId)
     ) {
       setBorrowMessage("ข้อมูลผู้ใช้งานยังไม่ครบ กรุณาอัปเดตที่หน้าเข้าสู่ระบบก่อน", "#b91c1c");
       return;
@@ -374,13 +379,14 @@
     }
 
     const payload = {
+      requesterSnapshot,
       academicYear: selectedBorrowProject?.academicYear || getBorrowAcademicYearBE(borrowPickupDate?.value),
       firstName: requesterProfile.firstName,
       lastName: requesterProfile.lastName,
       nickname: requesterProfile.nickname,
-      studentId: requesterProfile.studentId,
-      faculty: requesterProfile.faculty,
-      year: requesterProfile.year,
+      studentId: requesterSnapshot.studentId || "",
+      faculty: requesterSnapshot.faculty || "",
+      year: requesterSnapshot.year || "",
       phone: requesterProfile.phone,
       lineId: requesterProfile.lineId,
       borrowProjectId: selectedBorrowProject?.id || "",

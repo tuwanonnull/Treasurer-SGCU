@@ -1,5 +1,6 @@
 /* Public meeting room calendar viewer */
 (function initPublicMeetingRoomCalendar() {
+  /* @include ../../core/app.requester-snapshot.js.inc */
   if (window.__sgcuPublicMeetingCalendarInitDone) return;
   window.__sgcuPublicMeetingCalendarInitDone = true;
 
@@ -116,27 +117,20 @@
     const text = (value || "").toString().trim().toLowerCase();
     if (text === "affairs" || text === "staff" || text === "personnel" || text === "บุคลากร") return "affairs";
     if (text === "student" || text === "นิสิต") return "student";
+    if (text === "admin" || text === "temporary") return text;
     return "";
   };
-  const getRequesterProfileTypeLabel = (value = "") => {
-    const type = normalizeRequesterProfileType(value);
-    if (type === "affairs") return "บุคลากร";
-    if (type === "student") return "นิสิต";
-    return "";
+  const getRequesterProfileTypeLabel = (value = "", snapshot = null) => {
+    return requesterSnapshots.label(normalizeRequesterProfileType(value), snapshot);
   };
   const deriveRequesterProfileType = (item = {}) => {
-    const explicitType = normalizeRequesterProfileType(item.requesterProfileType || item.profileType);
+    const explicitType = normalizeRequesterProfileType(requesterSnapshots.read(item.requesterSnapshot)?.profileType || item.requesterProfileType || item.profileType);
     if (explicitType) return explicitType;
-    const email = (item.requesterEmail || item.email || "").toString().trim().toLowerCase();
-    if (!email) return "";
-    const domain = email.split("@")[1] || "";
-    if (domain.startsWith("student.") || domain.includes(".student.")) return "student";
-    if (domain === "chula.ac.th" || domain.endsWith(".chula.ac.th")) return "affairs";
     return "";
   };
   const formatRequesterDisplay = (item = {}) => {
     const requester = (item.requester || "").toString().trim() || "-";
-    const label = getRequesterProfileTypeLabel(deriveRequesterProfileType(item));
+    const label = getRequesterProfileTypeLabel(deriveRequesterProfileType(item), item.requesterSnapshot);
     return requester !== "-" && label ? `${requester} (${label})` : requester;
   };
 
@@ -491,12 +485,12 @@
       const snapshot = await firestore.getDocs(colRef);
       const loadedRooms = snapshot.docs
         .map((docItem) => {
-          const data = docItem.data() || {};
+          const data = requesterSnapshots.bookingData(docItem.data() || {});
           const name = (data.name || "").toString().trim();
           if (!name) return null;
           return {
             id: docItem.id,
-            name,
+      requesterSnapshot: requesterSnapshots.read(data.requesterSnapshot),            name,
             bookingAccess: data.bookingAccess === "staff_only" ? "staff_only" : "public"
           };
         })
@@ -519,7 +513,7 @@
       const snapshot = await firestore.getDocs(q);
       const custom = snapshot.docs
         .map((docItem) => {
-          const data = docItem.data() || {};
+          const data = requesterSnapshots.bookingData(docItem.data() || {});
           const date = (data.date || "").toString().trim();
           if (!date) return null;
           return {
@@ -547,10 +541,11 @@
     const colRef = firestore.collection(firestore.db, BOOKING_COLLECTION_NAME);
     const handleSnapshot = (snapshot) => {
       bookings = snapshot.docs.map((docItem) => {
-        const data = docItem.data() || {};
+        const data = requesterSnapshots.bookingData(docItem.data() || {});
         const normalizedStatus = normalizeStatus(data.status);
         return {
           id: docItem.id,
+          requesterSnapshot: requesterSnapshots.read(data.requesterSnapshot),
           roomId: data.roomId || "",
           roomName: data.roomName || "",
           date: data.date || "",

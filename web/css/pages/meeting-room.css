@@ -1756,6 +1756,9 @@
 }
 
 :is(#staffMeetingAll, #meetingMyRequestsPanel) .meeting-staff-requester {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
   overflow-wrap: anywhere;
 }
 
@@ -2271,29 +2274,38 @@
   padding-right: 40px;
 }
 
-:is(#staffMeetingAll, #meetingMyRequestsPanel) .meeting-staff-requester-type {
+:is(#staffMeetingAll .meeting-staff-requester-type, #meetingMyRequestsPanel .meeting-staff-requester-type, .borrow-requester-type-badge) {
   display: inline-flex;
-  align-self: flex-start;
+  align-self: center;
+  flex-shrink: 0;
   align-items: center;
-  padding: 3px 10px;
+  padding: var(--requester-badge-padding, 1px 7px);
   border: 1px solid;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--requester-badge-font-size, 11px);
   font-weight: 400;
-  line-height: 1.5;
-  white-space: nowrap;
+  line-height: var(--requester-badge-line-height, 1.4);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-:is(#staffMeetingAll, #meetingMyRequestsPanel) .meeting-staff-requester-type.is-student {
+:is(#staffMeetingAll .meeting-staff-requester-type, #meetingMyRequestsPanel .meeting-staff-requester-type, .borrow-requester-type-badge).is-student {
   color: var(--theme-pink-700);
   background: var(--theme-pink-50);
   border-color: var(--theme-pink-200);
 }
 
-:is(#staffMeetingAll, #meetingMyRequestsPanel) .meeting-staff-requester-type.is-affairs {
+:is(#staffMeetingAll .meeting-staff-requester-type, #meetingMyRequestsPanel .meeting-staff-requester-type, .borrow-requester-type-badge):is(.is-affairs, .is-admin) {
   color: #ffffff;
   background: var(--theme-pink-700);
   border-color: var(--theme-pink-700);
+}
+
+.borrow-requester-identity .borrow-requester-type-badge {
+  --requester-badge-padding: 1px 7px;
+  --requester-badge-font-size: 10px;
+  --requester-badge-line-height: 1.4;
 }
 
 @media (max-width: 840px) {
@@ -2310,7 +2322,7 @@
     max-width: 100%;
   }
 
-  :is(#staffMeetingAll, #meetingMyRequestsPanel) .meeting-staff-requester-type {
+  :is(#staffMeetingAll .meeting-staff-requester-type, #meetingMyRequestsPanel .meeting-staff-requester-type, .borrow-requester-type-badge) {
     align-self: center;
   }
 }

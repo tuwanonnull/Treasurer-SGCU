@@ -1380,12 +1380,12 @@
   }
 }
 @media screen {
-  html[data-theme="dark"] body :is(#staffMeetingAll, #meetingMyRequestsPanel) .meeting-staff-requester-type.is-student {
+  html[data-theme="dark"] body :is(#staffMeetingAll .meeting-staff-requester-type, #meetingMyRequestsPanel .meeting-staff-requester-type, .borrow-requester-type-badge).is-student {
     background: #382630;
     color: var(--preview-accent);
     border-color: #895269;
   }
-  html[data-theme="dark"] body :is(#staffMeetingAll, #meetingMyRequestsPanel) .meeting-staff-requester-type.is-affairs {
+  html[data-theme="dark"] body :is(#staffMeetingAll .meeting-staff-requester-type, #meetingMyRequestsPanel .meeting-staff-requester-type, .borrow-requester-type-badge).is-affairs {
     background: var(--preview-raised);
     color: var(--preview-text);
     border-color: var(--preview-border);
