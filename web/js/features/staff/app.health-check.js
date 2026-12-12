@@ -483,8 +483,8 @@
             collection: collections.staffProfiles || "staffProfiles",
             email: staffEmail
           }),
-          checkCollectionRead({ label: "ข่าวสาร", collection: collections.newsItems || "newsItems" }),
-          checkCollectionRead({ label: "เอกสารการเงิน", collection: collections.downloadDocuments || "downloadDocuments" }),
+          checkCollectionRead({ label: "ข่าวสาร", collection: window.sgcuContentLayout?.collection("newsItems") || collections.newsItems || "newsItems" }),
+          checkCollectionRead({ label: "เอกสารการเงิน", collection: window.sgcuContentLayout?.collection("downloadDocuments") || collections.downloadDocuments || "downloadDocuments" }),
           checkCollectionRead({ label: "ทะเบียนองค์กร", collection: window.sgcuOrganizationLayout?.collection("organizationCatalog") || collections.organizationCatalog || "organizationCatalog" }),
           checkCollectionRead({ label: "คำของบประมาณ", collection: collections.budgetApprovalRequests || "budgetApprovalRequests" }),
           checkDocumentRead({
@@ -542,6 +542,7 @@
       if (result.status === "fulfilled") return result.value;
       return makeRow(`ตรวจรายการที่ ${index + 1}`, "error", toErrorMessage(result.reason), "แจ้งผู้ดูแลระบบพร้อมสรุปนี้");
     });
+    window.sgcuSetHealthCheckCount?.(state.rows.filter(row => row.status === "error" || row.status === "warn").length, staffEmail);
 
     setStatus("");
     state.running = false;

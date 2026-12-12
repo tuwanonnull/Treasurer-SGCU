@@ -20,7 +20,7 @@
     ['requests', 'ตรวจสอบคำขอที่รับผิดชอบ', ['budget-approval-staff', 'borrow-assets-staff', 'meeting-room-staff']],
     ['users', 'จัดการผู้ใช้งานและสิทธิ์', ['staff-approval', 'org-representative-approval-staff', 'staff-directory-staff', 'staff-temporary-access-staff']],
     ['content', 'ดูแลข้อมูลบนเว็บไซต์', ['content-news-staff', 'content-documents-staff']],
-    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['system-admin-staff', 'retention-admin-staff', 'visitor-stats-staff', 'activity-log-staff', 'system-data-staff']],
+    ['system', 'ตรวจระบบและการเข้าใช้งาน', ['visitor-stats-staff', 'system-data-staff', 'activity-log-staff', 'retention-admin-staff', 'system-admin-staff']],
     ['account-guide', 'เปิดคู่มือจากบัญชีของฉัน', ['treasurer-handover-staff']]
   ];
   const labels = {

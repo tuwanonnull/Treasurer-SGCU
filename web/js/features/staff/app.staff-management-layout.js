@@ -119,7 +119,7 @@ window.addEventListener('DOMContentLoaded', () => {
   {title:'พัสดุและห้องประชุม',pages:['borrow-assets-staff','meeting-room-staff']},
   {title:'สมาชิกและสิทธิ์',pages:['staff-approval','staff-directory-staff','staff-temporary-access-staff','org-representative-approval-staff']},
   {title:'เนื้อหาเว็บไซต์',pages:['content-news-staff','content-documents-staff']},
-  {title:'คู่มือและข้อมูลระบบ',pages:['treasurer-handover-staff','system-data-staff','activity-log-staff','visitor-stats-staff']}
+  {title:'คู่มือและดูแลระบบ',pages:['treasurer-handover-staff','system-data-staff','activity-log-staff','visitor-stats-staff']}
  ];
  function updatePageCount(){
   const inputs=[...pagesBox.querySelectorAll('[data-role="page-checkbox"]')];
@@ -136,7 +136,7 @@ window.addEventListener('DOMContentLoaded', () => {
    for(const group of [...pageGroups,{title:'หน้าอื่น ๆ',pages:[...remaining.keys()].filter(id=>!pageGroups.some(group=>group.pages.includes(id)))}]){
     const items=group.pages.filter(id=>remaining.has(id));if(!items.length)continue;
     const fieldset=document.createElement('fieldset');fieldset.className='live-pages-group';
-    const legend=document.createElement('legend');legend.textContent=group.title;fieldset.append(legend);
+    const legend=document.createElement('legend');legend.textContent=items.length===1&&items[0]==='treasurer-handover-staff'?'คู่มือ':group.title;fieldset.append(legend);
     const grid=document.createElement('div');grid.className='live-pages-options';
     for(const id of items){grid.append(remaining.get(id));remaining.delete(id)}
     fieldset.append(grid);scroll.append(fieldset);

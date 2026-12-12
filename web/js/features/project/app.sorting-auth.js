@@ -1431,10 +1431,12 @@ function getAllowedPagesForCurrentState(mode = staffViewMode) {
     if (isUserAuthenticated && (pages.has("project-live-staff") || (globalThis.SGCU_APP_CONFIG?.projectLive?.enabled && ((email === "6534324223@student.chula.ac.th" || window.sgcuSystemAdminAccess?.isAdmin(email)) || (globalThis.SGCU_APP_CONFIG?.projectLive?.recordV2===true && pages.has("dashboard-staff")))) || pages.has("system-data-staff"))) pages.add("project-live-staff");
     else pages.delete("project-live-staff");
     // System administration cannot be granted through annual position allowlists.
-    for (const page of ["system-admin-staff", "retention-admin-staff"]) {
+    for (const page of ["system-admin-staff", "retention-admin-staff", "system-data-staff", "activity-log-staff"]) {
       if (isUserAuthenticated && mode === "staff" && window.sgcuSystemAdminAccess?.isAdmin(email)) pages.add(page);
       else pages.delete(page);
     }
+    if (isUserAuthenticated && mode === "staff" && (window.sgcuSystemAdminAccess?.isAdmin(email) || isHeadStaffProfile(staffAuthUser))) pages.add("visitor-stats-staff");
+    else pages.delete("visitor-stats-staff");
     // Content navigation follows the editor grants; a legacy hub grant grants no editor access.
     if (isUserAuthenticated && mode === "staff" && ["content-news-staff", "content-documents-staff"].some(page => pages.has(page))) pages.add("content-management-staff");
     else pages.delete("content-management-staff");

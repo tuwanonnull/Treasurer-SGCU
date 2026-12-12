@@ -219,5 +219,23 @@ try {
     assert.deepEqual(heights[0], heights[1], `Navbar height stays stable between modes at ${width}px`);
     assert.deepEqual(heights[1], heights[2]);
   }
-  console.log('PASS staff menu counts: all navigation copies, queue filtering, totals, cap, errors, permissions, logout, stale callbacks, responsive themes');
+  const healthBadge = page.locator('a[data-page="system-data-staff"] > .staff-menu-count');
+  await page.evaluate(() => {
+    window.sgcuAuth = { auth: { currentUser: { email: 'admin@example.test' } } };
+    window.sgcuSystemAdminAccess = { isAdmin: () => true };
+    window.sgcuSetHealthCheckCount(3, 'admin@example.test');
+    window.sgcuSetStaffMenuCounts(new Map());
+  });
+  assert.ok((await healthBadge.allTextContents()).every(text => text === '3'), 'Queue updates preserve latest health count on every link');
+  assert.match(await healthBadge.first().getAttribute('aria-label'), /ผลตรวจล่าสุด/);
+  await page.evaluate(() => window.sgcuSetHealthCheckCount(0, 'admin@example.test'));
+  assert.ok(await healthBadge.evaluateAll(badges => badges.every(badge => badge.hidden)));
+  await page.evaluate(() => {
+    window.sgcuSetHealthCheckCount(2, 'admin@example.test');
+    window.sgcuAuth.auth.currentUser = null;
+    window.dispatchEvent(new CustomEvent('sgcu:staff-auth-updated'));
+    window.sgcuSetHealthCheckCount(5, 'admin@example.test');
+  });
+  assert.ok(await healthBadge.evaluateAll(badges => badges.every(badge => badge.hidden)), 'Logout clears badge and rejects stale results');
+  console.log('PASS staff menu counts including health results, zero count, queue independence and logout');
 } finally { await browser.close(); }

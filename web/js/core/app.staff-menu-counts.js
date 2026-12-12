@@ -1,6 +1,16 @@
 /* The account work adapter owns the live queues. Keep only counts in navigation. */
 (() => {
   let counts = new Map();
+  let healthResult = null;
+  const currentEmail = () => (window.sgcuAuth?.auth?.currentUser?.email || '').trim().toLowerCase();
+
+  function renderHealthBadge() {
+    const email = currentEmail();
+    const count = email && healthResult?.email === email && window.sgcuSystemAdminAccess?.isAdmin(email)
+      ? healthResult.count : 0;
+    document.querySelectorAll('a[data-page="system-data-staff"]').forEach(link =>
+      paintBadge(link, count, 'ผลตรวจล่าสุดที่ต้องตรวจต่อ'));
+  }
 
   function paintBadge(target, count, label = 'รายการรอดำเนินการ') {
     let badge = target.querySelector(':scope > .staff-menu-count');
@@ -21,6 +31,7 @@
   }
 
   function render() {
+    renderHealthBadge();
     for (const page of counts.keys()) {
       document.querySelectorAll(`a[data-page="${page}"]`).forEach(link => paintBadge(link, counts.get(page) || 0));
     }
@@ -55,5 +66,14 @@
     counts = next;
     render();
   };
+  window.sgcuSetHealthCheckCount = (count, email) => {
+    if (!email || email !== currentEmail()) return;
+    healthResult = { email, count: Math.max(0, Math.floor(Number(count) || 0)) };
+    renderHealthBadge();
+  };
+  window.addEventListener('sgcu:staff-auth-updated', () => {
+    if (healthResult?.email !== currentEmail() || !window.sgcuSystemAdminAccess?.isAdmin(currentEmail())) healthResult = null;
+    renderHealthBadge();
+  });
   window.addEventListener('sgcu:page-active', render);
 })();

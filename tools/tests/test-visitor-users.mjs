@@ -17,6 +17,6 @@ const routes=['system-data-staff','activity-log-staff','visitor-stats-staff'];
 for(const authenticated of [true,false]) for(const grant of routes) {
  const ctx=vm.createContext({window:{},isUserAuthenticated:authenticated,currentUserProfileType:'staff',staffViewMode:'staff',staffAuthUser:{},currentRepresentativeApprovalState:{},getAllowedStaffPagesByProfile:()=>new Set([grant]),isHeadStaffProfile:()=>false});
  vm.runInContext(fn,ctx);
- for(const route of routes) assert.equal(ctx.getAllowedPagesForCurrentState().has(route),authenticated&&grant===route,`${grant} must not grant ${route}`);
+ for(const route of routes) assert.equal(ctx.getAllowedPagesForCurrentState().has(route),false,`Ordinary staff grant ${grant} must not expose restricted route ${route}`);
 }
 console.log('Auth directory client: authenticated requests, error propagation and route permissions passed.');
