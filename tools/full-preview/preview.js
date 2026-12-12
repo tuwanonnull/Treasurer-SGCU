@@ -32,4 +32,9 @@
  pages.addEventListener('change',async()=>{const target=pages.value;await window.sgcuTourNavigation?.setMode(target.endsWith('-staff')||['staff-manage','staff-approval'].includes(target)?'staff':'normal');if(typeof isNavPageVisible==='function'&&!isNavPageVisible(target)){await window.sgcuTourNavigation?.setMode(window.sgcuTourAccount?.().mode==='staff'?'normal':'staff');}await window.sgcuTourNavigation?.navigate(target);if(document.querySelector('.page-view.active')?.dataset.page!==target)status.textContent='บัญชีนี้เปิดหน้านี้ไม่ได้ ลองเลือกแอดมินหรือเปลี่ยนโหมดทั่วไป/สตาฟ';});
  window.addEventListener('sgcu:page-active',event=>{pages.value=event.detail?.page||'';});
  await choose();
+ if(new URLSearchParams(location.search).get('page')==='retention-admin-staff'&&role.value==='admin'){
+   await window.sgcuTourNavigation?.navigate('retention-admin-staff');
+   if(new URLSearchParams(location.search).get('tab')==='history')$('retentionHistoryTab').click();
+   if(new URLSearchParams(location.search).get('tab')==='records')$('retentionRecordsTab').click();
+ }
 })();

@@ -1,7 +1,7 @@
 /* Retention links in work, owner details in account, and staff/admin controls. */
 (function () {
   const user = () => window.sgcuAuth?.auth?.currentUser;
-  let generation=0, routeGeneration=0, historyCursor=null, noticeCursor=null, previewCursor=null, busy=false, identity=null;
+  let generation=0, routeGeneration=0, historyCursor=null, noticeCursor=null, previewCursor=null, identity=null;
   const ms = value => typeof value==='number'?value:typeof value?._seconds==='number'?value._seconds*1000+(value._nanoseconds||0)/1e6:typeof value?.seconds==='number'?value.seconds*1000+(value.nanoseconds||0)/1e6:Date.parse(value);
   const date = value => Number.isFinite(ms(value))?new Date(ms(value)).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}):'—';
   const reasons={'orphan-staff-history':'ประวัติสตาฟที่ถอนไปแล้วครบระยะเก็บ','retention-15-months':'ครบระยะเก็บ 1 ปี 3 เดือน','retention-24-months':'ครบระยะเก็บ 2 ปี','staff-two-years':'อายุข้อมูลสตาฟ 2 ปี','treasurer':'เก็บประวัติเหรัญญิก','review-hold':'อยู่ระหว่างตรวจสอบ','unfinished':'รายการยังไม่สิ้นสุด','closure-required':'ยังไม่ได้บันทึกปิดเรื่อง','closure-date-required':'ต้องตรวจวันปิดเรื่อง','active-application':'คำขอหรือสิทธิ์ยังใช้งาน','missing-release-date':'ยังไม่ได้กำหนดวันเริ่มนับข้อมูลเก่า','processing-failed':'ดำเนินการไม่สำเร็จ','visitor-details-15-months':'ตัวระบุผู้เข้าชมครบ 1 ปี 3 เดือน'};
@@ -162,7 +162,7 @@
       if(modal){
         const statusLine=styled('div','','detail-status-line'),statusValue=node('div','');statusValue.append(badge);statusLine.append(node('span','สถานะปัจจุบัน'),statusValue);
         const facts=styled('dl','','detail-facts');
-        for(const [label,value] of [['บัญชี',item.email],['รหัสตำแหน่ง',item.positionCode],['สิทธิ์หมดอายุ',shortDate(item.expiresAt)],['กำหนดลบข้อมูลสตาฟ',shortDate(item.deleteAt)]]){const field=node('div','');field.append(node('dt',label),node('dd',value));facts.append(field);}
+        for(const [label,value] of [['บัญชี',item.email],['รหัสตำแหน่ง',item.positionCode,'half'],['สิทธิ์หมดอายุ',shortDate(item.expiresAt)],['กำหนดลบข้อมูลสตาฟ',shortDate(item.deleteAt)]]){const field=node('div','');field.append(node('dt',label),node('dd',value));facts.append(field);}
         const next=styled('section','','next-step modal-section');next.append(node('h3',item.requestedAt?'ขั้นตอนปัจจุบัน':'สิ่งที่ต้องทำต่อ'),node('p',instruction));
         if(item.requestedAt&&urgent)next.append(styled('p','สิทธิ์ยังระงับอยู่จนกว่าจะได้รับอนุมัติ','retention-expired-note'));
         main.replaceChildren(statusLine,facts,next);
@@ -217,42 +217,243 @@
     }catch(error){if(user()?.uid===currentIdentity&&currentGeneration===generation){noticeMessage(error.name==='AbortError'||error instanceof TypeError||error instanceof SyntaxError?(selectedNoticeId?'ยังยืนยันผลไม่ได้ ระบบจะตรวจสอบสถานะให้อัตโนมัติ':'ยังยืนยันผลไม่ได้ กรุณารีเฟรชรายการก่อนลองอีกครั้ง'):error.message,'error');document.getElementById('retentionNoticeStatus').focus({preventScroll:true});}}
     finally{noticeWorking=false;if(user()?.uid===currentIdentity){button.textContent=label;controls.forEach(el=>el.disabled=false);}if(currentRoute!==routeGeneration&&['account-work','staff-approval'].includes(activeNoticePage()))void notices();}
   }
-  async function act(button,action,params,status){
-    if(busy)return;busy=true;button.disabled=true;const identity=user()?.uid;
-    try{await call(action,params);if(user()?.uid===identity){status.textContent='บันทึกแล้ว';await notices();}}
-    catch(error){if(user()?.uid===identity)status.textContent=error.message;}
-    finally{busy=false;button.disabled=false;}
+  const byId=id=>document.getElementById(id);
+  const historyList=byId('retentionHistory'),historyDialog=byId('retentionHistoryDialog');
+  const historyType=byId('retentionHistoryType'),historyResult=byId('retentionHistoryResult'),historySearch=byId('retentionHistorySearch');
+  const historyStatus=byId('retentionHistoryStatus'),historyMore=byId('retentionHistoryMore'),historyRefresh=byId('retentionHistoryRefresh');
+  let historyRows=[],historyRequest=0,historyLoading=false,historyLoaded=false;
+  const extraTypes={staffAccounts:'ประวัติบัญชีสตาฟ',staffRetentionNotices:'การแจ้งเตือนสตาฟ',site_page_visitors:'ผู้เข้าชมรายหน้า',site_daily_unique_visitors:'ผู้เข้าชมรายวัน'};
+  const historyName=item=>extraTypes[item.collection]||collectionName(item.collection);
+  const resultName=item=>({deleted:'ลบสำเร็จ',failed:'ลบไม่สำเร็จ'})[item.result]||'ไม่ทราบผล';
+  if(historyType){
+    for(const option of byId('retentionCollection').options)historyType.append(option.cloneNode(true));
+    for(const [key,name] of Object.entries(extraTypes))historyType.add(new Option(name,key));
+  }
+  function clearHistory(){
+    if(!historyList)return;
+    historyRequest++;historyRows=[];historyCursor=null;historyLoaded=historyLoading=false;
+    historyDialog.close();byId('retentionHistoryDetails').replaceChildren();
+    historyList.replaceChildren();historyStatus.textContent='';historyMore.hidden=true;
+    historyType.value=historyResult.value=historySearch.value='';
+  }
+  function detailDate(value){
+    if(!Number.isFinite(ms(value)))return 'ยังไม่กำหนด';
+    const time=new Date(ms(value)).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok'});
+    return shortDate(value)+' เวลา '+time+' น.';
+  }
+  function renderDetails(key,category,status,tone,fields){
+    byId('retention'+key+'Category').textContent=category;
+    const details=byId('retention'+key+'Details');
+    const badge=byId('retention'+key+'Badge');
+    badge.className='badge badge-'+tone;
+    badge.textContent=status;
+    details.replaceChildren();
+    for(const [label,text,kind] of fields){
+      if(!text)continue;
+      const group=node('div','');
+      const term=node('dt',label),description=node('dd',text);
+      if(kind==='copy'){
+        const copy=styled('button','','retention-copy'),reference=node('span',text);
+        const feedback=styled('small','','retention-copy-feedback');
+        feedback.setAttribute('role','status');
+        copy.type='button';copy.title='คัดลอก'+label;copy.setAttribute('aria-label',copy.title);
+        copy.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>';
+        copy.onclick=async()=>{
+          try{await navigator.clipboard.writeText(text);feedback.textContent='คัดลอกแล้ว';}
+          catch{window.getSelection()?.selectAllChildren(reference);feedback.textContent='เลือกข้อความแล้ว กดคัดลอกได้เลย';}
+        };
+        description.className='retention-reference';
+        description.replaceChildren(reference,copy);
+        group.append(term,description);
+        const message=node('dd','');message.append(feedback);group.append(message);
+        details.append(group);
+        continue;
+      }
+      group.append(term,description);details.append(group);
+    }
+  }
+  function showHistoryItem(item){
+    renderDetails('History',historyName(item),resultName(item),item.result==='deleted'?'approved':'rejected',[
+      ['วันและเวลา',detailDate(item.at)],
+      ['เหตุผล',item.reason==='processing-failed'&&item.errorCode==='unavailable'?'ระบบไม่พร้อมใช้งานในขณะนั้น':reason(item.reason)],
+      ['รหัสข้อผิดพลาด',item.errorCode],
+      ['รหัสอ้างอิง',item.recordId,'copy']
+    ]);
+    historyDialog.showModal();
+  }
+  function renderHistory(){
+    if(!historyLoaded)return;
+    const query=historySearch.value.trim().toLowerCase();
+    const rows=historyRows.filter(item=>(!historyType.value||item.collection===historyType.value)&&
+      (!historyResult.value||item.result===historyResult.value)&&
+      [historyName(item),item.recordId,reason(item.reason),item.errorCode].some(v=>String(v||'').toLowerCase().includes(query)));
+    historyList.replaceChildren();
+    for(const item of rows){
+      const row=node('tr',''),identity=node('td',''),result=node('td','');
+      const open=styled('button',historyName(item),'retention-record-link');
+      open.type='button';
+      const ref=item.recordId||'';
+      open.setAttribute('aria-label','ดูประวัติ '+historyName(item)+' '+ref.slice(0,16));
+      identity.append(open,node('small',ref.length>16?ref.slice(0,16)+'…':ref));
+      result.append(styled('span',resultName(item),'badge badge-'+(item.result==='deleted'?'approved':'rejected')));
+      const at=node('td',shortDate(item.at));
+      if(Number.isFinite(ms(item.at)))at.append(node('small',new Date(ms(item.at)).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok'})+' น.'));
+      row.append(identity,result,at);row.onclick=()=>showHistoryItem(item);historyList.append(row);
+    }
+    if(!rows.length){
+      const row=node('tr',''),cell=styled('td',historyRows.length?'ไม่พบประวัติที่ตรงกับตัวกรอง':'ยังไม่มีประวัติการลบ','retention-admin-empty');
+      cell.colSpan=3;row.append(cell);historyList.append(row);
+    }
+    historyStatus.textContent=(rows.length===historyRows.length?countText(rows.length):'แสดง '+countText(rows.length)+' จาก '+countText(historyRows.length))+' รายการ'+(historyCursor?'ที่โหลดแล้ว':'')+(rows.length?' · ล่าสุดก่อน':'');
+    historyMore.hidden=!historyCursor;
   }
   async function history(append=false){
-    const status=document.getElementById('retentionHistoryStatus')||document.getElementById('retentionAdminStatus'),list=document.getElementById('retentionHistory');
+    if(!historyList||historyLoading||!window.sgcuSystemAdminAccess?.isAdmin())return;
+    const request=++historyRequest;
+    historyLoading=historyRefresh.disabled=historyMore.disabled=true;
+    historyStatus.textContent='กำลังโหลดประวัติ…';
     try{
       const data=await call('history',append&&historyCursor?{cursor:historyCursor}:{});
-      if(!append)list.replaceChildren();status.textContent='';
-      for(const item of data.items)list.append(node('li',`${date(item.at)} · ${collectionName(item.collection)} · ${item.recordId.slice(0,16)} · ${item.result==='deleted'?'ลบสำเร็จ':'ล้มเหลว'} · ${reason(item.reason)}`));
-      historyCursor=data.cursor;document.getElementById('retentionHistoryMore').hidden=!historyCursor;
-      if(!data.items.length&&!append)list.append(styled('li','ยังไม่มีบันทึกการลบ','retention-admin-empty'));
-    }catch(error){status.textContent=error.message;}
+      if(request!==historyRequest)return;
+      historyRows=append?historyRows.concat(data.items):data.items;
+      historyCursor=data.cursor;historyLoaded=true;renderHistory();
+    }catch(error){
+      if(request===historyRequest)historyStatus.textContent='โหลดประวัติไม่สำเร็จ · '+error.message;
+    }finally{
+      if(request===historyRequest)historyLoading=historyRefresh.disabled=historyMore.disabled=false;
+    }
   }
+  historyDialog?.querySelector('.modal-close').addEventListener('click',()=>historyDialog.close());
+  historyRefresh?.addEventListener('click',()=>history());
+  historyType?.addEventListener('change',renderHistory);
+  historyResult?.addEventListener('change',renderHistory);
+  historySearch?.addEventListener('input',renderHistory);
+  byId('retentionHistoryReset')?.addEventListener('click',()=>{
+    historyType.value=historyResult.value=historySearch.value='';renderHistory();historySearch.focus();
+  });
+  const modes={preview:'ตรวจสอบอย่างเดียว',enabled:'ลบอัตโนมัติ',paused:'พักการลบ'};
+  const countText=n=>Number.isFinite(n)?n.toLocaleString('th-TH'):'—';
+  function summaryLink(list,title,detail,collection){
+    const button=styled('button','','retention-summary-link');
+    button.type='button';
+    button.append(node('span',title),node('small',detail+'  ›'));
+    button.onclick=()=>{
+      const tab=document.getElementById(collection?'retentionRecordsTab':'retentionHistoryTab');
+      if(!collection){
+        historyType.value=historySearch.value='';
+        historyResult.value='failed';renderHistory();
+      }else{
+        collectionSelect.value=collection;
+        clearRecords();
+      }
+      tab.click();tab.focus();
+    };
+    list.append(button);
+  }
+  function renderRun(run,currentMode){
+    const set=(id,value)=>document.getElementById(id).textContent=value;
+    const upcoming=Object.entries(run?.deadlines?.upcoming||{}).sort((a,b)=>a[1].first-b[1].first);
+    const review=Object.entries(run?.deadlines?.review||{});
+    const mode=document.getElementById('retentionRunMode');
+    mode.textContent=modes[currentMode]||'';
+    mode.className='badge '+(currentMode==='enabled'?'badge-approved':'badge-reviewing');
+    mode.title='การตั้งค่าปัจจุบัน';
+    mode.hidden=!mode.textContent;
+    const runAt=ms(run?.at);
+    const time=Number.isFinite(runAt)?new Date(runAt).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' น.':'';
+    set('retentionRunTime',run?[time,run.mode&&currentMode&&run.mode!==currentMode?'รอบนี้ใช้โหมด'+modes[run.mode]:'',Number.isFinite(run.scanned)?'ตรวจแล้ว '+countText(run.scanned)+' รายการ':'',Number.isFinite(run.candidates)?'เข้าเกณฑ์ลบ '+countText(run.candidates)+' รายการ':''].filter(Boolean).join(' · '):'ยังไม่มีผลตรวจ');
+    set('retentionUpcoming',run?.deadlines?countText(upcoming.reduce((sum,[,g])=>sum+g.count,0)):'—');
+    set('retentionReviewCount',run?.deadlines?countText(review.reduce((sum,[,n])=>sum+n,0)):'—');
+    set('retentionDeleted',countText(run?.deleted));
+    set('retentionFailed',countText(run?.failed));
+    set('retentionRunNote',run?.incomplete?'รอบนี้ตรวจไม่ครบ ตัวเลขแสดงเฉพาะส่วนที่ตรวจแล้ว':'');
+    const soon=document.getElementById('retentionUpcomingList'),check=document.getElementById('retentionReviewList');
+    soon.replaceChildren();check.replaceChildren();
+    for(const [key,g] of upcoming){
+      const day=new Date(g.first).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'});
+      summaryLink(soon,collectionName(key),day+' · '+countText(g.count)+' รายการ',key);
+    }
+    for(const [key,n] of review)summaryLink(check,collectionName(key),countText(n)+' รายการ',key);
+    if(run?.failed)summaryLink(check,'ดูประวัติการลบ','ล้มเหลว '+countText(run.failed)+' รายการ');
+    for(const list of [soon,check]){
+      if(!run?.deadlines)list.append(styled('p','ยังไม่มีผลตรวจแยกประเภท','retention-admin-note'));
+      else if(!list.childElementCount)list.append(styled('p','ไม่พบรายการในรอบนี้','retention-admin-note'));
+    }
+  }
+  const toggle=document.getElementById('retentionAutoDelete'),resume=document.getElementById('retentionResume');
+  const enableDialog=document.getElementById('retentionEnableDialog');
+  let adminRequest=0,savingMode=false;
   async function admin(){
-    const panel=document.getElementById('retentionAdmin');if(!panel)return;
-    panel.hidden=window.sgcuSystemAdminAccess?.isAdmin()!==true;if(panel.hidden)return;
-    const status=document.getElementById('retentionAdminStatus');
+    const panel=document.getElementById('retentionAdmin');if(!panel||savingMode)return;
+    const request=++adminRequest;
+    enableDialog?.close();
+    panel.hidden=window.sgcuSystemAdminAccess?.isAdmin()!==true;if(panel.hidden){clearHistory();clearRecords();return;}
+    const status=document.getElementById('retentionAdminStatus'),legacy=document.getElementById('retentionLegacyDate');
+    toggle.disabled=resume.disabled=true;
+    status.textContent='กำลังโหลดสถานะ…';
     try {
-      const result=await call('status');
-      status.textContent=result.config?`โหมด: ${{preview:'ตรวจสอบอย่างเดียว',enabled:'ลบอัตโนมัติ',paused:'หยุดไว้'}[result.config.mode]} · วันเริ่มนับข้อมูลเก่า: ${date(result.config.legacyStartedAt)}${result.lastRun?` · รอบล่าสุด ${date(result.lastRun.at)}: เข้าเกณฑ์ ${result.lastRun.candidates || 0} รายการ / ลบ ${result.lastRun.deleted} รายการ / ล้มเหลว ${result.lastRun.failed} รายการ${result.lastRun.incomplete?" · ยังตรวจไม่ครบ จะทำต่อรอบถัดไป":""}`:''}`:'ยังไม่ได้บันทึกวันที่ระบบขึ้น main จึงยังไม่มีการลบอัตโนมัติ';
-      for(const button of panel.querySelectorAll('[data-retention-mode]')){const selected=button.dataset.retentionMode===result.config?.mode;button.setAttribute('aria-pressed',String(selected));button.disabled=!result.config||selected;}
-      await history();
-    }catch(error){status.textContent=error.message;}
+      const {config,lastRun}=await call('status');
+      if(request!==adminRequest)return;
+      renderRun(lastRun,config?.mode);
+      const ready=Number.isFinite(ms(config?.legacyStartedAt)),enabled=config?.mode==='enabled';
+      toggle.hidden=!ready||!['enabled','preview'].includes(config.mode);
+      resume.hidden=!ready||config.mode!=='paused';
+      toggle.setAttribute('aria-checked',String(enabled));
+      toggle.querySelector('span').textContent=enabled?'เปิด':'ปิด';
+      status.textContent=!ready?'ยังไม่ได้กำหนดวันเริ่มนับข้อมูลเก่า':
+        config.mode==='paused'?'ระบบเดิมพักทั้งการตรวจและการลบไว้':
+        enabled?'เมื่อถึงรอบ ระบบจะลบข้อมูลที่ครบกำหนดโดยไม่ต้องรออนุมัติ':
+        'ตรวจและรายงานตามรอบโดยไม่ลบข้อมูล';
+      legacy.textContent=ready?'ข้อมูลเก่าเริ่มนับจาก '+new Date(ms(config.legacyStartedAt)).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'long',year:'numeric'}):'';
+      toggle.disabled=resume.disabled=false;
+      if(!byId('retentionRecordsPanel').hidden&&!recordsLoaded&&!recordsLoading)void preview();
+      if(!byId('retentionHistoryPanel').hidden&&!historyLoaded)void history();
+    }catch(error){
+      if(request!==adminRequest)return;
+      toggle.hidden=resume.hidden=true;
+      renderRun(null);legacy.textContent='';
+      document.getElementById('retentionRunTime').textContent='โหลดผลตรวจไม่ได้ กรุณารีเฟรชข้อมูล';
+      status.textContent=error.message;
+    }
   }
-  document.querySelectorAll('[data-retention-mode]').forEach(button=>button.addEventListener('click',async()=>{
-    if(button.dataset.retentionMode==='enabled'&&!window.confirm('เปิดลบตามนโยบายอัตโนมัติ แม้ไม่มีผู้เปิดดูรายงาน? ข้อมูลที่ลบแล้วกู้จากประวัติการลบไม่ได้'))return;
-    await act(button,'mode',{mode:button.dataset.retentionMode},document.getElementById('retentionAdminStatus'));await admin();
-  }));
+  async function changeMode(mode){
+    if(savingMode||window.sgcuSystemAdminAccess?.isAdmin()!==true)return;
+    const current=generation,status=document.getElementById('retentionAdminStatus');
+    savingMode=true;adminRequest++;
+    toggle.disabled=resume.disabled=true;
+    status.textContent='กำลังบันทึก…';
+    let failure;
+    try{await call('mode',{mode});}catch(error){failure=error;}
+    if(current!==generation)return;
+    savingMode=false;
+    await admin();
+    if(failure&&current===generation)status.textContent='บันทึกไม่สำเร็จ · '+failure.message+' · '+status.textContent;
+  }
+  toggle?.addEventListener('click',()=>{
+    if(toggle.getAttribute('aria-checked')==='true')void changeMode('preview');
+    else enableDialog.showModal();
+  });
+  enableDialog?.querySelectorAll('.modal-close,.btn-ghost').forEach(button=>{
+    button.addEventListener('click',()=>enableDialog.close());
+  });
+  enableDialog?.addEventListener('click',event=>{
+    if(event.target!==enableDialog)return;
+    const box=enableDialog.getBoundingClientRect();
+    if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)enableDialog.close();
+  });
+  document.getElementById('retentionEnableConfirm')?.addEventListener('click',()=>{
+    if(!enableDialog.open||toggle.disabled||toggle.hidden)return;
+    enableDialog.close();
+    void changeMode('enabled');
+  });
+  resume?.addEventListener('click',()=>changeMode('preview'));
   const retentionTabs=[...document.querySelectorAll('[data-retention-view-tab]')];
   retentionTabs.forEach((tab,index)=>{
     tab.addEventListener('click',()=>{
       if(window.sgcuSystemAdminAccess?.isAdmin()!==true)return;
       const view=tab.dataset.retentionViewTab;
+      if(view==='history'&&!historyLoaded)void history();
+      if(view==='records'&&!recordsLoaded&&!recordsLoading)void preview();
       for(const button of retentionTabs){const selected=button===tab;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;button.classList.toggle('is-active',selected);}
       document.querySelectorAll('[data-retention-view]').forEach(panel=>panel.hidden=panel.dataset.retentionView!==view);
     });
@@ -267,37 +468,129 @@
 
   document.getElementById('retentionNoticeRefresh')?.addEventListener('click',()=>notices());
   document.getElementById('retentionNoticeMore')?.addEventListener('click',()=>{if(visibleNoticeItems().length>noticeShown){noticeShown+=3;renderNotices();}else void notices(true);});
-  document.getElementById('retentionHoldForm')?.addEventListener('submit',async event=>{
-    event.preventDefault();await act(event.submitter,'hold',{path:document.getElementById('retentionCollection').value+'/'+document.getElementById('retentionHoldPath').value.trim(),hold:document.getElementById('retentionHoldValue').checked},document.getElementById('retentionHoldStatus'));
-  });
-  async function preview(append=false){
-    const status=document.getElementById('retentionPreviewStatus'),list=document.getElementById('retentionPreviewList');
-    const collection=document.getElementById('retentionCollection').value;
-    const labels={keep:'ยังไม่ครบกำหนด',delete:'เข้าเกณฑ์ลบ',hold:'พักการลบ',exempt:'ยกเว้น',warning:'ใกล้หมดอายุ',suspended:'ระงับสิทธิ์'};
+  const collectionSelect=byId('retentionCollection'),search=byId('retentionRecordSearch'),filter=byId('retentionRecordFilter');
+  const recordDialog=byId('retentionRecordDialog'),holdButton=byId('retentionRecordHold'),budgetButton=byId('retentionRecordBudget');
+  const recordList=byId('retentionPreviewList'),moreButton=byId('retentionPreviewMore'),recordStatus=byId('retentionPreviewStatus');
+  let records=[],recordsLoaded=false,recordsLoading=false,recordRequest=0,selection=null;
+  const stateOf=item=>item.manualHold?'hold':item.state==='hold'&&item.reason!=='review-hold'?'waiting':item.state;
+  const recordLabels={keep:'ยังไม่ครบกำหนด',delete:'เข้าเกณฑ์ลบ',hold:'พักการลบ',waiting:'รอดำเนินการ',exempt:'ยกเว้น',warning:'ใกล้หมดอายุ',suspended:'ระงับสิทธิ์'};
+  function clearRecords(){
+    if(!recordList)return;
+    recordRequest++;records=[];recordsLoaded=recordsLoading=false;previewCursor=null;
+    recordDialog.close();selection=null;search.value=filter.value='';
+    recordList.replaceChildren();moreButton.hidden=true;recordStatus.textContent='';
+    byId('retentionPreviewNote').textContent='';
+    byId('retentionPreview').disabled=false;
+  }
+  function renderRecords(){
+    const query=search.value.trim().toLowerCase();
+    const shown=records.filter(item=>(!filter.value||stateOf(item)===filter.value)&&
+      [item.id,item.positionCode].some(value=>String(value||'').toLowerCase().includes(query)));
+    recordList.replaceChildren();
+    for(const item of shown){
+      const state=stateOf(item),row=node('tr',''),identity=node('td',''),status=node('td','');
+      const open=styled('button',item.id,'retention-record-link');
+      open.type='button';open.setAttribute('aria-label','ดูรายละเอียด '+item.id+' '+(item.positionCode||''));
+      identity.append(open);
+      if(item.positionCode)identity.append(node('small',item.positionCode));
+      const tone=recordTone(state);
+      status.append(styled('span',recordLabels[state]||'รอตรวจสอบ','badge badge-'+tone));
+      const deadline=node('td',state==='hold'?'พักไว้':item.deleteAt?shortDate(item.deleteAt):'—');
+      deadline.dataset.label='กำหนดลบ';
+      row.onclick=()=>openRecord(item);
+      row.append(identity,status,deadline);recordList.append(row);
+    }
+    if(!shown.length){
+      const row=node('tr',''),empty=styled('td',records.length?'ไม่พบรายการที่ตรงกับตัวกรอง':'ยังไม่มีรายการในประเภทนี้','retention-admin-empty');
+      empty.colSpan=3;row.append(empty);recordList.append(row);
+    }
+    recordStatus.textContent=(shown.length===records.length?countText(shown.length):'แสดง '+countText(shown.length)+' จาก '+countText(records.length))+' รายการ'+(previewCursor?'ที่โหลดแล้ว':'')+' · เลือกรายการเพื่อดูรายละเอียด';
+    moreButton.hidden=!previewCursor;
+  }
+  async function preview(append=false,message=''){
+    if(!collectionSelect||!window.sgcuSystemAdminAccess?.isAdmin())return;
+    const request=++recordRequest,collection=collectionSelect.value;
+    byId('retentionListTitle').textContent=collectionName(collection);
+    recordsLoading=true;moreButton.disabled=byId('retentionPreview').disabled=true;
+    if(!append){records=[];recordsLoaded=false;recordList.replaceChildren();previewCursor=null;moreButton.hidden=true;}
+    recordStatus.textContent='กำลังโหลดรายการ…';
     try{
       const result=await call('preview',{collection,...(append&&previewCursor?{cursor:previewCursor}:{})});
-      if(document.getElementById('retentionCollection').value!==collection)return;
-      if(!append)list.replaceChildren();
-      for(const item of result.items){
-        const row=node('li',''),heading=styled('div','','retention-admin-record-heading');
-        heading.append(node('strong',item.id),styled('span',labels[item.state]||'รอตรวจสอบ',`badge badge-${['delete','warning'].includes(item.state)?'pending':item.state==='suspended'?'rejected':item.state==='hold'?'reviewing':'approved'}`));
-        row.append(heading);if(item.positionCode)row.append(styled('p',item.positionCode,'section-text-sm'));
-        row.append(node('p',`กำหนดลบ ${date(item.deleteAt)}`),styled('p',reason(item.reason),'section-text-sm'));
-        const choose=styled('button','จัดการการพัก','btn-ghost');choose.type='button';
-        choose.onclick=()=>{document.getElementById('retentionHoldPath').value=item.id;document.getElementById('retentionHoldValue').checked=item.state!=='hold';document.getElementById('retentionHoldStatus').textContent='';document.getElementById('retentionHoldPath').focus();};
-        row.append(choose);list.append(row);
-      }
-      if(!result.items.length&&!append)list.append(styled('li','ไม่มีรายการในประเภทข้อมูลนี้','retention-admin-empty'));
-      previewCursor=result.cursor;document.getElementById('retentionPreviewMore').hidden=!previewCursor;status.textContent=result.note;
-    }catch(error){status.textContent=error.message;}
+      if(request!==recordRequest)return;
+      records.push(...result.items);recordsLoaded=true;previewCursor=result.cursor;
+      byId('retentionPreviewNote').textContent=result.note||'';
+      renderRecords();
+      if(message)recordStatus.textContent=message+' · '+recordStatus.textContent;
+    }catch(error){if(request===recordRequest)recordStatus.textContent=(message?message+' · ':'')+error.message;}
+    finally{if(request===recordRequest){recordsLoading=false;moreButton.disabled=byId('retentionPreview').disabled=false;}}
   }
-  document.getElementById('retentionCollection')?.addEventListener('change',()=>{previewCursor=null;document.getElementById('retentionPreviewList').replaceChildren();document.getElementById('retentionPreviewMore').hidden=true;document.getElementById('retentionHoldPath').value='';document.getElementById('retentionHoldStatus').textContent='';document.getElementById('retentionPreviewStatus').textContent='';});
-  document.getElementById('retentionPreview')?.addEventListener('click',()=>preview());
-  document.getElementById('retentionPreviewMore')?.addEventListener('click',()=>preview(true));
-  document.getElementById('retentionBudgetCloseForm')?.addEventListener('submit',async event=>{
-    event.preventDefault();if(!window.confirm('ยืนยันว่าคำของบประมาณนี้ดำเนินการเสร็จแล้ว? ระบบจะเริ่มนับระยะเก็บข้อมูล 2 ปีจากวันนี้'))return;
-    await act(event.submitter,'closeBudget',{id:document.getElementById('retentionBudgetId').value.trim()},document.getElementById('retentionBudgetStatus'));
+  const recordTone=state=>({delete:'pending',warning:'pending',hold:'reviewing',suspended:'rejected',waiting:'pending'})[state]||'approved';
+  function openRecord(item){
+    const collection=collectionSelect.value,state=stateOf(item);
+    selection={collection,item};
+    const staff=collection==='staffProfiles';
+    const deadline=state==='hold'?'พักการลบไว้':state==='exempt'?'ไม่มีกำหนดลบ':detailDate(item.deleteAt);
+    const policy=({'retention-15-months':'เก็บข้อมูล 1 ปี 3 เดือน','retention-24-months':'เก็บข้อมูล 2 ปี','staff-two-years':'เก็บข้อมูล 2 ปี และลบหลังสิทธิ์หมดอายุ 30 วัน'})[item.reason];
+    renderDetails('Record',collectionName(collection),recordLabels[state]||'รอตรวจสอบ',recordTone(state),[
+      ['กำหนดลบ',item.expiresAt&&item.deleteAt&&state!=='hold'?shortDate(item.deleteAt):deadline],
+      ['สิทธิ์หมดอายุ',item.expiresAt?shortDate(item.expiresAt):null],
+      [policy?'ระยะเก็บข้อมูล':'เหตุผล',policy||reason(item.reason)],
+      [staff?'บัญชี':'รหัสรายการ',item.id,'copy'],
+      ['รหัสตำแหน่ง',item.positionCode]
+    ]);
+    byId('retentionRecordError').textContent='';
+    holdButton.hidden=state==='exempt'&&!item.manualHold;
+    byId('retentionRecordHelp').textContent=staff&&!holdButton.hidden?'การพักหรือยกเลิกการพักมีผลกับทุกตำแหน่งของบัญชีนี้':'';
+    holdButton.textContent=item.manualHold?'ยกเลิกการพักลบ':'พักการลบ';
+    budgetButton.hidden=collection!=='budgetApprovalRequests'||item.reason!=='closure-required';
+    holdButton.className=budgetButton.hidden?'btn-primary':'btn-ghost';
+    byId('retentionRecordCancel').hidden=holdButton.hidden||!budgetButton.hidden;
+    holdButton.disabled=budgetButton.disabled=false;
+    byId('retentionRecordCancel').textContent='ปิด';
+    recordDialog.showModal();
+  }
+  async function saveRecord(action){
+    const selected=selection;
+    if(!selected||!recordDialog.open||selected.saving||!window.sgcuSystemAdminAccess?.isAdmin())return;
+    const {collection,item}=selected;
+    if(!selected.action){
+      selected.action=action;
+      const budget=action==='closeBudget',button=budget?budgetButton:holdButton;
+      holdButton.hidden=budget;budgetButton.hidden=!budget;
+      button.textContent=budget?'ยืนยันปิดเรื่อง':item.manualHold?'ยืนยันยกเลิกการพัก':'ยืนยันพักการลบ';
+      button.className='btn-primary';
+      byId('retentionRecordCancel').hidden=false;
+      byId('retentionRecordCancel').textContent='ยกเลิก';
+      byId('retentionRecordHelp').textContent=budget?'เมื่อปิดเรื่อง ระบบจะเริ่มนับระยะเก็บข้อมูล 2 ปีจากวันนี้':
+        (collection==='staffProfiles'?'ทุกตำแหน่งในบัญชีนี้':'รายการนี้')+(item.manualHold?'จะกลับเข้าสู่การตรวจตามเกณฑ์ และอาจถูกลบในรอบถัดไป':'จะไม่ถูกลบอัตโนมัติจนกว่าจะยกเลิกการพัก');
+      byId('retentionRecordCancel').focus();return;
+    }
+    if(action!==selected.action)return;
+    selected.saving=true;holdButton.disabled=budgetButton.disabled=true;
+    try{
+      await call(action,action==='closeBudget'?{id:item.id}:{path:collection+'/'+item.id,hold:!item.manualHold});
+      if(selection!==selected)return;
+      recordDialog.close();selection=null;
+      await preview(false,'บันทึกแล้ว');
+    }catch(error){
+      if(selection!==selected)return;
+      byId('retentionRecordError').textContent=error.message;
+      selected.saving=false;holdButton.disabled=budgetButton.disabled=false;
+    }
+  }
+  recordDialog?.querySelectorAll('.modal-close,#retentionRecordCancel').forEach(button=>button.onclick=()=>recordDialog.close());
+  holdButton?.addEventListener('click',()=>saveRecord('hold'));
+  budgetButton?.addEventListener('click',()=>saveRecord('closeBudget'));
+  collectionSelect?.addEventListener('change',()=>{clearRecords();void preview();});
+  byId('retentionFilterReset')?.addEventListener('click',()=>{
+    search.value=filter.value='';
+    if(recordsLoaded)renderRecords();
+    search.focus();
   });
+  search?.addEventListener('input',()=>{if(recordsLoaded)renderRecords();});
+  filter?.addEventListener('change',()=>{if(recordsLoaded)renderRecords();});
+  byId('retentionPreview')?.addEventListener('click',()=>preview());
+  moreButton?.addEventListener('click',()=>preview(true));
   const activeNoticePage=()=>document.querySelector('.page-view.active')?.dataset.page;
   function activateNotices(page){
     routeGeneration++;selectedNoticeId=null;workDialog?.close();
@@ -311,10 +604,10 @@
     if(slot)slot.append(panel);
     void notices();
   }
-  window.addEventListener('sgcu:page-active',event=>{activateNotices(event.detail?.page);if(event.detail?.page==='retention-admin-staff')void admin();});
+  window.addEventListener('sgcu:page-active',event=>{enableDialog?.close();clearHistory();clearRecords();activateNotices(event.detail?.page);if(event.detail?.page==='retention-admin-staff')void admin();});
   window.addEventListener('sgcu:staff-auth-updated',()=>{resetIdentity();if(noticeWorking)return;if(workDialog?.open)void autoRefresh();else activateNotices(activeNoticePage());});
   function resetIdentity(){
-    const next=user()?.uid||null;if(next===identity)return;identity=next;generation++;routeGeneration++;historyCursor=noticeCursor=previewCursor=null;noticeItems.clear();noticeShown=3;noticeMessage('');workDialog?.close();publishWorkNotices();publishReviewNotices();
+    const next=user()?.uid||null;if(next===identity)return;identity=next;clearHistory();clearRecords();enableDialog?.close();adminRequest++;savingMode=false;if(toggle)toggle.hidden=resume.hidden=true;if(document.getElementById('retentionUpcomingList'))renderRun(null);generation++;routeGeneration++;historyCursor=noticeCursor=previewCursor=null;noticeItems.clear();noticeShown=3;noticeMessage('');workDialog?.close();publishWorkNotices();publishReviewNotices();
     const loading=document.getElementById('retentionNoticeLoading');if(loading)loading.hidden=true;
     for(const id of ['retentionNoticeList','retentionHistory','retentionPreviewList'])document.getElementById(id)?.replaceChildren();
     for(const id of ['retentionNotices','retentionAdmin']){const p=document.getElementById(id);if(p)p.hidden=true;}

@@ -1,6 +1,6 @@
 /* Layout for the new page only. Typography, header, navigation, buttons, cards,
    form controls, theme and footer come from the real site's built CSS. */
-.work-preview [hidden], :is(#request-dialog, #retentionWorkDialog) [hidden], #toast[hidden] { display: none !important; }
+.work-preview [hidden], :is(#request-dialog, #retentionWorkDialog, .retention-detail) [hidden], #toast[hidden] { display: none !important; }
 .work-preview .work-preview-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 18px; font-size: 12px; color: var(--preview-muted, #64748b); }
 .work-preview-controls > span { margin-right: auto; }
 .work-preview-controls select { max-width: 190px; }
@@ -28,17 +28,17 @@
 .work-preview .empty-state p { margin: 0; color: var(--preview-muted, #64748b); font-size: 12px; line-height: 1.7; }
 .work-preview .empty-state .btn-ghost { margin-top: 4px; min-height: 36px; padding: 7px 16px; font-size: 12px; font-weight: 500; }
 .work-preview .list-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--preview-border, #e5e7eb); }
-:is(#request-dialog, #retentionWorkDialog) { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; transform: none; overflow-y: auto; color: var(--preview-text, #111827); }
-:is(#request-dialog, #retentionWorkDialog):not([open]) { display: none; }
-:is(#request-dialog, #retentionWorkDialog)::backdrop { background: #0f172a80; }
-:is(#request-dialog, #retentionWorkDialog) .dialog-heading, :is(#request-dialog, #retentionWorkDialog) .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-:is(#request-dialog, #retentionWorkDialog) h3 { font-size: 14px; }
-:is(#request-dialog, #retentionWorkDialog) .service-label { font-size: 13px; color: var(--preview-accent, var(--theme-pink-600)); }
-:is(#request-dialog, #retentionWorkDialog) .next-step { margin: 16px 0; }
-:is(#request-dialog, #retentionWorkDialog) .next-step p { font-size: 14px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; transform: none; overflow-y: auto; color: var(--preview-text, #111827); }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail):not([open]) { display: none; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail)::backdrop { background: #0f172a80; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-heading, :is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) h3 { font-size: 14px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .service-label { font-size: 13px; color: var(--preview-accent, var(--theme-pink-600)); }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step { margin: 16px 0; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step p { font-size: 14px; }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline { padding-left: 22px; font-size: 13px; color: var(--preview-muted, #64748b); }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline li { margin-bottom: 10px; }
-:is(#request-dialog, #retentionWorkDialog) .dialog-actions { justify-content: flex-end; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-actions { justify-content: flex-end; }
 #toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 10000; border-radius: 14px; padding: 12px 20px; background: #334155; color: #fff; font-size: 13px; max-width: calc(100vw - 32px); width: max-content; }
 .work-preview #staff-count { font-size: 11px; margin-left: 5px; }
 html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
@@ -104,14 +104,14 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
 /* Keep the demo controls compact while using the site's filter field styling. */
 .work-preview .work-preview-controls { flex-direction: row; }
 .work-preview .work-preview-controls select { width: auto; }
-:is(#request-dialog, #retentionWorkDialog) { height: fit-content; min-height: 0; border-radius: 26px; }
-:is(#request-dialog, #retentionWorkDialog) > * { flex-shrink: 0; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) { height: fit-content; min-height: 0; border-radius: 26px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) > * { flex-shrink: 0; }
 :is(#request-dialog, #retentionWorkDialog) .demo-disclaimer { font-size: 11px; line-height: 1.6; color: var(--preview-muted, #6b7280); }
-:is(#request-dialog, #retentionWorkDialog) .next-step h3, :is(#request-dialog, #retentionWorkDialog) .next-step p { margin: 0; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step h3, :is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step p { margin: 0; }
 @media (max-width: 600px) {
   .work-preview .work-preview-controls { gap: 6px 8px; }
   .work-preview .work-preview-controls select { max-width: 145px; }
-  :is(#request-dialog, #retentionWorkDialog) { border-radius: 24px; }
+  :is(#request-dialog, #retentionWorkDialog, .retention-detail) { border-radius: 24px; }
 }
 
 /* Shared filter pills, aligned with the site's labeled search field. */
@@ -144,22 +144,22 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
 .work-preview .request-row:hover { background: var(--preview-raised, #fff7fb); }
 .work-preview .request-row:focus-visible { outline-offset: -2px; }
 .work-preview .request-title, .work-preview .request-next, .work-preview .request-deadline { display: block; }
-:is(#request-dialog, #retentionWorkDialog) { padding: 0; overflow: hidden; }
-:is(#request-dialog, #retentionWorkDialog)[open] { display: flex; }
-:is(#request-dialog, #retentionWorkDialog) .dialog-heading { margin: 0; padding: 18px 20px 14px; background: transparent; border: 0; border-bottom: 1px solid var(--preview-border, #f3e8ef); border-radius: 0; align-items: flex-start; }
-:is(#request-dialog, #retentionWorkDialog) .dialog-heading > div { min-width: 0; }
-:is(#request-dialog, #retentionWorkDialog) .modal-title { margin: 6px 0; overflow-wrap: anywhere; }
-:is(#request-dialog, #retentionWorkDialog) .modal-subtitle { margin: 0; }
-:is(#request-dialog, #retentionWorkDialog) .work-detail-body { padding: 16px 20px; overflow-y: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
-:is(#request-dialog, #retentionWorkDialog) .detail-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
-:is(#request-dialog, #retentionWorkDialog) .detail-facts dt { color: var(--preview-muted, #6b7280); font-size: 11px; }
-:is(#request-dialog, #retentionWorkDialog) .detail-facts dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
-:is(#request-dialog, #retentionWorkDialog) .next-step { box-shadow: none; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) { padding: 0; overflow: hidden; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail)[open] { display: flex; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-heading { margin: 0; padding: 18px 20px 14px; background: transparent; border: 0; border-bottom: 1px solid var(--preview-border, #f3e8ef); border-radius: 0; align-items: flex-start; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-heading > div { min-width: 0; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .modal-title { margin: 6px 0; overflow-wrap: anywhere; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .modal-subtitle { margin: 0; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .work-detail-body { padding: 16px 20px; overflow-y: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts dt { color: var(--preview-muted, #6b7280); font-size: 11px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step { box-shadow: none; }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline { list-style: none; padding: 0; margin-bottom: 0; }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline li { position: relative; padding: 0 0 16px 18px; margin: 0; border-left: 1px solid var(--preview-border, #f9a8d4); }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline li::before { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--preview-accent, #db2777); left: -4px; top: 6px; }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline li:last-child { border-color: transparent; padding-bottom: 0; }
-:is(#request-dialog, #retentionWorkDialog) .work-detail-footer { padding: 12px 20px 16px; border-top: 1px solid var(--preview-border, #f3e8ef); }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .work-detail-footer { padding: 12px 20px 16px; border-top: 1px solid var(--preview-border, #f3e8ef); }
 :is(#request-dialog, #retentionWorkDialog) .demo-disclaimer { margin: 0 0 10px; }
 @media (max-width: 600px) {
   .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -167,36 +167,36 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
   .work-preview #result-count { width: auto; }
   .work-preview .request-row { grid-template-columns: 30px minmax(0, 1fr); gap: 8px 10px; }
   .work-preview .request-state { grid-column: 2; grid-row: 2; }
-  :is(#request-dialog, #retentionWorkDialog) .detail-facts { grid-template-columns: 1fr; gap: 12px; }
-  :is(#request-dialog, #retentionWorkDialog) .dialog-heading, :is(#request-dialog, #retentionWorkDialog) .work-detail-body, :is(#request-dialog, #retentionWorkDialog) .work-detail-footer { padding: 14px 16px; }
+  :is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts { grid-template-columns: 1fr; gap: 12px; }
+  :is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-heading, :is(#request-dialog, #retentionWorkDialog, .retention-detail) .work-detail-body, :is(#request-dialog, #retentionWorkDialog, .retention-detail) .work-detail-footer { padding: 14px 16px; }
 }
 
 /* Detail polish: consistent hierarchy, quiet surfaces and clear current state. */
-:is(#request-dialog, #retentionWorkDialog) .detail-service-heading { display: inline-flex; align-items: center; gap: 8px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-service-heading { display: inline-flex; align-items: center; gap: 8px; }
 :is(#request-dialog, #retentionWorkDialog) #detail-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--preview-raised, #fce7f3); color: var(--preview-accent, #be185d); }
 :is(#request-dialog, #retentionWorkDialog) #detail-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-:is(#request-dialog, #retentionWorkDialog) .modal-title { font-size: 18px; line-height: 1.5; margin: 10px 0 6px; }
-:is(#request-dialog, #retentionWorkDialog) .modal-close { flex-shrink: 0; }
-:is(#request-dialog, #retentionWorkDialog) .detail-status-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-:is(#request-dialog, #retentionWorkDialog) .detail-status-line > span { font-size: 11px; color: var(--preview-muted, #6b7280); }
-:is(#request-dialog, #retentionWorkDialog) .detail-facts { padding: 16px 0; margin: 0; gap: 14px 20px; }
-:is(#request-dialog, #retentionWorkDialog) .detail-facts dd { line-height: 1.6; }
-:is(#request-dialog, #retentionWorkDialog) .detail-facts .is-overdue { color: #b91c1c; }
-html[data-theme="dark"] :is(#request-dialog, #retentionWorkDialog) .detail-facts .is-overdue { color: #fca5a5; }
-:is(#request-dialog, #retentionWorkDialog) .next-step { border-radius: 14px; margin: 0 0 20px; padding: 12px 14px; gap: 6px; background: var(--preview-raised, #fff7fb); border-color: var(--preview-border, #fce7f3); }
-:is(#request-dialog, #retentionWorkDialog) .next-step h3 { font-size: 13px; }
-:is(#request-dialog, #retentionWorkDialog) .next-step p { font-size: 13px; line-height: 1.65; }
-:is(#request-dialog, #retentionWorkDialog) .timeline-heading { margin: 0 0 14px; font-size: 13px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .modal-title { font-size: 18px; line-height: 1.5; margin: 10px 0 6px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .modal-close { flex-shrink: 0; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-status-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-status-line > span { font-size: 11px; color: var(--preview-muted, #6b7280); }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts { padding: 16px 0; margin: 0; gap: 14px 20px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts dd { line-height: 1.6; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts .is-overdue { color: #b91c1c; }
+html[data-theme="dark"] :is(#request-dialog, #retentionWorkDialog, .retention-detail) .detail-facts .is-overdue { color: #fca5a5; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step { border-radius: 14px; margin: 0 0 20px; padding: 12px 14px; gap: 6px; background: var(--preview-raised, #fff7fb); border-color: var(--preview-border, #fce7f3); }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step h3 { font-size: 13px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .next-step p { font-size: 13px; line-height: 1.65; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .timeline-heading { margin: 0 0 14px; font-size: 13px; }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline { padding-left: 4px; line-height: 1.6; font-size: 12px; }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline li::before { background: var(--preview-muted, #c4b5be); }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline .latest-step { color: var(--preview-text, #334155); font-weight: 500; }
 :is(#request-dialog, #retentionWorkDialog) #detail-timeline .latest-step::before { background: var(--preview-accent, #db2777); box-shadow: 0 0 0 3px var(--preview-raised, #fce7f3); }
-:is(#request-dialog, #retentionWorkDialog) .work-detail-footer { background: var(--preview-surface, #fff); }
-:is(#request-dialog, #retentionWorkDialog) .dialog-actions button { min-height: 40px; }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .work-detail-footer { background: var(--preview-surface, #fff); }
+:is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-actions button { min-height: 40px; }
 @media (max-width: 600px) {
-  :is(#request-dialog, #retentionWorkDialog) .dialog-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  :is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   :is(#request-dialog, #retentionWorkDialog) .dialog-actions:has(#demo-action[hidden]) { grid-template-columns: 1fr; }
-  :is(#request-dialog, #retentionWorkDialog) .dialog-actions button { min-height: 44px; }
+  :is(#request-dialog, #retentionWorkDialog, .retention-detail) .dialog-actions button { min-height: 44px; }
 }
 
 .work-preview #work-history-retry { display: flex; margin: 12px auto 16px; }
@@ -213,7 +213,7 @@ body.work-detail-open { overflow: hidden; }
 @media (max-width: 600px) {
   .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .work-preview #reset-work-filters { grid-column: 2; justify-self: end; }
-  :is(#request-dialog, #retentionWorkDialog) { inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  :is(#request-dialog, #retentionWorkDialog, .retention-detail) { inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   :is(#request-dialog, #retentionWorkDialog)[open] { animation: work-sheet-enter 240ms var(--motion-ease); }
   :is(#request-dialog, #retentionWorkDialog) .modal-close { min-width: 44px; min-height: 44px; }
   :is(#request-dialog, #retentionWorkDialog) .dialog-actions { grid-template-columns: 1fr; }
@@ -402,8 +402,8 @@ html[data-theme="dark"] .retention-expired-note { color: #ffc1bd; }
 /* Work dialogs share the same header, facts, next step, footer and mobile sheet. */
 .retention-panel, .retention-panel button { font-family: var(--font-body); }
 .retention-details { padding-top: 12px; border-top: 1px solid var(--retention-line); }
-#retentionWorkDialog { font-family: var(--font-body); animation: none; transition: none; }
-#retentionWorkDialog[open], #retentionWorkDialog::backdrop { animation: none; }
+:is(#retentionWorkDialog, .retention-detail) { font-family: var(--font-body); animation: none; transition: none; }
+:is(#retentionWorkDialog, .retention-detail)[open], :is(#retentionWorkDialog, .retention-detail)::backdrop { animation: none; }
 #retentionWorkDialog .retention-panel { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 #retentionWorkDialog .retention-heading { display: none; }
 #retentionWorkDialog .retention-list { margin: 0; }
@@ -415,27 +415,27 @@ html[data-theme="dark"] .retention-expired-note { color: #ffc1bd; }
 #retentionDialogTools > button { display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 8px; border: 0; background: transparent; box-shadow: none; color: inherit; }
 #retentionDialogFooter .retention-feedback { margin: 0; width: 100%; box-sizing: border-box; text-align: left; font-family: inherit; font-weight: 400; }
 #retentionDialogFooter .retention-item-actions { align-items: stretch; }
-#retentionWorkDialog .work-service-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--preview-raised, #fce7f3); color: var(--preview-accent, #be185d); }
-#retentionWorkDialog .work-service-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(#retentionWorkDialog, .retention-detail) .work-service-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--preview-raised, #fce7f3); color: var(--preview-accent, #be185d); }
+:is(#retentionWorkDialog, .retention-detail) .work-service-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 html[data-theme="dark"] #retentionWorkDialog { color: var(--preview-text, #f1edf2); }
 html[data-theme="dark"] .retention-feedback[data-tone="error"] { background: #42292c; color: #ffc1bd; }
 
 #retentionDialogFooter:not(:has(.retention-item-actions > button)):not(:has(.retention-confirm:not([hidden]))):not(:has(.retention-feedback:not([hidden]))) { display:none; }
 /* Native dialog transitions retain focus handling and animate both open and close. */
-#retentionWorkDialog {
+:is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog) {
  opacity:0; transform:translateY(10px);
  transition:opacity 180ms ease, transform 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
 }
-#retentionWorkDialog[open] { opacity:1; transform:translateY(0); }
-#retentionWorkDialog::backdrop {
+:is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog)[open] { opacity:1; transform:translateY(0); }
+:is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog)::backdrop {
  opacity:0;
  transition:opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
 }
-#retentionWorkDialog[open]::backdrop { opacity:1; }
+:is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog)[open]::backdrop { opacity:1; }
 @starting-style {
- #retentionWorkDialog[open] { opacity:0; transform:translateY(10px); }
- #retentionWorkDialog[open]::backdrop { opacity:0; }
+ :is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog)[open] { opacity:0; transform:translateY(10px); }
+ :is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog)[open]::backdrop { opacity:0; }
 }
 @media(prefers-reduced-motion:reduce) {
- #retentionWorkDialog, #retentionWorkDialog::backdrop { transition:none; transform:none; }
+ :is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog), :is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog)::backdrop { transition:none; transform:none; }
 }

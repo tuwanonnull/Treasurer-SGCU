@@ -73,7 +73,7 @@ export async function processStaff(db,ref,{now=Date.now(),preview=false}={}) {
     }
     for(const id of applicationIds)tx.delete(db.collection('staffApplications').doc(id));
     for(const mirror of mirrors)tx.delete(mirror);
-    return {state:'processed',removed:removed.length};
+    return {state:'processed',removed:removed.length,rows:rows.map(r=>r.decision)};
   });
 }
 // Older synchronizations kept tombstones after manual removal; expire those copies too.
@@ -177,11 +177,26 @@ async function processNotice(db,ref,{preview=false}={}) {
     return {state:preview?'delete':'processed'};
   });
 }
+// Summarize the same decisions as the sweep, without storing record identifiers.
+export function summarizeDeadlines(summary,collection,result,now){
+  if(collection!=='staffProfiles'&&!COLLECTIONS.includes(collection))return;
+  for(const row of result.rows||[result]){
+    if(row.state==='hold'&&['closure-required','closure-date-required','review-hold','child-review-hold','unknown-subcollection','batch-too-large'].includes(row.reason)){
+      summary.review[collection]=(summary.review[collection]||0)+1;
+    }else if(['keep','warning','suspended'].includes(row.state)&&row.deleteAt>now&&row.deleteAt<=now+30*DAY){
+      const group=summary.upcoming[collection]??={count:0,first:row.deleteAt};
+      group.count++;
+      group.first=Math.min(group.first,row.deleteAt);
+    }
+  }
+}
+
 export async function sweepRetention({db,now=Date.now(),limit=100}) {
   const cfg=(await configRef(db).get()).data();
   if(!cfg||millis(cfg.legacyStartedAt)===null)return {mode:'unconfigured'};
   if(cfg.mode==='paused')return {mode:'paused'};
   const preview=cfg.mode!=='enabled',counts={scanned:0,deleted:0,candidates:0,failed:0,held:0},stopAt=Date.now()+420000;
+  const deadlines={upcoming:{},review:{}};
   let incomplete=false;
   for(const collection of ['staffProfiles','staffAccounts','staffRetentionNotices',...COLLECTIONS]){
     let collectionPath=collection;
@@ -200,6 +215,7 @@ export async function sweepRetention({db,now=Date.now(),limit=100}) {
       for(const doc of page.docs){
         try{
           const result=await (collection==='staffProfiles'?processStaff:collection==='staffAccounts'?processAccountOrphans:collection==='staffRetentionNotices'?processNotice:processRecord)(db,doc.ref,{now,preview});
+          summarizeDeadlines(deadlines,collection,result,now);
           counts.scanned++;if(result.state==='delete')counts.candidates++;if(result.rows)counts.candidates+=result.rows.filter(r=>r.state==='delete').length;
           if(result.result==='deleted')counts.deleted++;if(result.removed)counts.deleted+=result.removed;if(result.state==='hold')counts.held++;
           if(['inactive-layout','organization-migration-unavailable','service-migration-unavailable'].includes(result.reason)){deferred=true;break;}
@@ -223,7 +239,7 @@ export async function sweepRetention({db,now=Date.now(),limit=100}) {
     }catch(error){counts.failed++;incomplete=true;break;}
   }
   if(more)incomplete=true;
-  await db.collection('retentionRuns').doc('latest').set({...counts,incomplete,mode:cfg.mode,at:new Date(now)});
+  await db.collection('retentionRuns').doc('latest').set({...counts,deadlines,incomplete,mode:cfg.mode,at:new Date(now)});
   return {...counts,incomplete};
 }
 
@@ -327,9 +343,9 @@ export async function manageRetention(header,input,runtime) {
         if(input.collection==='staffProfiles'){
           for(const p of positionsOf(doc.data())){
             const application=p.sourceApplicationId?(await tx.get(db.collection('staffApplications').doc(p.sourceApplicationId))).data():null;
-            items.push({id:doc.id,positionCode:p.code||'',...staffDeadline(p,application,doc.data(),cfg||{},now)});
+            items.push({id:doc.id,manualHold:doc.data().retentionHold===true,positionCode:p.code||'',...staffDeadline(p,application,doc.data(),cfg||{},now)});
           }
-        }else items.push({id:doc.id,...recordDeadline(input.collection,doc.data(),cfg||{},now,doc.id)});
+        }else items.push({id:doc.id,manualHold:doc.data().retentionHold===true,...recordDeadline(input.collection,doc.data(),cfg||{},now,doc.id)});
       }
       return {items,cursor:docs.length===50?cursorPrefix+docs.at(-1).id:null,note:'การประเมินเบื้องต้น งานลบจะตรวจข้อมูลที่เกี่ยวข้องซ้ำ'};
     }

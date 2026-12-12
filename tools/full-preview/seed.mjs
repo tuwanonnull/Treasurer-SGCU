@@ -1,11 +1,30 @@
+import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {derive} from '../../functions/staff-year-mutations.js';
-import {processStaff} from '../../functions/retention-service.js';
+import {processStaff,sweepRetention} from '../../functions/retention-service.js';
+import {addMonths} from '../../functions/retention-policy.js';
 const require=createRequire(new URL('../../functions/package.json',import.meta.url));
 const {initializeApp}=require('firebase-admin/app'),{getFirestore}=require('firebase-admin/firestore'),{getAuth}=require('firebase-admin/auth');
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8320'||process.env.FIREBASE_AUTH_EMULATOR_HOST!=='127.0.0.1:9120'||process.env.GCLOUD_PROJECT!=='demo-sgcu-full')throw Error('Dedicated full preview emulators required');
 export const app=initializeApp({projectId:'demo-sgcu-full'}),db=getFirestore(app),auth=getAuth(app);
 export const accounts=Object.fromEntries(['admin','head68','head69','member','expired','general'].map((uid,i)=>[uid,{uid,email:`683000${String(i+1).padStart(2,'0')}21@student.chula.ac.th`,password:'Full-site-demo-only-2026',label:({admin:'แอดมิน',head68:'เหรัญญิกปี 2568',head69:'เหรัญญิกปี 2569',member:'สตาฟใกล้หมดอายุ',expired:'สตาฟหมดอายุแล้ว',general:'บัญชีทั่วไป'})[uid]}]));
+export async function seedHistory(now=Date.now()){
+ const samples=[
+  ['borrowAssetRequests','retention-15-months'],
+  ['meetingRoomBookings','processing-failed','unavailable'],
+  ['staffProfiles','staff-two-years'],
+  ['budgetApprovalRequests','retention-24-months'],
+  ['site_daily_unique_visitors','visitor-details-15-months']
+ ];
+ for(const [index,[collection,reason,errorCode]] of samples.entries()){
+  const id='demo-history-'+index;
+  await db.doc('retentionAudit/'+id).set({
+   collection,reason,recordId:createHash('sha256').update(id).digest('hex'),
+   at:new Date(now-(index+1)*86400000),policyVersion:1,
+   ...(errorCode?{result:'failed',errorCode}:{result:'deleted'})
+  });
+ }
+}
 export async function seed(){
  const set=(p,d)=>db.doc(p).set(d),now=Date.now(),DAY=86400000;
  await db.recursiveDelete(db.collection('staffRetentionNotices'));
@@ -27,6 +46,11 @@ export async function seed(){
  await processStaff(db,db.doc('staffProfiles/'+accounts[uid].email),{now});
  }
  await db.doc('retentionSettings/policy').update({mode:'preview'});
+ await set('borrowAssetRequests/demo-returned',{status:'returned',returnedAt:new Date(addMonths(now+8*DAY,-15))});
+ await set('meetingRoomBookings/demo-held',{status:'completed',retentionHold:true,endAt:new Date(now-DAY)});
+ await set('budgetApprovalRequests/demo-close',{status:'approved',createdAt:new Date(now-60*DAY)});
+ await seedHistory(now);
+ await sweepRetention({db,now});
  await set('organizationCatalog/demo-org',{name:'องค์กรกิจกรรมจำลอง',group:'ชมรม',code:'CLUB01',academicYear:'2569',status:'active'});
  await set('organizationRepresentativeApplications/demo-general',{status:'approved',applicantUid:'general',applicantEmail:accounts.general.email,academicYear:'2569',organizationId:'demo-org',organizationType:'ชมรม',organizationName:'องค์กรกิจกรรมจำลอง',requestType:'organization_representative',representativeRole:'president',createdAt:new Date(now),updatedAt:new Date(now)});
  await set('budgetApprovalSettings/global',{budgetActiveRounds:[{id:'demo-round',year:'2569',deadline:'2099-12-31',roundNo:'1'}]});

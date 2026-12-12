@@ -6,7 +6,7 @@ try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(base);
  await page.getByText('การเก็บรักษาข้อมูลและต่ออายุสตาฟ',{exact:true}).waitFor();
- await page.waitForFunction(()=>document.getElementById('retentionAdminStatus').textContent.includes('ตรวจสอบอย่างเดียว'));
+ await page.waitForFunction(()=>document.getElementById('retentionAdminStatus').textContent.includes('โดยไม่ลบข้อมูล'));
  await page.goto(base+'/work');
  await page.locator('#request-list [data-detail^="retention-normal-"]').click();
  await page.getByRole('button',{name:'ขอต่ออายุ',exact:true}).click();

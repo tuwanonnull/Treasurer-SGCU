@@ -47,3 +47,15 @@ test('head-staff name never gains the treasurer exemption from a shared legacy c
   const model=buildStaffAccount({user:{uid:'u',email:'u@example.com'},profile:{positions:[{code:'SGCU68.10.01.04-001',retentionSuspended:true},{code:'SGCU69.10.01.04-001',retentionExpiresAt:new Date(0)}]}});
   assert.deepEqual([...model.positions.values()].map(p=>p.assignmentState),['inactive','inactive']);
  });
+
+test('overview counts deadlines within 30 days and excludes active work and exemptions',async()=>{
+ const {summarizeDeadlines}=await import('../retention-service.js');
+ const now=t('2026-12-13T00:00:00+07:00'),summary={upcoming:{},review:{}};
+ summarizeDeadlines(summary,'staffProfiles',{rows:[
+  {state:'suspended',deleteAt:now+30*DAY},{state:'suspended',deleteAt:now+DAY},
+  {state:'warning',deleteAt:now+30*DAY+1},{state:'exempt'},{state:'delete',deleteAt:now},
+  {state:'hold',reason:'review-hold',deleteAt:now+DAY}
+ ]},now);
+ for(const reason of ['unfinished','closure-required'])summarizeDeadlines(summary,'budgetApprovalRequests',{state:'hold',reason},now);
+ assert.deepEqual(summary,{upcoming:{staffProfiles:{count:2,first:now+DAY}},review:{staffProfiles:1,budgetApprovalRequests:1}});
+});
