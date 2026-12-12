@@ -1825,7 +1825,7 @@
 }
 
 /* One management directory, with shared panel styling and permission-filtered links. */
-.staff-manage-card.panel { max-width: 960px; margin-inline: auto; margin-top: 0; padding: 8px 20px; }
+.staff-manage-card.panel { margin-top: 0; padding: 8px 20px; }
 .staff-manage-card[hidden], .staff-manage-group[hidden] { display: none; }
 .staff-manage-group { padding-top: 16px; }
 .staff-manage-group-title {
@@ -1870,7 +1870,14 @@
 .staff-manage-link:hover { background: var(--preview-raised, var(--theme-pink-50)); color: var(--preview-accent, var(--theme-pink-700)); }
 .staff-manage-link:focus-visible { outline: 2px solid var(--theme-pink-600); outline-offset: -2px; }
 .staff-manage-group:last-child .staff-manage-link:last-child { border-bottom-color: transparent; }
-@media (min-width: 641px) {
+@media (min-width: 1025px) {
+  .staff-manage-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 20px; }
+  .staff-manage-group:last-child .staff-manage-link:nth-child(3n + 1):nth-last-child(-n + 3),
+  .staff-manage-group:last-child .staff-manage-link:nth-child(3n + 1):nth-last-child(-n + 3) ~ .staff-manage-link {
+    border-bottom-color: transparent;
+  }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
   .staff-manage-group:last-child .staff-manage-link:nth-last-child(2):nth-child(odd) { border-bottom-color: transparent; }
 }
 @media (max-width: 640px) {

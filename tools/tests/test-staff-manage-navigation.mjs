@@ -35,13 +35,15 @@ try {
   await page.evaluate(() => { granted = ['login','content-news-staff']; staffViewMode = 'normal'; updateNavVisibility(true); });
   assert.equal(await page.evaluate(() => getAllowedPagesForCurrentState().has('staff-manage')), false);
   await page.evaluate(() => { staffViewMode = 'staff'; updateNavVisibility(true); updateNavForStaff(staffAuthUser); });
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 820, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const columns = await page.locator('.staff-manage-group:not([hidden]) .staff-manage-grid').first().evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-    assert.equal(columns, width === 390 ? 1 : 2);
+    assert.equal(columns, width === 1280 ? 3 : width === 820 ? 2 : 1);
+    const positions = await page.locator('.staff-manage-group:not([hidden])').evaluateAll(groups => groups.map(group => group.getBoundingClientRect().left));
+    assert.equal(new Set(positions).size, 1);
   }
   assert.equal(await page.locator('.staff-manage-group:not([hidden])').count(), 3);
-  assert.equal(await page.locator('.staff-manage-link[aria-disabled="true"]').count(), 9);
+  assert.equal(await page.locator('.staff-manage-link[aria-disabled="true"]').count(), await page.locator('.staff-manage-link').count() - 1);
   assert.equal(await page.locator('.staff-manage-link[aria-disabled="true"][href]').count(), 0);
   await page.evaluate(() => { granted = ['login','content-news-staff','content-documents-staff']; updateNavVisibility(true); updateNavForStaff(staffAuthUser); });
   assert.equal(await page.locator('.staff-manage-link[aria-disabled="false"]').count(), 2);
@@ -95,7 +97,7 @@ try {
     });
     await page.locator('.site-logo-img').evaluate((el, data) => el.src = data, 'data:image/png;base64,' + (await readFile('web/img/icons/treasurer-icon-512.png')).toString('base64'));
     await page.addStyleTag({ content: readCssSource(new URL('../../web/css/style.css', import.meta.url)) });
-    for (const width of [1280, 390]) {
+    for (const width of [1280, 820, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.screenshot({ path: `/tmp/sgcu-staff-menu-${width}.png`, fullPage: true });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No horizontal overflow at ' + width + ': ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth).map(el => [el.tagName, el.className, el.getBoundingClientRect().right]))));
