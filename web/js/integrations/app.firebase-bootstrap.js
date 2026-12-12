@@ -23,6 +23,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
 import {
   getFirestore,
+  and,
+  or,
   documentId,
   connectFirestoreEmulator,
   doc,
@@ -162,6 +164,8 @@ function getAuthEmailRequirementMessage(email) {
 }
 
 window.sgcuFirestore = {
+  and,
+  or,
   getDocFromServer,
   db,
   doc,
@@ -183,6 +187,7 @@ window.sgcuFirestore = {
   runTransaction,
   serverTimestamp
 };
+window.dispatchEvent(new Event("sgcu:firestore-ready"));
 
 window.sgcuAuth = {
   auth,

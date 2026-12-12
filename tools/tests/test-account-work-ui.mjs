@@ -20,7 +20,7 @@ try {
   if(url.origin!==origin) return route.abort();
   if(url.pathname==='/') {
    const response=await route.fetch();
-   const html=(await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>tag.includes('/account-work/') || tag.includes('app.staff-menu-counts.js')?tag:'');
+   const html=(await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>tag.includes('/account-work/') || tag.includes('app.live-pages.js') || tag.includes('app.staff-menu-counts.js')?tag:'');
    return route.fulfill({response,body:html});
   }
   return route.continue();
@@ -54,13 +54,16 @@ try {
   const expected=mode==='normal'?'2':'1';
   const label=`งานโหมด${mode==='normal'?'สตาฟ':'ทั่วไป'}ที่ต้องดำเนินการ ${expected} รายการ`;
   for(const selector of ['#desktopNavGeneral','#desktopNavStaff','#mobileMenu']) {
-   const link=page.locator(`${selector} a[data-page="account-work"]`);
+   const links=page.locator(`${selector} a[data-page="account-work"]`);
+   assert.equal(await links.count(),selector==='#mobileMenu'?2:1);
+   for(const link of await links.all()) {
    assert.equal(await link.locator('.work-menu-count').textContent(),expected,'Work submenu shows only actionable rows from the opposite mode');
    assert.equal(await link.locator('.work-menu-count').getAttribute('title'),label);
-   const heading=page.locator(`${selector} :is(.nav-group,.mobile-menu-group):has(a[data-page="account-work"]) > :is(.nav-group-toggle,summary)`);
+   const heading=link.locator('../..').locator(':scope > :is(.nav-group-toggle,summary)');
    assert.equal(await heading.locator('.staff-menu-count').count(),1,'Only one owner paints the account total');
    assert.equal(await heading.locator('.work-menu-count').textContent(),expected,'Account heading shows the opposite mode after staff badge refresh');
    assert.equal(await heading.locator('.work-menu-count').getAttribute('title'),label);
+   }
   }
   assert.equal(await page.locator('a[data-page="login"] .staff-menu-count').count(),0,'Profile links never show work counts');
  }

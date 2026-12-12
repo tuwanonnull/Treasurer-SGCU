@@ -107,9 +107,8 @@ function initBudgetApprovalRequestPage() {
   let editingRequestVersion = null;
   let latestMyBudgetRequests = [];
   let latestBudgetRequestRows = [];
-  let latestOrgBudgetRows = [];
+  let orgTotalsVisible = false;
   let latestOrgBudgetSummaryRows = [];
-  let latestOrgBudgetTotalsSource = "loading";
   let latestMyRequestsQueryScope = "";
   let orgTotalsChartInstance = null;
   let selectedOrgTotalsRoundId = "";
@@ -830,6 +829,7 @@ function initBudgetApprovalRequestPage() {
     currentBudgetRoundId = (data.currentBudgetRoundId || buildBudgetRoundId(budgetRoundYear, budgetRoundNo)).toString().trim();
     activeBudgetRounds = normalizeBudgetActiveRounds(data.budgetActiveRounds, data);
     populateOrgTotalsRoundOptions();
+    if (orgTotalsVisible) subscribeOrgBudgetTotals();
     updateRepresentativeAcademicYearDisplay();
     populateRepresentativeOrgTypeOptions();
     populateRepresentativeOrgDeptOptions();
@@ -1372,10 +1372,6 @@ function initBudgetApprovalRequestPage() {
       ? sourceRows.filter((item) => hasApprovedRepresentativeForRequest(item))
       : [];
     latestMyBudgetRequests = items;
-    if (latestOrgBudgetTotalsSource === "fallback") {
-      latestOrgBudgetRows = sourceRows.filter(isSameRepresentativeOrgType);
-      renderOrgBudgetTotals(latestOrgBudgetRows, "fallback");
-    }
     if (!representativeOptions.length) {
       myRequestsTableBodyEl.innerHTML = `
         <tr>
@@ -1528,6 +1524,7 @@ function initBudgetApprovalRequestPage() {
   const renderOrgBudgetTotalsChart = async (summaryRows) => {
     if (!orgTotalsChartCanvasEl) return;
     await window.sgcuVendorLoader?.ensureChart?.();
+    if (summaryRows !== latestOrgBudgetSummaryRows || !orgTotalsVisible) return;
     if (orgTotalsChartInstance) {
       orgTotalsChartInstance.destroy();
       orgTotalsChartInstance = null;
@@ -1608,7 +1605,7 @@ function initBudgetApprovalRequestPage() {
     });
   };
 
-  const renderOrgBudgetTotals = (rows, source = latestOrgBudgetTotalsSource) => {
+  const renderOrgBudgetTotals = (rows) => {
     if (!orgTotalsTableBodyEl) return;
     const orgType = getCurrentRepresentativeOrgType();
     populateOrgTotalsRoundOptions();
@@ -1668,75 +1665,47 @@ function initBudgetApprovalRequestPage() {
     if (orgTotalsCaptionEl) {
       const chartCaption = `กราฟแสดง ${summaryRows.length.toLocaleString("th-TH")} องค์กร`;
       const roundLabel = getBudgetRoundLabelById(selectedOrgTotalsRoundId);
-      orgTotalsCaptionEl.textContent = source === "fallback"
-        ? `แสดงเฉพาะรายการที่บัญชีนี้อ่านได้ใน${orgType} · ${roundLabel} · ${chartCaption}`
-        : `${roundLabel} · ${chartCaption}ใน${orgType}`;
+      orgTotalsCaptionEl.textContent = `${roundLabel} · ${chartCaption}ใน${orgType}`;
     }
   };
 
   const subscribeOrgBudgetTotals = () => {
-    if (typeof unsubscribeOrgBudgetTotals === "function") {
-      try {
-        unsubscribeOrgBudgetTotals();
-      } catch (_) {
-        // ignore
-      }
-      unsubscribeOrgBudgetTotals = null;
-    }
-
+    unsubscribeOrgBudgetTotals?.();
+    unsubscribeOrgBudgetTotals = null;
+    if (!orgTotalsVisible) return;
+    populateOrgTotalsRoundOptions();
     const orgType = getCurrentRepresentativeOrgType();
-    if (!readCurrentUserEmail()) {
-      latestOrgBudgetRows = [];
-      latestOrgBudgetTotalsSource = "empty";
-      setOrgTotalsEmptyState("กรุณาเข้าสู่ระบบเพื่อดูยอดของบแยกตามองค์กร", "ต้องเข้าสู่ระบบก่อน");
-      return;
-    }
-    if (!orgType) {
-      latestOrgBudgetRows = [];
-      latestOrgBudgetTotalsSource = "empty";
+    const roundId = selectedOrgTotalsRoundId;
+    if (!readCurrentUserEmail() || !orgType || !roundId) {
       renderOrgBudgetTotals([]);
       return;
     }
 
-    const firestore = window.sgcuFirestore || {};
-    const canRead = !!(
-      firestore.db &&
-      firestore.collection &&
-      firestore.onSnapshot &&
-      firestore.query &&
-      firestore.where
-    );
-    if (!canRead) {
-      latestOrgBudgetRows = latestBudgetRequestRows.filter(isSameRepresentativeOrgType);
-      latestOrgBudgetTotalsSource = "fallback";
-      renderOrgBudgetTotals(latestOrgBudgetRows, "fallback");
-      return;
-    }
-
-    if (orgTotalsCaptionEl) orgTotalsCaptionEl.textContent = `กำลังโหลดรายการใน${orgType}...`;
-    const listQuery = firestore.query(
-      firestore.collection(firestore.db, REQUEST_COLLECTION),
-      firestore.where("organizationType", "==", orgType),
-      ...(firestore.limit ? [firestore.limit(BUDGET_REQUEST_LIST_LIMIT)] : [])
-    );
-    unsubscribeOrgBudgetTotals = firestore.onSnapshot(
-      listQuery,
-      (snapshot) => {
-        const rows = [];
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data() || {};
-          rows.push({ id: docSnap.id, ...data });
-        });
-        latestOrgBudgetRows = rows;
-        latestOrgBudgetTotalsSource = "organizationType";
-        renderOrgBudgetTotals(latestOrgBudgetRows, "organizationType");
-      },
-      () => {
-        latestOrgBudgetRows = latestBudgetRequestRows.filter(isSameRepresentativeOrgType);
-        latestOrgBudgetTotalsSource = "fallback";
-        renderOrgBudgetTotals(latestOrgBudgetRows, "fallback");
+    const unavailable = (message) => {
+      setOrgTotalsEmptyState(message, message);
+      for (const el of [orgTotalsOrgCountEl, orgTotalsProjectCountEl, orgTotalsRequestedAmountEl, orgTotalsApprovedAmountEl]) {
+        if (el) el.textContent = "—";
       }
-    );
+    };
+    const loading = () => unavailable("กำลังรวบรวมยอดของบทุกองค์กรในรอบนี้…");
+    const failed = () => unavailable("โหลดข้อมูลไม่ครบ กรุณาเปิดแท็บยอดแยกตามองค์กรอีกครั้ง");
+    loading();
+    const f = window.sgcuFirestore;
+    try {
+      // One union query returns each document once. summarizeOrgBudgetRows
+      // still gives budgetRoundId precedence over a stale currentBudgetRoundId.
+      const filter = f.and(f.where("organizationType", "==", orgType), f.or(
+        f.where("budgetRoundId", "==", roundId),
+        f.where("currentBudgetRoundId", "==", roundId)
+      ));
+      unsubscribeOrgBudgetTotals = window.sgcuListenPages(
+        f, f.collection(f.db, REQUEST_COLLECTION), BUDGET_REQUEST_LIST_LIMIT,
+        docs => renderOrgBudgetTotals(docs.map(doc => doc.data())), failed,
+        { constraints: [filter], serverOnly: true, loading }
+      );
+    } catch {
+      failed();
+    }
   };
 
   const subscribeMyRequests = () => {
@@ -1871,6 +1840,7 @@ function initBudgetApprovalRequestPage() {
     currentRepresentativeApplications = [];
     currentApprovedRepresentatives = [];
     representativeApplicationsLoaded = false;
+    if (orgTotalsVisible) subscribeOrgBudgetTotals();
 
     const email = readCurrentUserEmail();
     if (!email) {
@@ -2453,12 +2423,8 @@ function initBudgetApprovalRequestPage() {
       const isActive = panel.getAttribute("data-budget-request-view-panel") === nextView;
       panel.hidden = !isActive;
     });
-    if (nextView === "org-totals") {
-      renderOrgBudgetTotals(latestOrgBudgetRows, latestOrgBudgetTotalsSource);
-      window.setTimeout(() => {
-        if (orgTotalsChartInstance) orgTotalsChartInstance.resize();
-      }, 0);
-    }
+    orgTotalsVisible = nextView === "org-totals";
+    subscribeOrgBudgetTotals();
   };
 
   requestViewBtnEls.forEach((btn) => {
@@ -2590,10 +2556,8 @@ function initBudgetApprovalRequestPage() {
       }
       latestMyBudgetRequests = latestMyBudgetRequests.filter((row) => row.id !== id);
       latestBudgetRequestRows = latestBudgetRequestRows.filter((row) => row.id !== id);
-      latestOrgBudgetRows = latestOrgBudgetRows.filter((row) => row.id !== id);
       renderMyRequestsRows(latestBudgetRequestRows);
       updateBudgetOrgSummary();
-      renderOrgBudgetTotals(latestOrgBudgetRows, latestOrgBudgetTotalsSource);
       setFormMessage("ลบรายการเรียบร้อยแล้ว", "#047857");
       void window.sgcuAuditLog?.write?.({
         action: "budget.request.delete",
@@ -2663,7 +2627,7 @@ function initBudgetApprovalRequestPage() {
   exportCsvBtnEl?.addEventListener("click", exportMyBudgetRequestsCsv);
   orgTotalsRoundSelectEl?.addEventListener("change", () => {
     selectedOrgTotalsRoundId = normalizeOrgText(orgTotalsRoundSelectEl.value);
-    renderOrgBudgetTotals(latestOrgBudgetRows, latestOrgBudgetTotalsSource);
+    subscribeOrgBudgetTotals();
   });
   representativeFormEl?.addEventListener("submit", async (event) => {
     event.preventDefault();

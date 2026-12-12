@@ -16,6 +16,7 @@
 | [design-system.md](design-system.md) | รูปแบบ UI และธีม |
 | [numbering-template-guide.md](numbering-template-guide.md) | เลขเอกสารและ template |
 | [monitoring-and-incidents.md](monitoring-and-incidents.md) | Monitoring และ budget alerts |
+| [performance-audit-2026-12-12.md](performance-audit-2026-12-12.md) | Phase 1.1 ผลตรวจ Firestore และ Functions พร้อมลำดับแก้และเกณฑ์ทดสอบ |
 | [project-management-guide.md](project-management-guide.md) | ระบบจัดการโครงการจริง |
 | [project-status-manual.md](project-status-manual.md) | สถานะโครงการจากชีต |
 | [project-workbook-column-audit.md](project-workbook-column-audit.md) | ผลตรวจคอลัมน์ workbook โครงการ |

@@ -33,6 +33,7 @@ try {
    return {docs:result.slice(0,q.constraints.find(c=>c.limit).limit)};
   }};
  });
+ await page.addScriptTag({content:await readFile('web/js/core/app.live-pages.js','utf8')});
  for(const file of ['app.account-work-data.js','app.account-work-history.js','app.account-work.js'])await page.addScriptTag({content:await readFile('web/js/features/account-work/'+file,'utf8')});
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sgcu:staff-auth-updated',{detail:{isAuthenticated:true,email:'owner@example.com',hasStaff:true,isHeadStaff:false,allowedPages:['borrow-assets-staff']}})));
 

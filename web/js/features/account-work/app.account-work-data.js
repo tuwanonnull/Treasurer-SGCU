@@ -11,7 +11,7 @@
   ['temporary','authEmailAccess','staff-temporary-access-staff','email'],
   ['representative',(window.sgcuOrganizationLayout?.collection('organizationRepresentativeApplications') || 'organizationRepresentativeApplications'),'org-representative-approval-staff','applicantEmail']
  ];
- const queueStatuses = {staff:['pending'],representative:['pending'],budget:['pending','reviewing'],borrow:['pending','approved','received'],meeting:['pending','cancel_requested','reschedule_requested']};
+ const queueStatuses = {temporary:['pending'],staff:['pending'],representative:['pending'],budget:['pending','reviewing'],borrow:['pending','approved','received'],meeting:['pending','cancel_requested','reschedule_requested']};
  const labels = {staff:'สตาฟและคำขอ',budget:'งบประมาณ',borrow:'พัสดุ',meeting:'ห้องประชุม',temporary:'สิทธิ์ชั่วคราว',representative:'ตัวแทนองค์กร'};
  let state = {}, signature = '', generation = 0, stops = [], results = new Map(), statuses = new Map(), roomNames = new Map(), meetingSnapshots = new Map(), adminSnapshots = new Map();
  window.sgcuWorkShell = { render(mode,role) {
@@ -163,6 +163,10 @@
   window.sgcuWorkAllowedServices = definitions.filter(([service, ,page]) => allowedStaffService(service,page)).map(([service]) => service);
   window.sgcuWork?.setLiveState([...results.values()].flat(),!!state.hasStaff && window.sgcuWorkAllowedServices.length > 0);
   window.sgcuWorkPaintCounts();
+  // Include zeroes so errors, revoked grants and logout clear every navigation copy.
+  window.sgcuSetStaffMenuCounts?.(new Map(definitions.map(([service, ,page]) => [
+   page, results.get(`${service}:staff`)?.length || 0
+  ])));
   const messages=[...statuses].filter(([,value])=>value!=='โหลดแล้ว').map(([key,value])=>key==='rooms:catalog' ? `ทะเบียนห้อง: ${value}` : `${labels[key.split(':')[0]]} (${key.endsWith('staff')?'สตาฟ':'ของฉัน'}): ${value}`);
   $('live-work-status').textContent=state.isAuthenticated?messages.join(' · '):'เข้าสู่ระบบด้วยบัญชีของคุณเพื่อดูคำขอจริง';
   $('live-work-status').hidden = window.sgcuWork?.isHistory?.() || state.isAuthenticated && messages.length === 0;
@@ -172,14 +176,20 @@
  }
  function sync(next) {
   state=next || {};
-  const key=JSON.stringify([state.isAuthenticated,state.email,state.hasStaff,state.isHeadStaff,state.allowedPages]);
+  const permitted=definitions.filter(([service,,page])=>allowedStaffService(service,page)).map(([service])=>service);
+  const key=JSON.stringify([state.isAuthenticated,state.email,permitted]);
   if(key===signature) return;
   signature=key; const current=++generation;
   window.sgcuWorkHistory?.resetAccess();
   stops.forEach(stop=>stop());stops=[];results.clear();statuses.clear();roomNames.clear();meetingSnapshots.clear();adminSnapshots.clear();publish();
   if(!state.isAuthenticated || !state.email) return;
   const f=window.sgcuFirestore;
-  if(!f?.db) {signature='';$('live-work-status').textContent='ฐานข้อมูลยังไม่พร้อม กรุณารีเฟรชแล้วลองอีกครั้ง';return;}
+  if(!f?.db) {
+   signature='';
+   $('live-work-status').hidden=false;
+   $('live-work-status').textContent='ฐานข้อมูลยังไม่พร้อม หากรอนานกรุณารีเฟรชแล้วลองอีกครั้ง';
+   return;
+  }
   const collections=globalThis.SGCU_APP_CONFIG?.firestore?.collections || {};
   for(const [service,collection,page,ownerField] of definitions) {
    for(const mode of ['normal','staff']) {
@@ -187,17 +197,25 @@
     if(mode==='staff' && !allowedStaffService(service,page)) continue;
     const id=`${service}:${mode}`;statuses.set(id,'กำลังโหลด');
     const ownerEmail = service === 'budget' ? (window.sgcuNormalizeAccountEmail?.(state.email) || state.email.replace(/^(\d{10})@alumni\.chula\.ac\.th$/, '$1@student.chula.ac.th')) : state.email;
-    const constraints=mode==='normal'?[f.where(ownerField,'==',ownerEmail)]:service==='temporary'?[]:[f.where('status','in',queueStatuses[service])];
-    constraints.push(f.limit(300));
-    const ref=service==='temporary' && mode==='normal' ? f.doc(f.db,collections[collection] || collection,state.email) : f.query(f.collection(f.db,collections[collection] || collection),...constraints);
-    try { stops.push(f.onSnapshot(ref,snapshot=>{
+    const constraints=[];
+    if(mode==='staff') {
+     const active=queueStatuses[service];
+     constraints.push(active.length===1 ? f.where('status','==',active[0]) : f.where('status','in',active));
+    }
+    const personalAccess=service==='temporary' && mode==='normal';
+    if(mode==='normal' && !personalAccess) {
+     const active=service==='borrow' ? queueStatuses.borrow : [...queueStatuses[service],'approved'];
+     constraints.push(f.where(ownerField,'==',ownerEmail),f.where('status','in',active));
+    }
+    const path=collections[collection] || collection;
+    const receive=docs=>{
      if(current!==generation)return;
-     const docs=service==='temporary' && mode==='normal' ? (snapshot.exists()? [snapshot]:[]) : snapshot.docs;
      adminSnapshots.set(id,{service,mode,docs});
      if (service === 'meeting') meetingSnapshots.set(mode, docs);
      results.set(id,docs.map(doc=>normalize(service,doc,mode)).filter(Boolean));
-     statuses.set(id,snapshot.size===300?'แสดงไม่เกิน 300 รายการ':'โหลดแล้ว');publish();
-    },error=>{
+     statuses.set(id,'โหลดแล้ว');publish();
+    };
+    const failed=(error={})=>{
      if(current!==generation)return;
      if(service==='meeting') meetingSnapshots.delete(mode);
      adminSnapshots.delete(id);results.delete(id);
@@ -205,8 +223,15 @@
      if(mode==='staff' && error.code==='permission-denied') statuses.delete(id);
      else statuses.set(id,error.code==='permission-denied'?'ไม่มีสิทธิ์อ่านข้อมูล':'โหลดไม่สำเร็จ ('+(error.code || 'unknown')+')');
      publish();
-    })); }
-    catch {statuses.set(id,'เชื่อมต่อไม่ได้');}
+    };
+    try {
+     if(personalAccess) {
+      stops.push(f.onSnapshot(f.doc(f.db,path,state.email),snap=>receive(snap.exists()?[snap]:[]),failed));
+     } else {
+      const base=f.collection(f.db,path);
+      stops.push(window.sgcuListenPages(f,base,300,receive,failed,{constraints}));
+     }
+    } catch(error) {failed(error);}
    }
   }
   try {
@@ -224,11 +249,16 @@
   publish();
  }
  window.addEventListener('sgcu:staff-auth-updated',e=>sync(e.detail));
+ window.addEventListener('sgcu:firestore-ready',()=>{if(state.isAuthenticated) sync(state);});
  window.addEventListener('sgcu:auth-state',e=>{if(e.detail?.isAuthenticated===false)sync({});});
  function refreshRows() { if (!adminSnapshots.size) return; for (const [id,{service,mode,docs}] of adminSnapshots) results.set(id,docs.map(doc=>normalize(service,doc,mode)).filter(Boolean)); publish(); }
  window.setInterval?.(refreshRows,60000);
  Promise.resolve(window.sgcuRuntimeConfigReady).then(refreshRows).catch(()=>{});
- window.addEventListener('pagehide',()=>{generation++;stops.forEach(stop=>stop());window.sgcuWorkHistory?.resetAccess();});
+ window.addEventListener('pagehide',()=>{
+  generation++;signature='';
+  stops.forEach(stop=>stop());stops=[];window.sgcuWorkHistory?.resetAccess();
+ });
+ window.addEventListener('pageshow',event=>{if(event.persisted) sync(state);});
  document.addEventListener('DOMContentLoaded',()=>{
   publish();
   document.querySelector('#work-panel .page-title').textContent='งานและคำขอ';

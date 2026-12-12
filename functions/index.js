@@ -268,6 +268,30 @@ export const dispatchMeetingPush = onRequest({ ...pushHttpOptions, secrets: [vap
   }
 });
 
+const BOOKING_PAGE_SIZE = 100;
+const BOOKING_CONCURRENCY = 8;
+
+async function scanBookings(db, status, processBooking) {
+  const collection = db.collection(await bookingCollection(db));
+  // Document IDs stay stable when auto-approval removes rows from the pending query.
+  const query = collection.where("status", "==", status).orderBy("__name__").limit(BOOKING_PAGE_SIZE);
+  let cursor;
+  let scanned = 0;
+  do {
+    const page = await (cursor ? query.startAfter(cursor) : query).get();
+    const docs = page.docs;
+    scanned += docs.length;
+    for (let i = 0; i < docs.length; i += BOOKING_CONCURRENCY) {
+      // Drain in-flight work before releasing the migration lease on failure.
+      const results = await Promise.allSettled(docs.slice(i, i + BOOKING_CONCURRENCY).map(processBooking));
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
+    }
+    cursor = docs.length === BOOKING_PAGE_SIZE ? docs.at(-1).id : null;
+  } while (cursor);
+  return scanned;
+}
+
 export const sendMeetingReminders = onSchedule({
   schedule: "every 5 minutes",
   timeZone: "Asia/Bangkok",
@@ -277,10 +301,9 @@ export const sendMeetingReminders = onSchedule({
 }, async () => {
   const db = await runtimeDatabase();
   const nowMs = Date.now();
-  const pendingSnapshots = await db.collection(await bookingCollection(db)).where("status", "==", "pending").get();
   let autoApproved = 0;
   let autoApprovalNotifications = 0;
-  await Promise.all(pendingSnapshots.docs.map(async (pendingDoc) => {
+  const pendingScanned = await scanBookings(db, "pending", async (pendingDoc) => {
     const initialBooking = pendingDoc.data() || {};
     if (!getPersonnelAutoApprovalReason(initialBooking, nowMs)) return;
     const approvedBooking = await db.runTransaction(async (transaction) => {
@@ -307,13 +330,16 @@ export const sendMeetingReminders = onSchedule({
     if (!(await claimPushEvent(db, eventKey))) return;
     const result = await sendPushToEmails(db, [notification.email], notification);
     autoApprovalNotifications += result.sent;
-  }));
+  });
 
-  const snapshots = await db.collection(await bookingCollection(db)).where("status", "==", "approved").get();
+  let reminderCandidates = 0;
   let due = 0;
   let sent = 0;
   let duplicates = 0;
-  await Promise.all(snapshots.docs.map(async (doc) => {
+  const reminderScanned = await scanBookings(db, "approved", async (doc) => {
+    // Only re-read candidates. A cancellation or reschedule can invalidate the snapshot.
+    if (!getDueMeetingReminder(doc.data(), nowMs)) return;
+    reminderCandidates += 1;
     const booking = await db.runTransaction(async tx => {
       const paths = await serviceCollections(db, tx, 'rooms');
       if (doc.ref.parent.path !== paths.meetingRoomBookings) return null;
@@ -332,12 +358,14 @@ export const sendMeetingReminders = onSchedule({
     }
     const result = await sendPushToEmails(db, [notification.email], notification);
     sent += result.sent;
-  }));
+  });
   console.log("meeting automation processed", {
-    pendingScanned: pendingSnapshots.size,
+    durationMs: Date.now() - nowMs,
+    pendingScanned,
     autoApproved,
     autoApprovalNotifications,
-    reminderScanned: snapshots.size,
+    reminderScanned,
+    reminderCandidates,
     due,
     sent,
     duplicates

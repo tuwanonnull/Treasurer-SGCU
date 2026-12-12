@@ -16,10 +16,13 @@ try {
   await page.goto('http://sgcu.local/index.html');
   await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/login.html', root), 'utf8'));
   await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/staff-manage.html', root), 'utf8'));
+  await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/account-work.html', root), 'utf8'));
   await page.evaluate(() => {
     window.listeners = [];
+    window.staffListeners = () => window.listeners.filter(item => !item.stopped && item.query.condition?.[0] === 'status');
     window.sgcuFirestore = {
       db: {}, collection: (_, name) => name, where: (...args) => args,
+      doc: (_, name, id) => ({name, id}), limit: n => ({limit:n}),
       query: (name, condition) => ({ name, condition }),
       onSnapshot(query, receive, error) {
         const listener = { query, receive, error, stopped: false };
@@ -31,12 +34,15 @@ try {
       email: 'staff@example.test', isAuthenticated: true, hasStaff: true, isHeadStaff: true,
       allowedPages: ['budget-approval-staff', 'borrow-assets-staff', 'meeting-room-staff', 'staff-approval', 'org-representative-approval-staff'], ...overrides
     } }));
-    window.deliver = (name, data) => window.listeners.findLast(item => item.query.name === name && !item.stopped).receive({ docs: data.map(row => ({ data: () => row })) });
+    window.deliver = (name, data) => window.staffListeners().find(item => item.query.name === name).receive({ docs: data.map(row => ({ data: () => row })) });
   });
-  await page.addScriptTag({ content: await fs.readFile(new URL('js/core/app.staff-menu-counts.js', root), 'utf8') });
+  for (const file of ['core/app.live-pages.js','core/app.staff-menu-counts.js','features/account-work/app.account-work-data.js']) {
+    await page.addScriptTag({ content: await fs.readFile(new URL('js/'+file, root), 'utf8') });
+  }
   assert.equal(await page.evaluate(() => window.listeners.length), 0, 'No queries before authentication');
   await page.evaluate(() => {
     window.authenticate();
+    window.previousStaff = window.staffListeners()[0];
     window.deliver('budgetApprovalRequests', [{ status: 'pending' }, { status: 'reviewing' }, { status: 'approved' }]);
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     window.deliver('borrowAssetRequests', [{ status: 'pending', returnDate: today }, { status: 'approved', returnDate: '2000-01-01' }, { status: 'received', returnDate: '2000-01-01' }, { status: 'pending', returnDate: '2000-01-01' }, { status: 'pending', isDeleted: true }, { status: 'returned' }]);
@@ -44,6 +50,8 @@ try {
     window.deliver('staffApplications', [{ status: 'pending' }, { status: 'pending', requestType: 'other' }]);
     window.deliver('organizationRepresentativeApplications', [{ status: 'pending', requestType: 'organization_representative' }, { status: 'approved', requestType: 'organization_representative' }]);
   });
+  assert.equal(await page.evaluate(() => window.listeners.length), 10, 'Five personal/catalog reads and one shared listener per permitted staff queue');
+  assert.equal(await page.evaluate(() => window.staffListeners().length),5);
   for (const [name, expected] of [['budget-approval-staff', '2'], ['borrow-assets-staff', '3'], ['meeting-room-staff', '3'], ['staff-approval', '1'], ['org-representative-approval-staff', '1']]) {
     const badges = page.locator(`a[data-page="${name}"] > .staff-menu-count`);
     assert.ok(await badges.count() > 0);
@@ -57,7 +65,7 @@ try {
     assert.equal(await page.locator(`${selector} > .staff-menu-count`).textContent(), '10', 'General-mode entry points include staff queues');
     assert.equal(await page.locator(`${selector} > .staff-menu-count`).getAttribute('title'), 'งานสตาฟรอดำเนินการ 10 รายการ', 'Shared totals must identify staff work, not personal requests');
   }
-  for (const name of ['news', 'financial-docs', 'staff-directory-staff', 'content-news-staff', 'content-documents-staff', 'system-data-staff', 'account-work', 'meeting-room-booking', 'borrow-assets', 'budget-approval-request']) {
+  for (const name of ['news', 'financial-docs', 'staff-directory-staff', 'content-news-staff', 'content-documents-staff', 'system-data-staff', 'meeting-room-booking', 'borrow-assets', 'budget-approval-request']) {
     assert.equal(await page.locator(`a[data-page="${name}"] > .staff-menu-count`).count(), 0, 'Informational and personal menus must not inherit staff counts');
   }
   await page.evaluate(() => window.deliver('staffApplications', []));
@@ -70,20 +78,20 @@ try {
   const badge = page.locator('a[data-page="budget-approval-staff"] > .staff-menu-count').first();
   assert.equal(await badge.textContent(), '99+');
   assert.match(await badge.getAttribute('aria-label'), /123/);
-  await page.evaluate(() => window.listeners.find(item => item.query.name === 'budgetApprovalRequests').error());
+  await page.evaluate(() => window.staffListeners().find(item => item.query.name === 'budgetApprovalRequests').error());
   assert.equal(await badge.getAttribute('hidden'), '');
   await page.evaluate(() => window.authenticate({ allowedPages: ['meeting-room-staff'], isHeadStaff: false }));
-  assert.equal(await page.evaluate(() => window.listeners.filter(item => !item.stopped).length), 1);
+  assert.equal(await page.evaluate(() => window.staffListeners().length), 1);
   assert.equal(await page.locator('.staff-menu-count:not([hidden])').count(), 0, 'Revocation clears stale totals');
   await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/staff-manage.html', root), 'utf8'));
   await page.evaluate(() => {
-    window.listeners[0].receive({ docs: [{ data: () => ({ status: 'pending' }) }] });
+    window.previousStaff.receive({ docs: [{ data: () => ({ status: 'pending' }) }] });
   });
   assert.equal(await page.locator('.staff-menu-count:not([hidden])').count(), 0, 'Old callbacks cannot restore counts');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('sgcu:auth-state', { detail: { isAuthenticated: false } })));
   assert.equal(await page.evaluate(() => window.listeners.filter(item => !item.stopped).length), 0);
   await page.evaluate(() => window.authenticate({ isHeadStaff: false }));
-  assert.equal(await page.evaluate(() => window.listeners.filter(item => !item.stopped).length), 3, 'Only head staff get approval badges for users');
+  assert.equal(await page.evaluate(() => window.staffListeners().length), 3, 'Only head staff get approval badges for users');
   await page.evaluate(() => {
     window.deliver('budgetApprovalRequests', [{ status: 'pending' }]);
     document.querySelector('#desktopNavStaff').style.display = 'flex';
@@ -180,13 +188,14 @@ try {
     ]);
     window.deliver('budgetApprovalRequests', [{ status: 'pending' }]);
   });
+  assert.deepEqual(await page.evaluate(() => window.staffListeners().find(item=>item.query.name==='authEmailAccess').query.condition),['status','==','pending']);
   assert.equal(await page.locator('a[data-page="staff-temporary-access-staff"] > .staff-menu-count').first().textContent(), '2');
   assert.equal(await page.locator('[data-staff-mode="staff"] > .staff-menu-count').textContent(), '3', 'Mode switch includes only pending temporary access requests');
   assert.equal(await page.locator('#staffTemporaryAccessNotice').textContent(), 'รออนุมัติ 2 รายการ');
-  await page.evaluate(() => window.listeners.findLast(item => item.query.name === 'authEmailAccess').error());
+  await page.evaluate(() => window.staffListeners().find(item => item.query.name === 'authEmailAccess').error());
   assert.equal(await page.locator('#staffTemporaryAccessNotice').getAttribute('hidden'), '');
   await page.evaluate(() => window.authenticate({ isHeadStaff: false, allowedPages: ['staff-temporary-access-staff'] }));
-  assert.equal(await page.evaluate(() => window.listeners.filter(item => !item.stopped).length), 0, 'Temporary access is head-staff only');
+  assert.equal(await page.evaluate(() => window.staffListeners().length), 0, 'Temporary access is head-staff only');
   await page.evaluate(() => {
     document.documentElement.classList.remove('sgcu-standalone');
     window.authenticate();
