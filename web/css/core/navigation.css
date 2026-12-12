@@ -1825,8 +1825,7 @@
 }
 
 /* One management directory, with shared panel styling and permission-filtered links. */
-.staff-manage-page { max-width: 960px; margin-inline: auto; }
-.staff-manage-card.panel { margin-top: 0; padding: 8px 20px; }
+.staff-manage-card.panel { max-width: 960px; margin-inline: auto; margin-top: 0; padding: 8px 20px; }
 .staff-manage-card[hidden], .staff-manage-group[hidden] { display: none; }
 .staff-manage-group { padding-top: 16px; }
 .staff-manage-group-title {

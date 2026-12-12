@@ -3034,7 +3034,7 @@ body.directory-filter-open { overflow: hidden; }
   gap: 18px;
 }
 @media (max-width: 720px) {
-  #loginProfileForm .borrow-form-row:not(.login-profile-type-row):not(.login-profile-academic-row) {
+  #loginProfileForm .borrow-form-row:not(.login-profile-type-row):not(.login-profile-academic-row):not(.is-affairs-contact) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;

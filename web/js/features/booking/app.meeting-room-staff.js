@@ -45,12 +45,8 @@ function initMeetingRoomStaffApproval() {
   const staffCalendarPrevBtn = document.getElementById("meetingStaffCalendarPrevMonth");
   const staffCalendarNextBtn = document.getElementById("meetingStaffCalendarNextMonth");
   const staffCalendarTodayBtn = document.getElementById("meetingStaffCalendarToday");
-  const staffCalendarMonthViewBtn = document.getElementById("meetingStaffCalendarMonthView");
-  const staffCalendarWeekViewBtn = document.getElementById("meetingStaffCalendarWeekView");
-  const staffCalendarRoomFilterEl = document.getElementById("meetingStaffCalendarRoomFilter");
   const staffCalendarDateJumpEl = document.getElementById("meetingStaffCalendarDateJump");
   const staffCalendarDateJumpLabel = staffCalendarDateJumpEl?.closest(".meeting-calendar-date-jump");
-  const staffCalendarViewToggle = staffCalendarWeekViewBtn?.closest(".meeting-calendar-view-toggle");
   const bookingDayModalEl = document.getElementById("meetingBookingDayModal");
   const bookingDayModalTitleEl = document.getElementById("meetingBookingDayTitle");
   const bookingDayModalBodyEl = document.getElementById("meetingBookingDayBody");
@@ -481,7 +477,7 @@ function initMeetingRoomStaffApproval() {
 
   const setStaffBookingDayBody = (dateText = "", sourceRows = []) => {
     if (!bookingDayModalTitleEl || !bookingDayModalBodyEl) return;
-    const items = getStaffDayBookings(dateText, sourceRows);
+    const items = getStaffDayBookings(dateText, sourceRows).filter((item) => !activeStaffDayModalRoomId || item.roomId === activeStaffDayModalRoomId);
     bookingDayModalTitleEl.textContent = `รายการคำขอ${formatLongDate(dateText)} (${items.length} รายการ)`;
     if (!items.length) {
       bookingDayModalBodyEl.innerHTML = renderListEmptyState("ไม่มีรายการคำขอในวันที่เลือก", "เลือกวันอื่นเพื่อดูรายการคำขอ", "calendar");
@@ -537,6 +533,7 @@ function initMeetingRoomStaffApproval() {
 
   const closeStaffBookingDayModal = () => {
     activeStaffDayModalDate = "";
+    activeStaffDayModalRoomId = "";
     if (bookingDayModalEl && typeof closeDialog === "function") {
       closeDialog(bookingDayModalEl);
     }
@@ -625,11 +622,8 @@ function initMeetingRoomStaffApproval() {
   let isSeedingDefaultRooms = false;
   let activeManageRoomId = "";
   let calendarCursor = new Date();
-  let staffCalendarDisplayMode = "week";
+  const staffCalendarDisplayMode = "week";
   const isMobileStaffCalendar = () => !!window.matchMedia?.("(max-width: 720px)").matches;
-  if (staffCalendarDateJumpLabel && staffCalendarNextBtn?.parentElement) {
-    staffCalendarNextBtn.parentElement.insertBefore(staffCalendarDateJumpLabel, staffCalendarPrevBtn);
-  }
   staffCalendarDateJumpLabel?.addEventListener("click", (event) => {
     if (typeof staffCalendarDateJumpEl.showPicker !== "function") return;
     try {
@@ -641,12 +635,10 @@ function initMeetingRoomStaffApproval() {
       // Preserve native activation when showPicker is unavailable in this context.
     }
   });
-  const staffCalendarHeader = staffCalendarPanel?.closest(".meeting-calendar-panel")?.querySelector(":scope > .panel-header");
-  if (staffCalendarViewToggle && staffCalendarHeader) staffCalendarHeader.appendChild(staffCalendarViewToggle);
-  let staffCalendarRoomFilterValue = "all";
   let holidayCalendarCursor = new Date();
   let selectedHolidayDate = toDateKey(new Date());
   let activeStaffDayModalDate = "";
+  let activeStaffDayModalRoomId = "";
   let historyStartDateFilter = "";
   let historyEndDateFilter = "";
   let historyHasLoaded = false;
@@ -1805,7 +1797,7 @@ function initMeetingRoomStaffApproval() {
     return activeTab === "history" ? historyRows.reverse() : requestRows;
   };
 
-  const getCalendarRows = (source) => sortBookingRows(source);
+  const getCalendarRows = (source) => sortBookingRows(source).filter(bookingMatchesFilters);
 
   const buildSearchText = (booking) =>
     [
@@ -1968,20 +1960,6 @@ function initMeetingRoomStaffApproval() {
   const renderStaffCalendar = (sourceRows = []) => {
     if (!staffCalendarPanel) return;
 
-    const roomFilterSignature = rooms.map((room) => `${room.id}:${room.name}`).join("|");
-    if (staffCalendarRoomFilterEl && staffCalendarRoomFilterEl.dataset.roomSignature !== roomFilterSignature) {
-      staffCalendarRoomFilterEl.innerHTML = '<option value="all">ห้องประชุม: ทุกห้อง</option>';
-      rooms.forEach((room) => {
-        const option = document.createElement("option");
-        option.value = room.id;
-        option.textContent = room.name;
-        staffCalendarRoomFilterEl.appendChild(option);
-      });
-      if (!rooms.some((room) => room.id === staffCalendarRoomFilterValue)) staffCalendarRoomFilterValue = "all";
-      staffCalendarRoomFilterEl.value = staffCalendarRoomFilterValue;
-      staffCalendarRoomFilterEl.dataset.roomSignature = roomFilterSignature;
-    }
-
     const monthState = getCalendarMonthState(calendarCursor);
     const weekStart = new Date(calendarCursor);
     weekStart.setHours(0, 0, 0, 0);
@@ -1996,9 +1974,11 @@ function initMeetingRoomStaffApproval() {
     const periodEnd = staffCalendarDisplayMode === "week" ? (isMobileDayView ? selectedDay : weekEnd) : new Date(monthState.year, monthState.month + 1, 0);
     const periodBookings = sourceRows
       .filter((item) => {
-        if (!item.date || item.status === "rejected") return false;
-        if (item.date < toDateKey(new Date()) && normalizeStatus(item.status) !== "approved") return false;
-        if (staffCalendarRoomFilterValue !== "all" && item.roomId !== staffCalendarRoomFilterValue) return false;
+        if (!item.date) return false;
+        if (staffCalendarDisplayMode === "week") {
+          if (item.status === "rejected") return false;
+          if (item.date < toDateKey(new Date()) && normalizeStatus(item.status) !== "approved") return false;
+        }
         const date = new Date(`${item.date}T00:00:00`);
         if (Number.isNaN(date.getTime())) return false;
         return date >= periodStart && date <= periodEnd;
@@ -2022,7 +2002,6 @@ function initMeetingRoomStaffApproval() {
     }
 
     const todayKey = toDateKey(new Date());
-    const maxEvents = getMeetingCalendarMaxEvents();
     const cells = [];
 
     if (staffCalendarDisplayMode === "week") {
@@ -2032,7 +2011,7 @@ function initMeetingRoomStaffApproval() {
         return date;
       });
       const visibleRooms = rooms.filter((room) =>
-        staffCalendarRoomFilterValue === "all" || room.id === staffCalendarRoomFilterValue
+        historyRoomFilter === "all" || normalizeRoomDisplay(room.id, room.name).trim() === historyRoomFilter
       );
 
       cells.push('<div class="meeting-week-corner">ห้อง / วัน</div>');
@@ -2081,69 +2060,6 @@ function initMeetingRoomStaffApproval() {
       return;
     }
 
-    staffCalendarPanel.classList.remove("meeting-week-matrix");
-    staffCalendarPanel.closest(".calendar-grid-scroll")?.classList.remove("is-week-matrix");
-
-    if (staffCalendarDisplayMode === "month") {
-      for (let i = 0; i < monthState.firstDay.getDay(); i += 1) cells.push('<div class="calendar-day calendar-day-empty"></div>');
-    }
-    const datesToRender = [];
-    if (staffCalendarDisplayMode === "week") {
-      for (let offset = 0; offset < 7; offset += 1) { const date = new Date(weekStart); date.setDate(weekStart.getDate() + offset); datesToRender.push(date); }
-    } else {
-      const daysInMonth = new Date(monthState.year, monthState.month + 1, 0).getDate();
-      for (let day = 1; day <= daysInMonth; day += 1) datesToRender.push(new Date(monthState.year, monthState.month, day));
-    }
-    datesToRender.forEach((date) => {
-      const day = date.getDate();
-      const dateKey = toDateKey(date);
-      const items = periodBookings[dateKey] || [];
-      const visibleItems = items.slice(0, maxEvents);
-      const remainingCount = items.length - maxEvents;
-      const isToday = dateKey === todayKey;
-      const holidayName = getHolidayName(date, dateKey);
-      const isHoliday = !!holidayName;
-      const todayBadge = isToday
-        ? `<span class="calendar-today-pill">วันนี้</span>`
-        : "";
-      const holidayBadge = isHoliday
-        ? `<span class="calendar-holiday-pill" title="${escapeText(holidayName)}">วันหยุด</span>`
-        : "";
-
-      const eventRows = visibleItems
-        .map((item) => {
-          const roomName = normalizeRoomDisplay(item.roomId, item.roomName);
-          return `<div class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id || "")}" title="${escapeText(
-            `${roomName} · ${item.startTime || "-"}-${item.endTime || "-"} · ${formatRequesterDisplay(item)}`
-          )}">
-            ${escapeText(`${item.startTime || "-"}-${item.endTime || "-"} ${roomName}`)}
-          </div>`;
-        })
-        .join("");
-
-      const moreText = remainingCount > 0
-        ? `<div class="calendar-event calendar-more">และอีก ${remainingCount} คำขอ</div>`
-        : "";
-      const className = ["calendar-day"];
-      if (isToday) className.push("calendar-day-today");
-      if (items.length) className.push("calendar-day-has-events");
-      if (isHoliday) className.push("calendar-day-holiday");
-
-      cells.push(`
-        <div class="${className.join(" ")}" data-date="${dateKey}">
-          <div class="calendar-day-header">${day}${todayBadge}${holidayBadge}</div>
-          ${eventRows}
-          ${moreText}
-        </div>
-      `);
-    });
-
-    while (staffCalendarDisplayMode === "month" && cells.length < 42) {
-      cells.push('<div class="calendar-day calendar-day-empty"></div>');
-    }
-
-    staffCalendarPanel.classList.toggle("is-week-view", staffCalendarDisplayMode === "week");
-    staffCalendarPanel.innerHTML = cells.join("");
   };
 
   const render = () => {
@@ -2851,6 +2767,7 @@ function initMeetingRoomStaffApproval() {
         const dayTarget = clickedElement.closest(".calendar-day[data-date]");
         if (!dayTarget || !dayTarget.dataset.date) return;
         const calendarRows = getCalendarRows(bookings);
+        activeStaffDayModalRoomId = dayTarget.dataset.roomId || "";
         openStaffBookingDayModal(dayTarget.dataset.date, calendarRows);
       });
     }
@@ -2907,37 +2824,22 @@ function initMeetingRoomStaffApproval() {
     subscribeBookings({ calendarOnly: true });
     renderStaffCalendar(getCalendarRows(bookings));
   });
-  const setStaffCalendarDisplayMode = (mode) => {
-    const nextMode = mode === "week" ? "week" : "month";
-    if (nextMode === "week" && staffCalendarDisplayMode !== "week") calendarCursor = new Date();
-    staffCalendarDisplayMode = nextMode;
-    if (staffCalendarDateJumpLabel) staffCalendarDateJumpLabel.hidden = staffCalendarDisplayMode === "month";
-    staffCalendarDateJumpLabel?.parentElement?.classList.toggle("is-month-view", staffCalendarDisplayMode === "month");
-    staffCalendarMonthViewBtn?.classList.toggle("is-active", staffCalendarDisplayMode === "month");
-    staffCalendarWeekViewBtn?.classList.toggle("is-active", staffCalendarDisplayMode === "week");
-    renderStaffCalendar(getCalendarRows(bookings));
-  };
   const syncStaffCalendarResponsiveMode = () => {
-    if (staffCalendarWeekViewBtn) staffCalendarWeekViewBtn.textContent = isMobileStaffCalendar() ? "รายวัน" : "เปรียบเทียบห้อง";
-    if (isMobileStaffCalendar() && staffCalendarDisplayMode !== "week") {
-      setStaffCalendarDisplayMode("week");
-      return;
+    const previousLabel = isMobileStaffCalendar() ? "วันก่อน" : "สัปดาห์ก่อน";
+    const nextLabel = isMobileStaffCalendar() ? "วันถัดไป" : "สัปดาห์ถัดไป";
+    for (const [button, label] of [[staffCalendarPrevBtn, previousLabel], [staffCalendarNextBtn, nextLabel]]) {
+      button?.setAttribute("aria-label", label);
+      const text = button?.querySelector(".meeting-calendar-nav-text");
+      if (text) text.textContent = label;
     }
-    if (staffCalendarDisplayMode === "week") renderStaffCalendar(getCalendarRows(bookings));
+    renderStaffCalendar(getCalendarRows(bookings));
   };
   window.matchMedia?.("(max-width: 720px)").addEventListener?.("change", syncStaffCalendarResponsiveMode);
   syncStaffCalendarResponsiveMode();
-  staffCalendarMonthViewBtn?.addEventListener("click", () => setStaffCalendarDisplayMode("month"));
-  staffCalendarWeekViewBtn?.addEventListener("click", () => setStaffCalendarDisplayMode("week"));
-  staffCalendarRoomFilterEl?.addEventListener("change", () => {
-    staffCalendarRoomFilterValue = staffCalendarRoomFilterEl.value || "all";
-    renderStaffCalendar(getCalendarRows(bookings));
-  });
   staffCalendarDateJumpEl?.addEventListener("change", () => {
     const nextDate = new Date(`${staffCalendarDateJumpEl.value}T00:00:00`);
     if (Number.isNaN(nextDate.getTime())) return;
     calendarCursor = nextDate;
-    if (isMobileStaffCalendar()) staffCalendarDisplayMode = "week";
     subscribeBookings({ calendarOnly: true });
     renderStaffCalendar(getCalendarRows(bookings));
   });
@@ -2968,6 +2870,10 @@ function initMeetingRoomStaffApproval() {
     if (validationMessage) {
       setStaffActionMessage(validationMessage, "#b91c1c");
       return;
+    }
+    if (historyStartDateFilter || historyEndDateFilter) {
+      calendarCursor = new Date(`${historyStartDateFilter || historyEndDateFilter}T00:00:00`);
+      subscribeBookings({ calendarOnly: true });
     }
     resetHistorySubscription();
     pageByTab.requests = 1;
