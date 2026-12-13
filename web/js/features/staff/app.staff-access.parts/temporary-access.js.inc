@@ -243,7 +243,9 @@
   const resetAuthAccessForm = () => {
     const title = document.getElementById("staffAuthAccessEditorTitle");
     if (title) title.textContent = "เพิ่มสิทธิ์เข้าใช้ชั่วคราว";
-    document.getElementById("staffAuthAccessEditorDescription").textContent = "ระบุบัญชีและช่วงเวลาที่ต้องการให้สิทธิ์";
+    document.getElementById("staffAuthAccessEditorDescription").textContent = "ให้สิทธิ์แก่บัญชีโดยตรง โดยไม่ต้องรอผู้ใช้ส่งคำร้อง";
+    document.getElementById("staffAuthAccessEmailHint").hidden = false;
+    document.getElementById("staffAuthAccessGrantHint").hidden = false;
     document.getElementById("staffAuthAccessDecisionField").hidden = true;
     if (staffAuthAccessFields.id) staffAuthAccessFields.id.value = "";
     if (staffAuthAccessFields.email) { staffAuthAccessFields.email.value = ""; staffAuthAccessFields.email.readOnly = false; }
@@ -252,9 +254,10 @@
     syncAuthAccessDecision();
     document.getElementById("staffAuthAccessRequestInfo").hidden = true;
     document.getElementById("staffAuthAccessActiveField").hidden = true;
-    document.getElementById("staffAuthAccessResetBtn").hidden = false;
+    document.getElementById("staffAuthAccessResetBtn").hidden = true;
     document.getElementById("staffAuthAccessRemoveBtn").hidden = true;
-    document.getElementById("staffAuthAccessSubmitBtn").textContent = "บันทึกสิทธิ์";
+    document.getElementById("staffAuthAccessSubmitBtn").textContent = "เพิ่มสิทธิ์";
+    document.getElementById("staffAuthAccessReasonLabel").textContent = "เหตุผลการให้สิทธิ์ (ไม่บังคับ)";
     if (staffAuthAccessFields.startsAt) staffAuthAccessFields.startsAt.value = toDateInputValue(new Date());
     if (staffAuthAccessFields.endsAt) staffAuthAccessFields.endsAt.value = toDateInputValue(new Date(Date.now() + 24 * 60 * 60 * 1000));
     if (staffAuthAccessFields.active) staffAuthAccessFields.active.checked = false;
@@ -267,6 +270,8 @@
   const fillAuthAccessForm = (entry = {}) => {
     const title = document.getElementById("staffAuthAccessEditorTitle");
     const pending = entry.status === "pending";
+    document.getElementById("staffAuthAccessEmailHint").hidden = true;
+    document.getElementById("staffAuthAccessGrantHint").hidden = true;
     if (title) title.textContent = pending ? "พิจารณาสิทธิ์เข้าใช้งาน" : "แก้ไขสิทธิ์เข้าใช้ชั่วคราว";
     document.getElementById("staffAuthAccessEditorDescription").textContent = pending ? "อนุมัติแล้วใช้งานได้ตามช่วงเวลาที่กำหนด ไม่ต้องเปิดสิทธิ์ซ้ำ" : "สิทธิ์ใช้งานได้ตามช่วงเวลา หากต้องการหยุดก่อนหมดอายุให้ระงับสิทธิ์";
     document.getElementById("staffAuthAccessDecisionField").hidden = true;

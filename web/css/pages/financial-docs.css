@@ -227,11 +227,6 @@
     font-size: 12px;
   }
 
-  .download-filter-bar .filter-group select {
-    font-size: 14px;
-    padding: 10px 12px;
-    border-radius: 12px;
-  }
 }
 
 /* การ์ดแต่ละหมวด */
@@ -344,29 +339,63 @@
 }
 
 #downloadPreviewModal .modal-dialog {
-  width: min(100% - 24px, 1280px);
-  max-width: 1280px;
+  width: min(100% - 24px, 1040px);
+  max-width: 1040px;
   height: min(94vh, 920px);
+  height: min(94dvh, 920px);
+  max-height: 94dvh;
+  overflow: hidden;
   padding: 14px;
 }
 
 #downloadPreviewModal .modal-body {
   min-height: 0;
   max-height: none;
-  padding-right: 0;
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+#downloadPreviewModal .modal-header { flex-shrink: 0; }
+.download-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+  padding-top: 12px;
+}
+.download-preview-open,
+.download-preview-download {
+  margin: 0;
+  font-family: inherit;
+  text-decoration: none;
 }
 
-.download-preview-download {
-  margin-top: 10px;
-  width: 100%;
-  align-self: stretch;
+:is(#downloadPreviewModal, #newsModal) .download-preview-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.6;
 }
+:is(#downloadPreviewModal, #newsModal) .download-preview-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+:is(#downloadPreviewModal, #newsModal) .news-preview-loading { border-radius: inherit; }
 
 #downloadPreviewModal .download-preview-frame {
   flex: 1;
   min-height: 0;
   margin-top: 0;
-  border-radius: 12px;
+  border-radius: 16px;
+  box-shadow: none;
+  background: var(--color-surface-muted);
 }
 
 #downloadPreviewModal .download-preview-frame iframe {
@@ -387,9 +416,11 @@
 
   #downloadPreviewModal .modal-dialog {
     width: 100%;
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
     max-height: none;
     border-radius: 0;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     transform: none;
   }
 
@@ -405,13 +436,17 @@
   #downloadPreviewModal .modal-body {
     flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
   }
+
+  .download-preview-actions { gap: 8px; }
+  .download-preview-open,
+  .download-preview-download { width: 100%; }
 
   #downloadPreviewModal .download-preview-frame {
     flex: 1 1 auto;
-    min-height: 320px;
-    border-radius: 10px;
+    min-height: 0;
+    border-radius: 16px;
   }
 
   #downloadList {
@@ -446,4 +481,128 @@
   .download-buttons {
     margin-left: 0;
   }
+}
+
+/* Searchable financial document library. */
+.page-view[data-page="financial-docs"] .download-filter-bar {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  justify-items: stretch;
+  width: 100%;
+  margin-top: 24px;
+  gap: 16px;
+}
+.page-view[data-page="financial-docs"] .filter-group { min-width: 0; width: 100%; }
+/* Inherit the shared pill filters, search icon, and light/dark colors. */
+.download-filter-bar .filter-group :is(input[type="search"], select) {
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 38px;
+  padding-block: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  border-radius: var(--radius-pill);
+}
+.download-filter-bar .filter-group select:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--theme-focus);
+}
+.page-view[data-page="financial-docs"] .download-btn:focus-visible {
+  outline: 2px solid var(--theme-pink-600, #db2777);
+  outline-offset: 3px;
+}
+.download-result-count { min-height: 20px; margin: 12px 0 0; font-size: 13px; color: var(--preview-muted, #6b7280); }
+.page-view[data-page="financial-docs"] .separator-gradient { margin-block: 16px 24px; }
+.page-view[data-page="financial-docs"] .download-section-card {
+  border: 1px solid var(--preview-border, #e5e7eb);
+  border-radius: 14px;
+  box-shadow: none;
+  background: var(--preview-surface, #fff);
+}
+.page-view[data-page="financial-docs"] .download-card-header {
+  padding: 14px 20px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--preview-border, #e5e7eb);
+  gap: 10px;
+}
+.page-view[data-page="financial-docs"] .download-card-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; color: var(--color-text); }
+.page-view[data-page="financial-docs"] .download-card-bar { height: 16px; width: 3px; margin: 0; flex-shrink: 0; }
+.page-view[data-page="financial-docs"] .download-card-list { padding: 0 20px; }
+.page-view[data-page="financial-docs"] .download-item { padding: 16px 0; gap: 4px; border-color: var(--preview-border, #e5e7eb); }
+.page-view[data-page="financial-docs"] .download-item[hidden],
+#downloadSearchEmpty[hidden] { display: none; }
+.page-view[data-page="financial-docs"] .download-main { gap: 20px; }
+.page-view[data-page="financial-docs"] .download-title { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.6; color: var(--color-text); overflow-wrap: anywhere; min-width: 0; }
+.page-view[data-page="financial-docs"] .download-desc { font-size: 13px; line-height: 1.6; color: var(--preview-muted, #6b7280); overflow-wrap: anywhere; }
+.page-view[data-page="financial-docs"] .download-desc:empty { display: none; }
+.page-view[data-page="financial-docs"] .download-document-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+}
+.page-view[data-page="financial-docs"] .download-document-row .download-main {
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.page-view[data-page="financial-docs"] .download-document-row .download-desc { margin: 0; }
+.page-view[data-page="financial-docs"] .download-document-row .download-buttons { justify-content: flex-end; }
+
+ .page-view[data-page="financial-docs"] .download-btn {
+  min-width: 56px;
+  min-height: 34px;
+  box-sizing: border-box;
+  border: 1px solid var(--preview-border, #fbcfe8);
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  box-shadow: none;
+}
+.page-view[data-page="financial-docs"] .download-btn:hover {
+  background: var(--preview-raised, #fdf2f8);
+  border-color: var(--color-accent);
+  box-shadow: none;
+  transform: none;
+}
+.download-skeleton { display: grid; gap: 1.75rem; }
+.page-view[data-page="financial-docs"] .download-skeleton-card { border: 1px solid var(--preview-border, #e5e7eb); border-radius: 14px; background: var(--preview-surface, #fff); overflow: hidden; }
+.download-skeleton-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--preview-border, #e5e7eb); }
+.download-skeleton-row:last-child { border-bottom: 0; }
+.page-view[data-page="financial-docs"] .skeleton-line { display: block; height: 14px; width: 65%; margin: 0; border-radius: 5px; background: var(--preview-border, #e5e7eb); animation: download-loading-pulse 1.6s ease-in-out infinite; }
+.download-skeleton-heading { display: flex; align-items: center; height: 22.5px; width: min(160px, 75%); }
+.page-view[data-page="financial-docs"] .download-skeleton-heading .skeleton-line { width: 100%; height: 15px; }
+.download-skeleton-copy { min-width: 0; display: grid; gap: 4px; }
+.download-skeleton-title { display: flex; align-items: center; height: 22.4px; }
+.download-skeleton-description { display: flex; align-items: center; height: 20.8px; }
+.page-view[data-page="financial-docs"] .skeleton-line.short { width: 45%; height: 10px; }
+.download-skeleton-row:nth-child(2) .download-skeleton-title .skeleton-line { width: 52%; }
+.download-skeleton-row:nth-child(3) .download-skeleton-title .skeleton-line { width: 75%; }
+.download-skeleton-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.page-view[data-page="financial-docs"] .download-skeleton-actions .skeleton-line { width: 56px; height: 34px; border-radius: var(--radius-pill); }
+@keyframes download-loading-pulse { 50% { opacity: .45; } }
+@media (max-width: 768px) {
+  .page-view[data-page="financial-docs"] .download-document-row { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .page-view[data-page="financial-docs"] .download-document-row .download-buttons { justify-content: flex-end; }
+  .download-filter-bar .filter-group :is(input[type="search"], select) { height: 44px; min-height: 44px; font-size: 16px; }
+  .page-view[data-page="financial-docs"] .download-main { gap: 10px; }
+  .page-view[data-page="financial-docs"] .download-btn { min-height: 44px; }
+  .download-skeleton-row { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .download-skeleton-actions { justify-content: flex-end; }
+  .page-view[data-page="financial-docs"] .download-skeleton-actions .skeleton-line { height: 44px; }
+}
+@media (max-width: 640px) {
+  .page-view[data-page="financial-docs"] .download-filter-bar { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .page-view[data-page="financial-docs"] .download-card-header { padding-inline: 16px; }
+  .page-view[data-page="financial-docs"] .download-card-list { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-view[data-page="financial-docs"] .skeleton-line { animation: none; }
 }

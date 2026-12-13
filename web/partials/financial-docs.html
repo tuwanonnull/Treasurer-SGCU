@@ -8,35 +8,88 @@
                 รวมแบบฟอร์มและเอกสารมาตรฐานด้านการเงินของฝ่ายเหรัญญิก · สำหรับโครงการและชมรม
               </p>
             </div>
-            <div id="downloadFilterBar" class="download-filter-bar">
-              <div class="filter-group">
-                <label for="downloadCategorySelect">ประเภทเอกสาร</label>
-                <select id="downloadCategorySelect">
-                  <option value="all" selected>ทุกประเภท</option>
-                </select>
-              </div>
+          </div>
+
+          <div id="downloadFilterBar" class="download-filter-bar">
+            <div class="filter-group download-search-group">
+              <label for="downloadSearchInput">ค้นหาแบบฟอร์ม</label>
+              <input id="downloadSearchInput" type="search" placeholder="ค้นหาชื่อเอกสารหรือคำอธิบาย" autocomplete="off" aria-controls="downloadList">
+            </div>
+            <div class="filter-group">
+              <label for="downloadCategorySelect">ประเภทเอกสาร</label>
+              <select id="downloadCategorySelect" aria-controls="downloadList">
+                <option value="all" selected>ทุกประเภท</option>
+              </select>
             </div>
           </div>
+          <p id="downloadResultCount" class="download-result-count" role="status" aria-live="polite">กำลังโหลดแบบฟอร์ม…</p>
 
           <div class="separator-gradient"></div>
 
           <div class="section-appear section-delay-2">
             <div id="downloadSkeleton" class="download-skeleton" aria-hidden="true">
               <div class="download-skeleton-card">
-                <div class="skeleton-line short"></div>
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line tiny"></div>
+                <div class="download-card-header">
+                  <span class="download-card-bar"></span>
+                  <span class="download-skeleton-heading"><span class="skeleton-line"></span></span>
+                </div>
+                <div class="download-card-list">
+                  <div class="download-skeleton-row">
+                    <div class="download-skeleton-copy">
+                      <div class="download-skeleton-title"><span class="skeleton-line"></span></div>
+                      <div class="download-skeleton-description"><span class="skeleton-line short"></span></div>
+                    </div>
+                    <div class="download-skeleton-actions"><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+                  </div>
+                  <div class="download-skeleton-row">
+                    <div class="download-skeleton-copy">
+                      <div class="download-skeleton-title"><span class="skeleton-line"></span></div>
+                      <div class="download-skeleton-description"><span class="skeleton-line short"></span></div>
+                    </div>
+                    <div class="download-skeleton-actions"><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+                  </div>
+                  <div class="download-skeleton-row">
+                    <div class="download-skeleton-copy">
+                      <div class="download-skeleton-title"><span class="skeleton-line"></span></div>
+                      <div class="download-skeleton-description"><span class="skeleton-line short"></span></div>
+                    </div>
+                    <div class="download-skeleton-actions"><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+                  </div>
+                </div>
               </div>
               <div class="download-skeleton-card">
-                <div class="skeleton-line short"></div>
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line tiny"></div>
+                <div class="download-card-header">
+                  <span class="download-card-bar"></span>
+                  <span class="download-skeleton-heading"><span class="skeleton-line"></span></span>
+                </div>
+                <div class="download-card-list">
+                  <div class="download-skeleton-row">
+                    <div class="download-skeleton-copy">
+                      <div class="download-skeleton-title"><span class="skeleton-line"></span></div>
+                      <div class="download-skeleton-description"><span class="skeleton-line short"></span></div>
+                    </div>
+                    <div class="download-skeleton-actions"><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+                  </div>
+                  <div class="download-skeleton-row">
+                    <div class="download-skeleton-copy">
+                      <div class="download-skeleton-title"><span class="skeleton-line"></span></div>
+                      <div class="download-skeleton-description"><span class="skeleton-line short"></span></div>
+                    </div>
+                    <div class="download-skeleton-actions"><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+                  </div>
+                  <div class="download-skeleton-row">
+                    <div class="download-skeleton-copy">
+                      <div class="download-skeleton-title"><span class="skeleton-line"></span></div>
+                      <div class="download-skeleton-description"><span class="skeleton-line short"></span></div>
+                    </div>
+                    <div class="download-skeleton-actions"><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+                  </div>
+                </div>
               </div>
-              <div class="download-skeleton-card">
-                <div class="skeleton-line short"></div>
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line tiny"></div>
-              </div>
+            </div>
+            <div id="downloadSearchEmpty" class="list-empty-state" hidden>
+              <strong>ไม่พบแบบฟอร์มที่ตรงกัน</strong>
+              <p>ลองใช้คำค้นอื่น หรือเลือกประเภทเอกสารเป็น “ทุกประเภท”</p>
             </div>
             <div id="downloadList" class="download-wrapper">
               <!-- JS เติมรายการไฟล์ดาวน์โหลด -->

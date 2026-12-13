@@ -3986,3 +3986,13 @@ html[data-theme="dark"] body #staffAuthAccessEditor #staffAuthAccessRemoveBtn:ac
 #staffAuthAccessActive:checked { background: var(--theme-pink-500); border-color: var(--theme-pink-500); }
 #staffAuthAccessActive:checked::before { transform: translateX(16px); }
 #staffAuthAccessActive:focus-visible { outline: 2px solid var(--theme-pink-500); outline-offset: 3px; }
+
+#staffAuthAccessEditor .staff-auth-field-hint {
+  margin: 0; font-size: var(--text-sm); line-height: 1.6; color: var(--color-text-muted);
+}
+#staffAuthAccessEditor #staffAuthAccessGrantHint {
+  padding: 12px 14px; border-radius: 10px; background: var(--theme-pink-50);
+}
+html[data-theme="dark"] body #staffAuthAccessEditor #staffAuthAccessGrantHint {
+  background: var(--preview-raised); color: var(--preview-muted);
+}

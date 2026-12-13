@@ -304,7 +304,8 @@
                   <div id="staffAuthAccessRequestInfo" class="staff-auth-profile-preview staff-auth-field-full" hidden></div>
                   <div class="borrow-form-field staff-auth-field-full">
                     <label class="login-label" for="staffAuthAccessEmail">อีเมล</label>
-                    <input id="staffAuthAccessEmail" class="login-input" type="email" placeholder="name@example.com" required />
+                    <input id="staffAuthAccessEmail" class="login-input" type="email" placeholder="name@example.com" autocapitalize="none" spellcheck="false" aria-describedby="staffAuthAccessEmailHint" required />
+                    <p id="staffAuthAccessEmailHint" class="staff-auth-field-hint" hidden>ใช้อีเมลเดียวกับบัญชีที่ผู้ใช้จะเข้าสู่ระบบ</p>
                   </div>
                 <div id="staffAuthAccessProfilePreview" class="staff-auth-profile-preview staff-auth-field-full" aria-live="polite">กรอกอีเมลเพื่อดูข้อมูลโปรไฟล์ที่เคยบันทึกไว้</div>
                   <div id="staffAuthAccessDecisionField" class="borrow-form-field staff-auth-field-full" data-reviewing="false" hidden>
@@ -321,6 +322,7 @@
                     <label class="login-label" for="staffAuthAccessEndsAt">หมดอายุ</label>
                     <input id="staffAuthAccessEndsAt" class="login-input" type="datetime-local" required />
                   </div>
+                  <p id="staffAuthAccessGrantHint" class="staff-auth-field-hint staff-auth-field-full" hidden>เมื่อเพิ่มแล้ว ผู้ใช้จะเข้าใช้งานได้ตามช่วงเวลานี้ และสิทธิ์จะหมดอายุอัตโนมัติ</p>
                   <div id="staffAuthAccessActiveField" class="staff-auth-field-full">
                     <label class="staff-auth-enable-row" for="staffAuthAccessActive">
                       <span><span class="login-label">ระงับสิทธิ์ชั่วคราว</span><span id="staffAuthAccessActiveHint" class="staff-auth-enable-hint">หยุดการใช้งานของบัญชีนี้โดยไม่ลบผลอนุมัติ ต้องกดบันทึกเพื่อยืนยัน</span></span>

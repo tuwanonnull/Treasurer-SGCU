@@ -9,11 +9,21 @@ let downloadPreviewModalInitialized = false;
 function toggleDownloadSkeleton(isLoading) {
   const downloadSkeletonEl = document.getElementById("downloadSkeleton");
   const downloadListEl = document.getElementById("downloadList");
+  const hasDocuments = Boolean(downloadListEl?.querySelector(".download-section-card"));
+  const showSkeleton = isLoading && !hasDocuments;
+  const searchEl = document.getElementById("downloadSearchInput");
+  if (searchEl) searchEl.disabled = isLoading;
+  if (isLoading) {
+    const emptyEl = document.getElementById("downloadSearchEmpty");
+    if (emptyEl) emptyEl.hidden = true;
+    const countEl = document.getElementById("downloadResultCount");
+    if (countEl) countEl.textContent = "กำลังโหลดแบบฟอร์ม…";
+  }
   if (downloadSkeletonEl) {
-    downloadSkeletonEl.style.display = isLoading ? "grid" : "none";
+    downloadSkeletonEl.style.display = showSkeleton ? "grid" : "none";
   }
   if (downloadListEl) {
-    downloadListEl.style.display = isLoading ? "none" : "";
+    downloadListEl.style.display = showSkeleton ? "none" : "";
   }
 }
 
@@ -35,20 +45,20 @@ function createDownloadHeader(titleText) {
 
 function createDownloadListItem(doc) {
   const li = document.createElement("li");
-  li.className = "download-item";
+  li.className = "download-item download-document-row";
 
   const main = document.createElement("div");
   main.className = "download-main";
   li.appendChild(main);
 
-  const title = document.createElement("div");
+  const title = document.createElement("h4");
   title.className = "download-title";
   title.textContent = doc.org ? `${doc.name} (${doc.org})` : doc.name;
   main.appendChild(title);
 
   const buttons = document.createElement("div");
   buttons.className = "download-buttons";
-  main.appendChild(buttons);
+  li.appendChild(buttons);
 
   addDownloadButton(buttons, "EX", doc.exUrl, doc);
   addDownloadButton(buttons, "PDF", doc.pdfUrl, doc);
@@ -58,7 +68,7 @@ function createDownloadListItem(doc) {
   const desc = document.createElement("div");
   desc.className = "download-desc";
   desc.textContent = doc.desc || "";
-  li.appendChild(desc);
+  main.appendChild(desc);
 
   return li;
 }
@@ -276,12 +286,20 @@ function openDownloadPreviewModal(doc, label, url) {
   bodyEl.innerHTML = "";
 
   const action = document.createElement("a");
-  action.className = "download-btn download-preview-download";
+  action.className = "btn-primary download-preview-download";
   action.target = "_blank";
   action.rel = "noopener noreferrer";
   action.href = toDownloadUrl(url, label.toLowerCase());
-  action.textContent = "⬇ ดาวน์โหลดไฟล์";
-  bodyEl.appendChild(action);
+  action.textContent = "ดาวน์โหลดไฟล์";
+  const actions = document.createElement("div");
+  actions.className = "download-preview-actions";
+  const openFile = document.createElement("a");
+  openFile.className = "download-preview-open";
+  openFile.href = url;
+  openFile.target = "_blank";
+  openFile.rel = "noopener noreferrer";
+  openFile.textContent = "ดูไม่ได้? เปิดไฟล์ในแท็บใหม่";
+  actions.append(openFile, action);
 
   const frame = document.createElement("div");
   frame.className = "download-preview-frame news-preview-frame is-loading";
@@ -301,7 +319,7 @@ function openDownloadPreviewModal(doc, label, url) {
   iframe.title = `preview-${label.toLowerCase()}-${doc?.name || "financial-document"}`;
   iframe.allow = "fullscreen";
   frame.appendChild(iframe);
-  bodyEl.appendChild(frame);
+  bodyEl.append(frame, actions);
 
   if (typeof openDialog === "function") {
     openDialog(modal, { focusSelector: "#downloadPreviewModalClose" });
@@ -319,7 +337,8 @@ function addDownloadButton(wrapper, label, url, doc = null) {
     const button = document.createElement("button");
     button.className = "download-btn";
     button.type = "button";
-    button.textContent = label;
+    button.textContent = label === "EX" ? "ตัวอย่าง" : label;
+    button.setAttribute("aria-label", `ดู${label === "EX" ? "ตัวอย่าง" : "ไฟล์ PDF"} ${doc?.name || "เอกสาร"}`);
     button.addEventListener("click", () => openDownloadPreviewModal(doc, label, url));
     wrapper.appendChild(button);
     return;
@@ -337,11 +356,27 @@ function addDownloadButton(wrapper, label, url, doc = null) {
 function applyDownloadCategoryFilter(listEl, selected) {
   if (!listEl) return;
   const target = selected || "all";
+  const query = (document.getElementById("downloadSearchInput")?.value || "").trim().toLocaleLowerCase("th");
+  const terms = query.split(/\s+/).filter(Boolean);
+  let total = 0;
+  let visible = 0;
   listEl.querySelectorAll(".download-section-card").forEach((section) => {
     const category = (section.dataset.category || "").trim();
-    const isVisible = target === "all" || category === target;
-    section.style.display = isVisible ? "" : "none";
+    let sectionCount = 0;
+    section.querySelectorAll(".download-item").forEach((item) => {
+      total += 1;
+      const text = [item.querySelector(".download-title")?.textContent, item.querySelector(".download-desc")?.textContent, category].join(" ").toLocaleLowerCase("th");
+      const matches = (target === "all" || category === target) && terms.every((term) => text.includes(term));
+      item.hidden = !matches;
+      if (matches) sectionCount += 1;
+    });
+    section.style.display = sectionCount ? "" : "none";
+    visible += sectionCount;
   });
+  const countEl = document.getElementById("downloadResultCount");
+  if (countEl) countEl.textContent = total ? `แสดง ${visible} จาก ${total} แบบฟอร์ม` : "";
+  const emptyEl = document.getElementById("downloadSearchEmpty");
+  if (emptyEl) emptyEl.hidden = total === 0 || visible > 0;
 }
 
 function initDownloadCategoryFilter(listEl) {
@@ -383,6 +418,11 @@ function initDownloadCategoryFilter(listEl) {
     selectEl.dataset.bound = "true";
   }
 
+  const searchEl = document.getElementById("downloadSearchInput");
+  if (searchEl && !searchEl.dataset.bound) {
+    searchEl.addEventListener("input", () => applyDownloadCategoryFilter(listEl, selectEl.value));
+    searchEl.dataset.bound = "true";
+  }
   applyDownloadCategoryFilter(listEl, selectEl.value);
 }
 
@@ -391,6 +431,10 @@ function setDownloadListState(listEl, type, message, options = {}) {
   const safeType = (type || "").toString().trim();
   const text = (message || "").toString().trim();
   if (!safeType || !text) return;
+  const countEl = document.getElementById("downloadResultCount");
+  if (countEl) countEl.textContent = "";
+  const emptyEl = document.getElementById("downloadSearchEmpty");
+  if (emptyEl) emptyEl.hidden = true;
   if (safeType === "empty") {
     listEl.innerHTML = renderListEmptyState(text, "เอกสารดาวน์โหลดจะแสดงที่นี่เมื่อมีรายการ");
     return;

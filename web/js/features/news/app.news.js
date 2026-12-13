@@ -641,18 +641,20 @@ function openNewsModal(newsId) {
     `
     : "";
 
-  const downloadHtml = item.previewUrl
+  const downloadHtml = previewUrl
     ? `
-      <a class="download-btn" style="margin-top:10px;" target="_blank" href="${toDownloadUrl(item.previewUrl, "download")}">
-        ⬇ ดาวน์โหลดไฟล์
-      </a>
+      <div class="download-preview-actions">
+        <a class="download-preview-open" target="_blank" rel="noopener noreferrer" href="${escapeNewsHtml(item.previewUrl)}">ดูไม่ได้? เปิดไฟล์ในแท็บใหม่</a>
+        <a class="btn-primary download-preview-download" target="_blank" rel="noopener noreferrer" href="${escapeNewsHtml(toDownloadUrl(item.previewUrl, "download"))}">ดาวน์โหลดไฟล์</a>
+      </div>
     `
     : "";
 
+  newsModalBodyEl.classList.toggle("has-document-preview", Boolean(previewUrl));
   newsModalBodyEl.innerHTML = `
-    ${item.summary ? `<p class="news-card-summary" style="margin-top:12px;">${item.summary}</p>` : ""}
-    ${downloadHtml}
+    ${item.summary ? `<div class="news-preview-summary"><p class="news-card-summary">${item.summary}</p></div>` : ""}
     ${previewHtml}
+    ${downloadHtml}
   `;
 
   const previewFrame = newsModalBodyEl.querySelector('.news-preview-frame');

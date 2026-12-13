@@ -137,6 +137,14 @@ try {
  page.once('dialog',dialog=>dialog.accept());
  await page.mouse.click(2,2);
  await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
+ await page.evaluate(()=>{resetAuthAccessForm();openAuthAccessEditor();});
+ assert.equal(await page.locator('#staffAuthAccessSubmitBtn').textContent(),'เพิ่มสิทธิ์');
+ assert.equal(await page.locator('#staffAuthAccessResetBtn').isVisible(),false);
+ assert.equal(await page.locator('#staffAuthAccessActiveField').isVisible(),false);
+ await page.locator('#staffAuthAccessEmail').fill('direct@example.com');
+ await page.locator('#staffAuthAccessSubmitBtn').click();
+ await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
+ assert.deepEqual(await page.evaluate(()=>{const entry=staffRecords.get('authEmailAccess/direct@example.com');return {active:entry.active,status:entry.status};}),{active:true,status:'approved'});
  await page.evaluate(async()=>{staffRecords.clear();await renderEntries();});
  assert.equal(await page.locator('#staffAuthAccessNoResults').isVisible(),true);
  assert.equal(await page.locator('#staffAuthAccessNoResults strong').textContent(),'ยังไม่มีคำร้องหรือสิทธิ์ชั่วคราว');
