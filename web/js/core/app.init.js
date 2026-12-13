@@ -961,11 +961,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   const writeRemoteConsentAccepted = async () => {
+    const user = window.sgcuAuth?.auth?.currentUser;
+    if (!user?.uid || !user?.email) throw new Error("Consent account unavailable");
     const ref = buildRemoteConsentRef();
     if (!ref) throw new Error("Consent store unavailable");
     await consentStore.setDoc(
       ref,
       {
+        // Owner rules require identity even when this is the first profile write.
+        uid: user.uid,
+        email: user.email,
         globalServiceConsentAccepted: true,
         globalServiceConsentVersion: globalConsentVersion,
         globalServiceConsentAcceptedAt: consentStore.serverTimestamp(),
