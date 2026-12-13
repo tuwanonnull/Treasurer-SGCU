@@ -64,6 +64,7 @@ npm run serve:dist
 เปิดเว็บที่ http://localhost:4173 หลัง build แล้ว
 
 - `npm run preview:site`: build ตาม stage ใน `deployment/migration-stage.json` และเปิดเว็บทั้งชุดที่ http://127.0.0.1:4181 (เข้าสู่ระบบและใช้ข้อมูลจริง การบันทึกมีผลกับฐานข้อมูลจริง)
+- `npm run cleanup:dry-run` แสดงชุด Preview เก่าที่ลบได้ใน `.local/site-previews/` และ `npm run cleanup` ลบตามเกณฑ์เดียวกัน โดยเก็บ 3 ชุดล่าสุดและชุดที่ยังเปิดใช้งาน ดู [วิธีจัดเก็บ Preview](docs/maintainer-guide.md#site-preview)
   พรีวิวใช้ชุดไฟล์ release แยกจาก `dist` เพื่อไม่ให้การรันทดสอบเขียนทับการตั้งค่าฐานข้อมูล หากแก้โค้ดให้หยุดแล้วรันคำสั่งนี้ใหม่
 - `npm run preview:work-requests`: ตัวอย่างหน้า “งานและคำขอ” ที่ http://127.0.0.1:4189 ใช้โครงหน้า เมนู ฟอนต์ และ CSS จากเว็บจริงที่ build แล้ว พร้อมข้อมูลจำลอง ไม่เชื่อม Firebase; สลับทั่วไป/สตาฟ กรองรายการ เปิดรายละเอียด และลองบทบาทสตาฟเฉพาะห้องประชุมได้ ทดสอบด้วย `npm run test:work-requests`
 - `npm run preview:documents`: พรีวิวเอกสารที่ http://127.0.0.1:4174

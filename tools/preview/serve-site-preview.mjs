@@ -4,10 +4,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
-// Pin this server to the prepared release. Build checks rewrite dist with the
-// default layout, which may no longer match the production database rules.
-const release=JSON.parse(await fs.readFile(new URL('../../.local/pages-release.json',import.meta.url),'utf8'));
-const root=path.resolve(release.candidate,'sites',release.stage);
+import {buildSitePreview} from './build-site-preview.mjs';
+// Each server keeps its own verified stage even when another build rewrites dist.
+const root = await buildSitePreview();
 await fs.access(path.join(root,'index.html'));
 const imageRoot=fileURLToPath(new URL('../../web/img/',import.meta.url));
 const preview=fileURLToPath(new URL('./',import.meta.url));
@@ -38,4 +37,5 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Content-Type',(types[ext]||'application/octet-stream')+(/\.(html|js|css|json|svg|webmanifest)$/.test(ext)?'; charset=utf-8':''));res.end(req.method==='HEAD'?undefined:body);
  }catch{res.writeHead(404);res.end('Not found');}
 });
-server.listen(Number(process.env.PORT||4181),'127.0.0.1',()=>console.log('Full site with new staff preview: http://127.0.0.1:4181/#staff-approval'));
+server.listen(Number(process.env.PORT || 4181), '127.0.0.1', () =>
+  console.log(`Site preview: http://127.0.0.1:${server.address().port}/#staff-approval`));
