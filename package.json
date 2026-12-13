@@ -46,7 +46,7 @@
     "preview:annual": "node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/previews/firebase.annual-preview.json \"node tools/preview/serve-staff-years-preview.mjs\"",
     "preview:acceptance": "npm run build && node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-budget-meeting --config config/firebase/previews/firebase.acceptance-preview.json \"node tools/preview/serve-acceptance-preview.mjs\"",
     "test:retention": "npm --prefix functions test && node tools/retention/test-ui.mjs",
-    "test:retention:emulator": "node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-retention --config config/firebase/emulators/firebase.retention-test.json 'node tools/retention/test-emulator.mjs'",
+    "test:retention:emulator": "node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-retention --config config/firebase/emulators/firebase.retention-test.json 'node tools/retention/test-emulator.mjs && node tools/retention/test-resume-restore.mjs'",
     "preview:retention": "node tools/emulator/run-firebase.mjs emulators:exec --only firestore --project demo-retention-preview --config config/firebase/emulators/firebase.retention-test.json 'node tools/retention/serve-preview.mjs'",
     "preview:full": "npm run build && node tools/full-preview/prepare.mjs && firebase emulators:exec --only auth,firestore,functions --project demo-sgcu-full --config .local/full-site-preview/firebase.json \"node tools/full-preview/serve.mjs\""
   },

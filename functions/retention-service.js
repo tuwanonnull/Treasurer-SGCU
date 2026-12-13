@@ -1,7 +1,7 @@
 import {SYSTEM_PATHS,systemCohort,systemLogicalPath,systemSelection} from './system-layout.js';
 import {PEOPLE_PATHS,peopleCohort,peopleLogicalPath} from './people-layout.js';
 import {SERVICE_PATHS,serviceCohort,serviceRecordType,serviceCollections} from './service-layout.js';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {COLLECTIONS, AUDIT_COLLECTIONS, POLICY_VERSION, recordDeadline, staffDeadline, millis, held, canRenew, isTreasurer, positionYear, addMonths, DAY} from './retention-policy.js';
 import {positionsOf, derive} from './staff-year-mutations.js';
 import {organizationCollections} from './organization-layout.js';
@@ -191,65 +191,102 @@ export function summarizeDeadlines(summary,collection,result,now){
   }
 }
 
-export async function sweepRetention({db,now=Date.now(),limit=100}) {
+export async function sweepRetention({db,now=Date.now(),limit=100,clock=Date.now}) {
   const cfg=(await configRef(db).get()).data();
   if(!cfg||millis(cfg.legacyStartedAt)===null)return {mode:'unconfigured'};
   if(cfg.mode==='paused')return {mode:'paused'};
-  const preview=cfg.mode!=='enabled',counts={scanned:0,deleted:0,candidates:0,failed:0,held:0},stopAt=Date.now()+420000;
-  const deadlines={upcoming:{},review:{}};
-  let incomplete=false;
-  for(const collection of ['staffProfiles','staffAccounts','staffRetentionNotices',...COLLECTIONS]){
+  const preview=cfg.mode!=='enabled',stopAt=clock()+420000;
+  const stages=['staffProfiles','staffAccounts','staffRetentionNotices',...COLLECTIONS,'visitorBrowsers'];
+  const progress=db.collection('retentionCursors').doc('sweep');
+  const previous=(await progress.get()).data();
+  const policyKey=hash(JSON.stringify([cfg.mode,cfg.version,millis(cfg.updatedAt),millis(cfg.legacyStartedAt),stages]));
+  const resume=previous?.policyKey===policyKey && previous.pending.length>0;
+  const cycle=resume?previous.cycle:randomUUID();
+  const pending=new Set(resume?previous.pending:stages);
+  const counts=resume?previous.counts:{scanned:0,deleted:0,candidates:0,failed:0,held:0};
+  const deadlines=resume?previous.deadlines:{upcoming:{},review:{}};
+  const priorFailures=counts.failed;
+  // Commit the page position and cycle totals together, including empty final pages.
+  async function checkpoint(collection,ref,position,more){
+    if(!more)pending.delete(collection);
+    const batch=db.batch();
+    batch.set(ref,{...position,cycle,updatedAt:new Date(now)});
+    batch.set(progress,{cycle,policyKey,pending:[...pending],counts,deadlines});
+    await batch.commit();
+  }
+  for(const collection of pending){
+    if(clock()>=stopAt)break;
+    if(collection==='visitorBrowsers'){
+      while(pending.has(collection)&&clock()<stopAt){
+        let page;
+        try{
+          page=await visitorPage(db,{now,preview,limit,cycle,expired:()=>clock()>=stopAt});
+        }catch(error){counts.failed++;break;}
+        for(const key of Object.keys(counts))counts[key]+=page.counts[key]||0;
+        await checkpoint(collection,page.cursorRef,{lastPath:page.lastPath},page.hasMore);
+      }
+      continue;
+    }
     let collectionPath=collection;
     if(migratedType(collection)){
       try{collectionPath=await db.runTransaction(tx=>retentionPath(db,tx,collection));}
-      catch(error){if(error.status===503){incomplete=true;continue;}throw error;}
+      catch(error){if(error.status===503)continue;throw error;}
     }
     const cursorRef=db.collection('retentionCursors').doc(migratedType(collection)?collection+'--'+hash(collectionPath).slice(0,16):collection);
     let more=true;
-    while(more && Date.now()<stopAt){
+    while(more && clock()<stopAt){
       const cursor=(await cursorRef.get()).data();
       let query=db.collection(collectionPath).orderBy('__name__').limit(limit);
-      if(cursor?.lastId)query=query.startAfter(cursor.lastId);
+      if(cursor?.cycle===cycle&&cursor.lastId)query=query.startAfter(cursor.lastId);
       const page=await query.get();
-      let deferred=false;
+      let deferred=false,lastId=null;
       for(const doc of page.docs){
+        if(lastId && clock()>=stopAt)break;
         try{
           const result=await (collection==='staffProfiles'?processStaff:collection==='staffAccounts'?processAccountOrphans:collection==='staffRetentionNotices'?processNotice:processRecord)(db,doc.ref,{now,preview});
+          if(['inactive-layout','organization-migration-unavailable','service-migration-unavailable'].includes(result.reason)){deferred=true;break;}
           summarizeDeadlines(deadlines,collection,result,now);
           counts.scanned++;if(result.state==='delete')counts.candidates++;if(result.rows)counts.candidates+=result.rows.filter(r=>r.state==='delete').length;
           if(result.result==='deleted')counts.deleted++;if(result.removed)counts.deleted+=result.removed;if(result.state==='hold')counts.held++;
-          if(['inactive-layout','organization-migration-unavailable','service-migration-unavailable'].includes(result.reason)){deferred=true;break;}
         }catch(error){
           if(error.status===503){deferred=true;break;}
           counts.failed++;
           await db.collection('retentionAudit').add({collection,recordId:hash(doc.ref.path),reason:'processing-failed',result:'failed',at:new Date(now),errorCode:String(error.code||'unknown').slice(0,80),policyVersion:POLICY_VERSION});
         }
+        lastId=doc.id;
       }
-      if(deferred){incomplete=true;break;}
-      more=page.size===limit;
-      await cursorRef.set({lastId:more?page.docs.at(-1).id:null,updatedAt:new Date(now)});
+      if(deferred){
+        if(lastId)await checkpoint(collection,cursorRef,{lastId},true);
+        break;
+      }
+      more=page.size===limit || (page.size>0 && lastId!==page.docs.at(-1).id);
+      await checkpoint(collection,cursorRef,{lastId:more?lastId:null},more);
     }
-    if(more)incomplete=true;
   }
-  let more=true;
-  while(more && Date.now()<stopAt){
-    try{
-      const result=await sweepVisitorDetails(db,{now,preview,limit});more=result.hasMore;
-      for(const key of Object.keys(counts))counts[key]+=result[key]||0;
-    }catch(error){counts.failed++;incomplete=true;break;}
-  }
-  if(more)incomplete=true;
-  await db.collection('retentionRuns').doc('latest').set({...counts,deadlines,incomplete,mode:cfg.mode,at:new Date(now)});
-  return {...counts,incomplete};
+  const incomplete=pending.size>0;
+  const batch=db.batch();
+  batch.set(progress,{cycle,policyKey,pending:[...pending],counts,deadlines});
+  batch.set(db.collection('retentionRuns').doc('latest'),{...counts,deadlines,incomplete,mode:cfg.mode,at:new Date(now)});
+  await batch.commit();
+  return {...counts,incomplete,newFailures:counts.failed-priorFailures};
 }
 
 // Keep traffic totals. Only browser identifiers and the parent's last-browser identifier expire.
 export async function sweepVisitorDetails(db,{now=Date.now(),preview=false,limit=100}={}) {
+  const page=await visitorPage(db,{now,preview,limit});
+  await page.cursorRef.set({lastPath:page.lastPath,updatedAt:new Date(now)});
+  return {...page.counts,hasMore:page.hasMore};
+}
+
+async function visitorPage(db,{now,preview,limit,cycle,expired=()=>false}){
   const cursorRef=db.collection('retentionCursors').doc('visitorBrowsers-'+(systemSelection(db)?.analytics||'legacy')),cursor=(await cursorRef.get()).data();
   let query=db.collectionGroup('browsers').orderBy('__name__').limit(limit);
-  if(cursor?.lastPath)query=query.startAfter(cursor.lastPath);
+  if(cursor?.cycle===cycle&&cursor?.lastPath)query=query.startAfter(cursor.lastPath);
   const page=await query.get(),counts={scanned:0,deleted:0,candidates:0,held:0};
+  let lastPath=null;
   for(const doc of page.docs){
+    if(lastPath && expired())break;
+    lastPath=doc.ref.path;
     if(!/^(site_daily_unique_visitors\/[^/]+|site_page_visitors\/[^/]+\/unique\/[^/]+)\/browsers\/[^/]+$/.test(systemLogicalPath(doc.ref.path)))continue;
     const visitorType=systemLogicalPath(doc.ref.path).split('/')[0];
     if(!doc.ref.path.startsWith(db.collection(visitorType).path+'/'))continue;
@@ -267,8 +304,8 @@ export async function sweepVisitorDetails(db,{now=Date.now(),preview=false,limit
     });
     counts.scanned++;if(result==='candidate'||result==='deleted')counts.candidates++;if(result==='deleted')counts.deleted++;if(result==='hold')counts.held++;
   }
-  await cursorRef.set({lastPath:page.size===limit?page.docs.at(-1).ref.path:null,updatedAt:new Date(now)});
-  return {...counts,hasMore:page.size===limit};
+  const hasMore=page.size===limit || (page.size>0 && lastPath!==page.docs.at(-1).ref.path);
+  return {counts,cursorRef,lastPath:hasMore?lastPath:null,hasMore};
 }
 
 export async function manageRetention(header,input,runtime) {

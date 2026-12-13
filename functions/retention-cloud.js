@@ -19,7 +19,7 @@ export const retention=onRequest({region:'asia-southeast1',maxInstances:2,timeou
   try{res.json(await manageRetention(req.get('authorization'),req.body,{db:await systemDatabase(await peopleDatabase(getFirestore())),auth:getAuth()}));}
   catch(error){res.status(error.status||500).json({error:error.status?error.message:'ดำเนินการไม่สำเร็จ'});}
 });
-export const expireRetainedData=onSchedule({schedule:'every 24 hours',timeZone:'Asia/Bangkok',region:'asia-southeast1',maxInstances:1,timeoutSeconds:540,retryCount:1},async()=>{
+export const expireRetainedData=onSchedule({schedule:'every 24 hours',timeZone:'Asia/Bangkok',region:'asia-southeast1',maxInstances:1,concurrency:1,timeoutSeconds:540,retryCount:1},async()=>{
   const result=await sweepRetention({db:await systemDatabase(await peopleDatabase(getFirestore()))});
-  if(result.failed)throw Error(`Retention failed for ${result.failed} records; inspect retentionAudit`);
+  if(result.newFailures)throw Error(`Retention failed for ${result.newFailures} records; inspect retentionAudit`);
 });
