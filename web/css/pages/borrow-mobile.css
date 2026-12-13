@@ -1,5 +1,6 @@
 /* Borrower page only: keep staff and desktop layouts independent. */
 .page-view[data-page="borrow-assets"] .borrow-my-requests-cards { display: none; }
+.page-view[data-page="borrow-assets"] .borrow-notification-status:empty { display: none; }
 @media (max-width: 840px) {
   .page-view[data-page="borrow-assets"] .borrow-my-requests-wrapper { display: none; }
   .page-view[data-page="borrow-assets"] .borrow-my-requests-cards:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; }
@@ -82,9 +83,32 @@
     min-width: 0;
   }
   .page-view[data-page="borrow-assets"] .borrow-my-request-row-mobile .borrow-my-card-head { flex-wrap: wrap; }
-  .page-view[data-page="borrow-assets"] .borrow-my-request-row-mobile .borrow-my-request-no { min-width: 0; overflow-wrap: anywhere; }
+  .borrow-my-request-row-mobile .borrow-my-request-no {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--preview-text, #0f172a);
+  }
+  .borrow-my-assets {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--preview-raised, #f8fafc);
+    color: var(--preview-muted, #475569);
+    font-size: 13px;
+  }
+  .borrow-my-asset-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    overflow-wrap: anywhere;
+  }
+  .borrow-my-request-row-mobile .borrow-my-cell-label { flex-basis: 62px; }
+  .borrow-my-request-row-mobile .borrow-my-cell-value { font-weight: 400; }
   .page-view[data-page="borrow-assets"] .borrow-my-requests-cards .borrow-my-cell-value { text-align: left; font-size: 13px; line-height: 1.7; }
-  .page-view[data-page="borrow-assets"] .borrow-notification-status:empty { display: none; }
   .page-view[data-page="borrow-assets"] #assetsList .assets-filter-bar { grid-template-columns: minmax(0, 1fr); }
   .page-view[data-page="borrow-assets"] #assetsList .table-wrapper { max-height: none; overflow: visible; }
   .page-view[data-page="borrow-assets"] #assetsList table,

@@ -201,7 +201,6 @@
   margin: 0 0 10px;
 }
 
-.borrow-my-requests-table,
 .borrow-staff-requests-table {
   border-collapse: separate;
   border-spacing: 0 10px;
@@ -348,7 +347,6 @@
   align-items: stretch;
 }
 
-.borrow-my-request-row td,
 .borrow-staff-row td {
   border-top: 1px solid rgba(226, 232, 240, 0.95);
   border-bottom: 1px solid rgba(226, 232, 240, 0.95);
@@ -357,13 +355,11 @@
   white-space: normal;
 }
 
-.borrow-my-request-row td:first-child,
 .borrow-staff-row td:first-child {
   border-left: 1px solid rgba(226, 232, 240, 0.95);
   border-radius: 10px 0 0 10px;
 }
 
-.borrow-my-request-row td:last-child,
 .borrow-staff-row td:last-child {
   border-right: 1px solid rgba(226, 232, 240, 0.95);
   border-radius: 0 10px 10px 0;
@@ -388,7 +384,6 @@
   background: transparent;
 }
 
-.borrow-my-request-item-main,
 .borrow-staff-requester-name,
 .borrow-staff-item-name,
 .borrow-staff-request-no {
@@ -412,8 +407,7 @@
 .borrow-staff-request-meta,
 .borrow-staff-requester,
 .borrow-staff-items,
-.borrow-staff-period,
-.borrow-my-note-cell {
+.borrow-staff-period {
   display: grid;
   gap: 5px;
   min-width: 0;
@@ -551,10 +545,46 @@
   color: #475569;
 }
 
-.borrow-my-note-cell {
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: start;
+/* Personal requests share the same summary and open the full request on selection. */
+.borrow-my-requests-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
 }
+.borrow-my-requests-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+}
+/* Leave the remaining width to the asset summary and notes. */
+.borrow-my-requests-table th:first-child { width: clamp(116px, 12vw, 150px); }
+.borrow-my-requests-table th:nth-child(3) { width: clamp(144px, 17vw, 192px); }
+.borrow-my-requests-table th:nth-child(4) { width: 112px; }
+.borrow-my-requests-table tr > :is(th, td):is(:nth-child(3), :nth-child(4)) {
+  text-align: center;
+}
+.borrow-my-requests-table :is(th, td) {
+  box-sizing: border-box;
+  padding: 12px;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #e5e7eb;
+}
+.borrow-my-request-row td { background: #fff; }
+.borrow-my-request-row td:first-child { font-weight: 600; }
+.borrow-my-request-row:last-child td { border-bottom: 0; }
+.borrow-my-requests-wrapper { overflow: auto; scroll-padding-top: 48px; }
+.borrow-my-asset-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.borrow-my-more { font-size: 12px; color: var(--preview-muted, #64748b); }
 
 .borrow-my-card-head {
   display: flex;
@@ -837,8 +867,7 @@
     font-weight: 700;
   }
 
-  .borrow-staff-actions,
-  .borrow-my-note-cell {
+  .borrow-staff-actions {
     grid-template-columns: 1fr;
     justify-content: stretch;
   }

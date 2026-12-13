@@ -416,7 +416,7 @@
           </section>
         </div>
         ${activityMeta ? `<section class="borrow-detail-purpose"><h3>รายละเอียดการใช้งาน</h3><p>${safeEscape(activityMeta)}</p></section>` : ""}
-        ${item.staffNote ? `<aside class="borrow-detail-note"><h3>หมายเหตุจากเจ้าหน้าที่</h3><p>${safeEscape(item.staffNote)}</p></aside>` : ""}
+        ${!canManageStatus && item.staffNote ? `<aside class="borrow-detail-note"><h3>หมายเหตุจากเจ้าหน้าที่</h3><p>${safeEscape(item.staffNote)}</p></aside>` : ""}
 
         <div class="borrow-request-detail-section">
           <div class="borrow-detail-section-heading"><h3 class="borrow-request-detail-section-title">รายการพัสดุ</h3><span class="borrow-detail-label">${assets.length} รายการ</span></div>

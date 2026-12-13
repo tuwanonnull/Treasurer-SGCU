@@ -8,7 +8,7 @@
       const content = isEmpty ? renderListEmptyState(message, "เลือกพัสดุและกรอกแบบฟอร์มเพื่อส่งคำขอยืม รายการของคุณจะแสดงที่นี่", "box") : safeEscape(message);
       myRequestsTableBody.innerHTML = `
         <tr>
-          <td colspan="4" class="${isEmpty ? "list-empty-cell" : ""}">${content}</td>
+          <td colspan="5" class="${isEmpty ? "list-empty-cell" : ""}">${content}</td>
         </tr>
       `;
       if (myRequestsCardsEl) {
@@ -40,84 +40,72 @@
       }
       return;
     }
-    if (myRequestsCardsEl) {
-      myRequestsCardsEl.innerHTML = list.map((item) => {
-        const itemsText = (item.assets || [])
-          .map((asset) => `${safeEscape(asset.name || asset.code || "-")} ${safeEscape(asset.qty || 0)} ${safeEscape(asset.unit || "")}`.trim())
-          .join("<br />");
-        const appointmentNote = formatPickupAppointmentNote(item.pickupDate);
-        const noteText =
-          (item.status === STATUS_APPROVED && !item.staffNote)
-            ? (appointmentNote || "รับพัสดุตามเวลาที่ระบุในระบบ")
-            : (item.status === STATUS_RECEIVED && !item.staffNote)
-              ? "รับพัสดุเรียบร้อยแล้ว"
-            : (item.status === STATUS_CANCELLED && !item.staffNote)
-              ? "ยกเลิกคำขอโดยเจ้าหน้าที่"
-            : (item.status === STATUS_RETURNED && !item.staffNote)
-              ? "ส่งคืนพัสดุเรียบร้อยแล้ว"
-            : (item.status === STATUS_PENDING && !item.staffNote)
-              ? "เจ้าหน้าที่กำลังตรวจสอบคำขอ"
-              : (item.staffNote || "-");
-        return `
-          <article
-            class="borrow-my-request-row-mobile"
-            data-request-id="${safeEscape(item.id || "")}"
-            data-request-source="${safeEscape(item.sourceCollection || "")}"
-            tabindex="0"
-            role="button"
-            aria-label="ดูรายละเอียดคำขอ ${safeEscape(item.id || "-")}"
-          >
-            <div class="borrow-my-card-head">
-              <span class="borrow-my-request-no">${safeEscape(item.requestNo || item.id || "-")}</span>
-              ${statusBadge(item.status)}
-            </div>
-            <div><span class="borrow-my-cell-label">รายการ</span><span class="borrow-my-cell-value">${itemsText}</span></div>
-            <div><span class="borrow-my-cell-label">ช่วงเวลา</span><span class="borrow-my-cell-value">${safeEscape(formatDateRange(item.pickupDate, item.returnDate))}</span></div>
-            <div><span class="borrow-my-cell-label">หมายเหตุ</span><span class="borrow-my-cell-value">${safeEscape(noteText)}</span></div>
-          </article>
-        `;
-      }).join("");
-    }
-    myRequestsTableBody.innerHTML = list.map((item) => {
-      const itemsText = (item.assets || [])
-        .map((asset) => `${safeEscape(asset.name || asset.code || "-")} ${safeEscape(asset.qty || 0)} ${safeEscape(asset.unit || "")}`.trim())
-        .join("<br />");
-      const appointmentNote = formatPickupAppointmentNote(item.pickupDate);
-      const noteText =
-        (item.status === STATUS_APPROVED && !item.staffNote)
-          ? (appointmentNote || "รับพัสดุตามเวลาที่ระบุในระบบ")
-          : (item.status === STATUS_RECEIVED && !item.staffNote)
-            ? "รับพัสดุเรียบร้อยแล้ว"
-          : (item.status === STATUS_CANCELLED && !item.staffNote)
-            ? "ยกเลิกคำขอโดยเจ้าหน้าที่"
-          : (item.status === STATUS_RETURNED && !item.staffNote)
-            ? "ส่งคืนพัสดุเรียบร้อยแล้ว"
-            : (item.status === STATUS_PENDING && !item.staffNote)
-              ? "เจ้าหน้าที่กำลังตรวจสอบคำขอ"
-              : (item.staffNote || "-");
-      return `
-        <tr
-          class="borrow-my-request-row"
-          data-request-id="${safeEscape(item.id || "")}"
-          data-request-source="${safeEscape(item.sourceCollection || "")}"
-          tabindex="0"
-          role="button"
-          aria-label="ดูรายละเอียดคำขอ ${safeEscape(item.id || "-")}"
-        >
+    const dates = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" });
+    const requestNote = (item) => {
+      if (item.staffNote) return item.staffNote;
+      switch (item.status) {
+        case STATUS_APPROVED: return formatPickupAppointmentNote(item.pickupDate) || "รับพัสดุตามเวลาที่ระบุในระบบ";
+        case STATUS_RECEIVED: return "รับพัสดุเรียบร้อยแล้ว";
+        case STATUS_CANCELLED: return "ยกเลิกคำขอโดยเจ้าหน้าที่";
+        case STATUS_RETURNED: return "ส่งคืนพัสดุเรียบร้อยแล้ว";
+        case STATUS_PENDING: return "เจ้าหน้าที่กำลังตรวจสอบคำขอ";
+        default: return "-";
+      }
+    };
+    const assetName = (asset) => safeEscape(asset.name || asset.code || "-");
+    const rows = [];
+    const cards = [];
+    for (const item of list) {
+      const assets = item.assets || [];
+      const requestNo = safeEscape(item.requestNo || item.id || "-");
+      const pickup = parseDateYmd(item.pickupDate);
+      const due = parseDateYmd(item.returnDate);
+      const period = safeEscape(pickup && due && pickup <= due && dates.formatRange
+        ? dates.formatRange(pickup, due)
+        : formatDateRange(item.pickupDate, item.returnDate));
+      const note = safeEscape(requestNote(item));
+      const badge = statusBadge(item.status);
+      const attributes = `
+        data-request-id="${safeEscape(item.id || "")}"
+        data-request-source="${safeEscape(item.sourceCollection || "")}"
+        tabindex="0" role="button"
+        aria-label="ดูรายละเอียดคำขอ ${requestNo}"`;
+      rows.push(`
+        <tr class="borrow-my-request-row" ${attributes}>
+          <td>${requestNo}</td>
           <td>
-            <div class="borrow-my-request-item-main">${itemsText}</div>
-            <div class="borrow-my-request-no">เลขที่คำขอ: ${safeEscape(item.requestNo || item.id || "-")}</div>
+            <span class="borrow-my-asset-name">${assets.length ? assetName(assets[0]) : "-"}</span>
+            ${assets.length > 1 ? `<span class="borrow-my-more">และอีก ${assets.length - 1} รายการ</span>` : ""}
           </td>
-          <td>${safeEscape(formatDateRange(item.pickupDate, item.returnDate))}</td>
-          <td>${statusBadge(item.status)}</td>
-          <td>
-            <div class="borrow-my-note-cell">
-              <span>${safeEscape(noteText)}</span>
-            </div>
-          </td>
+          <td>${period}</td>
+          <td>${badge}</td>
+          <td>${note}</td>
         </tr>
-      `;
-    }).join("");
+      `);
+      if (!myRequestsCardsEl) continue;
+      const preview = assets.slice(0, 3).map((asset) => `
+        <div class="borrow-my-asset-row">
+          <span class="borrow-my-asset-name">${assetName(asset)}</span>
+          <span>${safeEscape(asset.qty || 0)} ${safeEscape(asset.unit || "")}</span>
+        </div>
+      `).join("");
+      cards.push(`
+        <article class="borrow-my-request-row-mobile" ${attributes}>
+          <div class="borrow-my-card-head">
+            <span class="borrow-my-request-no">${requestNo}</span>
+            ${badge}
+          </div>
+          <section class="borrow-my-assets" aria-label="รายการพัสดุ">
+            ${preview || "-"}
+            ${assets.length > 3 ? `<span class="borrow-my-more">+ อีก ${assets.length - 3} รายการ</span>` : ""}
+          </section>
+          <div><span class="borrow-my-cell-label">วันรับ–คืน</span><span class="borrow-my-cell-value">${period}</span></div>
+          <div><span class="borrow-my-cell-label">หมายเหตุ</span><span class="borrow-my-cell-value">${note}</span></div>
+        </article>
+      `);
+    }
+    myRequestsTableBody.innerHTML = rows.join("");
+    if (myRequestsCardsEl) myRequestsCardsEl.innerHTML = cards.join("");
   };
 
     const dayKeyBangkok = (dateObj) => {
