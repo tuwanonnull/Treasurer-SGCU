@@ -106,7 +106,8 @@
     gap: 10px;
     overflow-wrap: anywhere;
   }
-  .borrow-my-request-row-mobile .borrow-my-cell-label { flex-basis: 62px; }
+  .borrow-my-request-row-mobile :is(.borrow-my-cell-label, .borrow-my-cell-value) { align-self: baseline; }
+  .borrow-my-request-row-mobile .borrow-my-cell-label { flex-basis: 62px; margin-bottom: 0; }
   .borrow-my-request-row-mobile .borrow-my-cell-value { font-weight: 400; }
   .page-view[data-page="borrow-assets"] .borrow-my-requests-cards .borrow-my-cell-value { text-align: left; font-size: 13px; line-height: 1.7; }
   .page-view[data-page="borrow-assets"] #assetsList .assets-filter-bar { grid-template-columns: minmax(0, 1fr); }

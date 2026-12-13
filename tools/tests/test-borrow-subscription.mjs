@@ -17,6 +17,7 @@ const context = vm.createContext({
   document: { querySelector: () => ({ dataset: { page: 'borrow-assets' } }) },
   console: { error() {} },
   borrowRequestsPage: '', borrowStaffAccessCheckSeq: 0,
+  activeBorrowDetailPage: '', closeBorrowDetailModal() { context.activeBorrowDetailPage = ''; },
   resolveFirestoreBridge() {}, hasFirestore: true,
   unsubscribeBorrowRequests: [], borrowRequests: [], borrowRequestsSnapshotCount: 0,
   myRequestsLoadState: 'idle', myRequestsLoadError: '', lastBorrowStaffAccessResult: null,
@@ -86,6 +87,8 @@ assert.equal(accessChecks, 2, 'Switching pages must update query scope');
 const listenerCount = listeners.length;
 events.get('sgcu:page-active')({ detail: { page: 'borrow-assets-staff' } });
 assert.equal(listeners.length, listenerCount, 'Repeated page-active event must not duplicate listeners');
+context.activeBorrowDetailPage = 'borrow-assets-staff';
 events.get('sgcu:page-active')({ detail: { page: 'borrow-assets' } });
+assert.equal(context.activeBorrowDetailPage, '', 'Leaving the queue must dismiss the staff dialog');
 assert.equal(context.borrowRequestsPage, 'borrow-assets');
 console.log('Borrow subscription tests passed.');

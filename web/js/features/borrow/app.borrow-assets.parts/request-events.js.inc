@@ -66,7 +66,7 @@
       if (!action || !requestId) return;
       if (action === "detail") {
         const item = getBorrowRequestByKey(requestId, sourceCollection);
-        if (item) openBorrowDetailModal(item);
+        if (item) openBorrowDetailModal(item, "borrow-assets-staff");
         return;
       }
       if (!ensureStaffPermission()) return;
@@ -250,7 +250,7 @@
       const sourceCollection = row.getAttribute("data-request-source") || "";
       if (!requestId) return;
       const item = getBorrowRequestByKey(requestId, sourceCollection);
-      if (item) openBorrowDetailModal(item);
+      if (item) openBorrowDetailModal(item, "borrow-assets-staff");
     });
 
     if (staffHistoryTableBody) {
@@ -264,7 +264,7 @@
         const sourceCollection = row.getAttribute("data-request-source") || "";
         if (!requestId) return;
         const item = getBorrowRequestByKey(requestId, sourceCollection);
-        if (item) openBorrowDetailModal(item);
+        if (item) openBorrowDetailModal(item, "borrow-assets-staff");
       });
 
       staffHistoryTableBody.addEventListener("keydown", (event) => {
@@ -278,7 +278,7 @@
         const sourceCollection = row.getAttribute("data-request-source") || "";
         if (!requestId) return;
         const item = getBorrowRequestByKey(requestId, sourceCollection);
-        if (item) openBorrowDetailModal(item);
+        if (item) openBorrowDetailModal(item, "borrow-assets-staff");
       });
     }
   }

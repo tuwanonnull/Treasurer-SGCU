@@ -291,13 +291,15 @@
     }) || null;
   };
 
-  for (const page of ['borrow-assets','borrow-assets-staff']) {
-  (window.sgcuWorkOpeners ||= {})[page] = id => {
-    const item = getBorrowRequestByKey(id, BORROW_REQUEST_COLLECTION);
-    if (!item) return false;
-    openBorrowDetailModal(item); return true;
-  };
+  for (const page of ["borrow-assets", "borrow-assets-staff"]) {
+    (window.sgcuWorkOpeners ||= {})[page] = (id) => {
+      const item = getBorrowRequestByKey(id, BORROW_REQUEST_COLLECTION);
+      if (!item || document.querySelector(".page-view.active")?.dataset.page !== page) return false;
+      if (page === "borrow-assets" && !matchesCurrentAccountEmail(item.requesterEmail, item.accountEmail)) return false;
+      return openBorrowDetailModal(item, page);
+    };
   }
+
   const borrowDetailModalEl = (() => {
     const existing = document.getElementById("borrowRequestDetailModal");
     if (existing) return existing;
@@ -324,6 +326,13 @@
   const borrowDetailCloseEl = document.getElementById("borrowRequestDetailClose");
   let activeBorrowDetailId = "";
   let activeBorrowDetailSource = "";
+  let activeBorrowDetailPage = "";
+
+  const canManageBorrowDetail = () =>
+    activeBorrowDetailPage === "borrow-assets-staff" &&
+    document.querySelector(".page-view.active")?.dataset.page === activeBorrowDetailPage &&
+    typeof staffViewMode !== "undefined" && staffViewMode === "staff" &&
+    lastBorrowStaffAccessResult?.ok === true && ensureStaffPermission(true);
 
   const borrowStatusLabel = (status) => {
     if (status === STATUS_APPROVED) return "อนุมัติแล้ว";
@@ -345,7 +354,7 @@
       })
       : "-";
     const assets = Array.isArray(item.assets) ? item.assets : [];
-    const canManageStatus = ensureStaffPermission(true);
+    const canManageStatus = canManageBorrowDetail();
     borrowDetailModalEl.classList.toggle("is-staff-detail", canManageStatus);
     const assetsRows = assets.length
       ? assets.map((asset, index) => {
@@ -517,8 +526,10 @@
     `;
   };
 
-  const openBorrowDetailModal = (item) => {
-    if (!borrowDetailModalEl || !borrowDetailBodyEl || !item) return;
+  // Personal requests stay read-only even for accounts that also manage the queue.
+  const openBorrowDetailModal = (item, page = "borrow-assets") => {
+    if (!borrowDetailModalEl || !borrowDetailBodyEl || !item) return false;
+    activeBorrowDetailPage = page;
     activeBorrowDetailId = item.id || "";
     activeBorrowDetailSource = item.sourceCollection || "";
     renderBorrowDetailBody(item);
@@ -528,9 +539,11 @@
       borrowDetailModalEl.classList.add("show");
       borrowDetailModalEl.setAttribute("aria-hidden", "false");
     }
+    return true;
   };
 
   const closeBorrowDetailModal = () => {
+    activeBorrowDetailPage = "";
     activeBorrowDetailId = "";
     activeBorrowDetailSource = "";
     if (!borrowDetailModalEl) return;
@@ -554,7 +567,7 @@
       const target = event.target;
       if (!(target instanceof HTMLButtonElement)) return;
       if (target.id !== "borrowRequestDetailApplyStatus") return;
-      if (!ensureStaffPermission()) return;
+      if (!canManageBorrowDetail()) return;
       const requestId = target.dataset.requestId || activeBorrowDetailId;
       const sourceCollection = target.dataset.requestSource || activeBorrowDetailSource;
       if (!requestId) return;
@@ -635,7 +648,7 @@
         }
         renderBorrowRequests();
         const latest = getBorrowRequestByKey(requestId, sourceCollection);
-        if (latest) {
+        if (latest && target.isConnected && canManageBorrowDetail()) {
           renderBorrowDetailBody(latest, "บันทึกสถานะเรียบร้อยแล้ว", "#047857");
         }
       } catch (error) {

@@ -423,6 +423,7 @@ function initBorrowAssetsApp() {
 
   if (window.sgcuAuth?.auth && typeof window.sgcuAuth.onAuthStateChanged === "function") {
     window.sgcuAuth.onAuthStateChanged(window.sgcuAuth.auth, () => {
+      if (activeBorrowDetailPage && currentUserEmail !== readCurrentUserEmail()) closeBorrowDetailModal();
       currentUserEmail = readCurrentUserEmail();
       subscribeBorrowCatalog();
       restoreBorrowProfileForCurrentUser();
@@ -437,6 +438,7 @@ function initBorrowAssetsApp() {
   }
 
   window.addEventListener("sgcu:staff-auth-updated", () => {
+    if (activeBorrowDetailPage === "borrow-assets-staff" && !canManageBorrowDetail()) closeBorrowDetailModal();
     currentUserEmail = readCurrentUserEmail();
     renderBorrowRequests();
     subscribeBorrowRequests();
@@ -444,6 +446,7 @@ function initBorrowAssetsApp() {
 
   window.addEventListener("sgcu:page-active", (event) => {
     const page = event?.detail?.page || "";
+    if (activeBorrowDetailPage && activeBorrowDetailPage !== page) closeBorrowDetailModal();
     if (["borrow-assets", "borrow-assets-staff"].includes(page) && page !== borrowRequestsPage) {
       void subscribeBorrowRequests(page);
     }
