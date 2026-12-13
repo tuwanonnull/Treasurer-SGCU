@@ -644,7 +644,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let consentBusy = false;
   let consentReadOnly = false;
   const loginViewConsentBtn = document.getElementById("loginViewConsentBtn");
-  const consentStore = window.sgcuFirestore || {};
+  const getConsentStore = () => window.sgcuFirestore || {};
   const remoteConsentCollection = globalThis.sgcuPeopleLayout?.collection("userProfiles") || "userProfiles";
   let remoteConsentSyncPromise = null;
   let remoteConsentSyncedUid = "";
@@ -907,6 +907,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   const canUseRemoteConsentStore = () => {
+    const consentStore = getConsentStore();
     return !!(
       consentStore.db &&
       consentStore.doc &&
@@ -926,6 +927,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!canUseRemoteConsentStore()) return null;
     const uid = getConsentUid();
     if (!uid) return null;
+    const consentStore = getConsentStore();
     return consentStore.doc(consentStore.db, remoteConsentCollection, uid);
   };
 
@@ -941,7 +943,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       try {
         const ref = buildRemoteConsentRef();
         if (!ref) return false;
-        const snap = await consentStore.getDoc(ref);
+        const snap = await getConsentStore().getDoc(ref);
         if (!snap?.exists()) return false;
         const data = snap.data() || {};
         const accepted = data.globalServiceConsentAccepted === true;
@@ -962,9 +964,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const writeRemoteConsentAccepted = async () => {
     const user = window.sgcuAuth?.auth?.currentUser;
-    if (!user?.uid || !user?.email) throw new Error("Consent account unavailable");
+    if (!user?.uid || !user?.email) throw Object.assign(new Error("Consent account unavailable"), { code: "consent/account-unavailable" });
     const ref = buildRemoteConsentRef();
-    if (!ref) throw new Error("Consent store unavailable");
+    if (!ref) throw Object.assign(new Error("Consent store unavailable"), { code: "consent/store-unavailable" });
+    const consentStore = getConsentStore();
     await consentStore.setDoc(
       ref,
       {
@@ -1066,8 +1069,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const target = pendingConsentPage || currentPage || "home";
         pendingConsentPage = null;
         await switchPage(target, { fromHash: true });
-      } catch (_) {
-        if (getConsentUid() === uid && globalConsentMessage) globalConsentMessage.textContent = "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง";
+      } catch (error) {
+        console.warn("Consent acceptance failed", error);
+        if (getConsentUid() === uid && globalConsentMessage) {
+          const code = typeof error?.code === "string" ? error.code : "unknown";
+          globalConsentMessage.textContent = code === "consent/store-unavailable"
+            ? "ระบบบันทึกยังไม่พร้อม กรุณารอสักครู่แล้วลองอีกครั้ง"
+            : `บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง (${code})`;
+        }
       } finally {
         consentBusy = false;
         updateGlobalConsentState();

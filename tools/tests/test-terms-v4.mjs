@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync('web/js/core/app.init.js','utf8');
 const html=readFileSync('web/index.html','utf8');
-function setup({accepted=false,guest=false,failWrite=false,failLogout=false,profile={},email='example@example.test'}={}) {
+function setup({accepted=false,guest=false,failWrite=false,failLogout=false,profile={},email='example@example.test',lateStore=false}={}) {
  const elements=new Map(),writes=[],routes=[];let logout=0;
  const element=id=>{if(!elements.has(id)){const classes=new Set();elements.set(id,{checked:false,disabled:false,hidden:false,textContent:'',listeners:{},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},setAttribute(){},querySelectorAll:()=>[],addEventListener(type,handler){this.listeners[type]=handler;}});}return elements.get(id);};
  const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};};
@@ -11,9 +11,12 @@ function setup({accepted=false,guest=false,failWrite=false,failLogout=false,prof
  const user=guest?null:{uid:'test-user',email};
  const api={auth:{currentUser:user},async signOut(){logout++;if(failLogout)throw Error('offline');api.auth.currentUser=null;}};
  const context=vm.createContext({console,localStorage,sessionStorage,document:{getElementById:element,body:{classList:{add(){},remove(){}}}},pageViews:[{dataset:{page:'home'}},{dataset:{page:'budget-approval-request'}},{dataset:{page:'borrow-assets'}}],window:{sgcuAuth:api,localStorage,sessionStorage,sgcuFirestore:{db:{},doc:(_db,col,id)=>({col,id}),getDoc:async()=>({exists:()=>accepted,data:()=>({globalServiceConsentAccepted:true,globalServiceConsentVersion:'v4',privacyNoticeAcknowledged:true,privacyNoticeVersion:'v4'})}),serverTimestamp:()=>123,setDoc:async(ref,data,options)=>{if(failWrite)throw Error('offline');const saved=options?.merge?{...profile,...data}:data;assert.equal(ref.id,api.auth.currentUser.uid);assert.equal(saved.uid,api.auth.currentUser.uid,'profile owner UID required by rules');assert.equal(saved.email,api.auth.currentUser.email,'profile email must match auth token');Object.assign(profile,saved);writes.push({ref,data});}}},pendingConsentPage:'budget-approval-request',currentPage:'home',switchPage:async page=>routes.push(page),setStaffViewMode(){}});
+ const readyStore=context.window.sgcuFirestore;
+ if(lateStore)delete context.window.sgcuFirestore;
  const constants=source.slice(source.indexOf('  let consentAuthIdentity ='),source.indexOf('  const featureLoader ='));
  const logic=source.slice(source.indexOf('  const getConsentSubjects ='),source.indexOf('  window.addEventListener("sgcu:auth-state", async'));
  vm.runInContext(constants+logic+'\nglobalThis.test={showGlobalConsentModal,ensureGlobalConsentAccepted,consentRequiredPages};',context);
+ if(lateStore)context.window.sgcuFirestore=readyStore;
  return {context,e:element,localStorage,sessionStorage,writes,routes,logout:()=>logout,api,test:context.test};
 }
 {
@@ -28,6 +31,16 @@ function setup({accepted=false,guest=false,failWrite=false,failLogout=false,prof
 {
  const s=setup({failWrite:true});s.test.showGlobalConsentModal();s.e('globalConsentRules').checked=true;s.e('globalPrivacyAcknowledged').checked=true;
  await s.e('globalConsentConfirm').listeners.click();assert.equal(await s.test.ensureGlobalConsentAccepted(),false);assert.equal(s.routes.length,0);assert(s.e('globalConsentModal').classList.contains('show'));assert.match(s.e('globalConsentMessage').textContent,/ไม่สำเร็จ/);
+}
+// Firebase's async bootstrap can finish after the page's DOMContentLoaded handler.
+{
+ const s=setup({lateStore:true});s.test.showGlobalConsentModal();
+ s.e('globalConsentRules').checked=true;s.e('globalPrivacyAcknowledged').checked=true;
+ await s.e('globalConsentConfirm').listeners.click();
+ assert.equal(s.writes.length,1,'use Firebase when it becomes ready after page initialization');
+ assert.deepEqual(s.routes,['budget-approval-request']);
+ const accepted=setup({lateStore:true,accepted:true});
+ assert.equal(await accepted.test.ensureGlobalConsentAccepted(),true,'read existing consent after delayed initialization');
 }
 // Consent must also work before profile creation and with incomplete/stale profiles.
 for(const profile of [{},{uid:'test-user'},{uid:'test-user',email:'old@example.test',firstName:'Existing'}]){

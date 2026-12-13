@@ -393,11 +393,11 @@ service cloud.firestore {
     }
 
     function isOwnerByUid(uid) {
-      return signedIn() && uid == userUid();
+      return signedIn() && uid == request.auth.uid;
     }
 
     function isOwnerByEmail(email) {
-      return signedIn() && email == userEmail();
+      return signedIn() && email == request.auth.token.email;
     }
 
     function unchanged(field) {
@@ -563,9 +563,11 @@ service cloud.firestore {
 
     match /userProfiles/{uid} {
       allow read: if isOwnerByUid(uid) || isStaff();
-      allow create, update: if isOwnerByUid(uid) &&
-        request.resource.data.uid == userUid() &&
-        request.resource.data.email == userEmail();
+      // Evaluate the email/grant policy once; grouped temporary grants otherwise
+      // exceed Firestore's expression limit through repeated userUid/userEmail calls.
+      allow create, update: if signedIn() && uid == request.auth.uid &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.email == request.auth.token.email;
       allow delete: if false;
     }
 
@@ -796,7 +798,7 @@ service cloud.firestore {
 
     function canCreateBorrowRequest() {
       return signedIn() &&
-        request.resource.data.requesterEmail == userEmail() &&
+        request.resource.data.requesterEmail == request.auth.token.email &&
         request.resource.data.status == "pending" &&
         validBorrowProjectSelection() && validBorrowYear(request.resource.data) &&
         validBorrowStatus(request.resource.data.status);
