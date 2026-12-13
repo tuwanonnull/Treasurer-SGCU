@@ -579,17 +579,21 @@
           <div class="page-header-flex"><div><h1 class="page-title">Health Check</h1><p class="page-subtitle">ภาพรวมความพร้อมของระบบและการเชื่อมต่อ</p></div></div>
 
           <div id="systemHealthSummary" class="system-health-summary system-data-main-panel" data-system-data-panel="health" aria-live="polite" data-view-transition>
-            <div class="system-health-summary-card is-ok">
-              <span class="system-health-summary-label">ผ่าน</span>
-              <strong id="systemHealthOkCount">0</strong>
+            <div class="system-health-summary-card is-error">
+              <span class="system-health-summary-label">ผิดปกติ</span>
+              <strong id="systemHealthErrorCount">—</strong>
             </div>
             <div class="system-health-summary-card is-warn">
               <span class="system-health-summary-label">ควรตรวจต่อ</span>
-              <strong id="systemHealthWarnCount">0</strong>
+              <strong id="systemHealthWarnCount">—</strong>
             </div>
-            <div class="system-health-summary-card is-error">
-              <span class="system-health-summary-label">ผิดปกติ</span>
-              <strong id="systemHealthErrorCount">0</strong>
+            <div class="system-health-summary-card is-ok">
+              <span class="system-health-summary-label">ผ่าน</span>
+              <strong id="systemHealthOkCount">—</strong>
+            </div>
+            <div class="system-health-summary-card is-info">
+              <span class="system-health-summary-label">ข้อมูลประกอบ</span>
+              <strong id="systemHealthInfoCount">—</strong>
             </div>
           </div>
 

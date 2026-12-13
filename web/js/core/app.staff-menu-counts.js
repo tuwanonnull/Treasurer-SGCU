@@ -6,10 +6,16 @@
 
   function renderHealthBadge() {
     const email = currentEmail();
-    const count = email && healthResult?.email === email && window.sgcuSystemAdminAccess?.isAdmin(email)
-      ? healthResult.count : 0;
-    document.querySelectorAll('a[data-page="system-data-staff"]').forEach(link =>
-      paintBadge(link, count, 'ผลตรวจล่าสุดที่ต้องตรวจต่อ'));
+    const result = email && healthResult?.email === email && window.sgcuSystemAdminAccess?.isAdmin(email)
+      ? healthResult : null;
+    const checkedAt = result ? new Date(result.checkedAt).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' }) : '';
+    document.querySelectorAll('a[data-page="system-data-staff"]').forEach(link => {
+      paintBadge(link, result?.count || 0, `ผลตรวจล่าสุด ${checkedAt} ที่ต้องตรวจแก้`);
+      const summary = link.querySelector('[data-health-check-summary]');
+      if (summary) summary.textContent = result
+        ? `ตรวจล่าสุด ${checkedAt} · ${result.count ? `ต้องตรวจแก้ ${result.count} รายการ` : 'ไม่มีรายการที่ต้องตรวจแก้'}`
+        : 'ยังไม่ได้ตรวจในรอบการใช้งานนี้';
+    });
   }
 
   function paintBadge(target, count, label = 'รายการรอดำเนินการ') {
@@ -66,9 +72,10 @@
     counts = next;
     render();
   };
-  window.sgcuSetHealthCheckCount = (count, email) => {
+  window.sgcuSetHealthCheckCount = (count, email, checkedAt = Date.now()) => {
     if (!email || email !== currentEmail()) return;
-    healthResult = { email, count: Math.max(0, Math.floor(Number(count) || 0)) };
+    if (!Number.isFinite(checkedAt)) return;
+    healthResult = { email, count: Math.max(0, Math.floor(Number(count) || 0)), checkedAt };
     renderHealthBadge();
   };
   window.addEventListener('sgcu:staff-auth-updated', () => {

@@ -220,16 +220,24 @@ try {
     assert.deepEqual(heights[1], heights[2]);
   }
   const healthBadge = page.locator('a[data-page="system-data-staff"] > .staff-menu-count');
+  const healthSummary = page.locator('[data-health-check-summary]').last();
+  assert.match(await healthSummary.textContent(), /ยังไม่ได้ตรวจ/);
   await page.evaluate(() => {
     window.sgcuAuth = { auth: { currentUser: { email: 'admin@example.test' } } };
     window.sgcuSystemAdminAccess = { isAdmin: () => true };
-    window.sgcuSetHealthCheckCount(3, 'admin@example.test');
+    window.sgcuSetHealthCheckCount(3, 'admin@example.test', Date.UTC(2026, 11, 12, 17, 0, 0));
     window.sgcuSetStaffMenuCounts(new Map());
   });
   assert.ok((await healthBadge.allTextContents()).every(text => text === '3'), 'Queue updates preserve latest health count on every link');
   assert.match(await healthBadge.first().getAttribute('aria-label'), /ผลตรวจล่าสุด/);
+  const savedSummary = await healthSummary.textContent();
+  assert.match(savedSummary, /13\/12\/2569/);
+  assert.match(savedSummary, /ต้องตรวจแก้ 3 รายการ/);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('sgcu:page-active')));
+  assert.equal(await healthSummary.textContent(), savedSummary, 'Navigation preserves the actual check time');
   await page.evaluate(() => window.sgcuSetHealthCheckCount(0, 'admin@example.test'));
   assert.ok(await healthBadge.evaluateAll(badges => badges.every(badge => badge.hidden)));
+  assert.match(await healthSummary.textContent(), /ไม่มีรายการที่ต้องตรวจแก้/);
   await page.evaluate(() => {
     window.sgcuSetHealthCheckCount(2, 'admin@example.test');
     window.sgcuAuth.auth.currentUser = null;
@@ -237,5 +245,6 @@ try {
     window.sgcuSetHealthCheckCount(5, 'admin@example.test');
   });
   assert.ok(await healthBadge.evaluateAll(badges => badges.every(badge => badge.hidden)), 'Logout clears badge and rejects stale results');
+  assert.match(await healthSummary.textContent(), /ยังไม่ได้ตรวจ/);
   console.log('PASS staff menu counts including health results, zero count, queue independence and logout');
 } finally { await browser.close(); }

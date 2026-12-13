@@ -4,8 +4,16 @@
   const CHECK_TIMEOUT_MS = 6000;
   const SHEET_TIMEOUT_MS = 8000;
   const AUTH_READY_TIMEOUT_MS = 4500;
+  const CHECK_CATEGORIES = [
+    { title: "บัญชีและสิทธิ์", names: ["บัญชีผู้ดูแล", "สิทธิ์ staff profile"] },
+    { title: "เนื้อหาเว็บไซต์", names: ["ข่าวสาร", "เอกสารการเงิน", "ทะเบียนองค์กร"] },
+    { title: "บริการ", names: ["คำของบประมาณ", "ตั้งค่างบประมาณ", "คำขอยืมพัสดุ", "ห้องประชุม", "คำขอจองห้อง"] },
+    { title: "การเชื่อมต่อและตั้งค่า", names: ["Firebase SDK", "Runtime config", "appSettings/global", "Google Sheets: Project Status", "Google Sheets: พัสดุ"] },
+    { title: "ระบบและเบราว์เซอร์", names: ["Environment", "Activity Log", "Browser localStorage", "Service worker", "Cache storage"] }
+  ];
   const state = {
     rows: [],
+    checkedAt: null,
     running: false,
     initialized: false,
     activeTab: "health"
@@ -37,6 +45,7 @@
 
   const statusLabel = {
     ok: "ผ่าน",
+    info: "ข้อมูลประกอบ",
     warn: "ควรตรวจต่อ",
     error: "ผิดปกติ",
     pending: "กำลังตรวจ"
@@ -62,11 +71,23 @@
     name,
     status,
     detail,
-    action
+    action,
+    actionable: status === "error" || status === "warn"
   });
 
+  const formatCheckedAt = () => state.checkedAt
+    ? new Date(state.checkedAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" })
+    : "ยังไม่ได้ตรวจ";
+  const rowStatusLabel = row => row.category === "permission" ? "ไม่มีสิทธิ์ตรวจ" : statusLabel[row.status] || row.status;
+  const makeReadFailure = (label, error, action, status = "error") => {
+    if (normalizeText(error?.code).split("/").pop() === "permission-denied") {
+      return { ...makeRow(label, "warn", `บัญชีนี้ไม่มีสิทธิ์อ่านข้อมูล จึงยังยืนยันสถานะบริการไม่ได้ | ${toErrorMessage(error)}`, "ตรวจสิทธิ์บัญชีและ Firestore rules ของรายการนี้"), category: "permission" };
+    }
+    return makeRow(label, status, toErrorMessage(error), action);
+  };
+
   const makeSkippedStaffRow = (name) =>
-    makeRow(name, "warn", "ข้ามการตรวจเพราะยังไม่มี session staff", "เข้าสู่ระบบด้วยบัญชี staff แล้วตรวจอีกครั้ง");
+    makeRow(name, "info", "ข้ามการตรวจเพราะยังไม่มี session staff", "เข้าสู่ระบบด้วยบัญชี staff แล้วตรวจอีกครั้ง");
 
   const formatList = (items, maxItems = 6) => {
     const list = (Array.isArray(items) ? items : [])
@@ -101,63 +122,61 @@
     ).catch(() => getCurrentUser());
   };
 
-  const disclosureAnimations = new WeakMap();
-  const animateDisclosure = (event) => {
-    const summary = event.target.closest(".system-health-item > summary");
-    if (!summary || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const item = summary.parentElement;
-    if (typeof item.animate !== "function") return;
-    event.preventDefault();
-    const previous = disclosureAnimations.get(item);
-    const expanding = previous ? !previous.expanding : !item.open;
-    const from = item.getBoundingClientRect().height;
-    previous?.animation.cancel();
-    item.open = true;
-    item.style.height = "";
-    const to = expanding
-      ? item.getBoundingClientRect().height
-      : summary.getBoundingClientRect().height + parseFloat(getComputedStyle(item).borderBottomWidth || "0");
-    item.style.overflow = "hidden";
-    item.dataset.expanding = String(expanding);
-    const animation = item.animate(
-      [{ height: `${from}px` }, { height: `${to}px` }],
-      { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
-    );
-    disclosureAnimations.set(item, { animation, expanding });
-    animation.onfinish = () => {
-      item.open = expanding;
-      item.style.overflow = "";
-      delete item.dataset.expanding;
-      disclosureAnimations.delete(item);
-    };
-  };
-
   const render = () => {
     const body = $("systemHealthTableBody");
     const caption = $("systemHealthCaption");
     const okCountEl = $("systemHealthOkCount");
     const warnCountEl = $("systemHealthWarnCount");
     const errorCountEl = $("systemHealthErrorCount");
+    const infoCountEl = $("systemHealthInfoCount");
     const copyBtn = $("systemHealthCopyBtn");
     if (!body) return;
-    body.onclick = animateDisclosure;
 
     const rows = state.rows;
     const okCount = rows.filter((row) => row.status === "ok").length;
     const warnCount = rows.filter((row) => row.status === "warn").length;
     const errorCount = rows.filter((row) => row.status === "error").length;
 
-    if (okCountEl) okCountEl.textContent = okCount.toLocaleString("th-TH");
-    if (warnCountEl) warnCountEl.textContent = warnCount.toLocaleString("th-TH");
-    if (errorCountEl) errorCountEl.textContent = errorCount.toLocaleString("th-TH");
+    const setCount = (element, count) => {
+      if (!element) return;
+      if (state.running) {
+        element.innerHTML = '<span class="health-skeleton health-skeleton-number" aria-hidden="true"></span>';
+        element.setAttribute("aria-label", "กำลังตรวจ");
+      } else {
+        element.textContent = rows.length ? count.toLocaleString("th-TH") : "—";
+        element.removeAttribute("aria-label");
+      }
+    };
+    setCount(okCountEl, okCount);
+    setCount(warnCountEl, warnCount);
+    setCount(errorCountEl, errorCount);
+    setCount(infoCountEl, rows.filter(row => row.status === "info").length);
+    $("systemHealthSummary")?.setAttribute("aria-busy", String(state.running));
+    const runBtn = $("systemHealthRunBtn");
+    if (runBtn) runBtn.textContent = state.running ? "กำลังตรวจ…" : state.checkedAt ? "ตรวจอีกครั้ง" : "ตรวจระบบ";
     if (copyBtn) copyBtn.disabled = !rows.length || state.running;
     body.setAttribute("aria-busy", String(state.running));
     if (caption) {
       caption.textContent = state.running
         ? "กำลังตรวจระบบ..."
         : rows.length
-          ? `ตรวจล่าสุด ${new Date().toLocaleString("th-TH")}`
+          ? `ตรวจล่าสุด ${formatCheckedAt()}`
           : "กดตรวจระบบเพื่อดูว่าส่วนสำคัญพร้อมใช้งานหรือมีจุดที่ต้องแก้";
+    }
+
+    if (state.running) {
+      body.innerHTML = `<p class="system-health-overview" role="status">กำลังตรวจระบบ…<span>รอสักครู่</span></p>
+        <table class="system-health-table system-health-loading" aria-hidden="true">
+          <colgroup><col class="health-name-column"><col class="health-status-column"><col></colgroup>
+          <thead><tr><th>รายการ</th><th>สถานะ</th><th>ผลตรวจ</th></tr></thead>
+          ${CHECK_CATEGORIES.map(group => `<tbody><tr class="system-health-category-heading"><th colspan="3">${escapeHtml(group.title)}</th></tr>
+            ${group.names.map(() => `<tr class="system-health-result">
+              <th class="system-health-result-name"><span class="health-skeleton health-skeleton-name"></span></th>
+              <td class="system-health-result-status"><span class="health-skeleton health-skeleton-badge"></span></td>
+              <td class="system-health-result-content"><span class="health-skeleton health-skeleton-detail"></span><span class="health-skeleton health-skeleton-short"></span></td>
+            </tr>`).join("")}</tbody>`).join("")}
+        </table>`;
+      return;
     }
 
     if (!rows.length) {
@@ -165,26 +184,76 @@
       return;
     }
 
-    const renderItem = (row) => `
-      <details class="system-health-item is-${escapeHtml(row.status)}" ${["warn", "error"].includes(row.status) ? "open" : ""}>
-        <summary>
-          <span class="system-health-item-name">${escapeHtml(row.name)}</span>
-          <span class="system-health-badge is-${escapeHtml(row.status)}">${escapeHtml(statusLabel[row.status] || row.status)}</span>
-          <span class="system-health-chevron" aria-hidden="true">⌄</span>
-        </summary>
-        <div class="system-health-item-detail">
-          <p>${escapeHtml(row.detail)}</p>
-          ${row.action ? `<p class="system-health-next-step"><strong>แนะนำ</strong> ${escapeHtml(row.action)}</p>` : ""}
-        </div>
-      </details>`;
-    const attention = rows.filter((row) => ["warn", "error"].includes(row.status))
-      .sort((a, b) => Number(b.status === "error") - Number(a.status === "error"));
-    const passed = rows.filter((row) => row.status === "ok");
-    body.innerHTML = [
-      attention.length ? `<section class="system-health-group"><h2>ต้องตรวจต่อ ${attention.length.toLocaleString("th-TH")} รายการ</h2>${attention.map(renderItem).join("")}</section>` : "",
-      passed.length ? `<section class="system-health-group"><h2>${attention.length ? "ผ่าน" : "ผ่านทั้งหมด"} ${passed.length.toLocaleString("th-TH")} รายการ</h2>${passed.map(renderItem).join("")}</section>` : "",
-      ...rows.filter((row) => row.status === "pending").map(renderItem)
-    ].join("");
+    const readableSummary = row => {
+      if (row.category === "permission") return "บัญชีนี้อ่านข้อมูลไม่ได้ ยังยืนยันไม่ได้ว่าบริการพร้อมใช้งานหรือไม่";
+      if (row.status === "error") {
+        if (/timeout|unavailable|network|Failed to fetch/i.test(row.detail)) return "เชื่อมต่อไม่สำเร็จ ลองตรวจอีกครั้งเมื่อเครือข่ายพร้อม";
+        if (/HTTP/.test(row.detail)) return "แหล่งข้อมูลไม่ตอบกลับตามปกติ";
+        return "ตรวจรายการนี้ไม่สำเร็จ ต้องตรวจสอบเพิ่มเติม";
+      }
+      if (row.status === "warn") {
+        if (row.detail === "ยังไม่ได้ตั้งค่าลิงก์") return "ยังไม่มีลิงก์แหล่งข้อมูลให้ตรวจ";
+        if (/index/i.test(row.detail)) return "ยังขาดการตั้งค่าฐานข้อมูลสำหรับอ่านรายการนี้";
+        if (/role=/.test(row.detail)) return "ข้อมูลสถานะหรือสิทธิ์ของบัญชีควรได้รับการตรวจสอบ";
+        if (!/[|]|Error|Exception/.test(row.detail)) return row.detail;
+        return "มีเงื่อนไขที่ควรตรวจสอบก่อนยืนยันความพร้อม";
+      }
+      if (row.status === "info") return "ข้อมูลประกอบ ไม่เพิ่มเลขแจ้งเตือน";
+      return "ตรวจผ่านแล้ว";
+    };
+    const displayNames = {
+      "บัญชีผู้ดูแล": "การเข้าสู่ระบบ", "สิทธิ์ staff profile": "สิทธิ์ของบัญชี",
+      "Firebase SDK": "การเชื่อมต่อ Firebase", "Runtime config": "การตั้งค่าขณะใช้งาน",
+      "appSettings/global": "ข้อมูลตั้งค่าระบบ", "Environment": "ข้อมูลสภาพแวดล้อม",
+      "Browser localStorage": "พื้นที่จัดเก็บในเบราว์เซอร์", "Service worker": "ตัวช่วยโหลดเว็บไซต์",
+      "Cache storage": "แคชเว็บไซต์", "Google Sheets: Project Status": "ชีตสถานะโครงการ",
+      "Google Sheets: พัสดุ": "ชีตทะเบียนพัสดุ"
+    };
+    const renderItem = row => {
+      const detail = row.category === "permission" ? row.detail.split(" | ").slice(1).join(" | ") : row.detail;
+      const summary = readableSummary(row);
+      const action = row.status === "error" && /timeout|unavailable|network|Failed to fetch/i.test(row.detail)
+        ? "ตรวจการเชื่อมต่อแล้วลองอีกครั้ง หากยังไม่สำเร็จให้ตรวจแหล่งข้อมูล" : row.action;
+      return `<tr class="system-health-result is-${escapeHtml(row.status)}">
+        <th scope="row" class="system-health-result-name">${escapeHtml(displayNames[row.name] || row.name)}</th>
+        <td class="system-health-result-status"><span class="system-health-badge is-${escapeHtml(row.status)}">${escapeHtml(rowStatusLabel(row))}</span></td>
+        <td class="system-health-result-content">
+          ${row.actionable ? `<p class="system-health-result-summary">${escapeHtml(summary)}</p>` : ""}
+          ${!row.actionable || detail !== summary ? `<p class="system-health-result-detail">${escapeHtml(detail)}</p>` : ""}
+          ${action ? `<p class="system-health-result-action"><span>แนะนำ:</span> ${escapeHtml(action)}</p>` : ""}
+        </td>
+      </tr>`;
+    };
+    const categories = CHECK_CATEGORIES;
+    const knownNames = new Set(categories.flatMap(group => group.names));
+    const priority = { error: 0, warn: 1, info: 2, ok: 3 };
+    const totalAttention = rows.filter(row => row.actionable).length;
+    const overview = state.running ? "กำลังตรวจระบบ…" : totalAttention
+      ? `มี ${totalAttention.toLocaleString("th-TH")} รายการที่ต้องตรวจต่อ`
+      : "ไม่พบรายการที่ต้องตรวจแก้";
+    const groupedRows = categories.map((group, index) => {
+      const items = rows.filter(row => row.status !== "pending" && (group.names.includes(row.name) ||
+        (index === categories.length - 1 && !knownNames.has(row.name))))
+        .sort((a, b) => (priority[a.status] ?? 2) - (priority[b.status] ?? 2));
+      return { ...group, index, items, count: items.filter(row => row.actionable).length };
+    }).filter(group => group.items.length);
+    const renderCategory = ({ title, index, items, count }) => `
+      <tbody class="system-health-group">
+        <tr class="system-health-category-heading"><th colspan="3" scope="colgroup" id="health-group-${index}">
+          <span>${escapeHtml(title)}</span>
+          <span class="system-health-category-count${count ? " needs-attention" : ""}">${count ? `ตรวจต่อ ${count} / ${items.length} รายการ` : `${items.length} รายการ`}</span>
+        </th></tr>
+        ${items.map(renderItem).join("")}
+      </tbody>`;
+    body.innerHTML = `
+      <p class="system-health-overview${totalAttention ? " needs-attention" : ""}">${overview}<span>${state.running ? "รอสักครู่" : `${rows.length} รายการ · 5 หมวด`}</span></p>
+      ${groupedRows.length ? `<table class="system-health-table">
+        <caption class="system-health-table-caption">ผลตรวจแยกตามหมวด เรียงรายการที่ต้องตรวจต่อก่อนในแต่ละหมวด</caption>
+        <colgroup><col class="health-name-column"><col class="health-status-column"><col></colgroup>
+        <thead><tr><th scope="col">รายการ</th><th scope="col">สถานะ</th><th scope="col">ผลตรวจ</th></tr></thead>
+        ${groupedRows.map(renderCategory).join("")}
+      </table>` : ""}`;
+
   };
 
   const setStatus = (text, tone = "") => {
@@ -245,7 +314,7 @@
       }
       return makeRow("Runtime config", "ok", "อ่าน appSettings/global แล้ว", "");
     } catch (error) {
-      return makeRow("Runtime config", "warn", toErrorMessage(error), "ตรวจ Firestore rules และ document appSettings/global");
+      return makeReadFailure("Runtime config", error, "ตรวจ Firestore rules และ document appSettings/global", "warn");
     }
   };
 
@@ -260,14 +329,14 @@
       if (!snap.exists()) {
         return makeRow(
           label,
-          requireExists ? "warn" : "ok",
+          requireExists ? "warn" : "info",
           `อ่าน ${collection}/${docId} ได้ แต่ยังไม่มี document`,
           action || "สร้างข้อมูลถ้าฟีเจอร์นี้ต้องใช้"
         );
       }
       return makeRow(label, "ok", `อ่าน ${collection}/${docId} ได้`, "");
     } catch (error) {
-      return makeRow(label, "error", toErrorMessage(error), action || "ตรวจสิทธิ์ Firestore rules และบัญชี staff");
+      return makeReadFailure(label, error, action || "ตรวจสิทธิ์ Firestore rules และบัญชี staff");
     }
   };
 
@@ -358,7 +427,7 @@
       }
       return makeRow("สิทธิ์ staff profile", "ok", details, "");
     } catch (error) {
-      return makeRow("สิทธิ์ staff profile", "error", toErrorMessage(error), "ให้หัวหน้าสตาฟตรวจ staffProfiles และ Firestore rules");
+      return makeReadFailure("สิทธิ์ staff profile", error, "ให้หัวหน้าสตาฟตรวจ staffProfiles และ Firestore rules");
     }
   };
 
@@ -377,12 +446,9 @@
     } catch (error) {
       const message = toErrorMessage(error);
       const needsIndex = message.includes("index");
-      return makeRow(
-        label,
-        needsIndex ? "warn" : "error",
-        message,
-        needsIndex ? "เปิดลิงก์สร้าง index จาก console/Firebase error" : (action || "ตรวจ Firestore rules และสิทธิ์ staff")
-      );
+      return makeReadFailure(label, error,
+        needsIndex ? "เปิดลิงก์สร้าง index จาก console/Firebase error" : (action || "ตรวจ Firestore rules และสิทธิ์ staff"),
+        needsIndex ? "warn" : "error");
     }
   };
 
@@ -404,7 +470,7 @@
       const text = await response.text();
       const size = text.length;
       if (!size) {
-        return makeRow(label, "warn", "โหลดได้แต่ไฟล์ว่าง", "ตรวจชีตต้นทางและการ publish เป็น CSV");
+        return makeRow(label, "info", "โหลดได้แต่ไฟล์ว่าง", "ตรวจชีตต้นทางหากคาดว่าควรมีข้อมูล");
       }
       return makeRow(label, "ok", `โหลด CSV ได้ ${size.toLocaleString("th-TH")} ตัวอักษร`, "");
     } catch (error) {
@@ -432,7 +498,7 @@
 
   const checkServiceWorker = async () => {
     if (!("serviceWorker" in navigator)) {
-      return makeRow("Service worker", "warn", "browser นี้ไม่รองรับ service worker", "ใช้ browser รุ่นใหม่เมื่อต้องตรวจ cache");
+      return makeRow("Service worker", "info", "browser นี้ไม่รองรับ service worker", "ใช้ browser รุ่นใหม่เมื่อต้องตรวจ cache");
     }
     const host = (window.location?.hostname || "").toString().toLowerCase();
     const isLocalDevHost = host === "localhost" || host === "127.0.0.1" || host === "::1";
@@ -453,11 +519,11 @@
 
   const checkCacheStorage = async () => {
     if (!("caches" in window)) {
-      return makeRow("Cache storage", "warn", "browser นี้ไม่รองรับ Cache API", "ข้ามได้ถ้าไม่ได้ debug cache");
+      return makeRow("Cache storage", "info", "browser นี้ไม่รองรับ Cache API", "ข้ามได้ถ้าไม่ได้ debug cache");
     }
     try {
       const keys = await withTimeout(window.caches.keys(), CHECK_TIMEOUT_MS);
-      return makeRow("Cache storage", "ok", keys.length ? `พบ cache ${keys.join(", ")}` : "ยังไม่มี cache key", "");
+      return makeRow("Cache storage", keys.length ? "ok" : "info", keys.length ? `พบ cache ${keys.join(", ")}` : "ยังไม่มี cache key", "");
     } catch (error) {
       return makeRow("Cache storage", "warn", toErrorMessage(error), "ลองล้าง site data ถ้า asset ไม่อัปเดต");
     }
@@ -469,7 +535,7 @@
     const runBtn = $("systemHealthRunBtn");
     if (runBtn) runBtn.disabled = true;
     state.rows = [makeRow("Health Check", "pending", "กำลังตรวจระบบ...", "")];
-    setStatus("กำลังตรวจระบบ...", "");
+    setStatus("");
     render();
 
     await waitForAuthReady();
@@ -542,7 +608,8 @@
       if (result.status === "fulfilled") return result.value;
       return makeRow(`ตรวจรายการที่ ${index + 1}`, "error", toErrorMessage(result.reason), "แจ้งผู้ดูแลระบบพร้อมสรุปนี้");
     });
-    window.sgcuSetHealthCheckCount?.(state.rows.filter(row => row.status === "error" || row.status === "warn").length, staffEmail);
+    state.checkedAt = Date.now();
+    window.sgcuSetHealthCheckCount?.(state.rows.filter(row => row.actionable).length, staffEmail, state.checkedAt);
 
     setStatus("");
     state.running = false;
@@ -553,8 +620,8 @@
   const copySummary = async () => {
     if (!state.rows.length || state.running) return;
     const lines = [
-      `SGCU Health Check - ${new Date().toLocaleString("th-TH")}`,
-      ...state.rows.map((row) => `[${statusLabel[row.status] || row.status}] ${row.name}: ${row.detail}${row.action ? ` | แนะนำ: ${row.action}` : ""}`)
+      `SGCU Health Check - ตรวจล่าสุด ${formatCheckedAt()}`,
+      ...state.rows.map((row) => `[${rowStatusLabel(row)}] ${row.name}: ${row.detail}${row.action ? ` | แนะนำ: ${row.action}` : ""}`)
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
