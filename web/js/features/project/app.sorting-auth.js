@@ -1961,6 +1961,7 @@ function initAuthUI() {
   const loginProfileStatusEl = document.getElementById("loginProfileStatus");
   const loginProfileFirstLoginPromptEl = document.getElementById("loginProfileFirstLoginPrompt");
   let loginProfileLoadedForEmail = "";
+  let loginProfileLoadedWithTemporaryAccess = false;
   let loginProfileLoadSeq = 0;
   const loginProfileFacultyMap = {
     "21": "วิศวกรรมศาสตร์",
@@ -2844,10 +2845,13 @@ function initAuthUI() {
       publishLoginProfileState(firebaseUser, null, { isLoading: false });
       return;
     }
-    // Staff/admin listeners may load the profile before temporary access resolves.
-    // Reuse it only while the verified account type still matches the rendered form.
+    // A cached temporary profile can load before its access grant. The type stays
+    // temporary when verification finishes, but completeness must be checked again.
     const resolvedProfileType = resolveLoginProfileType(authEmail, currentUserProfileType);
-    if (!forceReload && !forceRemote && loginProfileLoadedForEmail === email && currentUserProfileType === resolvedProfileType) {
+    const hasTemporaryAccess = Boolean(getLoginTemporaryAccess(authEmail));
+    if (!forceReload && !forceRemote && loginProfileLoadedForEmail === email &&
+        currentUserProfileType === resolvedProfileType &&
+        loginProfileLoadedWithTemporaryAccess === hasTemporaryAccess) {
       return;
     }
 
@@ -2880,6 +2884,7 @@ function initAuthUI() {
       isLoading: !hasLocalProfile && canUseRemoteProfileStore()
     });
     loginProfileLoadedForEmail = email;
+    loginProfileLoadedWithTemporaryAccess = hasTemporaryAccess;
     if (forceReload) {
       setLoginProfileStatus("กำลังโหลดข้อมูลผู้ใช้ล่าสุดจาก Firebase...", "#0f766e");
     }

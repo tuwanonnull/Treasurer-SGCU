@@ -65,3 +65,18 @@ await commit(expired, [decision(expired,'approved',interval)], 403);
 await commit(admin, [write('authEmailAccess', 'active@example.com', { email:'active@example.com', status:'approved', active:true, ...interval })]);
 await commit('active@example.com', [write('authEmailAccess','active@example.com',data('active@example.com'),times)],403);
 console.log('Unified access rules: verified owner application, head-only decisions, valid grant intervals, duplicate prevention, expired grant application, and frozen legacy collection passed.');
+
+// A previously requested and approved grant can be requested again only after expiry.
+const renewal='renewal@example.com';
+const previous={...old,email:renewal,uid:renewal,requestedAt:new Date(Date.now()-120000),reviewReason:'Previous approval'};
+await commit(admin,[write('authEmailAccess',renewal,previous)]);
+await commit(other,[write('authEmailAccess',renewal,{...previous,...data(renewal)},['requestedAt','updatedAt'])],403);
+await commit(renewal,[write('authEmailAccess',renewal,{...previous,...data(renewal),endsAt:new Date(Date.now()+3600000)},['requestedAt','updatedAt'])],403);
+await commit(renewal,[write('authEmailAccess',renewal,{...previous,...data(renewal)},['requestedAt','updatedAt'])]);
+await commit(renewal,[write('authEmailAccess',renewal,{...previous,...data(renewal)},['requestedAt','updatedAt'])],403);
+for(const [id,patch]of [['future',{startsAt:new Date(Date.now()+60000),endsAt:new Date(Date.now()+120000)}],['rejected',{status:'rejected',active:false}],['revoked',{active:false,endsAt:new Date(Date.now()+60000)}]]){
+ const address=id+'-renewal@example.com',prior={...previous,email:address,uid:address,...patch};
+ await commit(admin,[write('authEmailAccess',address,prior)]);
+ await commit(address,[write('authEmailAccess',address,{...prior,...data(address)},['requestedAt','updatedAt'])],403);
+}
+console.log('Access renewal: expired prior applications can reapply; duplicate, forged interval, other owner, future, revoked and rejected records denied.');

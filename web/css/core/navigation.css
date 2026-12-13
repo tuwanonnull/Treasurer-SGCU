@@ -1753,8 +1753,6 @@
   transform: none;
 }
 
-.staff-temporary-access-notice { padding: 12px 16px; border-radius: 12px; background: var(--preview-raised, #fdf2f8); color: var(--preview-text, #831843); }
-.staff-temporary-access-notice[hidden] { display: none; }
 
 /* Compact desktop navigation, with matching heights in both modes. */
 @media (min-width: 841px) {

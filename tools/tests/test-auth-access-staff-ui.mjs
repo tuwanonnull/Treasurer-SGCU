@@ -26,6 +26,8 @@ try {
  window.editEntry=email=>{fillAuthAccessForm(currentAuthEmailAccessEntries.find(entry=>entry.email===email));openAuthAccessEditor();};
  document.getElementById('staffAuthAccessForm').onsubmit=event=>{event.preventDefault();void runAuthAccessMutation(()=>saveAuthEmailAccess(event));};
  document.getElementById('staffAuthAccessDecision').onchange=syncAuthAccessDecision;
+ document.getElementById('staffAuthAccessRejectBtn').onclick=toggleAuthAccessRejection;
+ document.getElementById('staffAuthAccessRemoveBtn').onclick=()=>runAuthAccessMutation(()=>deleteAuthEmailAccess(staffAuthAccessFields.id.value));
  document.getElementById('staffAuthAccessEditorClose').onclick=()=>closeAuthAccessEditor(true);
  `});
  await page.evaluate(async()=>{
@@ -37,25 +39,40 @@ try {
  assert.equal(await page.locator('#staffAuthAccessMobileList > button[data-auth-access-email]').count(),2);
  await page.evaluate(()=>editEntry('pending@example.com'));
  assert.equal(await page.locator('#staffAuthAccessEmail').getAttribute('readonly'),'');
- assert.equal(await page.locator('#staffAuthAccessSubmitBtn').textContent(),'บันทึกผลพิจารณา');
- assert.equal(await page.locator('#staffAuthAccessDecision option[value=deleted]').count(),1);
+ assert.equal(await page.locator('#staffAuthAccessSubmitBtn').textContent(),'อนุมัติคำร้อง');
+ assert.equal(await page.locator('#staffAuthAccessDecision').isVisible(),false);
+ assert.equal(await page.locator('#staffAuthAccessRemoveBtn').isVisible(),true);
+ assert.equal(await page.locator('#staffAuthAccessRejectBtn').isVisible(),true);
  assert.equal(await page.locator('#staffAuthAccessProfilePreview').isVisible(),false);
  assert.equal(await page.locator('#staffAuthAccessActiveField').isVisible(),false);
  assert.equal(await page.locator('#staffAuthAccessResetBtn').isVisible(),false);
  assert.equal(await page.locator('#staffAuthAccessReason').inputValue(),'');
- await page.locator('#staffAuthAccessDecision').selectOption('approved');
+ await page.evaluate(()=>{document.getElementById('staffAuthAccessDecision').value='approved';syncAuthAccessDecision();});
  assert.equal(await page.locator('#staffAuthAccessReason').evaluate(el=>el.required),false);
  await page.locator('#staffAuthAccessSubmitBtn').click();
  await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
  assert.deepEqual(await page.evaluate(()=>({size:staffRecords.size,status:staffRecords.get('authEmailAccess/pending@example.com').status,reason:staffRecords.get('authEmailAccess/pending@example.com').requestReason})),{size:2,status:'approved',reason:'Visit'});
  await page.evaluate(async()=>{await renderEntries();editEntry('pending@example.com');});
  assert.equal(await page.locator('#staffAuthAccessSubmitBtn').textContent(),'บันทึกสิทธิ์');
+ assert.equal(await page.locator('#staffAuthAccessActive').isChecked(),false);
+ await page.locator('#staffAuthAccessActive').check();
+ await page.locator('#staffAuthAccessSubmitBtn').click();
+ await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
+ assert.equal(await page.evaluate(()=>staffRecords.get('authEmailAccess/pending@example.com').active),false);
+ await page.evaluate(async()=>{await renderEntries();editEntry('pending@example.com');});
+ assert.equal(await page.locator('#staffAuthAccessActive').isChecked(),true);
+ await page.locator('#staffAuthAccessActive').uncheck();
+ await page.locator('#staffAuthAccessSubmitBtn').click();
+ await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
+ assert.equal(await page.evaluate(()=>staffRecords.get('authEmailAccess/pending@example.com').active),true);
+ await page.evaluate(async()=>{await renderEntries();editEntry('pending@example.com');});
+
  await page.locator('#staffAuthAccessEditorClose').click();
  await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
  await page.evaluate(async()=>{
   staffRecords.set('authEmailAccess/reject@example.com',{email:'reject@example.com',name:'Rejected User',status:'pending',active:false,requestReason:'Request',requestedAt:new Date()});await renderEntries();editEntry('reject@example.com');
  });
- await page.locator('#staffAuthAccessDecision').selectOption('rejected');
+ await page.locator('#staffAuthAccessRejectBtn').click();
  assert.equal(await page.locator('#staffAuthAccessReason').evaluate(el=>el.required),true);
  await page.locator('#staffAuthAccessSubmitBtn').click();
  assert.equal(await page.evaluate(()=>staffRecords.get('authEmailAccess/reject@example.com').status),'pending');
@@ -69,7 +86,7 @@ try {
   staffRecords.set('authEmailAccess/stale@example.com',{email:'stale@example.com',name:'Stale User',status:'pending',active:false,requestReason:'Request',requestedAt:new Date()});await renderEntries();editEntry('stale@example.com');
   staffRecords.set('authEmailAccess/stale@example.com',{...staffRecords.get('authEmailAccess/stale@example.com'),status:'rejected'});
  });
- await page.locator('#staffAuthAccessDecision').selectOption('approved');
+ await page.evaluate(()=>{document.getElementById('staffAuthAccessDecision').value='approved';syncAuthAccessDecision();});
  await page.locator('#staffAuthAccessReason').fill('Approved for activity');
  await page.locator('#staffAuthAccessSubmitBtn').click();
  await page.getByText('คำร้องนี้ถูกพิจารณาแล้ว กรุณาโหลดใหม่',{exact:true}).waitFor();
@@ -79,15 +96,31 @@ try {
  await page.evaluate(async()=>{
   staffRecords.set('authEmailAccess/delete@example.com',{email:'delete@example.com',name:'Delete User',status:'pending',active:false,requestReason:'Request',requestedAt:new Date()});await renderEntries();editEntry('delete@example.com');
  });
- await page.locator('#staffAuthAccessDecision').selectOption('deleted');
- await page.locator('#staffAuthAccessSubmitBtn').click();
+ await page.locator('#staffAuthAccessRemoveBtn').click();
  await page.locator('[data-delete-cancel]').click();
  await page.waitForFunction(()=>!document.querySelector('.staff-auth-delete-dialog'));
  assert.equal(await page.evaluate(()=>staffRecords.has('authEmailAccess/delete@example.com')),true);
- await page.locator('#staffAuthAccessSubmitBtn').click();
+ await page.locator('#staffAuthAccessRemoveBtn').click();
  await page.locator('[data-delete-confirm]').click();
  await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
  assert.equal(await page.evaluate(()=>staffRecords.has('authEmailAccess/delete@example.com')),false);
+ // Renewal stays in the same row and must receive a fresh grant interval.
+ await page.evaluate(async()=>{
+  staffRecords.set('authEmailAccess/renewal@example.com',{email:'renewal@example.com',uid:'renewal',name:'Returning User',organization:'Org',requestReason:'New activity',requestedAt:new Date(),createdAt:new Date('2025-01-01'),status:'pending',active:false,startsAt:new Date('2025-01-01'),endsAt:new Date('2025-01-02'),reviewReason:'Old approval'});
+  await renderEntries();editEntry('renewal@example.com');
+ });
+ assert.match(await page.locator('#staffAuthAccessRequestInfo').textContent(),/New activity/);
+ assert.equal(await page.locator('#staffAuthAccessReason').inputValue(),'');
+ assert(await page.locator('#staffAuthAccessStartsAt').inputValue()>'2025-01-01');
+ assert(await page.locator('#staffAuthAccessEndsAt').inputValue()>'2025-01-02');
+ await page.evaluate(()=>{document.getElementById('staffAuthAccessDecision').value='approved';syncAuthAccessDecision();});
+ await page.locator('#staffAuthAccessSubmitBtn').click();
+ await page.waitForFunction(()=>!document.getElementById('staffAuthAccessEditor').open);
+ assert.deepEqual(await page.evaluate(()=>{
+  const entry=staffRecords.get('authEmailAccess/renewal@example.com');
+  return {status:entry.status,active:entry.active,future:entry.endsAt>new Date(),reason:entry.requestReason,createdAt:entry.createdAt.toISOString()};
+ }),{status:'approved',active:true,future:true,reason:'New activity',createdAt:'2025-01-01T00:00:00.000Z'});
+ console.log('Staff renewal: latest request shown, expired dates replaced, approval updates the existing record with a future interval.');
  const events = await fs.readFile('web/js/features/staff/app.staff-access.parts/approval-events.js.inc','utf8');
  await page.addScriptTag({content:events.slice(events.indexOf('  const authAccessEditorEl ='),events.indexOf('  staffAuthAccessResetBtnEl?.addEventListener'))});
  await page.evaluate(()=>editEntry('approved@example.com'));
@@ -107,6 +140,6 @@ try {
  await page.evaluate(async()=>{staffRecords.clear();await renderEntries();});
  assert.equal(await page.locator('#staffAuthAccessNoResults').isVisible(),true);
  assert.equal(await page.locator('#staffAuthAccessNoResults strong').textContent(),'ยังไม่มีคำร้องหรือสิทธิ์ชั่วคราว');
- console.log('Decision dropdown, rejection without dates, confirmed deletion, backdrop close, close delay, and dirty-draft protection passed.');
+ console.log('Direct approval action, rejection without dates, confirmed deletion, backdrop close, close delay, and dirty-draft protection passed.');
  console.log('Unified staff UI: same rows/cards/editor for pending and approved, in-place approval/rejection, immutable email, preserved application details and stale-decision guard passed.');
 } finally {await browser.close();}

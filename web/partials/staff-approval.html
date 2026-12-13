@@ -233,28 +233,26 @@
             </div>
             <button id="staffAuthAccessAddBtn" class="btn-primary" type="button" aria-controls="staffAuthAccessEditor" aria-haspopup="dialog">เพิ่มสิทธิ์</button>
           </div>
-          <p id="staffTemporaryAccessNotice" class="staff-temporary-access-notice" hidden></p>
           <div id="staffAuthAccessPanel" class="staff-approval-main-panel">
 
 
-            <button id="staffAuthAccessFilterOpen" class="btn-ghost staff-auth-mobile-filter-open" type="button" aria-haspopup="dialog" aria-expanded="false">ค้นหาและกรอง</button>
             <div class="filter-bar org-directory-filters staff-auth-filters" aria-label="ตัวกรองสิทธิ์ชั่วคราว">
               <div class="filter-group">
                 <label for="staffAuthAccessStatusFilter">สถานะ</label>
                 <select id="staffAuthAccessStatusFilter">
                   <option value="all">ทุกสถานะ</option>
                   <option value="pending">รออนุมัติ</option>
-                  <option value="rejected">ปฏิเสธ</option>
+                  <option value="rejected">ไม่อนุมัติ</option>
                   <option value="active">ใช้งานได้</option>
                   <option value="scheduled">รอเริ่ม</option>
                   <option value="expired">หมดอายุ</option>
-                  <option value="inactive">ปิดสิทธิ์</option>
+                  <option value="inactive">ระงับสิทธิ์</option>
                 </select>
               </div>
               <div class="filter-group filter-search org-directory-search-filter">
                 <label for="staffAuthAccessSearch">ค้นหาบัญชี</label>
                 <div class="search-box">
-                  <input id="staffAuthAccessSearch" type="search" placeholder="ค้นหาอีเมล ชื่อ หน่วยงาน หรือเหตุผล" />
+                  <input id="staffAuthAccessSearch" type="search" placeholder="อีเมล ชื่อ หรือหน่วยงาน" />
                   <button id="staffAuthAccessFilterReset" class="search-clear" type="button" aria-label="ล้างตัวกรอง">✕</button>
                 </div>
               </div>
@@ -292,10 +290,11 @@
                 </table>
               </div>
             </section>
-            <dialog id="staffAuthAccessEditor" class="panel staff-access-panel staff-auth-editor" aria-labelledby="staffAuthAccessEditorTitle">
+            <dialog id="staffAuthAccessEditor" class="panel staff-access-panel staff-auth-editor" aria-labelledby="staffAuthAccessEditorTitle" aria-describedby="staffAuthAccessEditorDescription">
               <div class="panel-header">
                 <div>
                   <h3 id="staffAuthAccessEditorTitle" class="panel-title">เพิ่มสิทธิ์เข้าใช้ชั่วคราว</h3>
+                  <p id="staffAuthAccessEditorDescription" class="panel-caption">ระบุบัญชีและช่วงเวลาที่ต้องการให้สิทธิ์</p>
                 </div>
                 <button id="staffAuthAccessEditorClose" class="modal-close" type="button" aria-label="ปิดฟอร์ม">✕</button>
               </div>
@@ -308,6 +307,12 @@
                     <input id="staffAuthAccessEmail" class="login-input" type="email" placeholder="name@example.com" required />
                   </div>
                 <div id="staffAuthAccessProfilePreview" class="staff-auth-profile-preview staff-auth-field-full" aria-live="polite">กรอกอีเมลเพื่อดูข้อมูลโปรไฟล์ที่เคยบันทึกไว้</div>
+                  <div id="staffAuthAccessDecisionField" class="borrow-form-field staff-auth-field-full" data-reviewing="false" hidden>
+                    <label class="login-label" for="staffAuthAccessDecision">การดำเนินการ</label>
+                    <select id="staffAuthAccessDecision" class="login-input" required>
+                      <option value="saved">บันทึกสิทธิ์</option>
+                    </select>
+                  </div>
                   <div class="borrow-form-field">
                     <label class="login-label" for="staffAuthAccessStartsAt">เริ่มใช้สิทธิ์</label>
                     <input id="staffAuthAccessStartsAt" class="login-input" type="datetime-local" required />
@@ -316,12 +321,11 @@
                     <label class="login-label" for="staffAuthAccessEndsAt">หมดอายุ</label>
                     <input id="staffAuthAccessEndsAt" class="login-input" type="datetime-local" required />
                   </div>
-                  <div id="staffAuthAccessActiveField" class="borrow-form-field">
-                    <label class="login-label" for="staffAuthAccessActive">การเปิดใช้สิทธิ์</label>
-                    <select id="staffAuthAccessActive" class="login-input">
-                      <option value="true">เปิดใช้งาน</option>
-                      <option value="false">ปิดใช้งาน</option>
-                    </select>
+                  <div id="staffAuthAccessActiveField" class="staff-auth-field-full">
+                    <label class="staff-auth-enable-row" for="staffAuthAccessActive">
+                      <span><span class="login-label">ระงับสิทธิ์ชั่วคราว</span><span id="staffAuthAccessActiveHint" class="staff-auth-enable-hint">หยุดการใช้งานของบัญชีนี้โดยไม่ลบผลอนุมัติ ต้องกดบันทึกเพื่อยืนยัน</span></span>
+                      <input id="staffAuthAccessActive" type="checkbox" role="switch" aria-describedby="staffAuthAccessActiveHint" />
+                    </label>
                   </div>
                   <div class="borrow-form-field staff-auth-field-full">
                     <label id="staffAuthAccessReasonLabel" class="login-label" for="staffAuthAccessReason">เหตุผลการให้สิทธิ์</label>
@@ -329,12 +333,12 @@
                   </div>
                 </div>
 
-                <div id="staffAuthAccessDecisionField" class="modal-actions staff-auth-form-actions" data-reviewing="false">
-                  <button id="staffAuthAccessResetBtn" class="btn-ghost" type="button">ล้างฟอร์ม</button>
-                  <select id="staffAuthAccessDecision" class="staff-status-select" aria-label="การดำเนินการ" required>
-                      <option value="saved">บันทึกสิทธิ์</option>
-                  </select>
+                <div class="modal-actions staff-auth-form-actions">
                   <button id="staffAuthAccessSubmitBtn" class="btn-primary" type="submit">บันทึกสิทธิ์</button>
+                  <button id="staffAuthAccessRejectBtn" class="btn-ghost" type="button" hidden>ไม่อนุมัติคำร้อง</button>
+                  <button id="staffAuthAccessCancelBtn" class="btn-ghost" type="button">ยกเลิก</button>
+                  <button id="staffAuthAccessResetBtn" class="btn-ghost" type="button">ล้างฟอร์ม</button>
+                  <button id="staffAuthAccessRemoveBtn" class="btn-ghost" type="button" hidden>ลบรายการ</button>
                 </div>
                 <div id="staffAuthAccessMessage" class="section-text-sm staff-access-status" aria-live="polite"></div>
               </form>

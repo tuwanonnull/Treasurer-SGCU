@@ -7,6 +7,14 @@ export async function readAccessRequestState(api, db, user, read = api.getDocFro
   const access = await read(api.doc(db, (globalThis.sgcuPeopleLayout?.collection("authEmailAccess") || "authEmailAccess"), email));
   const record = access.exists() ? access.data() : null;
   if (record && api.isTemporaryAuthAccessActive(record, email)) return { status: 'allowed', email };
+  const expiry = record?.endsAt;
+  const expiresAt = typeof expiry?.toDate === 'function' ? expiry.toDate().getTime()
+    : typeof expiry?.seconds === 'number' ? expiry.seconds * 1000
+    : expiry == null ? NaN : new Date(expiry).getTime();
+  if (record && (!record.status || record.status === 'approved') &&
+      Number.isFinite(expiresAt) && expiresAt <= Date.now()) {
+    return { status: 'expired', email, request: record, record };
+  }
   const status = record?.status === 'pending' || record?.status === 'rejected'
     ? record.status : record?.requestedAt ? 'approved' : 'new';
   return { status, email, request: record, record };
@@ -21,7 +29,7 @@ export async function submitAccessRequest(api, db, user, fields) {
   }
   return api.runTransaction(db, async tx => {
     const state = await readAccessRequestState(api, db, user, ref => tx.get(ref));
-    if (state.status !== 'new') return state;
+    if (!['new', 'expired'].includes(state.status)) return state;
     tx.set(api.doc(db, (globalThis.sgcuPeopleLayout?.collection("authEmailAccess") || "authEmailAccess"), state.email), {
       email: state.email, uid: user.uid, name: clean.name, organization: clean.organization,
       requestReason: clean.reason, status: 'pending', active: false,
@@ -84,13 +92,14 @@ export function setupAccessRequests(api, applicantAuth, applicantDb, mainAuth, m
     }
   });
   const render = state => {
-    canSubmit = state.status === 'new';
-    fields.hidden = state.status !== 'new';
+    canSubmit = ['new', 'expired'].includes(state.status);
+    fields.hidden = !canSubmit;
     login.hidden = state.status !== 'allowed';
     retry.hidden = !['pending', 'approved', 'rejected'].includes(state.status);
     const messages = {
       allowed: 'บัญชีนี้มีสิทธิ์เข้าใช้งานแล้ว',
       new: '',
+      expired: 'สิทธิ์เข้าใช้งานหมดอายุแล้ว สามารถกรอกข้อมูลและส่งคำขอใหม่ได้',
       pending: 'คำร้องอยู่ระหว่างรออนุมัติ',
       approved: 'คำร้องได้รับอนุมัติแล้ว แต่สิทธิ์ยังไม่เริ่ม หมดอายุ หรือถูกปิด กรุณาติดต่อฝ่ายเหรัญญิก',
       rejected: `คำร้องถูกปฏิเสธ: ${state.request?.reviewReason || 'กรุณาติดต่อฝ่ายเหรัญญิก'}`

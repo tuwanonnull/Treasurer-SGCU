@@ -248,3 +248,29 @@ context.auth.currentUser = {email:'6534324223@alumni.chula.ac.th'};
 run('renderLoginProfileTypeSummary()');
 assert.equal(control('loginProfileTypeDisplay').textContent,'แอดมิน');
 console.log('Account labels: alumni email displays alumni, regular student and admin labels preserved.');
+
+// Reloading with a saved temporary profile can finish before the grant lookup.
+// The late grant must republish completeness even though the profile type is unchanged.
+context.window.sgcuSystemAdminAccess.isAdmin = () => false;
+context.auth.currentUser = {uid:'temporary-user',email:access.email};
+context.currentUserProfileType = 'student';
+context.loginProfileLoadedForEmail = '';
+profiles = {[access.email]:{...context.profile,profileType:'temporary'}};
+run('temporaryAuthAccessByEmail.clear()');
+addFunction('publishLoginProfileState');
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(context.currentUserProfileType,'temporary');
+assert.equal(context.window.sgcuLoginProfileState.isComplete,false,'grant has not loaded yet');
+pendingReads.at(-1)({...profiles[access.email]});
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(await run('isAllowedAuthEmailAsync(auth.currentUser.email)'),true);
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(context.window.sgcuLoginProfileState.isComplete,true,'saved temporary profile unlocks after grant resolves without saving again');
+console.log('Saved temporary profile reload: delayed access verification unlocks navigation without another save.');
+const readsAfterVerification=pendingReads.length;
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(pendingReads.length,readsAfterVerification,'unchanged verified refresh reuses the profile');
+run('temporaryAuthAccessByEmail.clear()');
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(context.window.sgcuLoginProfileState.isComplete,false,'loss of verified access blocks the same saved profile');
+assert.equal(pendingReads.length,readsAfterVerification+1,'access loss invalidates the cached readiness too');

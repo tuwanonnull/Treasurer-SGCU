@@ -191,9 +191,7 @@ try {
   assert.deepEqual(await page.evaluate(() => window.staffListeners().find(item=>item.query.name==='authEmailAccess').query.condition),['status','==','pending']);
   assert.equal(await page.locator('a[data-page="staff-temporary-access-staff"] > .staff-menu-count').first().textContent(), '2');
   assert.equal(await page.locator('[data-staff-mode="staff"] > .staff-menu-count').textContent(), '3', 'Mode switch includes only pending temporary access requests');
-  assert.equal(await page.locator('#staffTemporaryAccessNotice').textContent(), 'รออนุมัติ 2 รายการ');
   await page.evaluate(() => window.staffListeners().find(item => item.query.name === 'authEmailAccess').error());
-  assert.equal(await page.locator('#staffTemporaryAccessNotice').getAttribute('hidden'), '');
   await page.evaluate(() => window.authenticate({ isHeadStaff: false, allowedPages: ['staff-temporary-access-staff'] }));
   assert.equal(await page.evaluate(() => window.staffListeners().length), 0, 'Temporary access is head-staff only');
   await page.evaluate(() => {

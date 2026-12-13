@@ -595,19 +595,21 @@ service cloud.firestore {
     match /authEmailAccess/{email} {
       allow get: if (request.auth != null && email == rawAuthEmail()) || isHeadStaff();
       allow list, delete: if isHeadStaff();
-      allow create: if (isHeadStaff() && validManagedAccess(email)) || (
+      // Applicant writes must not evaluate the unrelated staff hierarchy first.
+      allow create: if (
         validAccessApplication(email) && request.resource.data.createdAt == request.time &&
         request.resource.data.keys().hasOnly([
           "email", "uid", "name", "organization", "requestReason", "status", "active", "requestedAt", "createdAt", "updatedAt"
         ])
-      );
-      allow update: if (isHeadStaff() && validManagedAccess(email)) || (
-        !("requestedAt" in resource.data) &&
+      ) || (isHeadStaff() && validManagedAccess(email));
+      allow update: if (
+        (!("requestedAt" in resource.data) ||
+          (resource.data.get("endsAt", null) is timestamp && resource.data.endsAt <= request.time)) &&
         (!("status" in resource.data) || resource.data.status == "approved") &&
         validAccessApplication(email) && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "uid", "name", "organization", "requestReason", "status", "active", "requestedAt", "updatedAt"
         ])
-      );
+      ) || (isHeadStaff() && validManagedAccess(email));
     }
 
     // Legacy applications are frozen during migration; new clients use authEmailAccess only.

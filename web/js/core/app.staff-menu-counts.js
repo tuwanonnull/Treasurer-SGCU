@@ -50,12 +50,6 @@
     // These entry points remain visible in general mode, including mobile where
     // the desktop mode switch and staff navigation are hidden.
     document.querySelectorAll('#hamburgerBtn, [data-account-mobile-mode]').forEach(paintStaffTotal);
-    const notice = document.getElementById('staffTemporaryAccessNotice');
-    if (notice) {
-      const pending = counts.get('staff-temporary-access-staff') || 0;
-      notice.hidden = !pending;
-      notice.textContent = `รออนุมัติ ${pending} รายการ`;
-    }
     // Surface totals even while desktop dropdowns and mobile groups are closed.
     document.querySelectorAll('#desktopNavStaff .nav-group, .mobile-menu-group[data-mobile-nav="staff"]').forEach(group => {
       // The account group uses the actionable work queue, not all staff queues.

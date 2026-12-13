@@ -103,11 +103,11 @@
 
   const readAuthAccessStatus = (entry = {}) => {
     if (entry.status === "pending") return "รออนุมัติ";
-    if (entry.status === "rejected") return "ปฏิเสธ";
+    if (entry.status === "rejected") return "ไม่อนุมัติ";
     const nowMs = Date.now();
     const startsAt = typeof entry.startsAt?.toDate === "function" ? entry.startsAt.toDate() : new Date(entry.startsAt);
     const endsAt = typeof entry.endsAt?.toDate === "function" ? entry.endsAt.toDate() : new Date(entry.endsAt);
-    if (entry.active !== true) return "ปิดสิทธิ์";
+    if (entry.active !== true) return "ระงับสิทธิ์";
     if (startsAt instanceof Date && !Number.isNaN(startsAt.getTime()) && startsAt.getTime() > nowMs) return "รอเริ่ม";
     if (endsAt instanceof Date && !Number.isNaN(endsAt.getTime()) && endsAt.getTime() <= nowMs) return "หมดอายุ";
     return "ใช้งานได้";
@@ -185,18 +185,26 @@
   const syncAuthAccessDecision = () => {
     const decision = document.getElementById("staffAuthAccessDecision");
     const reviewing = document.getElementById("staffAuthAccessDecisionField").dataset.reviewing === "true";
-    decision.required = true;
+    decision.required = false;
+    document.getElementById("staffAuthAccessRejectBtn").hidden = !reviewing;
+    document.getElementById("staffAuthAccessRejectBtn").textContent = decision.value === "rejected" ? "กลับไปอนุมัติ" : "ไม่อนุมัติคำร้อง";
     const rejecting = reviewing && decision.value === "rejected";
     const deleting = decision.value === "deleted";
     staffAuthAccessFields.reason.required = rejecting;
-    document.getElementById("staffAuthAccessReasonLabel").textContent = rejecting ? "เหตุผลที่ปฏิเสธ" : "หมายเหตุ (ไม่บังคับ)";
-    staffAuthAccessFields.reason.placeholder = rejecting ? "ระบุเหตุผลที่ปฏิเสธคำร้อง" : "ระบุเพิ่มเติมได้ (ไม่บังคับ)";
-    document.getElementById("staffAuthAccessSubmitBtn").textContent = deleting ? "ลบรายการ" : rejecting ? "ยืนยันการปฏิเสธ" : decision.value === "approved" ? "อนุมัติสิทธิ์" : "บันทึกสิทธิ์";
+    document.getElementById("staffAuthAccessReasonLabel").textContent = rejecting ? "เหตุผลที่ไม่อนุมัติ" : "หมายเหตุ (ไม่บังคับ)";
+    staffAuthAccessFields.reason.placeholder = rejecting ? "ระบุเหตุผลที่ไม่อนุมัติคำร้อง" : "ระบุเพิ่มเติมได้ (ไม่บังคับ)";
+    document.getElementById("staffAuthAccessSubmitBtn").textContent = deleting ? "ลบรายการ" : rejecting ? "ยืนยันไม่อนุมัติ" : decision.value === "approved" ? "อนุมัติคำร้อง" : "บันทึกสิทธิ์";
     for (const input of [staffAuthAccessFields.startsAt, staffAuthAccessFields.endsAt]) {
       input.required = !rejecting && !deleting;
       input.disabled = rejecting || deleting;
       input.parentElement.hidden = rejecting || deleting;
     }
+  };
+  const toggleAuthAccessRejection = () => {
+    const decision = document.getElementById("staffAuthAccessDecision");
+    decision.value = decision.value === "rejected" ? "approved" : "rejected";
+    syncAuthAccessDecision();
+    if (decision.value === "rejected") staffAuthAccessFields.reason.focus();
   };
   const runAuthAccessMutation = async action => {
     if (authAccessMutationBusy || authAccessEditorClosing) return;
@@ -206,7 +214,7 @@
     try { await action(); }
     finally { authAccessMutationBusy = false; buttons.forEach(button => { button.disabled = false; }); }
   };
-  const readAuthAccessEditorSnapshot = () => JSON.stringify([...Object.values(staffAuthAccessFields).map(field => field?.value || ""), document.getElementById("staffAuthAccessDecision").value]);
+  const readAuthAccessEditorSnapshot = () => JSON.stringify([...Object.values(staffAuthAccessFields).map(field => field?.type === "checkbox" ? field.checked : field?.value || ""), document.getElementById("staffAuthAccessDecision").value]);
   const openAuthAccessEditor = () => {
     const editor = document.getElementById("staffAuthAccessEditor");
     if (!editor || editor.open || authAccessEditorClosing) return;
@@ -214,7 +222,7 @@
     authAccessEditorSnapshot = readAuthAccessEditorSnapshot();
     editor.classList.remove("is-closing");
     editor.showModal();
-    staffAuthAccessFields.email?.focus();
+    (staffAuthAccessFields.email.readOnly ? document.getElementById("staffAuthAccessEditorClose") : staffAuthAccessFields.email)?.focus();
   };
   const closeAuthAccessEditor = (force = false) => {
     const editor = document.getElementById("staffAuthAccessEditor");
@@ -235,18 +243,21 @@
   const resetAuthAccessForm = () => {
     const title = document.getElementById("staffAuthAccessEditorTitle");
     if (title) title.textContent = "เพิ่มสิทธิ์เข้าใช้ชั่วคราว";
+    document.getElementById("staffAuthAccessEditorDescription").textContent = "ระบุบัญชีและช่วงเวลาที่ต้องการให้สิทธิ์";
+    document.getElementById("staffAuthAccessDecisionField").hidden = true;
     if (staffAuthAccessFields.id) staffAuthAccessFields.id.value = "";
     if (staffAuthAccessFields.email) { staffAuthAccessFields.email.value = ""; staffAuthAccessFields.email.readOnly = false; }
     document.getElementById("staffAuthAccessDecisionField").dataset.reviewing = "false";
     document.getElementById("staffAuthAccessDecision").innerHTML = '<option value="saved">บันทึกสิทธิ์</option>';
     syncAuthAccessDecision();
     document.getElementById("staffAuthAccessRequestInfo").hidden = true;
-    document.getElementById("staffAuthAccessActiveField").hidden = false;
+    document.getElementById("staffAuthAccessActiveField").hidden = true;
     document.getElementById("staffAuthAccessResetBtn").hidden = false;
+    document.getElementById("staffAuthAccessRemoveBtn").hidden = true;
     document.getElementById("staffAuthAccessSubmitBtn").textContent = "บันทึกสิทธิ์";
     if (staffAuthAccessFields.startsAt) staffAuthAccessFields.startsAt.value = toDateInputValue(new Date());
     if (staffAuthAccessFields.endsAt) staffAuthAccessFields.endsAt.value = toDateInputValue(new Date(Date.now() + 24 * 60 * 60 * 1000));
-    if (staffAuthAccessFields.active) staffAuthAccessFields.active.value = "true";
+    if (staffAuthAccessFields.active) staffAuthAccessFields.active.checked = false;
     if (staffAuthAccessFields.reason) staffAuthAccessFields.reason.value = "";
     if (staffAuthAccessDeleteBtnEl) staffAuthAccessDeleteBtnEl.hidden = true;
     setMessage(staffAuthAccessMessageEl, "");
@@ -257,26 +268,33 @@
     const title = document.getElementById("staffAuthAccessEditorTitle");
     const pending = entry.status === "pending";
     if (title) title.textContent = pending ? "พิจารณาสิทธิ์เข้าใช้งาน" : "แก้ไขสิทธิ์เข้าใช้ชั่วคราว";
+    document.getElementById("staffAuthAccessEditorDescription").textContent = pending ? "อนุมัติแล้วใช้งานได้ตามช่วงเวลาที่กำหนด ไม่ต้องเปิดสิทธิ์ซ้ำ" : "สิทธิ์ใช้งานได้ตามช่วงเวลา หากต้องการหยุดก่อนหมดอายุให้ระงับสิทธิ์";
+    document.getElementById("staffAuthAccessDecisionField").hidden = true;
+    document.querySelector('label[for="staffAuthAccessDecision"]').textContent = pending ? "ผลการพิจารณา" : "การดำเนินการ";
     staffAuthAccessFields.email.readOnly = true;
     document.getElementById("staffAuthAccessDecisionField").dataset.reviewing = String(pending);
     document.getElementById("staffAuthAccessDecision").innerHTML = (pending
-      ? '<option value="">เลือกการดำเนินการ</option><option value="approved">อนุมัติสิทธิ์</option><option value="rejected">ปฏิเสธคำร้อง</option>'
+      ? '<option value="">เลือกการดำเนินการ</option><option value="approved">อนุมัติคำร้อง</option><option value="rejected">ไม่อนุมัติคำร้อง</option>'
       : '<option value="saved">บันทึกสิทธิ์</option>') + '<option value="deleted">ลบรายการ</option>';
+    document.getElementById("staffAuthAccessDecision").value = pending ? "approved" : "saved";
     syncAuthAccessDecision();
-    document.getElementById("staffAuthAccessSubmitBtn").textContent = pending ? "บันทึกผลพิจารณา" : "บันทึกสิทธิ์";
+    document.getElementById("staffAuthAccessRemoveBtn").hidden = false;
     const requestInfo = document.getElementById("staffAuthAccessRequestInfo");
     requestInfo.hidden = !entry.requestedAt;
-    requestInfo.textContent = [
-      [entry.name, entry.organization].filter(Boolean).join(" · "),
-      entry.requestReason ? `เหตุผลที่ขอ: ${entry.requestReason}` : ""
-    ].filter(Boolean).join("\n");
+    requestInfo.innerHTML = `<dl class="staff-auth-request-details">
+      <div><dt>ผู้ขอสิทธิ์</dt><dd>${escapeStaffHtml(entry.name || "ไม่ระบุชื่อ")}</dd></div>
+      <div><dt>หน่วยงาน</dt><dd>${escapeStaffHtml(entry.organization || "ไม่ระบุหน่วยงาน")}</dd></div>
+      <div class="staff-auth-field-full"><dt>เหตุผลที่ขอ</dt><dd>${escapeStaffHtml(entry.requestReason || "ไม่ระบุเหตุผล")}</dd></div>
+    </dl>`;
     document.getElementById("staffAuthAccessActiveField").hidden = pending;
     document.getElementById("staffAuthAccessResetBtn").hidden = true;
     if (staffAuthAccessFields.id) staffAuthAccessFields.id.value = entry.id || normalizeAuthAccessEmail(entry.email || "");
     if (staffAuthAccessFields.email) staffAuthAccessFields.email.value = normalizeAuthAccessEmail(entry.email || entry.id || "");
-    if (staffAuthAccessFields.startsAt) staffAuthAccessFields.startsAt.value = toDateInputValue(entry.startsAt || new Date());
-    if (staffAuthAccessFields.endsAt) staffAuthAccessFields.endsAt.value = toDateInputValue(entry.endsAt || new Date(Date.now() + 86400000));
-    if (staffAuthAccessFields.active) staffAuthAccessFields.active.value = pending ? "true" : entry.active === false ? "false" : "true";
+    // A pending renewal retains the previous grant in storage, but its new
+    // decision must start with a fresh interval instead of expired dates.
+    if (staffAuthAccessFields.startsAt) staffAuthAccessFields.startsAt.value = toDateInputValue((!pending && entry.startsAt) || new Date());
+    if (staffAuthAccessFields.endsAt) staffAuthAccessFields.endsAt.value = toDateInputValue((!pending && entry.endsAt) || new Date(Date.now() + 86400000));
+    if (staffAuthAccessFields.active) staffAuthAccessFields.active.checked = !pending && entry.active === false;
     if (staffAuthAccessFields.reason) staffAuthAccessFields.reason.value = pending ? "" : (entry.reason || entry.reviewReason || "").toString();
     if (staffAuthAccessDeleteBtnEl) staffAuthAccessDeleteBtnEl.hidden = false;
     setMessage(staffAuthAccessMessageEl, "");
@@ -324,7 +342,7 @@
         console.warn("auth access row profile lookup failed - app.staff-access.js:6158", error);
       }
       const status = readAuthAccessStatus(entry);
-      const tone = ({ "รออนุมัติ": "pending", "ปฏิเสธ": "rejected", "ใช้งานได้": "active", "รอเริ่ม": "scheduled", "หมดอายุ": "expired", "ปิดสิทธิ์": "inactive" })[status] || "inactive";
+      const tone = ({ "รออนุมัติ": "pending", "ไม่อนุมัติ": "rejected", "ใช้งานได้": "active", "รอเริ่ม": "scheduled", "หมดอายุ": "expired", "ระงับสิทธิ์": "inactive" })[status] || "inactive";
       const badge = `<span class="staff-auth-status is-${tone}">${escapeStaffHtml(status)}</span>`;
       const profileSummary = entry.name || entry.organization
         ? `<div>${escapeStaffHtml([entry.name, entry.organization].filter(Boolean).join(" · "))}</div>`
@@ -334,7 +352,7 @@
       const detail = entry.status === "rejected"
         ? (entry.reviewReason || entry.reason || entry.requestReason || "")
         : (entry.reason || entry.requestReason || "");
-      const detailLabel = entry.status === "rejected" ? "เหตุผลที่ปฏิเสธ" : entry.reason ? "หมายเหตุ" : "เหตุผลที่ขอ";
+      const detailLabel = entry.status === "rejected" ? "เหตุผลที่ไม่อนุมัติ" : entry.reason ? "หมายเหตุ" : "เหตุผลที่ขอ";
       const detailMarkup = detail ? `<span class="staff-auth-detail-label">${detailLabel}</span><span>${escapeStaffHtml(detail)}</span>` : '<span class="staff-auth-detail-empty">ไม่มีหมายเหตุ</span>';
       const mobile = `<button type="button" class="staff-auth-mobile-card" data-auth-access-email="${escapeStaffHtml(email)}" data-access-status="${tone}" aria-label="ดูรายละเอียด ${escapeStaffHtml(email)} สถานะ${escapeStaffHtml(status)}">
         <span class="staff-auth-card-heading"><strong>${escapeStaffHtml(email || "-")}</strong>${badge}</span>
@@ -418,7 +436,7 @@
     const email = normalizeAuthAccessEmail(staffAuthAccessFields.email?.value || "");
     const startsAt = readDateInput(staffAuthAccessFields.startsAt?.value || "");
     const endsAt = readDateInput(staffAuthAccessFields.endsAt?.value || "");
-    const active = (staffAuthAccessFields.active?.value || "true") === "true";
+    const active = !staffAuthAccessFields.active?.checked;
     const reason = (staffAuthAccessFields.reason?.value || "").toString().trim();
     if (!email || !email.includes("@")) {
       setMessage(staffAuthAccessMessageEl, "กรุณากรอกอีเมลให้ถูกต้อง", "#b91c1c");
@@ -485,7 +503,7 @@
           reviewedBy: actor.email.toLowerCase(), updatedAt: firestore.serverTimestamp(), updatedByEmail: actor.email.toLowerCase() });
       });
       resetAuthAccessForm(); closeAuthAccessEditor(true);
-    } catch (error) { setMessage(staffAuthAccessMessageEl, error.message || "ปฏิเสธคำร้องไม่สำเร็จ", "#b91c1c"); }
+    } catch (error) { setMessage(staffAuthAccessMessageEl, error.message || "ไม่อนุมัติคำร้องไม่สำเร็จ", "#b91c1c"); }
   };
 
   const confirmAuthAccessDeletion = email => new Promise(resolve => {

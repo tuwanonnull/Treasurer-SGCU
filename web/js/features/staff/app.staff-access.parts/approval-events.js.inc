@@ -236,6 +236,10 @@
     void runAuthAccessMutation(() => saveAuthEmailAccess(event));
   });
   document.getElementById("staffAuthAccessDecision")?.addEventListener("change", syncAuthAccessDecision);
+  document.getElementById("staffAuthAccessRejectBtn")?.addEventListener("click", toggleAuthAccessRejection);
+  document.getElementById("staffAuthAccessRemoveBtn")?.addEventListener("click", () => {
+    void runAuthAccessMutation(() => deleteAuthEmailAccess(staffAuthAccessFields.id.value));
+  });
   staffAuthAccessDeleteBtnEl?.addEventListener("click", () => {
     const email = normalizeAuthAccessEmail(staffAuthAccessFields.id?.value || staffAuthAccessFields.email?.value || "");
     void runAuthAccessMutation(() => deleteAuthEmailAccess(email));
@@ -245,6 +249,7 @@
     openAuthAccessEditor();
   });
   document.getElementById("staffAuthAccessEditorClose")?.addEventListener("click", () => closeAuthAccessEditor());
+  document.getElementById("staffAuthAccessCancelBtn")?.addEventListener("click", () => closeAuthAccessEditor());
   document.getElementById("staffAuthAccessEditor")?.addEventListener("cancel", event => {
     event.preventDefault();
     closeAuthAccessEditor();
