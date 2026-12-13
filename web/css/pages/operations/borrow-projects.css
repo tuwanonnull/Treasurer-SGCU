@@ -285,6 +285,7 @@
 .borrow-queue-project { display: grid; gap: 2px; padding: 9px 12px; border-radius: 8px; background: #fdf2f8; font-size: 12px; color: #831843; overflow-wrap: anywhere; }
 .borrow-queue-project > span { font-size: 11px; color: #9d5270; }
 #staffBorrowQueue .borrow-staff-items-head { display: block; font-size: 12px; color: #64748b; }
+.borrow-staff-items-count { display: none; }
 #staffBorrowQueue .borrow-staff-card-assets { padding: 0; }
 #staffBorrowQueue .borrow-staff-item-row { padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
 #staffBorrowQueue .borrow-staff-item-name { font-size: 13px; }
@@ -292,9 +293,48 @@
 #staffBorrowQueue .borrow-staff-card-actions { margin: 4px 0 0; display: flex; flex-direction: column; align-items: stretch; }
 #staffBorrowQueue .borrow-staff-status-select { min-height: 40px; width: 100%; }
 @media (max-width: 840px) {
-  #staffBorrowQueue .borrow-staff-request-card { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 16px; }
+  #staffBorrowQueue .borrow-staff-request-card { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 12px; }
+  #staffBorrowQueue .borrow-queue-card-header { padding-bottom: 12px; }
+  #staffBorrowQueue .borrow-staff-card-assets {
+    padding: 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--preview-raised, #f8fafc);
+  }
+  #staffBorrowQueue :is(.borrow-queue-label, .borrow-staff-items-head) { font-weight: 600; }
   #staffBorrowQueue .borrow-staff-requests-table { display: block; }
-  #staffBorrowQueue .borrow-staff-card-assets { border-top: 1px solid #f1f5f9; padding-top: 12px; }
+  #staffBorrowQueue .borrow-staff-items-head { display: flex; justify-content: space-between; align-items: baseline; }
+  #staffBorrowQueue .borrow-staff-items-count { display: inline; font-weight: 500; }
+  #staffBorrowQueue .borrow-staff-item-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  #staffBorrowQueue .borrow-staff-item-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  #staffBorrowQueue .borrow-staff-card-assets .borrow-staff-item-row :is(.borrow-staff-item-name, .borrow-staff-item-qty-number, .borrow-staff-item-unit) {
+    color: var(--preview-muted, #475569);
+    font-weight: 400;
+  }
+  #staffBorrowQueue .borrow-staff-item-qty {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  #staffBorrowQueue .borrow-staff-item-unit { font-size: 12px; opacity: 1; }
+  #staffBorrowQueue .borrow-staff-items-more { margin: 0; font-size: 12px; font-weight: 500; color: var(--preview-muted, #64748b); }
+  #staffBorrowQueue .borrow-staff-items-total { display: none; }
   #staffBorrowQueue .borrow-staff-period { grid-template-columns: 1fr 1fr; gap: 12px; }
 }
 #staffBorrowQueue .borrow-staff-requests-wrapper {

@@ -104,7 +104,7 @@ html body #borrowRequestDetailModal .modal-dialog { background: var(--borrow-det
 #borrowRequestDetailModal.is-staff-detail .borrow-request-detail-shell { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 20px 24px; }
 #borrowRequestDetailModal.is-staff-detail .borrow-detail-dates { display: none; }
 #borrowRequestDetailModal.is-staff-detail .borrow-detail-original-date { margin-top: 0; }
-#borrowRequestDetailModal .borrow-detail-staff-panel { position: sticky; top: 0; min-width: 0; padding: 18px; border-radius: 12px; background: var(--borrow-detail-surface); }
+#borrowRequestDetailModal .borrow-detail-staff-panel { min-width: 0; padding: 18px; border-radius: 12px; background: var(--borrow-detail-surface); }
 #borrowRequestDetailModal .borrow-detail-staff-panel h3 { margin-bottom: 4px; }
 #borrowRequestDetailModal .borrow-detail-staff-caption { margin: 0 0 16px; color: var(--borrow-detail-muted); font-size: 12px; line-height: 1.7; }
 #borrowRequestDetailModal .borrow-detail-staff-panel .borrow-request-detail-schedule-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -116,9 +116,99 @@ html body #borrowRequestDetailModal .modal-dialog { background: var(--borrow-det
 #borrowRequestDetailModal .borrow-detail-staff-panel #borrowRequestDetailStatusMessage:empty { display: none; }
 #borrowRequestDetailModal .borrow-detail-staff-panel #borrowRequestDetailApplyStatus { width: 100%; margin: 0; box-shadow: none; }
 #borrowRequestDetailModal .borrow-detail-updated { grid-column: 1 / -1; }
+@media (width > 840px) {
+  html body #borrowRequestDetailModal.is-staff-detail .modal-dialog {
+    background: var(--theme-pink-50);
+  }
+  html[data-theme="dark"] body #borrowRequestDetailModal.is-staff-detail .modal-dialog {
+    background: var(--preview-bg);
+  }
+  html body #borrowRequestDetailModal.is-staff-detail .modal-header {
+    background: transparent;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-detail-body {
+    margin: 0 16px 16px;
+    padding: 16px 16px 12px;
+    background: var(--borrow-detail-dialog);
+    border: 1px solid var(--borrow-detail-border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-detail-shell {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    row-gap: 10px;
+  }
+  /* Let the staff panel set the row height, regardless of the asset count. */
+  #borrowRequestDetailModal.is-staff-detail .borrow-detail-main {
+    contain: size;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+    scroll-padding-top: 44px;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-wrap {
+    overflow: clip;
+    border: 0;
+  }
+  /* Keep the lower edge on the visible part of the table as rows scroll. */
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-wrap::after {
+    content: "";
+    display: block;
+    position: sticky;
+    bottom: 0;
+    height: 12px;
+    margin-top: -12px;
+    box-sizing: border-box;
+    border: 1px solid var(--borrow-detail-border);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 12px 0 12px var(--borrow-detail-dialog);
+    pointer-events: none;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table th {
+    position: static;
+    box-shadow: none;
+    border-top: 1px solid var(--borrow-detail-border);
+    border-bottom: 1px solid var(--borrow-detail-border);
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table th:is(:first-child, :last-child) {
+    /* Mask the scrolling row borders only inside the two rounded corners. */
+    clip-path: inset(0);
+    box-shadow: 0 0 0 12px var(--borrow-detail-dialog);
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table th:first-child {
+    border-top-left-radius: 12px;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table th:last-child {
+    border-top-right-radius: 12px;
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table :is(th, td):first-child {
+    border-left: 1px solid var(--borrow-detail-border);
+  }
+  #borrowRequestDetailModal.is-staff-detail .borrow-request-assets-table :is(th, td):last-child {
+    border-right: 1px solid var(--borrow-detail-border);
+  }
+  #borrowRequestDetailModal .borrow-detail-staff-panel {
+    overflow-y: auto;
+  }
+}
 @media (max-width: 840px) {
   #borrowRequestDetailModal.is-staff-detail .modal-dialog { width: min(600px, calc(100vw - 20px)); }
   #borrowRequestDetailModal.is-staff-detail .borrow-request-detail-shell { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  #borrowRequestDetailModal .borrow-detail-staff-panel { position: static; padding: 14px; }
+  #borrowRequestDetailModal .borrow-detail-staff-panel { padding: 14px; }
   #borrowRequestDetailModal .borrow-detail-staff-panel :is(.login-input, .staff-status-select) { min-height: 44px; font-size: 16px; }
 }

@@ -195,8 +195,9 @@
       : "";
     return `
       <div class="borrow-staff-items">
-        <div class="borrow-staff-items-head" aria-hidden="true">
+        <div class="borrow-staff-items-head">
           <span>รายการพัสดุ</span>
+          <span class="borrow-staff-items-count">${list.length} รายการ</span>
         </div>
         ${rowsHtml}
         ${moreLine}
