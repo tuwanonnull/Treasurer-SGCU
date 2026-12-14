@@ -61,6 +61,11 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
+/* Native checkboxes, including dynamically rendered lists, use the brand accent. */
+input[type="checkbox"] {
+  accent-color: var(--theme-pink-600);
+}
+
 /* Focus styles for keyboard navigation */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .tab-btn:focus-visible, .scope-pill:focus-visible, .mobile-menu a:focus-visible, .mobile-bottom-item:focus-visible {
   outline: 2px solid var(--theme-pink-500);

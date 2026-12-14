@@ -1311,6 +1311,41 @@
   html[data-theme="dark"] body :is(.page-view[data-page="content-management-staff"], .page-view[data-page="content-news-staff"], .page-view[data-page="content-documents-staff"], #contentNewsEditor, #contentDocumentsEditor) .btn-primary:hover:not(:disabled) { background: #49313e; }
 }
 
+/* Reordering has separate surfaces and hover states on desktop and mobile. */
+@media screen {
+  html[data-theme="dark"] body .page-view[data-page="content-documents-staff"][data-documents-reorder-mode="true"] {
+    & :is(.content-documents-actions, .content-documents-reorder-actions) {
+      background: var(--preview-surface);
+      border-color: var(--preview-border);
+      box-shadow: none;
+    }
+    & #contentDocumentsMessage:not(:empty) {
+      background: var(--preview-raised);
+      color: var(--preview-text);
+      border-color: var(--preview-border);
+    }
+    & :is(.content-documents-category-row, .content-documents-category-row td, .content-documents-inline-order) {
+      background: var(--preview-raised);
+      border-color: var(--preview-border);
+      box-shadow: none;
+    }
+    & .content-documents-reorder-status { color: var(--preview-accent); }
+    & .content-documents-category-main strong { color: var(--preview-text); }
+    & :is(.content-documents-category-main span, .content-documents-order-index) { color: var(--preview-muted); }
+    & .content-documents-row.is-reordering {
+      background: var(--preview-surface);
+      border-color: var(--preview-border);
+    }
+    & .content-documents-row.is-reordering:is(:hover, :focus-visible) td { background: var(--preview-raised); }
+    & :is(.content-documents-row, .content-documents-category-row).is-drop-target,
+    & :is(.content-documents-row, .content-documents-category-row).is-drop-target td {
+      background: #382630;
+      border-color: #895269;
+      box-shadow: inset 0 2px 0 var(--preview-accent);
+    }
+  }
+}
+
 /* Blend the full theme frame, including navigation gradients and translucent menus. */
 @media screen and (prefers-reduced-motion: no-preference) {
   html.theme-changing *,

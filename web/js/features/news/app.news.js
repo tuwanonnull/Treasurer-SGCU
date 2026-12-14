@@ -6,7 +6,10 @@ const HOME_NEWS_PREVIEW_MOBILE_QUERY = "(max-width: 640px)";
 const NEWS_AUTO_POPUP_RECENT_DAYS = 7;
 const NEWS_AUTO_POPUP_STORAGE_KEY = "sgcu:auto-news-popup:v1";
 const NEWS_PUBLIC_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
-const NEWS_PUBLIC_FIRESTORE_LIMIT = 30;
+const NEWS_PUBLIC_CACHE_LIMIT = 30;
+const NEWS_PAGE_SIZE = 12;
+let newsCurrentPage = 1;
+let newsPageFilterKey = "";
 const newsFilterState = {
   query: "",
   year: "all",
@@ -199,7 +202,8 @@ async function loadNewsFromPublicCache() {
 
   const snap = await (store.getDocFromServer || store.getDoc)(store.doc(store.db, collectionName, "news"));
   const data = snap?.exists?.() ? snap.data() || {} : {};
-  if (!Array.isArray(data.items)) return null;
+  // A full preview cache may omit older news; read the complete published collection.
+  if (!Array.isArray(data.items) || data.items.length >= NEWS_PUBLIC_CACHE_LIMIT) return null;
 
 
   const items = data.items
@@ -221,7 +225,6 @@ async function loadNewsFromFirestore() {
   const collectionRef = store.collection(store.db, collectionName);
   const constraints = [];
   if (store.where) constraints.push(store.where("status", "==", "published"));
-  if (store.limit) constraints.push(store.limit(NEWS_PUBLIC_FIRESTORE_LIMIT));
   const listQuery = store.query && constraints.length ? store.query(collectionRef, ...constraints) : collectionRef;
   const snapshot = await (store.getDocsFromServer || store.getDocs)(listQuery);
   const items = [];
@@ -395,9 +398,13 @@ function renderNewsList() {
   syncNewsFilterOptions();
   scheduleNextNewsRefresh();
 
+  const filterKey = JSON.stringify(newsFilterState);
+  if (filterKey !== newsPageFilterKey) newsCurrentPage = 1;
+  newsPageFilterKey = filterKey;
   const visibleNewsItems = getVisibleNewsItems();
 
   if (!visibleNewsItems.length) {
+    renderNewsPager(0);
     updateNewsFilterSummary(0, 0);
     newsListEl.innerHTML = renderListEmptyState("ยังไม่มีข่าวหรือประกาศ", "เมื่อมีข่าวหรือประกาศใหม่จะแสดงที่นี่", "document");
     renderHomeNewsPreview();
@@ -405,7 +412,10 @@ function renderNewsList() {
   }
 
   const processedItems = getProcessedNewsItems();
-  const filteredItems = processedItems;
+  const pinnedItems = processedItems.filter((item) => item.pinned);
+  const otherItems = processedItems.filter((item) => !item.pinned);
+  renderNewsPager(processedItems.length);
+  const filteredItems = [...pinnedItems, ...otherItems].slice((newsCurrentPage - 1) * NEWS_PAGE_SIZE, newsCurrentPage * NEWS_PAGE_SIZE);
   updateNewsFilterSummary(filteredItems.length, processedItems.length, visibleNewsItems.length);
 
   if (!processedItems.length) {
@@ -416,9 +426,7 @@ function renderNewsList() {
 
 
 
-  const pinnedItems = filteredItems.filter((item) => item.pinned);
-  const otherItems = filteredItems.filter((item) => !item.pinned);
-  newsListEl.innerHTML = `<div class="news-card-grid">${[...pinnedItems, ...otherItems].map(renderNewsCard).join("")}</div>`;
+  newsListEl.innerHTML = `<div class="news-card-grid">${filteredItems.map(renderNewsCard).join("")}</div>`;
 
   newsListEl.querySelectorAll("[data-news-id]").forEach((card) => {
     const id = card.getAttribute("data-news-id");
@@ -427,6 +435,40 @@ function renderNewsList() {
 
   renderHomeNewsPreview();
   scheduleRecentNewsAutoPopup();
+}
+
+function renderNewsPager(total) {
+  const pager = document.getElementById("newsPager");
+  const totalPages = Math.max(1, Math.ceil(total / NEWS_PAGE_SIZE));
+  newsCurrentPage = Math.min(Math.max(1, newsCurrentPage), totalPages);
+  if (!pager) return;
+  pager.hidden = total <= NEWS_PAGE_SIZE;
+  pager.innerHTML = `
+    <span>แสดง ${(newsCurrentPage - 1) * NEWS_PAGE_SIZE + 1}–${Math.min(total, newsCurrentPage * NEWS_PAGE_SIZE)} จาก ${total} รายการ</span>
+    <nav aria-label="เปลี่ยนหน้าข่าวและประกาศ">
+      <button class="pattern-page-button" type="button" data-news-page="prev" aria-label="ก่อนหน้า" title="ก่อนหน้า" ${newsCurrentPage === 1 ? "disabled" : ""}><span aria-hidden="true">‹</span></button>
+      <span role="status" aria-live="polite">หน้า ${newsCurrentPage} / ${totalPages}</span>
+      <button class="pattern-page-button" type="button" data-news-page="next" aria-label="ถัดไป" title="ถัดไป" ${newsCurrentPage === totalPages ? "disabled" : ""}><span aria-hidden="true">›</span></button>
+    </nav>`;
+  pager.querySelectorAll("[data-news-page]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.newsPage;
+      newsCurrentPage += action === "next" ? 1 : -1;
+      renderNewsList();
+      newsListEl.querySelector(".news-card-grid")?.classList.add("news-page-enter");
+      const activeButton = pager.querySelector(`[data-news-page="${action}"]:not(:disabled)`)
+        || pager.querySelector("button:not(:disabled)");
+      activeButton?.focus({ preventScroll: true });
+      const header = document.querySelector(".news-results-header");
+      if (header) {
+        header.classList.remove("news-page-enter");
+        header.scrollIntoView({ block: "start", behavior: "instant" });
+        // Restart the heading animation on every page change, including rapid clicks.
+        void header.offsetWidth;
+        header.classList.add("news-page-enter");
+      }
+    });
+  });
 }
 
 function initNewsFilters() {
@@ -611,13 +653,13 @@ function updateNewsFilterSummary(visibleCount, filteredCount, totalCount) {
     return;
   }
 
-  if (filteredCount === totalCount && visibleCount === filteredCount) {
+  if (filteredCount === totalCount) {
     summaryEl.textContent = `แสดงข่าวทั้งหมด ${totalCount} รายการ`;
     return;
   }
 
   if (visibleCount < filteredCount) {
-    summaryEl.textContent = `แสดง ${visibleCount} จาก ${filteredCount} รายการ (${totalCount} ทั้งหมด)`;
+    summaryEl.textContent = `พบ ${filteredCount} จากข่าวทั้งหมด ${totalCount} รายการ`;
     return;
   }
 
@@ -765,6 +807,9 @@ function renderHomeNewsPreview() {
   if (!container) return;
   initHomeNewsPreviewViewportHandler();
 
+  const filterKey = JSON.stringify(newsFilterState);
+  if (filterKey !== newsPageFilterKey) newsCurrentPage = 1;
+  newsPageFilterKey = filterKey;
   const visibleNewsItems = getVisibleNewsItems();
 
   if (!visibleNewsItems.length) {

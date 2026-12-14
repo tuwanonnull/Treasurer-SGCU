@@ -173,7 +173,6 @@
   }
 
   .page-view[data-page="content-news-staff"] .content-news-table-wrapper,
-  .page-view[data-page="content-documents-staff"] .content-documents-table-wrapper,
   .page-view[data-page="staff-approval"] .org-structure-admin-table-wrapper {
     padding-right: 4px !important;
   }

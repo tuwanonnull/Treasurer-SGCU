@@ -29,6 +29,13 @@ function initContentManagementStaffPage() {
   const tableCaption = document.getElementById("contentNewsTableCaption");
   const messageEl = document.getElementById("contentNewsMessage");
   const formMessageEl = document.getElementById("contentNewsFormMessage");
+  const pagination = document.getElementById("contentNewsPagination");
+  const pageNavigation = document.getElementById("contentNewsPageNavigation");
+  const pageSummary = document.getElementById("contentNewsPageSummary");
+  const pageLabel = document.getElementById("contentNewsPageLabel");
+  const prevPageButton = document.getElementById("contentNewsPrevPageBtn");
+  const nextPageButton = document.getElementById("contentNewsNextPageBtn");
+  const NEWS_PAGE_SIZE = 10;
   if (!form || !tableBody || !tableCaption) return;
 
   pageEl.dataset.contentManagementReady = "true";
@@ -75,6 +82,7 @@ function initContentManagementStaffPage() {
 
   const state = {
     items: [],
+    page: 1,
     source: "sheets",
     listStatus: "",
     filters: {
@@ -278,6 +286,10 @@ function initContentManagementStaffPage() {
     const audiences = Array.from(new Set(state.items.map((item) => item.audience).filter(Boolean))).sort((a, b) => a.localeCompare(b, "th"));
     syncFilterSelectOptions(filters.category, categories, "ทุกหมวด");
     syncFilterSelectOptions(filters.audience, audiences, "ทุกฝ่าย");
+    const categoryOptions = document.getElementById("contentNewsCategoryOptions");
+    const audienceOptions = document.getElementById("contentNewsAudienceOptions");
+    if (categoryOptions) categoryOptions.innerHTML = categories.map((value) => `<option value="${esc(value)}"></option>`).join("");
+    if (audienceOptions) audienceOptions.innerHTML = audiences.map((value) => `<option value="${esc(value)}"></option>`).join("");
     state.filters.category = filters.category?.value || "all";
     state.filters.audience = filters.audience?.value || "all";
   };
@@ -555,7 +567,20 @@ function initContentManagementStaffPage() {
 
   const renderRows = () => {
     const visibleItems = getFilteredItems();
-    tableCaption.textContent = `แสดง ${visibleItems.length.toLocaleString("th-TH")} จาก ${state.items.length.toLocaleString("th-TH")} รายการ`;
+    const totalPages = Math.max(1, Math.ceil(visibleItems.length / NEWS_PAGE_SIZE));
+    state.page = Math.min(Math.max(1, state.page), totalPages);
+    const start = (state.page - 1) * NEWS_PAGE_SIZE;
+    const pageItems = visibleItems.slice(start, start + NEWS_PAGE_SIZE);
+    const summary = visibleItems.length
+      ? `แสดง ${start + 1}–${start + pageItems.length} จาก ${visibleItems.length.toLocaleString("th-TH")} รายการ`
+      : "แสดง 0 รายการ";
+    tableCaption.textContent = summary + (visibleItems.length !== state.items.length ? ` (ทั้งหมด ${state.items.length.toLocaleString("th-TH")} รายการ)` : "");
+    if (pagination) pagination.hidden = false;
+    if (pageNavigation) pageNavigation.hidden = totalPages <= 1;
+    if (pageSummary) pageSummary.textContent = `ทั้งหมด ${visibleItems.length.toLocaleString("th-TH")} รายการ`;
+    if (pageLabel) pageLabel.textContent = `หน้า ${state.page} / ${totalPages}`;
+    if (prevPageButton) prevPageButton.disabled = state.page <= 1;
+    if (nextPageButton) nextPageButton.disabled = state.page >= totalPages;
     if (!state.items.length) {
       tableBody.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState("ยังไม่มีข่าวในระบบ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "document")}</td></tr>`;
       return;
@@ -564,7 +589,7 @@ function initContentManagementStaffPage() {
       tableBody.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState("ไม่พบข่าวตามตัวกรอง", "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น", "search")}</td></tr>`;
       return;
     }
-    tableBody.innerHTML = visibleItems
+    tableBody.innerHTML = pageItems
       .map((item) => {
         const effectiveStatus = getEffectiveNewsStatus(item);
         return `
@@ -591,6 +616,7 @@ function initContentManagementStaffPage() {
       return;
     }
     state.isLoading = true;
+    if (pagination) pagination.hidden = true;
     state.listStatus = "";
     tableCaption.textContent = "กำลังโหลดข่าว...";
     tableBody.innerHTML = `<tr><td colspan="4">กำลังโหลดข่าว...</td></tr>`;
@@ -608,8 +634,8 @@ function initContentManagementStaffPage() {
       setMessage("");
     } catch (error) {
       console.error("โหลดข่าว Firestore ไม่สำเร็จ - app.content-management.js", error);
-      tableBody.innerHTML = `<tr><td colspan="4">ไม่สามารถโหลดข่าวจาก Firestore ได้</td></tr>`;
       tableCaption.textContent = "โหลดข่าวไม่สำเร็จ";
+      tableBody.innerHTML = `<tr><td colspan="4">ไม่สามารถโหลดข่าวจาก Firestore ได้</td></tr>`;
       setMessage("ไม่สามารถโหลดข่าวได้ ตรวจสิทธิ์ Staff และ Firestore Rules", "error");
     } finally {
       state.isLoading = false;
@@ -706,6 +732,16 @@ function initContentManagementStaffPage() {
     fillForm(item);
   });
   form.addEventListener("submit", saveNewsItem);
+  prevPageButton?.addEventListener("click", () => {
+    if (state.isLoading || prevPageButton.disabled) return;
+    state.page -= 1;
+    renderRows();
+  });
+  nextPageButton?.addEventListener("click", () => {
+    if (state.isLoading || nextPageButton.disabled) return;
+    state.page += 1;
+    renderRows();
+  });
   buttons.refresh?.addEventListener("click", () => void loadNewsItems());
   buttons.exportCsv?.addEventListener("click", exportNewsCsv);
   buttons.importCsv?.addEventListener("click", () => buttons.importFile?.click());
@@ -715,18 +751,22 @@ function initContentManagementStaffPage() {
   });
   filters.query?.addEventListener("input", () => {
     state.filters.query = filters.query.value.trim();
+    state.page = 1;
     renderRows();
   });
   filters.status?.addEventListener("change", () => {
     state.filters.status = filters.status.value || "all";
+    state.page = 1;
     renderRows();
   });
   filters.category?.addEventListener("change", () => {
     state.filters.category = filters.category.value || "all";
+    state.page = 1;
     renderRows();
   });
   filters.audience?.addEventListener("change", () => {
     state.filters.audience = filters.audience.value || "all";
+    state.page = 1;
     renderRows();
   });
   filters.reset?.addEventListener("click", () => {
@@ -740,6 +780,7 @@ function initContentManagementStaffPage() {
       category: "all",
       audience: "all"
     };
+    state.page = 1;
     renderRows();
   });
   buttons.createNew?.addEventListener("click", () => {
@@ -1149,14 +1190,16 @@ function initContentDocumentsStaffPage() {
     const reorderLabel = state.isReorderMode ? " · กำลังจัดลำดับ" : "";
     tableCaption.textContent = `แสดง ${visibleItems.length.toLocaleString("th-TH")} จาก ${state.items.length.toLocaleString("th-TH")} รายการ${reorderLabel}`;
     if (!state.items.length) {
-      tableBody.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState("ยังไม่มีเอกสารในระบบ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "document")}</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="5" class="list-empty-cell">${renderListEmptyState("ยังไม่มีเอกสารในระบบ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "document")}</td></tr>`;
       return;
     }
     if (!visibleItems.length) {
-      tableBody.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState("ไม่พบเอกสารตามตัวกรอง", "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น", "search")}</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="5" class="list-empty-cell">${renderListEmptyState("ไม่พบเอกสารตามตัวกรอง", "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น", "search")}</td></tr>`;
       return;
     }
     const renderDocumentRow = (item) => {
+        const status = item.status || "published";
+        const statusLabel = ({ published: "เผยแพร่แล้ว", draft: "ฉบับร่าง", archived: "เก็บถาวร" })[status] || status;
         const links = [
           buildLink(item.exUrl, "EX"),
           buildLink(item.pdfUrl, "PDF"),
@@ -1183,6 +1226,7 @@ function initContentDocumentsStaffPage() {
             <td>${esc(item.category || "-")}</td>
             <td>${esc(item.org || "-")}</td>
             <td><div class="content-documents-file-links">${links || "-"}</div></td>
+            <td class="content-documents-status-cell"><span class="content-admin-status is-${esc(status)}">${esc(statusLabel)}</span></td>
           </tr>
         `;
     };
@@ -1196,7 +1240,7 @@ function initContentDocumentsStaffPage() {
           const categoryRows = collapsed ? "" : categoryItems.map(renderDocumentRow).join("");
           return `
             <tr class="content-documents-category-row${collapsed ? " is-collapsed" : ""}" data-category="${esc(category)}" draggable="true">
-              <td colspan="4">
+              <td colspan="5">
                 <div class="content-documents-category-control">
                   <button class="content-documents-drag-handle" type="button" draggable="true" data-category-drag-handle data-category="${esc(category)}" aria-label="ลากเพื่อจัดลำดับหมวด">☰</button>
                   <div class="content-documents-category-main">
@@ -1332,7 +1376,7 @@ function initContentDocumentsStaffPage() {
     syncReorderUi();
     state.listStatus = "";
     tableCaption.textContent = "กำลังโหลดเอกสาร...";
-    tableBody.innerHTML = `<tr><td colspan="4">กำลังโหลดเอกสาร...</td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="5">กำลังโหลดเอกสาร...</td></tr>`;
     try {
       const firestoreItems = await loadDocumentsFromFirestore();
       if (Array.isArray(firestoreItems) && (firestoreItems.length || window.sgcuContentLayout?.grouped())) {
@@ -1351,7 +1395,7 @@ function initContentDocumentsStaffPage() {
     } catch (error) {
       console.error("โหลดเอกสารการเงินไม่สำเร็จ - app.content-management.js", error);
       tableCaption.textContent = "โหลดเอกสารไม่สำเร็จ";
-      tableBody.innerHTML = `<tr><td colspan="4">ไม่สามารถโหลดเอกสารจาก Firestore หรือ Google Sheet ได้</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="5">ไม่สามารถโหลดเอกสารจาก Firestore หรือ Google Sheet ได้</td></tr>`;
       setMessage(window.sgcuContentLayout?.grouped() ? "ตรวจการเชื่อมต่อและสิทธิ์จัดการเอกสาร" : "ตรวจลิงก์ Sheet และสิทธิ์การเผยแพร่ CSV", "error");
     }
   };

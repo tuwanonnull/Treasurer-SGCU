@@ -329,7 +329,7 @@
 
 .settings-check input {
   margin-top: 3px;
-  accent-color: #0f766e;
+  accent-color: var(--theme-pink-600);
 }
 
 .settings-check span {

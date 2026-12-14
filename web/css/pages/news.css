@@ -346,3 +346,17 @@ html[data-theme="dark"] #newsModal .news-text-empty { color: #94a3b8; }
   .home-news .home-news-grid, .home-news .home-news-skeleton { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .home-news .home-news-header { gap: 4px; margin-bottom: 12px; }
 }
+
+.page-news .news-pagination { margin-top: 20px; gap: 12px; color: var(--color-text-muted); }
+.page-news .news-results-header { scroll-margin-top: 110px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-news .news-page-enter {
+    animation: news-page-enter 240ms ease-out;
+  }
+}
+
+@keyframes news-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

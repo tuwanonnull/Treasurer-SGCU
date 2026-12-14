@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 
 const source = await fs.readFile(new URL('../../web/js/features/news/app.news.js', import.meta.url), 'utf8');
-function fixture({ items = [], offline = false, grouped = true } = {}) {
+function fixture({ items = [], offline = false, grouped = true, publishedItems = [] } = {}) {
   let reads = 0;
   let saved;
   const old = { title: 'Old news', id: 'old', status: 'published' };
@@ -13,7 +13,10 @@ function fixture({ items = [], offline = false, grouped = true } = {}) {
     window: {
       sgcuContentLayout: { grouped: () => grouped, cacheKey: key => key, collection: () => 'cache' },
       sgcuFirestore: {
-        db: {}, doc: () => ({}), getDoc: () => { throw Error('Must read server'); },
+        db: {}, doc: () => ({}), collection: () => ({}),
+        where: (...args) => args, query: (...args) => args,
+        getDocs: () => { throw Error('Must read server'); },
+        getDocsFromServer: async () => ({ forEach: callback => publishedItems.forEach(item => callback({ id: item.id, data: () => item })) }), getDoc: () => { throw Error('Must read server'); },
         getDocFromServer: async () => {
           reads++;
           if (offline) throw Error('Offline');
@@ -61,4 +64,13 @@ test('server failure preserves local news and marks it as cached', async () => {
   assert.equal(app.state().titles.join(), 'Old news');
   assert.equal(app.state().cached, true);
   assert.equal(app.saved, undefined);
+});
+
+test('a full preview cache loads published news beyond the first 30', async () => {
+  const items = Array.from({ length: 35 }, (_, i) => ({ id: `news-${i}`, title: `News ${i}`, status: 'published' }));
+  const app = fixture({ items: items.slice(0, 30), publishedItems: items });
+  await app.load();
+  assert.equal(app.state().titles.length, 35);
+  assert.equal(app.saved.items.length, 35);
+  assert.equal(app.state().cached, false);
 });
