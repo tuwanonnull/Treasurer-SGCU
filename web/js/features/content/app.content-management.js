@@ -624,6 +624,7 @@ function initContentManagementStaffPage() {
       setMessage("ระบบยังไม่พร้อมบันทึก Firestore", "error");
       return;
     }
+    let newsSaved = false;
     state.isSaving = true;
     setFormDisabled(true);
     try {
@@ -660,6 +661,7 @@ function initContentManagementStaffPage() {
           source: "web_app_staff"
         });
       }
+      newsSaved = true;
       clearNewsCache();
       await dismissEditor();
       resetForm();
@@ -668,7 +670,12 @@ function initContentManagementStaffPage() {
       setMessage("บันทึกข่าวแล้ว ล้าง cache ในเครื่องนี้ และอัปเดต public cache แล้ว", "success");
     } catch (error) {
       console.error("บันทึกข่าว Firestore ไม่สำเร็จ - app.content-management.js", error);
-      setMessage(error.message || "บันทึกข่าวไม่สำเร็จ", "error");
+      const permissionDenied = String(error?.code || "").endsWith("permission-denied");
+      setMessage(newsSaved
+        ? "บันทึกข่าวแล้ว แต่อัปเดตรายการหรือแคชข่าวไม่สำเร็จ ข่าวหน้าเว็บอาจยังไม่เปลี่ยน ไม่ต้องสร้างข่าวซ้ำ กรุณาแจ้งผู้ดูแลระบบ"
+        : permissionDenied
+          ? "ยังไม่ได้บันทึกข่าว เนื่องจากบัญชีนี้ไม่มีสิทธิ์บันทึกในขณะนี้ กรุณาแจ้งผู้ดูแลระบบ"
+          : error.message || "บันทึกข่าวไม่สำเร็จ", "error");
     } finally {
       state.isSaving = false;
       setFormDisabled(false);

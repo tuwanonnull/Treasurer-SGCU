@@ -1,6 +1,6 @@
 /* ข่าวและประกาศจากฝ่ายเหรัญญิก */
 
-const HOME_NEWS_PREVIEW_DESKTOP_LIMIT = 4;
+const HOME_NEWS_PREVIEW_DESKTOP_LIMIT = 3;
 const HOME_NEWS_PREVIEW_MOBILE_LIMIT = 2;
 const HOME_NEWS_PREVIEW_MOBILE_QUERY = "(max-width: 640px)";
 const NEWS_AUTO_POPUP_RECENT_DAYS = 7;
@@ -15,6 +15,7 @@ const newsFilterState = {
   sort: "latest"
 };
 let newsFilterInitialized = false;
+let newsUsingCachedData = false;
 const NEWS_CACHE_SOURCE_FIRESTORE = "firestore";
 const NEWS_CACHE_SOURCE_PUBLIC_CACHE = "publicCache";
 const NEWS_CACHE_SOURCE_SHEETS = "sheets";
@@ -196,16 +197,16 @@ async function loadNewsFromPublicCache() {
   const collectionName = window.sgcuContentLayout?.collection("publicCache") || appConfig.firestore?.collections?.publicCache || "publicCache";
   if (!store.db || !store.doc || !store.getDoc) return null;
 
-  const snap = await store.getDoc(store.doc(store.db, collectionName, "news"));
+  const snap = await (store.getDocFromServer || store.getDoc)(store.doc(store.db, collectionName, "news"));
   const data = snap?.exists?.() ? snap.data() || {} : {};
   if (!Array.isArray(data.items)) return null;
-  if (!data.items.length) return window.sgcuContentLayout?.grouped() ? [] : null;
+
 
   const items = data.items
     .map((item, index) => normalizeNewsPublicCacheItem(item, index))
     .filter(Boolean)
     .filter((item) => item.status === "published");
-  return items.length || window.sgcuContentLayout?.grouped() ? sortNewsItems(items) : null;
+  return sortNewsItems(items);
 }
 
 async function loadNewsFromFirestore() {
@@ -222,7 +223,7 @@ async function loadNewsFromFirestore() {
   if (store.where) constraints.push(store.where("status", "==", "published"));
   if (store.limit) constraints.push(store.limit(NEWS_PUBLIC_FIRESTORE_LIMIT));
   const listQuery = store.query && constraints.length ? store.query(collectionRef, ...constraints) : collectionRef;
-  const snapshot = await store.getDocs(listQuery);
+  const snapshot = await (store.getDocsFromServer || store.getDocs)(listQuery);
   const items = [];
   snapshot.forEach((docSnap) => {
     const item = normalizeNewsFirestoreItem(docSnap);
@@ -232,24 +233,15 @@ async function loadNewsFromFirestore() {
 }
 
 async function loadNewsFromSheet() {
+  const cacheKey = window.sgcuContentLayout?.cacheKey(CACHE_KEYS.NEWS) || CACHE_KEYS.NEWS;
+  const cached = getCache(cacheKey, NEWS_PUBLIC_CACHE_TTL_MS);
+  newsUsingCachedData = false;
   try {
     toggleNewsSkeleton(true);
 
-    const cached = getCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.NEWS) || CACHE_KEYS.NEWS, NEWS_PUBLIC_CACHE_TTL_MS);
-    if (
-      (cached?.source === NEWS_CACHE_SOURCE_FIRESTORE || cached?.source === NEWS_CACHE_SOURCE_PUBLIC_CACHE) &&
-      Array.isArray(cached.items) &&
-      cached.items.length
-    ) {
-      newsItems = cached.items;
-      clearLoadError("news");
-      renderNewsList();
-      return;
-    }
-
     try {
       const firestoreItems = (await loadNewsFromPublicCache()) || (await loadNewsFromFirestore());
-      if (Array.isArray(firestoreItems) && (firestoreItems.length || window.sgcuContentLayout?.grouped())) {
+      if (Array.isArray(firestoreItems)) {
         newsItems = firestoreItems;
         setCache(window.sgcuContentLayout?.cacheKey(CACHE_KEYS.NEWS) || CACHE_KEYS.NEWS, {
           source: NEWS_CACHE_SOURCE_PUBLIC_CACHE,
@@ -264,26 +256,7 @@ async function loadNewsFromSheet() {
       console.warn("โหลดข่าวจาก Firestore ไม่สำเร็จ ใช้ Google Sheets fallback - app.news.js", firestoreErr);
     }
 
-    if (cached?.source === NEWS_CACHE_SOURCE_SHEETS && Array.isArray(cached.items) && cached.items.length) {
-      newsItems = cached.items;
-      clearLoadError("news");
-      renderNewsList();
-      return;
-    }
-
-    if (cached && Array.isArray(cached) && cached.length) {
-      newsItems = cached;
-      clearLoadError("news");
-      renderNewsList();
-      return;
-    }
-
-    if (!NEWS_SHEET_CSV) {
-      newsItems = [];
-      clearLoadError("news");
-      renderNewsList();
-      return;
-    }
+    if (!NEWS_SHEET_CSV) throw new Error("ไม่มีแหล่งข้อมูลข่าวที่พร้อมใช้งาน");
 
     await window.sgcuVendorLoader?.ensurePapa?.();
     const csvText = await fetchTextWithProgress(NEWS_SHEET_CSV, (ratio) => {
@@ -300,7 +273,12 @@ async function loadNewsFromSheet() {
     const rows = parsed.data || [];
     newsItems = [];
 
-    if (rows.length < 2) return;
+    if (rows.length < 2) {
+      setCache(cacheKey, { source: NEWS_CACHE_SOURCE_SHEETS, items: [] });
+      clearLoadError("news");
+      renderNewsList();
+      return;
+    }
 
     // ข้าม header แถวแรก
     for (let i = 1; i < rows.length; i++) {
@@ -344,6 +322,14 @@ async function loadNewsFromSheet() {
     renderNewsList();
   } catch (err) {
     console.error("โหลดข่าว/ประกาศจากชีตไม่ได้  NEWS  app.js:4229 - app.news.js:109", err);
+    const fallbackItems = Array.isArray(cached?.items) ? cached.items : Array.isArray(cached) ? cached : null;
+    if (fallbackItems) {
+      newsItems = fallbackItems;
+      newsUsingCachedData = true;
+      recordLoadError("news", "อัปเดตข่าวไม่สำเร็จ กำลังแสดงข้อมูลที่เก็บไว้", { showRetry: true });
+      renderNewsList();
+      return;
+    }
     recordLoadError("news", "โหลดข่าว/ประกาศไม่สำเร็จ", { showRetry: true });
     newsItems = [];
     setInlineError(newsListEl, "ไม่สามารถโหลดข่าว/ประกาศได้ในขณะนี้", {
@@ -360,6 +346,46 @@ async function loadNewsFromSheet() {
       markLoaderStep("news");
     }
   }
+}
+
+function renderNewsCard(item) {
+  const date = parseNewsDate(item.date);
+  const dateText = date ? date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" }) : item.date || "-";
+  const pinned = item.pinned
+    ? `<span class="news-pin-indicator" role="img" aria-label="ปักหมุด" title="ข่าวปักหมุด"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(35 12 12)"><path d="M8 3h8l-1 2v5l3 3v2H6v-2l3-3V5z"/><path d="M12 15v6"/></g></svg></span>`
+    : "";
+  const category = item.category
+    ? `<span class="news-tag">${escapeNewsHtml(item.category)}</span>`
+    : "";
+  const audience = item.audience
+    ? `<span class="news-tag">${escapeNewsHtml(item.audience)}</span>`
+    : "";
+
+  return `
+    <article class="news-card" data-news-id="${escapeNewsHtml(item.id)}">
+      <div class="news-card-eyebrow">
+        <span class="news-card-date">${escapeNewsHtml(dateText)}</span>
+        ${pinned}
+      </div>
+      <header class="news-card-header">
+        <h3 class="news-card-title">${escapeNewsHtml(item.title)}</h3>
+        <div class="news-card-meta">
+          ${item.year ? `<span>ปีการศึกษา ${escapeNewsHtml(item.year)}</span>` : ""}
+          ${category}
+          ${audience}
+        </div>
+      </header>
+      ${
+        item.summary
+          ? `<p class="news-card-summary">${escapeNewsHtml(item.summary)}</p>`
+          : ""
+      }
+      <footer class="news-card-footer">
+        ${item.previewUrl ? '<span class="news-attachment">มีเอกสารแนบ</span>' : ""}
+        <button class="news-card-btn" type="button" aria-label="ดูรายละเอียด ${escapeNewsHtml(item.title)}">อ่านประกาศ <span aria-hidden="true">→</span></button>
+      </footer>
+    </article>
+  `;
 }
 
 function renderNewsList() {
@@ -388,45 +414,11 @@ function renderNewsList() {
     return;
   }
 
-  const html = filteredItems
-    .map((item) => {
-      const dateText = item.date || "-";
-      const pinned = item.pinned
-        ? `<span class="news-pill news-pill-pinned">PIN</span>`
-        : "";
-      const category = item.category
-        ? `<span class="news-tag">${item.category}</span>`
-        : "";
-      const audience = item.audience
-        ? `<span class="news-tag">${item.audience}</span>`
-        : "";
 
-      return `
-        <article class="news-card" data-news-id="${item.id}">
-          <header class="news-card-header">
-            <div class="news-card-title-row">
-              ${pinned}
-              <div class="news-card-title">${item.title}</div>
-            </div>
-            <div class="news-card-meta">
-              <span>${dateText}</span>
-              ${item.year ? `<span>ปีการศึกษา ${item.year}</span>` : ""}
-              ${category}
-              ${audience}
-            </div>
-          </header>
-          ${
-            item.summary
-              ? `<p class="news-card-summary">${item.summary}</p>`
-              : ""
-          }
-          <button class="news-card-btn" type="button">ดูรายละเอียด</button>
-        </article>
-      `;
-    })
-    .join("");
 
-  newsListEl.innerHTML = html;
+  const pinnedItems = filteredItems.filter((item) => item.pinned);
+  const otherItems = filteredItems.filter((item) => !item.pinned);
+  newsListEl.innerHTML = `<div class="news-card-grid">${[...pinnedItems, ...otherItems].map(renderNewsCard).join("")}</div>`;
 
   newsListEl.querySelectorAll("[data-news-id]").forEach((card) => {
     const id = card.getAttribute("data-news-id");
@@ -445,9 +437,17 @@ function initNewsFilters() {
   const categoryFilter = document.getElementById("newsCategoryFilter");
   const audienceFilter = document.getElementById("newsAudienceFilter");
   const sortSelect = document.getElementById("newsSortSelect");
-  const resetButton = document.getElementById("newsFilterReset");
+  const resetButton = document.getElementById("newsSearchClear");
 
   if (!searchInput || !yearFilter || !categoryFilter || !audienceFilter || !sortSelect || !resetButton) return;
+
+  const filterToggle = document.getElementById("newsFilterToggle");
+  filterToggle?.addEventListener("click", () => {
+    const expanded = filterToggle.getAttribute("aria-expanded") !== "true";
+    filterToggle.setAttribute("aria-expanded", String(expanded));
+    document.getElementById("newsAdvancedFilters")?.classList.toggle("is-expanded", expanded);
+  });
+
 
   searchInput.addEventListener("input", () => {
     newsFilterState.query = searchInput.value.trim();
@@ -481,6 +481,7 @@ function initNewsFilters() {
     audienceFilter.value = "all";
     sortSelect.value = "latest";
     renderNewsList();
+    searchInput.focus();
   });
   newsFilterInitialized = true;
 }
@@ -490,6 +491,9 @@ function syncNewsFilterOptions() {
   syncNewsFilterSelect("newsCategoryFilter", getUniqueNewsValues("category"), "ทั้งหมด");
   syncNewsFilterSelect("newsAudienceFilter", getUniqueNewsValues("audience"), "ทั้งหมด");
 
+  const activeCount = [newsFilterState.year, newsFilterState.category, newsFilterState.audience].filter((value) => value !== "all").length + (newsFilterState.sort !== "latest" ? 1 : 0);
+  const toggle = document.getElementById("newsFilterToggle");
+  if (toggle) toggle.textContent = activeCount ? `ตัวกรอง (${activeCount})` : "ตัวกรอง";
   const searchInput = document.getElementById("newsSearchInput");
   const sortSelect = document.getElementById("newsSortSelect");
   if (searchInput && searchInput.value !== newsFilterState.query) {
@@ -597,6 +601,11 @@ function updateNewsFilterSummary(visibleCount, filteredCount, totalCount) {
   const summaryEl = document.getElementById("newsFilterSummary");
   if (!summaryEl) return;
 
+  if (newsUsingCachedData) {
+    summaryEl.textContent = `อัปเดตข่าวไม่สำเร็จ · แสดงข้อมูลที่เก็บไว้ ${visibleCount} รายการ กรุณาลองโหลดใหม่`;
+    return;
+  }
+
   if (!totalCount) {
     summaryEl.textContent = "ยังไม่มีข่าวให้แสดง";
     return;
@@ -650,9 +659,24 @@ function openNewsModal(newsId) {
     `
     : "";
 
+  newsModalEl.classList.toggle("news-text-only", !previewUrl);
+  const newsDate = parseNewsDate(item.date);
+  const dateLabel = newsDate
+    ? newsDate.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    : item.date || "";
+  const subtitleEl = newsModalEl.querySelector("#newsModalSubtitle");
+  if (subtitleEl) {
+    subtitleEl.textContent = [dateLabel, item.year ? `ปีการศึกษา ${item.year}` : "", item.category, item.audience]
+      .filter(Boolean).join(" · ");
+    subtitleEl.hidden = !subtitleEl.textContent;
+  }
+  const summaryHtml = previewUrl
+    ? (item.summary ? `<div class="news-preview-summary"><p class="news-card-summary">${escapeNewsHtml(item.summary)}</p></div>` : "")
+    : `<p class="news-text-content${item.summary ? "" : " news-text-empty"}">${escapeNewsHtml(item.summary || "ไม่มีรายละเอียดเพิ่มเติมสำหรับประกาศนี้")}</p>`;
+
   newsModalBodyEl.classList.toggle("has-document-preview", Boolean(previewUrl));
   newsModalBodyEl.innerHTML = `
-    ${item.summary ? `<div class="news-preview-summary"><p class="news-card-summary">${item.summary}</p></div>` : ""}
+    ${summaryHtml}
     ${previewHtml}
     ${downloadHtml}
   `;
@@ -730,6 +754,12 @@ function closeNewsModal() {
   closeDialog(newsModalEl);
 }
 
+function getHomeNewsItems(items, limit) {
+  const latest = [...items].sort((a, b) => compareNewsItems(a, b, "latest"));
+  const pinned = latest.find((item) => item.pinned);
+  return [...(pinned ? [pinned] : []), ...latest.filter((item) => !item.pinned)].slice(0, limit);
+}
+
 function renderHomeNewsPreview() {
   const container = document.getElementById("homeNewsPreview");
   if (!container) return;
@@ -742,60 +772,10 @@ function renderHomeNewsPreview() {
     return;
   }
 
-  const topNews = visibleNewsItems.slice(0, getHomeNewsPreviewLimit());
-  const cardsHtml = topNews
-    .map((item) => {
-      const pinnedTag = item.pinned ? `<div class="home-news-tag">PIN</div>` : "";
-      const dateText = item.date ? `<div class="home-news-date">${item.date}</div>` : "";
-      const summary = item.summary ? `<p>${item.summary}</p>` : "";
-
-      return `
-        <article class="home-news-card" data-news-id="${item.id}">
-          ${pinnedTag}
-          ${dateText}
-          <h3>${item.title}</h3>
-          ${summary}
-          <button class="home-news-link" type="button" data-news-id="${item.id}">
-            ดูรายละเอียด →
-          </button>
-        </article>
-      `;
-    })
-    .join("");
-
-  const seeAllCard = `
-    <article class="home-news-card home-news-more" data-goto-page="news">
-      <div class="home-news-tag news-info">News</div>
-      <h3>ดูข่าวทั้งหมด</h3>
-      <p>เปิดหน้ารวมข่าวและประกาศทั้งหมด</p>
-      <button class="home-news-link" type="button" data-goto-page="news">
-        เปิดหน้า News →
-      </button>
-    </article>
-  `;
-
-  container.innerHTML = cardsHtml + seeAllCard;
-
-  container.querySelectorAll("[data-news-id]").forEach((el) => {
-    el.addEventListener("click", (e) => {
-      e.preventDefault();
-      const id = el.getAttribute("data-news-id");
-      if (id) openNewsModal(id);
-    });
-  });
-
-  container.querySelectorAll("[data-goto-page]").forEach((el) => {
-    el.addEventListener("click", (e) => {
-      e.preventDefault();
-      const page = el.dataset.gotoPage;
-      if (!page) return;
-      const targetHash = `#${page}`;
-      if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
-      } else {
-        window.dispatchEvent(new HashChangeEvent("hashchange"));
-      }
-    });
+  const topNews = getHomeNewsItems(visibleNewsItems, getHomeNewsPreviewLimit());
+  container.innerHTML = topNews.map(renderNewsCard).join("");
+  container.querySelectorAll("[data-news-id]").forEach((card) => {
+    card.addEventListener("click", () => openNewsModal(card.getAttribute("data-news-id")));
   });
 }
 

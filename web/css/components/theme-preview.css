@@ -236,7 +236,7 @@
   html[data-theme="dark"] body :is(.btn-secondary, .btn-ghost, .csv-export-btn, .search-clear, .modal-close,
     .person-modal-close, .tab-btn, .scope-pill, .staff-mode-btn,
     .meeting-calendar-nav-btn, .meeting-calendar-today-btn, .meeting-calendar-date-jump,
-    .project-refresh-data-btn, .news-card-btn, .borrow-asset-add, .borrow-asset-remove) {
+    .project-refresh-data-btn, .borrow-asset-add, .borrow-asset-remove) {
     background: var(--preview-raised); color: var(--preview-text); border-color: var(--preview-border);
   }
   html[data-theme="dark"] body :is(.tabs, .staff-mode-toggle, .login-hero-chip, .login-hero-icon,
@@ -246,8 +246,24 @@
   }
   html[data-theme="dark"] body :is(.tab-btn.is-active, .tab-btn.active, .scope-pill-active,
     .staff-mode-btn.is-active, .borrow-mode-option.is-active, .borrow-project-choice.is-selected,
-    .btn-secondary:hover:not(:disabled), .btn-ghost:hover:not(:disabled), .news-card-btn:hover) {
+    .btn-secondary:hover:not(:disabled), .btn-ghost:hover:not(:disabled)) {
     background: #382630; color: var(--preview-accent); border-color: #895269;
+  }
+  html[data-theme="dark"] body :is(.page-news, .home-news) .news-card-btn {
+    background: transparent;
+    color: var(--preview-accent);
+    border: 0;
+    box-shadow: none;
+  }
+  html[data-theme="dark"] body :is(.page-news, .home-news) .news-card-btn:hover {
+    background: transparent;
+    color: var(--preview-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  html[data-theme="dark"] body :is(.page-news, .home-news) .news-card-btn:focus-visible {
+    outline: 2px solid var(--preview-accent);
+    outline-offset: 3px;
   }
   html[data-theme="dark"] body :is(.about-org-link, .login-consent-link, .person-modal-contact-value a,
     .download-card a, .staff-breadcrumb [aria-current="page"]) {

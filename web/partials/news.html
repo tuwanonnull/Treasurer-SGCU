@@ -9,33 +9,6 @@
           </div>
 
           <div class="filter-bar news-filter-bar" aria-label="ตัวกรองข่าวและประกาศ">
-            <div class="filter-group filter-year">
-              <label for="newsYearFilter">ปีการศึกษา</label>
-              <select id="newsYearFilter">
-                <option value="all">ทั้งหมด</option>
-              </select>
-            </div>
-            <div class="filter-group filter-orgtype">
-              <label for="newsCategoryFilter">หมวดข่าว</label>
-              <select id="newsCategoryFilter">
-                <option value="all">ทั้งหมด</option>
-              </select>
-            </div>
-            <div class="filter-group filter-org">
-              <label for="newsAudienceFilter">ประกาศจากฝ่าย</label>
-              <select id="newsAudienceFilter">
-                <option value="all">ทั้งหมด</option>
-              </select>
-            </div>
-            <div class="filter-group filter-sort">
-              <label for="newsSortSelect">เรียงตาม</label>
-              <select id="newsSortSelect">
-                <option value="latest">ล่าสุดก่อน</option>
-                <option value="oldest">เก่าสุดก่อน</option>
-                <option value="pinned">ปักหมุดก่อน</option>
-                <option value="title">ชื่อข่าว A-Z</option>
-              </select>
-            </div>
             <div class="filter-group filter-search">
               <label for="newsSearchInput">ค้นหาข่าวหรือประกาศ</label>
               <div class="search-box">
@@ -45,19 +18,46 @@
                   placeholder="พิมพ์คำค้น เช่น แนวปฏิบัติ หรือ ดาวน์โหลด"
                   autocomplete="off"
                 />
-                <button id="newsFilterReset" class="search-clear" type="button" aria-label="ล้างตัวกรองข่าว">
+                <button id="newsSearchClear" class="search-clear" type="button" aria-label="ล้างคำค้นและตัวกรองทั้งหมด" title="ล้างคำค้นและตัวกรองทั้งหมด">
                   ✕
                 </button>
               </div>
             </div>
+            <button id="newsFilterToggle" class="btn-secondary news-filter-toggle" type="button" aria-expanded="false" aria-controls="newsAdvancedFilters">ตัวกรอง</button>
+            <div id="newsAdvancedFilters" class="news-advanced-filters">
+              <div class="filter-group filter-year">
+                <label for="newsYearFilter">ปีการศึกษา</label>
+                <select id="newsYearFilter">
+                  <option value="all">ทั้งหมด</option>
+                </select>
+              </div>
+              <div class="filter-group filter-orgtype">
+                <label for="newsCategoryFilter">หมวดข่าว</label>
+                <select id="newsCategoryFilter">
+                  <option value="all">ทั้งหมด</option>
+                </select>
+              </div>
+              <div class="filter-group filter-org">
+                <label for="newsAudienceFilter">ประกาศจากฝ่าย</label>
+                <select id="newsAudienceFilter">
+                  <option value="all">ทั้งหมด</option>
+                </select>
+              </div>
+              <div class="filter-group filter-sort">
+                <label for="newsSortSelect">เรียงตาม</label>
+                <select id="newsSortSelect">
+                  <option value="latest">ล่าสุดก่อน</option>
+                  <option value="oldest">เก่าสุดก่อน</option>
+                  <option value="title">ชื่อข่าว A-Z</option>
+                </select>
+              </div>
+            </div>
           </div>
 
-          <section class="panel">
-            <header class="panel-header">
-              <div>
-                <h3 class="panel-title">รายการข่าวและประกาศ</h3>
-                <div id="newsFilterSummary" class="panel-caption">กำลังโหลดข่าว...</div>
-              </div>
+          <section class="panel news-results-panel">
+            <header class="panel-header news-results-header">
+              <h2 class="panel-title">รายการข่าวและประกาศ</h2>
+              <div id="newsFilterSummary" class="panel-caption" role="status">กำลังโหลดข่าว...</div>
             </header>
 
             <div id="newsListSkeleton" class="news-list-skeleton" aria-hidden="true">

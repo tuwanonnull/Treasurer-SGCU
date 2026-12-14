@@ -1,0 +1,15 @@
+{
+  "firestore": {
+    "rules": ".local/cutover-rehearsal/firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 18597
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}
