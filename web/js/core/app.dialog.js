@@ -127,7 +127,7 @@ const SGCU_DIALOG = (() => {
   }
 
   // Native top-layer dialog keeps a confirmation above an existing editor.
-  function confirmDeletion({ title = "ยืนยันการลบรายการ", message, confirmLabel = "ลบรายการ" } = {}) {
+  function confirmDeletion({ title = "ยืนยันการลบรายการ", message, confirmLabel = "ลบรายการ", cancelLabel = "ยกเลิก" } = {}) {
     if (deleteConfirmationOpen) return Promise.resolve(false);
     deleteConfirmationOpen = true;
     const previousFocus = document.activeElement;
@@ -148,6 +148,7 @@ const SGCU_DIALOG = (() => {
     dialog.querySelector(".modal-title").textContent = title;
     dialog.querySelector(".delete-confirm-warning").textContent = message || "ต้องการลบรายการนี้ใช่หรือไม่";
     dialog.querySelector("[data-confirm]").textContent = confirmLabel;
+    dialog.querySelector("[autofocus]").textContent = cancelLabel;
     document.body.appendChild(dialog);
     return new Promise(resolve => {
       const finish = () => {
@@ -192,6 +193,12 @@ const SGCU_DIALOG = (() => {
 
   return {
     confirmDeletion,
+    confirmDiscardChanges: () => confirmDeletion({
+      title: "มีข้อมูลที่ยังไม่ได้บันทึก",
+      message: "หากออกจากหน้าต่างนี้ การแก้ไขที่ยังไม่ได้บันทึกจะหายไป",
+      confirmLabel: "ออกโดยไม่บันทึก",
+      cancelLabel: "แก้ไขต่อ"
+    }),
     closeDialog,
     getActiveDialog,
     openDialog,

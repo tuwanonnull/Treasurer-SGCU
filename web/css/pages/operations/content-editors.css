@@ -45,6 +45,8 @@
   width: 100%;
   table-layout: fixed;
   min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 .content-documents-page .content-documents-table th:first-child { width: 36%; }
 .content-documents-page .content-documents-table th:nth-child(2) { width: 16%; }
@@ -328,7 +330,50 @@ body.has-content-documents-modal, body.has-content-news-modal { overflow: hidden
   align-items: center;
   margin-left: auto;
 }
-.content-news-page .content-news-table { width: 100%; min-width: 720px; table-layout: fixed; }
+/* Separate borders keep the sticky header flush with the frame while scrolling. */
+.content-news-page .content-news-table { width: 100%; min-width: 720px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+/* Stick the entire header as one surface and overlap the frame by one pixel
+   so fractional scroll/zoom rounding cannot expose rows along its top edge. */
+.content-news-page .content-news-table thead,
+.content-documents-page .content-documents-table thead {
+  position: sticky;
+  top: -1px;
+  z-index: 10;
+}
+.content-news-page .content-news-table thead th,
+.content-documents-page .content-documents-table thead th {
+  position: static;
+  border-top: 0;
+  box-shadow: none;
+}
+:is(.content-news-page, .content-documents-page) .content-admin-message:empty { display: none; }
+:is(.content-news-page, .content-documents-page) .content-admin-message:not(:empty) {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+#contentNewsMessage[data-state="success"]:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 500;
+}
+#contentNewsMessage[data-state="success"]:not(:empty)::before {
+  content: "";
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M8 12l3 3 5-6'/%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .content-news-page .content-news-table th:first-child { width: 50%; }
 .content-news-page .content-news-table th:nth-child(2) { width: 18%; }
 .content-news-page .content-news-table th:nth-child(3) { width: 16%; }

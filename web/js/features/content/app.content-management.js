@@ -1,4 +1,21 @@
 /* Staff content management: Firestore-backed news editor */
+function bindContentEditorBackdrop(editor, closeEditor) {
+  if (!editor) return;
+  let startedOutside = false;
+  const isOutside = (event) => {
+    const rect = editor.getBoundingClientRect();
+    return event.target === editor && (event.clientX < rect.left || event.clientX > rect.right
+      || event.clientY < rect.top || event.clientY > rect.bottom);
+  };
+  editor.addEventListener("pointerdown", (event) => { startedOutside = isOutside(event); });
+  editor.addEventListener("pointercancel", () => { startedOutside = false; });
+  editor.addEventListener("click", (event) => {
+    const shouldClose = startedOutside && isOutside(event);
+    startedOutside = false;
+    if (shouldClose) void closeEditor();
+  });
+}
+
 function initContentManagementStaffPage() {
   const activePage = document.querySelector(".page-view.active")?.dataset?.page || "";
   const hashPage = (window.location.hash || "").replace("#", "");
@@ -357,11 +374,18 @@ function initContentManagementStaffPage() {
     }).finally(() => { editorClosePromise = null; });
     return editorClosePromise;
   };
-  const closeEditor = () => {
-    if (fields.title.disabled || editorClosePromise) return;
-    if (readEditorSnapshot() !== editorSnapshot && !window.confirm("มีข้อมูลที่ยังไม่ได้บันทึก ต้องการปิดฟอร์มหรือไม่?")) return;
-    void dismissEditor();
+  let confirmingClose = false;
+  const closeEditor = async () => {
+    if (!editor?.open || fields.title.disabled || editorClosePromise || confirmingClose) return;
+    confirmingClose = true;
+    try {
+      if (readEditorSnapshot() !== editorSnapshot && !await SGCU_DIALOG.confirmDiscardChanges()) return;
+      await dismissEditor();
+    } finally {
+      confirmingClose = false;
+    }
   };
+  bindContentEditorBackdrop(editor, closeEditor);
   editor?.addEventListener("cancel", (event) => {
     event.preventDefault();
     closeEditor();
@@ -702,7 +726,7 @@ function initContentManagementStaffPage() {
       resetForm();
       await loadNewsItems();
       await syncPublicNewsCache();
-      setMessage("บันทึกข่าวแล้ว ล้าง cache ในเครื่องนี้ และอัปเดต public cache แล้ว", "success");
+      setMessage("บันทึกข่าวสารเรียบร้อยแล้ว", "success");
     } catch (error) {
       console.error("บันทึกข่าว Firestore ไม่สำเร็จ - app.content-management.js", error);
       const permissionDenied = String(error?.code || "").endsWith("permission-denied");
@@ -1072,11 +1096,18 @@ function initContentDocumentsStaffPage() {
     }).finally(() => { editorClosePromise = null; });
     return editorClosePromise;
   };
-  const closeEditor = () => {
-    if (fields.name.disabled || editorClosePromise) return;
-    if (readEditorSnapshot() !== editorSnapshot && !window.confirm("มีข้อมูลที่ยังไม่ได้บันทึก ต้องการปิดฟอร์มหรือไม่?")) return;
-    void dismissEditor();
+  let confirmingClose = false;
+  const closeEditor = async () => {
+    if (!editor?.open || fields.name.disabled || editorClosePromise || confirmingClose) return;
+    confirmingClose = true;
+    try {
+      if (readEditorSnapshot() !== editorSnapshot && !await SGCU_DIALOG.confirmDiscardChanges()) return;
+      await dismissEditor();
+    } finally {
+      confirmingClose = false;
+    }
   };
+  bindContentEditorBackdrop(editor, closeEditor);
   editor?.addEventListener("cancel", (event) => {
     event.preventDefault();
     closeEditor();
@@ -1570,7 +1601,7 @@ function initContentDocumentsStaffPage() {
       resetForm();
       await loadDocuments();
       await syncPublicDownloadsCache();
-      setMessage("บันทึกเอกสารแล้ว ล้าง cache ในเครื่องนี้ และอัปเดต public cache แล้ว", "success");
+      setMessage("บันทึกเอกสารเรียบร้อยแล้ว", "success");
     } catch (error) {
       console.error("บันทึกเอกสารการเงิน Firestore ไม่สำเร็จ - app.content-management.js", error);
       setMessage(error.message || "บันทึกเอกสารไม่สำเร็จ", "error");

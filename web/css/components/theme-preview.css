@@ -1440,3 +1440,16 @@
   html[data-theme="dark"] #systemVisitorPanel #visitorMetric { background: #666; }
   html[data-theme="dark"] #systemVisitorPanel #visitorMetric:checked { background: #db2777; }
 }
+
+/* Content management feedback and sticky table dividers. */
+@media screen {
+  html[data-theme="dark"] body :is(.content-news-table, .content-documents-table) thead th {
+    border-bottom-color: var(--preview-border);
+    box-shadow: none;
+  }
+  html[data-theme="dark"] body #contentNewsMessage[data-state="success"]:not(:empty) {
+    background: #17352d;
+    border-color: #2c5b49;
+    color: #a7f3d0;
+  }
+}
