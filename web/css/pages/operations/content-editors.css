@@ -1,4 +1,16 @@
 /* Finance document list and editor. */
+.content-list-skeleton-row { pointer-events: none; }
+.content-list-skeleton-row .skeleton-line { display: block; width: 80%; height: 14px; margin: 6px 0; }
+.content-list-skeleton-row .skeleton-line.short { width: 55%; height: 11px; }
+:is(.content-news-page, .content-documents-page) .content-list-skeleton-row td { vertical-align: top; }
+@media (max-width: 640px) {
+  :is(.content-news-page, .content-documents-page) .content-list-skeleton-row td::before { content: none; }
+  :is(.content-news-page, .content-documents-page) .content-list-skeleton-row td { grid-template-columns: minmax(0, 1fr); }
+  .content-list-skeleton-row .skeleton-line { width: 65%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .content-list-skeleton-row .skeleton-line { animation: none; }
+}
 .content-documents-list-panel > .panel-header {
   display: flex;
   align-items: center;

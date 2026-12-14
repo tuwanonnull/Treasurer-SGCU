@@ -1092,7 +1092,7 @@
     line-height: 1;
   }
 
-  .mobile-dashboard-action-icon svg {
+  :is(.mobile-project-action-icon, .mobile-dashboard-action-icon, .mobile-meeting-action-icon, .mobile-budget-action-icon, .mobile-borrow-action-icon) svg {
     display: block;
     width: 17px;
     height: 17px;
@@ -1100,6 +1100,7 @@
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .mobile-project-action:hover,

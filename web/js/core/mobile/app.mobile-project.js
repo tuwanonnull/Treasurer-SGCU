@@ -54,7 +54,7 @@ function initProjectMobileActionBar() {
     const iconEl = btn.querySelector(".mobile-project-action-icon");
     const labelEl = btn.querySelector("span:last-child");
     btn.dataset.projectMobileEffectiveAction = action;
-    if (iconEl) iconEl.textContent = icon;
+    if (iconEl) iconEl.innerHTML = icon;
     if (labelEl) labelEl.textContent = label;
     btn.setAttribute("aria-label", ariaLabel);
   };
@@ -218,11 +218,11 @@ function initProjectMobileActionBar() {
     if (activeView === "calendar") {
       if (calendarExtraAction) calendarExtraAction.hidden = false;
       if (exportAction) exportAction.hidden = false;
-      setMobileActionButton(filtersAction, "status", "▦", "สรุป", "กลับไปหน้าสรุปสถานะโครงการ");
-      setMobileActionButton(statusAction, "calendar-prev", "‹", "ก่อนหน้า", "เดือนก่อนหน้า");
-      setMobileActionButton(calendarAction, "calendar-today", "◎", "วันนี้", "กลับไปเดือนปัจจุบัน");
-      setMobileActionButton(exportAction, "calendar-next", "›", "ถัดไป", "เดือนถัดไป");
-      setMobileActionButton(calendarExtraAction, "filters", "⌕", "ตัวกรอง", "เปิดตัวกรองปฏิทิน");
+      setMobileActionButton(filtersAction, "status", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>', "สรุป", "กลับไปหน้าสรุปสถานะโครงการ");
+      setMobileActionButton(statusAction, "calendar-prev", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m15 5-7 7 7 7"/></svg>', "ก่อนหน้า", "เดือนก่อนหน้า");
+      setMobileActionButton(calendarAction, "calendar-today", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>', "วันนี้", "กลับไปเดือนปัจจุบัน");
+      setMobileActionButton(exportAction, "calendar-next", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 5 7 7-7 7"/></svg>', "ถัดไป", "เดือนถัดไป");
+      setMobileActionButton(calendarExtraAction, "filters", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>', "ตัวกรอง", "เปิดตัวกรองปฏิทิน");
       actionBtns.forEach((btn) => {
         btn.classList.remove("is-active");
         btn.disabled = false;
@@ -231,9 +231,9 @@ function initProjectMobileActionBar() {
     } else {
       if (calendarExtraAction) calendarExtraAction.hidden = true;
       if (exportAction) exportAction.hidden = true;
-      setMobileActionButton(filtersAction, "calendar", "◷", "ปฏิทิน", "แสดงปฏิทินโครงการ");
-      setMobileActionButton(statusAction, "export", "↓", "Export CSV", "ส่งออกข้อมูลโครงการเป็น CSV");
-      setMobileActionButton(calendarAction, "filters", "⌕", "ตัวกรอง", "เปิดตัวกรอง");
+      setMobileActionButton(filtersAction, "calendar", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>', "ปฏิทิน", "แสดงปฏิทินโครงการ");
+      setMobileActionButton(statusAction, "export", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>', "Export CSV", "ส่งออกข้อมูลโครงการเป็น CSV");
+      setMobileActionButton(calendarAction, "filters", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>', "ตัวกรอง", "เปิดตัวกรอง");
       actionBtns.forEach((btn) => {
         const action = btn.dataset.projectMobileEffectiveAction;
         btn.classList.toggle("is-active", action === activeView);

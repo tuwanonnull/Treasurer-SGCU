@@ -26,6 +26,7 @@ function initContentManagementStaffPage() {
 
   const form = document.getElementById("contentNewsForm");
   const tableBody = document.getElementById("contentNewsTableBody");
+  const listSkeletonHtml = tableBody?.innerHTML || "";
   const tableCaption = document.getElementById("contentNewsTableCaption");
   const messageEl = document.getElementById("contentNewsMessage");
   const formMessageEl = document.getElementById("contentNewsFormMessage");
@@ -566,6 +567,7 @@ function initContentManagementStaffPage() {
   };
 
   const renderRows = () => {
+    if (state.isLoading) return;
     const visibleItems = getFilteredItems();
     const totalPages = Math.max(1, Math.ceil(visibleItems.length / NEWS_PAGE_SIZE));
     state.page = Math.min(Math.max(1, state.page), totalPages);
@@ -610,8 +612,12 @@ function initContentManagementStaffPage() {
   };
 
   const loadNewsItems = async () => {
+    if (state.isLoading) return;
     const firestore = store();
     if (!firestore.db || !firestore.collection || !firestore.getDocs) {
+      tableBody.setAttribute("aria-busy", "false");
+      tableCaption.textContent = "โหลดข่าวไม่สำเร็จ";
+      tableBody.innerHTML = `<tr><td colspan="4">ระบบยังไม่เชื่อมต่อ Firestore</td></tr>`;
       setMessage("ระบบยังไม่เชื่อมต่อ Firestore", "error");
       return;
     }
@@ -619,7 +625,8 @@ function initContentManagementStaffPage() {
     if (pagination) pagination.hidden = true;
     state.listStatus = "";
     tableCaption.textContent = "กำลังโหลดข่าว...";
-    tableBody.innerHTML = `<tr><td colspan="4">กำลังโหลดข่าว...</td></tr>`;
+    tableBody.setAttribute("aria-busy", "true");
+    tableBody.innerHTML = listSkeletonHtml;
     try {
       const snapshot = await firestore.getDocs(firestore.collection(firestore.db, NEWS_COLLECTION));
       const items = [];
@@ -629,6 +636,7 @@ function initContentManagementStaffPage() {
       });
       state.items = sortItems(items);
       state.listStatus = "โหลดข่าวจาก Firestore แล้ว";
+      state.isLoading = false;
       syncFilterOptions();
       renderRows();
       setMessage("");
@@ -639,6 +647,7 @@ function initContentManagementStaffPage() {
       setMessage("ไม่สามารถโหลดข่าวได้ ตรวจสิทธิ์ Staff และ Firestore Rules", "error");
     } finally {
       state.isLoading = false;
+      tableBody.setAttribute("aria-busy", "false");
     }
   };
 
@@ -801,6 +810,7 @@ function initContentDocumentsStaffPage() {
   if (!pageEl || pageEl.dataset.contentDocumentsReady === "true") return;
 
   const tableBody = document.getElementById("contentDocumentsTableBody");
+  const listSkeletonHtml = tableBody?.innerHTML || "";
   const tableCaption = document.getElementById("contentDocumentsTableCaption");
   const messageEl = document.getElementById("contentDocumentsMessage");
   const form = document.getElementById("contentDocumentsForm");
@@ -852,6 +862,7 @@ function initContentDocumentsStaffPage() {
   const state = {
     items: [],
     draftItems: [],
+    isLoading: false,
     source: "",
     listStatus: "",
     isReordering: false,
@@ -1186,6 +1197,7 @@ function initContentDocumentsStaffPage() {
   };
 
   const renderRows = () => {
+    if (state.isLoading) return;
     const visibleItems = getFilteredItems();
     const reorderLabel = state.isReorderMode ? " · กำลังจัดลำดับ" : "";
     tableCaption.textContent = `แสดง ${visibleItems.length.toLocaleString("th-TH")} จาก ${state.items.length.toLocaleString("th-TH")} รายการ${reorderLabel}`;
@@ -1369,6 +1381,8 @@ function initContentDocumentsStaffPage() {
   };
 
   const loadDocuments = async () => {
+    if (state.isLoading) return;
+    state.isLoading = true;
     state.isReorderMode = false;
     state.draftItems = [];
     state.drag = null;
@@ -1376,7 +1390,8 @@ function initContentDocumentsStaffPage() {
     syncReorderUi();
     state.listStatus = "";
     tableCaption.textContent = "กำลังโหลดเอกสาร...";
-    tableBody.innerHTML = `<tr><td colspan="5">กำลังโหลดเอกสาร...</td></tr>`;
+    tableBody.setAttribute("aria-busy", "true");
+    tableBody.innerHTML = listSkeletonHtml;
     try {
       const firestoreItems = await loadDocumentsFromFirestore();
       if (Array.isArray(firestoreItems) && (firestoreItems.length || window.sgcuContentLayout?.grouped())) {
@@ -1388,6 +1403,7 @@ function initContentDocumentsStaffPage() {
         state.source = "sheets";
         state.listStatus = "โหลดเอกสารจาก Google Sheet แล้ว";
       }
+      state.isLoading = false;
       syncFilterOptions();
       syncReorderUi();
       renderRows();
@@ -1397,6 +1413,9 @@ function initContentDocumentsStaffPage() {
       tableCaption.textContent = "โหลดเอกสารไม่สำเร็จ";
       tableBody.innerHTML = `<tr><td colspan="5">ไม่สามารถโหลดเอกสารจาก Firestore หรือ Google Sheet ได้</td></tr>`;
       setMessage(window.sgcuContentLayout?.grouped() ? "ตรวจการเชื่อมต่อและสิทธิ์จัดการเอกสาร" : "ตรวจลิงก์ Sheet และสิทธิ์การเผยแพร่ CSV", "error");
+    } finally {
+      state.isLoading = false;
+      tableBody.setAttribute("aria-busy", "false");
     }
   };
 
