@@ -22,6 +22,17 @@
     </form>
     <section id="projectHubProjectsPanel" hidden data-project-hub-panel="projects" role="tabpanel" aria-labelledby="projectHubProjectsTab" data-view-transition>
     <p data-live-id="message" role="status" aria-live="polite"></p>
+    <div data-live-id="list-skeleton" class="project-loading-skeleton" hidden aria-hidden="true">
+      <div class="project-loading-filters"><span class="staff-request-skeleton-action"></span><span class="staff-request-skeleton-action"></span><span class="staff-request-skeleton-action"></span></div>
+      <div class="project-loading-summary"><div><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span></div><div><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span></div></div>
+      <div class="panel project-loading-list">
+        <div class="project-loading-row"><span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+        <div class="project-loading-row"><span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+        <div class="project-loading-row"><span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+        <div class="project-loading-row"><span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+        <div class="project-loading-row"><span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>
+      </div>
+    </div>
     <section data-live-id="data" hidden>
       <form data-live-id="search" class="filter-bar project-live-search">
         <div class="filter-group filter-year"><label for="projectLiveYear">ปีการศึกษา</label><select id="projectLiveYear" data-live-id="year"><option value="all">ทุกปีการศึกษา</option><option value="2568" selected>2568</option></select></div>

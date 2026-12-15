@@ -2538,3 +2538,14 @@
 #meetingRoomStaffActionMessage:empty { display: none; }
 #staffMeetingAll > .panel-header { margin-bottom: var(--space-2); }
 #staffMeetingAll .meeting-request-footer { margin-top: var(--space-1); }
+
+.meeting-calendar-load-status {
+  margin: 8px 0;
+  color: var(--text-muted, #64748b);
+  font-size: 0.875rem;
+}
+
+.meeting-calendar-skeleton {
+  pointer-events: none;
+  min-height: 100px;
+}

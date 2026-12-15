@@ -16,7 +16,7 @@ function setup(extra = {}) {
     resolveProjectCodeOrg: row => ({ name: row.organizationName, code: row.organizationCode || '' }),
     getDateOnlyTime: (value, fallback = 0) => Date.parse(value) || fallback,
     getCreatedAtTime: row => row.createdAt || 0,
-    window: {}, document: { getElementById: () => resultEl },
+    window: { sgcuAuditLog: { prepare: () => ({append(){}}) } }, document: { getElementById: () => resultEl },
     codeActionBusy: false, requestsLoadState: 'ready', settingsLoading: false, orgFiltersLoading: false,
     openProjectCodePreview: async () => true,
     actionMessageEl: {}, runCodeBtnEl: { textContent: 'รันรหัสโครงการ' },
@@ -175,12 +175,12 @@ for (const overrides of [
 {
   const db = store([row('a'), row('b')]), audits = [];
   db.api.failId = 'b';
-  const ui = setup({ getFirestore: () => db.api, window: { sgcuAuditLog: { write: event => audits.push(event) } } });
+  const ui = setup({ getFirestore: () => db.api, window: { sgcuAuditLog: { prepare: event => ({append(_tx,before,after){audits.push({...event,before,after});_tx.set("audit/"+after.projectName,{...event,before,after});}}) } } });
   await ui.runProjectCodes();
   assert.match(ui.messages.at(-1), /สำเร็จ 1 รายการ.*ไม่สำเร็จ 1 รายการ/);
   assert.match(ui.resultEl.textContent, /b/);
   assert.equal(ui.context.runCodeBtnEl.textContent, 'ทำต่อรายการที่เหลือ');
-  assert.equal(audits[0].metadata.count, 1);
+  assert.equal([...db.data.keys()].filter(key => key.startsWith("audit/")).length, 1);
   db.api.failId = '';
   await ui.runProjectCodes();
   assert.equal(db.data.get('requests/a').projectCodeGenerated, 'SGCU-01.00.011');

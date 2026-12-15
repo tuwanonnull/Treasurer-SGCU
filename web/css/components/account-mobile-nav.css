@@ -39,7 +39,6 @@
   .page-view.has-account-mobile-nav #loginAccessSection {
     padding: 18px; border-style: solid; background: var(--preview-surface, #fff);
   }
-  .page-view.has-account-mobile-nav #loginMobileAccessSummary { margin: 0 0 12px; }
   .page-view.has-account-mobile-nav #loginSettingsSection { padding: 18px; }
 }
 

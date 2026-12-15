@@ -90,7 +90,7 @@
   }
   function emit(s=session) {
     if (!s || s!==session) return;
-    window.sgcuWork?.setHistoryState({key:s.key,mode:s.mode,rows:[...s.rows],loading:s.loading,error:s.error,hasMore:s.streams.some(stream=>!stream.done || stream.buffer.length>0),started:true});
+    window.sgcuWork?.setHistoryState({key:s.key,mode:s.mode,rows:[...(s.refreshRows || s.rows)],loading:s.loading,error:s.error,hasMore:s.streams.some(stream=>!stream.done || stream.buffer.length>0),started:true});
   }
   function resetAccess() {
     version++;key='';session=null;
@@ -100,12 +100,14 @@
     const next={...defaults(),...filters,query:String(filters.query || '').trim()};
     const nextKey=JSON.stringify([mode,next]);
     if (!force && session && key===nextKey) return;
-    version++; key=nextKey;
     const ctx=context();
-    session={key,mode,filters:next,ctx,version,streams:[],rows:[],seen:new Set(),loading:false,error:'',pending:[]};
+    const refreshRows = force && session?.key === nextKey && session.ctx.state.email === ctx.state.email
+      ? [...(session.refreshRows || session.rows)] : null;
+    version++; key=nextKey;
+    session={key,mode,filters:next,ctx,version,streams:[],rows:[],refreshRows,seen:new Set(),loading:false,error:'',pending:[]};
     try {session.streams=makeStreams(mode,next,ctx);} catch {session.error='กรุณาตรวจสอบปีและช่วงวันที่ที่เลือก';emit();return;}
-    emit();
     if (ctx.state.isAuthenticated) await loadMore();
+    else emit();
   }
   async function fill(stream,s,budget) {
     const f=window.sgcuFirestore;
@@ -153,7 +155,7 @@
         const row=available[0].buffer.shift();
         if (!s.seen.has(row.id)) {s.seen.add(row.id);s.pending.push(row);}
       }
-      s.rows.push(...s.pending);s.pending=[];
+      s.rows.push(...s.pending);s.pending=[];s.refreshRows=null;
     } catch(error) {
       if (s!==session || s.version!==version) return;
       s.error=error.code==='failed-precondition'?'ประวัติยังไม่พร้อมใช้งาน กรุณาติดต่อผู้ดูแลเพื่อตั้งค่าการค้นหา':error.code==='permission-denied'?'ไม่มีสิทธิ์อ่านประวัตินี้':'โหลดประวัติไม่สำเร็จ กรุณาลองอีกครั้ง';

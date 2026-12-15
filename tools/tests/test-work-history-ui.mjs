@@ -22,9 +22,9 @@ try {
   window.testMode='normal';window.sgcuTourAccount=()=>({mode:window.testMode});window.setStaffViewMode=mode=>window.testMode=mode;
   window.testReads=[];window.testFailure=false;
   const rows=Array.from({length:65},(_,i)=>({id:'request-'+String(i).padStart(3,'0'),data:()=>({requesterEmail:'owner@example.com',status:'returned',projectName:'โครงการทดสอบ '+i,requestNo:'BR-'+i,staffNote:'ส่งคืนพัสดุครบถ้วน',updatedAt:new Date(2026,9,1,0,i),createdAt:new Date(2026,8,1)})}));
-  window.sgcuFirestore={db:{},where:(field,op,value)=>({field,op,value}),orderBy:(field,direction)=>({order:field,direction}),limit:n=>({limit:n}),startAfter:doc=>({cursor:doc.id}),collection:(_,name)=>name,doc:(_,collection,id)=>({collection,id}),query:(collection,...constraints)=>({collection,constraints}),onSnapshot:(ref,next)=>{queueMicrotask(()=>next(ref?.id?{exists:()=>false}:{size:0,docs:[]}));return()=>{};},getDoc:async()=>({exists:()=>false}),getDocs:async q=>{
+  window.sgcuFirestore={db:{},where:(field,op,value)=>({field,op,value}),orderBy:(field,direction)=>({order:field,direction}),limit:n=>({limit:n}),startAfter:doc=>({cursor:doc.id}),collection:(_,name)=>name,doc:(_,collection,id)=>({collection,id}),query:(collection,...constraints)=>({collection,constraints}),onSnapshot:(ref,next)=>{setTimeout(()=>next(ref?.id?{exists:()=>false}:{size:0,docs:[]}),400);return()=>{};},getDoc:async()=>({exists:()=>false}),getDocs:async q=>{
    window.testReads.push(q);
-   await new Promise(r=>setTimeout(r,20));
+   await new Promise(r=>setTimeout(r,150));
    if(window.testFailure)throw Error('offline');
    let result=q.collection==='borrowAssetRequests'?[...rows]:[];
    for(const c of q.constraints.filter(c=>c.field))result=result.filter(doc=>{const value=doc.data()[c.field];return c.op==='=='?value===c.value:c.op==='in'?c.value.includes(value):c.op==='>='?value>=c.value:value<c.value;});
@@ -36,8 +36,16 @@ try {
  await page.addScriptTag({content:await readFile('web/js/core/app.live-pages.js','utf8')});
  for(const file of ['app.account-work-data.js','app.account-work-history.js','app.account-work.js'])await page.addScriptTag({content:await readFile('web/js/features/account-work/'+file,'utf8')});
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sgcu:staff-auth-updated',{detail:{isAuthenticated:true,email:'owner@example.com',hasStaff:true,isHeadStaff:false,allowedPages:['borrow-assets-staff']}})));
+ await page.waitForFunction(()=>document.querySelectorAll('.work-skeleton-row').length===4);
+ assert.equal(await page.locator('#empty-state').isVisible(),false);
+ assert.equal(await page.locator('#work-list-content').getAttribute('aria-busy'),'true');
+ assert.equal(await page.locator('.work-skeleton-row button').count(),0);
+ await page.waitForFunction(()=>document.querySelector('#work-list-content').getAttribute('aria-busy')==='false');
+ assert.equal(await page.locator('.work-skeleton-row').count(),0);
  assert.equal(await page.evaluate(()=>window.testReads.length),0);
  await page.getByRole('tab',{name:'ประวัติ',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.work-skeleton-row').length===4);
+ assert.equal(await page.locator('#empty-state').isVisible(),false);
  await page.waitForFunction(()=>document.querySelector('#result-count').textContent==='โหลดแล้ว 20 รายการ' && document.querySelector('#work-list-content').getAttribute('aria-busy')==='false');
  assert.equal(await page.locator('#request-list .request-row').count(),20);
  assert.equal(await page.locator('.work-summary').isVisible(),false);
@@ -87,7 +95,10 @@ try {
  await page.screenshot({path:'.local/work-history-qa/mobile.png',fullPage:true});
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:'.local/work-history-qa/mobile-dark.png',fullPage:true});
  // Read failures expose a retry action; refresh can recover.
+ const beforeRefresh = await page.locator('#request-list').innerHTML();
  await page.evaluate(()=>window.testFailure=true);await page.locator('#work-history-refresh').click();
+ assert.equal(await page.locator('#request-list').innerHTML(),beforeRefresh);
+ assert.equal(await page.locator('.work-skeleton-row').count(),0);
  await page.waitForFunction(()=>document.querySelector('#work-history-status').textContent.includes('โหลดประวัติไม่สำเร็จ'));
  await page.evaluate(()=>window.testFailure=false);await page.getByRole('button',{name:'ลองโหลดอีกครั้ง',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#result-count').textContent==='โหลดแล้ว 20 รายการ');

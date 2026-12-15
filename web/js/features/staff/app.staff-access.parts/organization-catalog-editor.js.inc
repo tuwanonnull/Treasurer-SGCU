@@ -478,18 +478,11 @@
       if (typeof fields[key] === "undefined") delete fields[key];
     });
 
-    if (firestore.writeBatch && matchedItems.length > 1) {
-      for (let start = 0; start < matchedItems.length; start += 450) {
-        const batch = firestore.writeBatch(firestore.db);
-        matchedItems.slice(start, start + 450).forEach((item) => {
-          batch.update(firestore.doc(firestore.db, COLLECTION_ORG_REPRESENTATIVES, item.id), fields);
-        });
-        await batch.commit();
-      }
-    } else {
-      for (const item of matchedItems) {
-        await firestore.updateDoc(firestore.doc(firestore.db, COLLECTION_ORG_REPRESENTATIVES, item.id), fields);
-      }
+    for (let start = 0; start < matchedItems.length; start += 100) {
+      await window.sgcuAuditLog.mutateMany(matchedItems.slice(start, start + 100).map(item => ({
+        ref: firestore.doc(firestore.db, COLLECTION_ORG_REPRESENTATIVES, item.id), data: fields,
+        action: "staff.org_representative.status_update", entityType: "orgRepresentativeApplication", source: "web_app_staff"
+      })));
     }
 
     currentOrgRepresentativeApplications = currentOrgRepresentativeApplications.map((item) =>
@@ -507,26 +500,11 @@
       updatedAt: stamp,
       updatedBy
     });
-    if (firestore.writeBatch && updates.length > 1) {
-      for (let start = 0; start < updates.length; start += 450) {
-        const batch = firestore.writeBatch(firestore.db);
-        updates.slice(start, start + 450).forEach((item) => {
-          batch.set(
-            firestore.doc(firestore.db, COLLECTION_ORGANIZATION_CATALOG, item.id),
-            buildFields(item),
-            { merge: true }
-          );
-        });
-        await batch.commit();
-      }
-      return;
-    }
-    for (const item of updates) {
-      await firestore.setDoc(
-        firestore.doc(firestore.db, COLLECTION_ORGANIZATION_CATALOG, item.id),
-        buildFields(item),
-        { merge: true }
-      );
+    for (let start = 0; start < updates.length; start += 100) {
+      await window.sgcuAuditLog.mutateMany(updates.slice(start, start + 100).map(item => ({
+        ref: firestore.doc(firestore.db, COLLECTION_ORGANIZATION_CATALOG, item.id), data: buildFields(item),
+        action: "staff.organization_catalog.upsert", entityType: "organizationCatalogItem", source: "web_app_staff"
+      })));
     }
   };
 

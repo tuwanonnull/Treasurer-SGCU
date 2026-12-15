@@ -413,20 +413,8 @@
     setBorrowMessage("กำลังส่งคำขอ...", "#374151");
     try {
       const docRef = await createBorrowRequestWithNextNumber(payload);
-      // The request is committed. Optional logging or UI cleanup must not report a failed submission.
       const successMessage = `ส่งคำขอเรียบร้อยแล้ว${payload.requestNo ? ` เลขที่ ${payload.requestNo}` : ""} สามารถติดตามสถานะได้ด้านล่าง`;
       setBorrowMessage(successMessage, "#15803d");
-      try {
-        Promise.resolve(window.sgcuAuditLog?.write?.({
-          action: "borrow.request.create",
-          entityType: "borrowAssetRequest",
-          entityId: docRef?.id || "",
-          after: payload,
-          source: "web_app"
-        })).catch(error => console.error("borrow request audit failed", error));
-      } catch (error) {
-        console.error("borrow request audit failed", error);
-      }
       try {
         borrowRequestForm.reset();
         renderManagedBorrowProjects();
@@ -507,19 +495,8 @@
     if (pickupChanged && !requestItem?.originalPickupDate) {
       payload.originalPickupDate = requestItem.pickupDate;
     }
-    if (typeof firestore.runTransaction !== "function") {
-      await firestore.updateDoc(docRef, payload);
-      void window.sgcuAuditLog?.write?.({
-        action: "borrow.request.status_update",
-        entityType: "borrowAssetRequest",
-        entityId: requestId,
-        before: beforeRequestSnapshot,
-        after: payload,
-        metadata: { sourceCollection: targetCollection },
-        source: "web_app_staff"
-      });
-      return;
-    }
+    if (typeof firestore.runTransaction !== "function") throw new Error("ระบบบันทึกประวัติยังไม่พร้อม กรุณาโหลดหน้าใหม่");
+    const audit = window.sgcuAuditLog.prepare({ action: "borrow.request.status_update", entityType: "borrowAssetRequest", entityId: requestId, source: "web_app_staff" });
 
     await firestore.runTransaction(firestore.db, async (transaction) => {
       const requestSnap = await transaction.get(docRef);
@@ -532,16 +509,8 @@
       const currentStatus = normalizeRequestStatus(data.status);
       const deltas = buildReservationDeltas(currentStatus, targetStatus, data.assets || [], nextAssets);
       await applyStockDeltasInTransaction(transaction, deltas, actorEmail);
-      transaction.update(docRef, payload);
-    });
-    void window.sgcuAuditLog?.write?.({
-      action: "borrow.request.status_update",
-      entityType: "borrowAssetRequest",
-      entityId: requestId,
-      before: beforeRequestSnapshot,
-      after: payload,
-      metadata: { sourceCollection: targetCollection },
-      source: "web_app_staff"
+      audit.append(transaction, data, { ...data, ...payload });
+      transaction.update(docRef, { ...payload, lastAuditEventId: audit.id, updatedByUid: audit.actorUid });
     });
   };
 
@@ -553,39 +522,22 @@
     const targetCollection = requestItem?.sourceCollection || sourceCollection || BORROW_REQUEST_COLLECTION;
     const docRef = firestore.doc(firestore.db, targetCollection, requestId);
     const actorEmail = readCurrentUserEmail();
-    if (typeof firestore.runTransaction === "function") {
+    if (typeof firestore.runTransaction !== "function") throw new Error("ระบบบันทึกประวัติยังไม่พร้อม กรุณาโหลดหน้าใหม่");
+    const audit = window.sgcuAuditLog.prepare({ action: "borrow.request.delete", entityType: "borrowAssetRequest", entityId: requestId, source: "web_app_staff" });
+    {
       await firestore.runTransaction(firestore.db, async (transaction) => {
         const requestSnap = await transaction.get(docRef);
         if (!requestSnap.exists()) return;
         const data = requestSnap.data() || {};
         const deltas = buildReservationDeltas(data.status, STATUS_CANCELLED, data.assets || []);
         await applyStockDeltasInTransaction(transaction, deltas, actorEmail);
+        audit.append(transaction, data, null);
         transaction.delete(docRef);
       });
       if (requestItem) {
         requestItem.isDeleted = true;
       }
-      void window.sgcuAuditLog?.write?.({
-        action: "borrow.request.delete",
-        entityType: "borrowAssetRequest",
-        entityId: requestId,
-        before: beforeRequestSnapshot,
-        metadata: { sourceCollection: targetCollection, mode: "hard_delete_transaction" },
-        source: "web_app_staff"
-      });
-      return;
     }
-    await firestore.deleteDoc(docRef);
-    if (requestItem) {
-      requestItem.isDeleted = true;
-    }
-    void window.sgcuAuditLog?.write?.({
-      action: "borrow.request.delete",
-      entityType: "borrowAssetRequest",
-      entityId: requestId,
-      before: beforeRequestSnapshot,
-      metadata: { sourceCollection: targetCollection, mode: "hard_delete" },
-      source: "web_app_staff"
-    });
+
   };
 

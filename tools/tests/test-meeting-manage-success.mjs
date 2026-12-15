@@ -18,7 +18,7 @@ for(const action of ['cancelOwnBooking','submitRescheduleRequest'])for(const fai
   normalizeStatus:v=>v,normalizeRoomBookingAccess:()=> 'public',isStaffUser:()=>true,
   toDateTime:(date,time)=>new Date(date+'T'+time),getNoShowRestriction:()=>({restricted:false}),hasOverlap:()=>false,
   firestore:{db:{},doc:()=>({}),serverTimestamp:()=>1,updateDoc:async()=>{if(fail)throw Error('offline');writes++;}},
-  writeAuditLog:async()=>{},pickBookingAuditFields:v=>v,window:{},
+  writeAuditLog:async()=>{},pickBookingAuditFields:v=>v,window:{sgcuAuditLog:{mutate:async()=>{if(fail)throw Error("offline");writes++;}}},
   setCancelMessage:()=>{},setRescheduleMessage:()=>{},renderOwnBookingOptions:()=>{},updateManageActionUI:()=>{},renderMyRequests:()=>rendered++,
   myRequestsNotice:{hidden:true,textContent:''},myRequestsTitle:{focus:()=>focused++},
   document:{getElementById:()=>({scrollIntoView:()=>scrolled++})},

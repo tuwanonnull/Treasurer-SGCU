@@ -158,6 +158,8 @@
    }
   }
  };
+ window.sgcuWorkLoading = (mode, service = 'all') => [...statuses].some(([key, value]) =>
+  value === 'กำลังโหลด' && key.endsWith(':' + mode) && (service === 'all' || key === service + ':' + mode));
  function publish() {
   document.querySelectorAll('header a[data-page="login"]').forEach(link => {link.textContent=state.isAuthenticated?'ข้อมูลบัญชี':'เข้าสู่ระบบ';});
   window.sgcuWorkAllowedServices = definitions.filter(([service, ,page]) => allowedStaffService(service,page)).map(([service]) => service);

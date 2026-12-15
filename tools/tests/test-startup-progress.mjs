@@ -9,7 +9,9 @@ function setup() {
   let timeout;
   const context = vm.createContext({
     appLoaderEl: {}, appLoaderPercentEl: {}, appLoaderBarEl: { style: {} },
-    appLoaderDetailEl: {}, appLoaderStepEls: [], appLoaderErrorTextEl: {},
+    appLoaderDetailEl: {}, appLoaderStepEls: ['system', 'data', 'auth'].map(loaderStep => ({
+      dataset: { loaderStep }, hidden: false, classList: { toggle() {} }
+    })), appLoaderErrorTextEl: {},
     appLoaderErrorEl: { hidden: true }, updateLoaderProgress: null, markLoaderStep: null,
     window: { addEventListener() {}, setTimeout(callback) { timeout = callback; return 1; } }
   });
@@ -19,13 +21,13 @@ function setup() {
 
 test('home waits for both data and authentication, without regressing progress', async () => {
   const {context, run} = setup();
-  run('configureLoaderForInitialPage("home"); markLoaderStep("page")');
+  run('configureLoaderForInitialPage("home"); markLoaderStep("system")');
   assert.equal(context.appLoaderPercentEl.textContent, '33');
-  run('updateLoaderProgress("news", 0.9)');
+  run('updateLoaderProgress("data", 0.9)');
   assert.equal(context.appLoaderPercentEl.textContent, '63');
-  run('updateLoaderProgress("news", 0.1)');
+  run('updateLoaderProgress("data", 0.1)');
   assert.equal(context.appLoaderPercentEl.textContent, '63');
-  run('markLoaderStep("news")');
+  run('markLoaderStep("data")');
   assert.equal(context.appLoaderPercentEl.textContent, '66');
   let ready = false;
   run('loaderReadyPromise').then(() => { ready = true; });
@@ -36,11 +38,14 @@ test('home waits for both data and authentication, without regressing progress',
   assert.equal(context.appLoaderPercentEl.textContent, '100');
 });
 
-test('direct links skip home data and preserve an early auth result', async () => {
+test('direct links show all three steps and preserve an early auth result', async () => {
   const {context, run} = setup();
   run('onInitialLoaderAuthState(); configureLoaderForInitialPage("about")');
-  assert.equal(context.appLoaderPercentEl.textContent, '50');
-  run('markLoaderStep("page")');
+  assert.equal(context.appLoaderPercentEl.textContent, '33');
+  assert.equal(context.appLoaderStepEls.filter(el => !el.hidden).length, 3);
+  run('markLoaderStep("system")');
+  assert.equal(context.appLoaderPercentEl.textContent, '66');
+  run('markLoaderStep("data")');
   await run('loaderReadyPromise');
   assert.equal(context.appLoaderPercentEl.textContent, '100');
 });

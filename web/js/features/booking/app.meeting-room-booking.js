@@ -1050,6 +1050,7 @@ function initMeetingRoomBookingApp() {
         : normalizedDbStatus;
     const booking = {
       id: docItem.id,
+      updatedAt: data.updatedAt || null,
       requesterSnapshot,
       roomId,
       roomName: data.roomName || "",
@@ -1128,28 +1129,6 @@ function initMeetingRoomBookingApp() {
     roomBookingAccess: normalizeRoomBookingAccess(item.roomBookingAccess)
   });
 
-  const getAuditActor = () => {
-    const authUser = window.sgcuAuth?.auth?.currentUser || null;
-    const email = (authUser?.email || "").toString().trim().toLowerCase();
-    return {
-      actorUid: authUser?.uid || "",
-      actorEmail: email,
-      actorRole: isStaffUser() ? "staff" : "member"
-    };
-  };
-
-  const writeAuditLog = async (action, entityType, entityId, beforeData, afterData, metadata = {}) => {
-    const actor = getAuditActor();
-    return window.sgcuAuditLog?.write?.({
-      action,
-      entityType,
-      entityId: entityId || "",
-      before: beforeData || null,
-      after: afterData || null,
-      metadata: { ...(metadata || {}), actorRole: actor.actorRole },
-      source: "web_app"
-    });
-  };
 
   const ensureMeetingStateEl = () => {
     if (meetingStateEl) return meetingStateEl;
@@ -1979,18 +1958,11 @@ function initMeetingRoomBookingApp() {
       payload.rejectionReason = "";
     }
     try {
-      await firestore.updateDoc(
-        firestore.doc(firestore.db, BOOKING_COLLECTION_NAME, bookingId),
-        payload
-      );
-      await writeAuditLog(
-        "booking.status_updated",
-        "meetingRoomBooking",
-        bookingId,
-        pickBookingAuditFields(booking),
-        pickBookingAuditFields({ ...booking, ...payload }),
-        { context: "booking_detail_modal" }
-      );
+      await window.sgcuAuditLog.mutate({
+        ref: firestore.doc(firestore.db, BOOKING_COLLECTION_NAME, bookingId), data: payload, expected: booking.updatedAt,
+        action: "booking.status_updated_by_staff", entityType: "meetingRoomBooking", source: "web_app_staff",
+        metadata: { context: "booking_detail_modal" }
+      });
       await window.sgcuWebPush?.dispatchMeetingNotification(bookingId, booking.status).catch(() => null);
       setBookingDetailStatusMessage("อัปเดตสถานะคำขอเรียบร้อยแล้ว", "#047857");
     } catch (err) {
@@ -2542,9 +2514,9 @@ function initMeetingRoomBookingApp() {
           continue;
         }
         const room = normalizeRoomDisplay(payload.roomId, payload.roomName);
-        await firestore.addDoc(
-          firestore.collection(firestore.db, BOOKING_COLLECTION_NAME),
-          {
+        await window.sgcuAuditLog.mutate({
+          ref: firestore.doc(firestore.collection(firestore.db, BOOKING_COLLECTION_NAME)), create: true,
+          action: "booking.created", entityType: "meetingRoomBooking", metadata: { context: "local_import" }, data: {
             roomId: payload.roomId,
             roomName: room,
             date: payload.date,
@@ -2575,7 +2547,7 @@ function initMeetingRoomBookingApp() {
             updatedAt: firestore.serverTimestamp(),
             migratedFromLocal: true
           }
-        );
+        });
       }
 
       window.localStorage?.setItem(LOCAL_MIGRATED_KEY, "1");
@@ -2962,7 +2934,10 @@ function initMeetingRoomBookingApp() {
     }
 
     try {
-      const createdDoc = await firestore.addDoc(firestore.collection(firestore.db, BOOKING_COLLECTION_NAME), {
+      const createdDoc = firestore.doc(firestore.collection(firestore.db, BOOKING_COLLECTION_NAME));
+      await window.sgcuAuditLog.mutate({
+        ref: createdDoc, create: true, action: "booking.created", entityType: "meetingRoomBooking",
+        metadata: { context: "booking_form" }, data: {
         roomId: candidate.roomId,
         roomName: candidate.roomName,
         date,
@@ -2984,19 +2959,8 @@ function initMeetingRoomBookingApp() {
         endAt: candidate.endAt,
         createdAt: firestore.serverTimestamp(),
         updatedAt: firestore.serverTimestamp()
+        }
       });
-      await writeAuditLog(
-        "booking.created",
-        "meetingRoomBooking",
-        createdDoc?.id || "",
-        null,
-        pickBookingAuditFields({
-          ...candidate,
-          id: createdDoc?.id || "",
-          requesterEmail: readCurrentUserEmail()
-        }),
-        { context: "booking_form" }
-      );
       await window.sgcuWebPush?.dispatchMeetingNotification(createdDoc?.id || "", "").catch(() => null);
       form.reset();
       clearProjectFeedback();
@@ -3072,29 +3036,17 @@ function initMeetingRoomBookingApp() {
     }
 
     try {
-      await firestore.updateDoc(
-        firestore.doc(firestore.db, BOOKING_COLLECTION_NAME, bookingId),
-        {
+      await window.sgcuAuditLog.mutate({
+        ref: firestore.doc(firestore.db, BOOKING_COLLECTION_NAME, bookingId), expected: booking.updatedAt,
+        action: "booking.cancelled_by_requester", entityType: "meetingRoomBooking",
+        metadata: { context: "cancel_form" }, data: {
           status: "cancel_requested",
           cancelBaseStatus: normalizeStatus(booking.status),
           cancelRequestReason: cancelReason,
           cancelRequestedAt: firestore.serverTimestamp(),
           updatedAt: firestore.serverTimestamp()
         }
-      );
-      await writeAuditLog(
-        "booking.cancelled_by_requester",
-        "meetingRoomBooking",
-        bookingId,
-        pickBookingAuditFields(booking),
-        pickBookingAuditFields({
-          ...booking,
-          status: "cancel_requested",
-          cancelBaseStatus: normalizeStatus(booking.status),
-          cancelRequestReason: cancelReason
-        }),
-        { context: "cancel_form" }
-      );
+      });
       await window.sgcuWebPush?.dispatchMeetingNotification(bookingId, booking.status).catch(() => null);
       completeManageRequest(bookingId, {
         status: "cancel_requested",
@@ -3240,9 +3192,10 @@ function initMeetingRoomBookingApp() {
     }
 
     try {
-      await firestore.updateDoc(
-        firestore.doc(firestore.db, BOOKING_COLLECTION_NAME, bookingId),
-        {
+      await window.sgcuAuditLog.mutate({
+        ref: firestore.doc(firestore.db, BOOKING_COLLECTION_NAME, bookingId), expected: booking.updatedAt,
+        action: "booking.reschedule_requested", entityType: "meetingRoomBooking",
+        metadata: { context: "reschedule_form" }, data: {
           status: "reschedule_requested",
           rescheduleBaseStatus: normalizeStatus(booking.status),
           rescheduleRequestedRoomId: requestedRoomId,
@@ -3253,25 +3206,7 @@ function initMeetingRoomBookingApp() {
           rescheduleRequestReason: reason,
           updatedAt: firestore.serverTimestamp()
         }
-      );
-      await writeAuditLog(
-        "booking.reschedule_requested",
-        "meetingRoomBooking",
-        bookingId,
-        pickBookingAuditFields(booking),
-        pickBookingAuditFields({
-          ...booking,
-          status: "reschedule_requested",
-          rescheduleBaseStatus: normalizeStatus(booking.status),
-          rescheduleRequestedRoomId: requestedRoomId,
-          rescheduleRequestedRoomName: requestedRoomName,
-          rescheduleRequestedDate: nextDate,
-          rescheduleRequestedStartTime: nextStartTime,
-          rescheduleRequestedEndTime: nextEndTime,
-          rescheduleRequestReason: reason
-        }),
-        { context: "reschedule_form" }
-      );
+      });
       await window.sgcuWebPush?.dispatchMeetingNotification(bookingId, booking.status).catch(() => null);
       completeManageRequest(bookingId, {
         status: "reschedule_requested",

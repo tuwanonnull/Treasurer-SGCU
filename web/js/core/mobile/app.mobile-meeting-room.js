@@ -53,7 +53,7 @@ function initMeetingRoomMobileActionBar() {
   let wasSettingsActive = false;
   const defaultActions = actionBtns.map((btn) => ({
     action: btn.dataset.meetingMobileAction,
-    icon: btn.children[0].textContent,
+    icon: btn.children[0].innerHTML,
     label: btn.children[1].textContent
   }));
 
@@ -118,7 +118,7 @@ function initMeetingRoomMobileActionBar() {
         ? settingsActions[index]
         : [original.action, original.icon, original.label, original.label];
       btn.dataset.meetingMobileEffectiveAction = action;
-      if (btn.children[0].textContent !== icon) btn.children[0].textContent = icon;
+      if (btn.children[0].innerHTML !== icon) btn.children[0].innerHTML = icon;
       if (btn.children[1].textContent !== label) btn.children[1].textContent = label;
       btn.setAttribute("aria-label", description);
     });

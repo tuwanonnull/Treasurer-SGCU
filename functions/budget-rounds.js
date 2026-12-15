@@ -1,3 +1,4 @@
+import {appendAuditEvent} from './audit-events.js';
 import {serviceCollections} from './service-layout.js';
 export const MAX_ATOMIC_ROUND_REQUESTS = 450;
 import {readSystemAdminAccess} from './system-admin-access.js';
@@ -67,7 +68,9 @@ export async function mutateBudgetRound(header,input,{auth,db,timestamp,now=()=>
   }
   for(const doc of requests)if(input.action==='delete')tx.delete(doc.ref);else tx.update(doc.ref,{budgetRoundNo:next.roundNo,updatedAt:timestamp()});
   if(snap.exists)tx.update(ref,patch);else tx.set(ref,patch);
-  tx.set(db.collection('budgetRoundAudit').doc(),{action:input.action,roundId:input.id,academicYear:next?.year||normalizeBudgetRound(old).year,actorUid:user.uid,actorEmail:user.email.toLowerCase(),requestCount:requests.length,createdAt:timestamp()});
+  appendAuditEvent(tx, db, { action: input.action==='delete'?'budget.round.delete':'budget.settings.update', entityType: 'budgetApprovalSettings', entityId: input.id,
+    before: old ? normalizeBudgetRound(old) : null, after: next, actor: {...user,role:'staff'} }, timestamp);
+  tx.set(db.collection('budgetRoundAudit').doc(),{action:input.action,roundId:input.id,academicYear:next?.year||normalizeBudgetRound(old).year,actorUid:user.uid,actorEmail:user.email.toLowerCase(),requestCount:requests.length,requestIds:requests.map(doc=>doc.id),createdAt:timestamp()});
   return {round:next,deletedRequestCount:input.action==='delete'?requests.length:0,syncedRequestCount:renamed?requests.length:0};
  });
 }

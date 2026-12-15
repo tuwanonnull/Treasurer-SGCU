@@ -161,14 +161,10 @@
         writeFields({ id, ...fields }),
         ...secondaryUpdates.map(writeFields)
       ];
-      if (firestore.writeBatch && writes.length > 1) {
-        const batch = firestore.writeBatch(firestore.db);
-        writes.forEach((write) => batch.set(write.ref, write.fields, { merge: true }));
-        await batch.commit();
-      } else {
-        for (const write of writes) {
-          await firestore.setDoc(write.ref, write.fields, { merge: true });
-        }
+      for (let start = 0; start < writes.length; start += 100) {
+        await window.sgcuAuditLog.mutateMany(writes.slice(start, start + 100).map(write => ({
+          ref: write.ref, data: write.fields, action: "staff.organization_catalog.upsert", entityType: "organizationCatalogItem", source: "web_app_staff"
+        })));
       }
 
       const updatedById = new Map(secondaryUpdates.map((item) => [item.id, item]));
@@ -195,18 +191,6 @@
           : "บันทึกทะเบียนองค์กรแล้ว และอัปเดต public cache แล้ว",
         "#047857"
       );
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.organization_catalog.upsert",
-        entityType: "organizationCatalogItem",
-        entityId: id,
-        before: previousCatalogItem,
-        after: { id, ...fields },
-        metadata: {
-          secondaryUpdateCount: secondaryUpdates.length,
-          syncedRepresentativeCount
-        },
-        source: "web_app_staff"
-      });
       renderOrgRepresentativeApplications();
     } catch (error) {
       console.error("save organization catalog failed - app.staff-access.js:4917", error);
@@ -234,27 +218,18 @@
     const previousCatalogItem = getRawOrganizationCatalogItemById(id) || null;
     try {
       if (organizationCatalogArchiveBtnEl) organizationCatalogArchiveBtnEl.disabled = true;
-      await firestore.updateDoc(
-        firestore.doc(firestore.db, COLLECTION_ORGANIZATION_CATALOG, id),
-        {
+      await window.sgcuAuditLog.mutate({ ref: firestore.doc(firestore.db, COLLECTION_ORGANIZATION_CATALOG, id), data: {
           status: "archived",
           archivedAt: firestore.serverTimestamp ? firestore.serverTimestamp() : new Date().toISOString(),
           updatedAt: firestore.serverTimestamp ? firestore.serverTimestamp() : new Date().toISOString(),
           updatedBy
-        }
-      );
+        },
+        action: "staff.organization_catalog.archive", entityType: "organizationCatalogItem", source: "web_app_staff"
+      });
       setLocalOrganizationCatalogRows(getRawOrganizationCatalogRows().filter((item) => item.id !== id));
       await syncPublicOrganizationCatalogCache();
       resetOrganizationCatalogForm();
       setMessage(organizationCatalogFormMessageEl, "ลบออกจากทะเบียนแล้ว และอัปเดต public cache แล้ว", "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.organization_catalog.archive",
-        entityType: "organizationCatalogItem",
-        entityId: id,
-        before: previousCatalogItem,
-        after: { id, status: "archived" },
-        source: "web_app_staff"
-      });
       renderOrgRepresentativeApplications();
     } catch (error) {
       console.error("archive organization catalog failed - app.staff-access.js:4965", error);
@@ -310,17 +285,6 @@
       refreshOrganizationCatalogAfterImport(items);
       await syncPublicOrganizationCatalogCache();
       setMessage(organizationCatalogImportMessageEl, `อัปโหลดทะเบียนองค์กร ${written.toLocaleString("th-TH")} รายการเข้า Firebase แล้ว และอัปเดต public cache แล้ว`, "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.organization_catalog.import",
-        entityType: "organizationCatalogItem",
-        entityId: "bulk",
-        after: { importedCount: written },
-        metadata: {
-          count: written,
-          idSample: items.map((item) => item.id).filter(Boolean).slice(0, 20)
-        },
-        source: "web_app_staff"
-      });
     } catch (error) {
       console.error("import organization catalog csv failed - app.staff-access.js:5030", error);
       const code = (error?.code || "").toString();

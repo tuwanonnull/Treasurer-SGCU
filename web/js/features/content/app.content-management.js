@@ -202,6 +202,7 @@ function initContentManagementStaffPage() {
     const data = docSnap.data() || {};
     return {
       id: docSnap.id,
+      updatedAt: data.updatedAt || null,
       title: (data.title || "").toString(),
       summary: (data.summary || "").toString(),
       date: normalizeDateValue(data.date || data.publishAt || data.publishedAt || data.createdAt),
@@ -553,17 +554,16 @@ function initContentManagementStaffPage() {
       if (!rows.length) throw new Error("ไม่พบแถวข่าวที่มีชื่อข่าวใน CSV");
 
       for (const row of rows) {
-        await firestore.setDoc(
-          firestore.doc(firestore.db, NEWS_COLLECTION, row.docId),
-          {
+        await window.sgcuAuditLog.mutate({
+          ref: firestore.doc(firestore.db, NEWS_COLLECTION, row.docId), action: "content.news.import", entityType: "newsItem", source: "web_app_staff",
+          data: {
             ...row.payload,
             updatedAt: firestore.serverTimestamp(),
             updatedBy: editorEmail,
             importedAt: firestore.serverTimestamp(),
             importedBy: editorEmail
-          },
-          { merge: true }
-        );
+          }
+        });
         importedCount += 1;
       }
 
@@ -571,17 +571,6 @@ function initContentManagementStaffPage() {
       await loadNewsItems();
       await syncPublicNewsCache();
       setMessage(`Import ข่าว ${importedCount.toLocaleString("th-TH")} รายการแล้ว และอัปเดต public cache แล้ว`, "success");
-      void window.sgcuAuditLog?.write?.({
-        action: "content.news.import",
-        entityType: "newsItem",
-        entityId: "bulk",
-        after: { importedCount },
-        metadata: {
-          count: importedCount,
-          idSample: rows.map((row) => row.docId).filter(Boolean).slice(0, 20)
-        },
-        source: "web_app_staff"
-      });
     } catch (error) {
       console.error("Import ข่าว CSV ไม่สำเร็จ - app.content-management.js", error);
       setMessage(error.message || "Import CSV ไม่สำเร็จ", "error");
@@ -696,30 +685,13 @@ function initContentManagementStaffPage() {
         updatedAt: firestore.serverTimestamp(),
         updatedBy: editorEmail
       };
-      if (id) {
-        await firestore.setDoc(firestore.doc(firestore.db, NEWS_COLLECTION, id), savePayload, { merge: true });
-        void window.sgcuAuditLog?.write?.({
-          action: "content.news.update",
-          entityType: "newsItem",
-          entityId: id,
-          before: beforeItem,
-          after: payload,
-          source: "web_app_staff"
-        });
-      } else {
-        const docRef = await firestore.addDoc(firestore.collection(firestore.db, NEWS_COLLECTION), {
-          ...savePayload,
-          createdAt: firestore.serverTimestamp(),
-          createdBy: editorEmail
-        });
-        void window.sgcuAuditLog?.write?.({
-          action: "content.news.create",
-          entityType: "newsItem",
-          entityId: docRef?.id || "",
-          after: payload,
-          source: "web_app_staff"
-        });
-      }
+      const targetRef = id ? firestore.doc(firestore.db, NEWS_COLLECTION, id) : firestore.doc(firestore.collection(firestore.db, NEWS_COLLECTION));
+      await window.sgcuAuditLog.mutate({
+        ref: targetRef, create: !id, ...(id ? { expected: beforeItem?.updatedAt || null } : {}),
+        data: { ...savePayload, ...(!id ? { createdAt: firestore.serverTimestamp(), createdBy: editorEmail } : {}) },
+        action: id ? "content.news.update" : "content.news.create",
+        entityType: "newsItem", source: "web_app_staff"
+      });
       newsSaved = true;
       clearNewsCache();
       await dismissEditor();
@@ -957,6 +929,7 @@ function initContentDocumentsStaffPage() {
     if (!name) return null;
     const item = {
       id: docSnap.id,
+      updatedAt: data.updatedAt || null,
       name,
       desc: (data.desc || data.description || "").toString().trim(),
       org: (data.org || data.organization || "").toString().trim(),
@@ -1475,9 +1448,9 @@ function initContentDocumentsStaffPage() {
           categoryOrders.set(item.category, isFiniteOrder(item.categoryOrder) ? Number(item.categoryOrder) : (categoryOrders.size + 1) * 10);
         }
         sortOrderCounts.set(item.category, (sortOrderCounts.get(item.category) || 0) + 1);
-        await firestore.setDoc(
-          firestore.doc(firestore.db, DOCUMENTS_COLLECTION, docId),
-          {
+        await window.sgcuAuditLog.mutate({
+          ref: firestore.doc(firestore.db, DOCUMENTS_COLLECTION, docId), action: "content.document.import", entityType: "downloadDocument", source: "web_app_staff",
+          data: {
             name: item.name,
             desc: item.desc,
             org: item.org,
@@ -1493,23 +1466,14 @@ function initContentDocumentsStaffPage() {
             updatedBy: editorEmail,
             importedAt: firestore.serverTimestamp(),
             importedBy: editorEmail
-          },
-          { merge: true }
-        );
+          }
+        });
         importedCount += 1;
       }
       clearDownloadsCache();
       await loadDocuments();
       await syncPublicDownloadsCache();
       setMessage(`Import เอกสาร ${importedCount.toLocaleString("th-TH")} รายการเข้า Firestore แล้ว และอัปเดต public cache แล้ว`, "success");
-      void window.sgcuAuditLog?.write?.({
-        action: "content.document.import",
-        entityType: "downloadDocument",
-        entityId: "bulk",
-        after: { importedCount },
-        metadata: { count: importedCount },
-        source: "web_app_staff"
-      });
     } catch (error) {
       console.error("Import เอกสารการเงินเข้า Firestore ไม่สำเร็จ - app.content-management.js", error);
       setMessage(error.message || "Import Sheet เข้า Firestore ไม่สำเร็จ", "error");
@@ -1572,30 +1536,13 @@ function initContentDocumentsStaffPage() {
         updatedAt: firestore.serverTimestamp(),
         updatedBy: editorEmail
       };
-      if (id) {
-        await firestore.setDoc(firestore.doc(firestore.db, DOCUMENTS_COLLECTION, id), savePayload, { merge: true });
-        void window.sgcuAuditLog?.write?.({
-          action: "content.document.update",
-          entityType: "downloadDocument",
-          entityId: id,
-          before: beforeItem,
-          after: payload,
-          source: "web_app_staff"
-        });
-      } else {
-        await firestore.setDoc(firestore.doc(firestore.db, DOCUMENTS_COLLECTION, nextId), {
-          ...savePayload,
-          createdAt: firestore.serverTimestamp(),
-          createdBy: editorEmail
-        }, { merge: true });
-        void window.sgcuAuditLog?.write?.({
-          action: "content.document.create",
-          entityType: "downloadDocument",
-          entityId: nextId,
-          after: payload,
-          source: "web_app_staff"
-        });
-      }
+      const targetRef = id ? firestore.doc(firestore.db, DOCUMENTS_COLLECTION, id) : firestore.doc(firestore.db, DOCUMENTS_COLLECTION, nextId);
+      await window.sgcuAuditLog.mutate({
+        ref: targetRef, create: !id, ...(id ? { expected: beforeItem?.updatedAt || null } : {}),
+        data: { ...savePayload, ...(!id ? { createdAt: firestore.serverTimestamp(), createdBy: editorEmail } : {}) },
+        action: id ? "content.document.update" : "content.document.create",
+        entityType: "downloadDocument", source: "web_app_staff"
+      });
       clearDownloadsCache();
       await dismissEditor();
       resetForm();
@@ -1628,31 +1575,19 @@ function initContentDocumentsStaffPage() {
     try {
       const editorEmail = currentUser?.email || "";
       for (const update of updates) {
-        await firestore.setDoc(
-          firestore.doc(firestore.db, DOCUMENTS_COLLECTION, update.id),
-          {
+        await window.sgcuAuditLog.mutate({
+          ref: firestore.doc(firestore.db, DOCUMENTS_COLLECTION, update.id), action: "content.document.reorder", entityType: "downloadDocument", source: "web_app_staff",
+          data: {
             ...update.payload,
             updatedAt: firestore.serverTimestamp(),
             updatedBy: editorEmail
-          },
-          { merge: true }
-        );
+          }
+        });
       }
       clearDownloadsCache();
       await loadDocuments();
       await syncPublicDownloadsCache();
       setMessage(successMessage || "บันทึกลำดับแล้ว และอัปเดต public cache แล้ว", "success");
-      void window.sgcuAuditLog?.write?.({
-        action: "content.document.reorder",
-        entityType: "downloadDocument",
-        entityId: "bulk",
-        after: { updates: updates.map((update) => ({ id: update.id, ...update.payload })).slice(0, 50) },
-        metadata: {
-          count: updates.length,
-          idSample: updates.map((update) => update.id).filter(Boolean).slice(0, 20)
-        },
-        source: "web_app_staff"
-      });
       return true;
     } catch (error) {
       console.error("บันทึกลำดับเอกสารการเงินไม่สำเร็จ - app.content-management.js", error);

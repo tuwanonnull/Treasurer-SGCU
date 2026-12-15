@@ -2544,6 +2544,10 @@ function initAuthUI() {
         : "กรุณากรอกและบันทึกข้อมูลบัญชีผู้ใช้ให้เรียบร้อยก่อนใช้งานส่วนอื่น"
     };
     window.sgcuLoginProfileState = state;
+    if (isAuthenticated && isComplete) {
+      setFirstLoginPromptVisible(false);
+      setLoginProfileStatus("โหลดข้อมูลผู้ใช้เดิมแล้ว", "#047857");
+    }
     window.dispatchEvent(new CustomEvent("sgcu:login-profile-state", { detail: state }));
     return state;
   }
@@ -2856,11 +2860,13 @@ function initAuthUI() {
     }
 
     const localProfiles = readLoginProfiles();
-    const profile = normalizeLoginProfileAcademicFields({
+    // Keep saved fields intact while account grants are still loading. A
+    // temporary classification must not erase an admin's cached nickname.
+    const profile = {
       ...(localProfiles[email] || {}),
       authEmail,
       email
-    });
+    };
     const hasLocalProfile = hasSavedLoginProfileData(profile);
     if (hasLocalProfile) {
       localProfiles[email] = {
@@ -2881,7 +2887,7 @@ function initAuthUI() {
       setLoginProfileStatus(getLoginTemporaryAccess(authEmail) ? "กรุณากรอกชื่อ นามสกุล หน่วยงาน / สถานะ และเบอร์ติดต่อ แล้วกดบันทึก" : "ระบบเลือกประเภทผู้ใช้งานเป็นนิสิตไว้ก่อน กรุณากรอกข้อมูลผู้ใช้และกดบันทึก", "#6b7280");
     }
     publishLoginProfileState(firebaseUser, localProfiles[email] || profile, {
-      isLoading: !hasLocalProfile && canUseRemoteProfileStore()
+      isLoading: !isLoginProfileComplete(profile) && canUseRemoteProfileStore()
     });
     loginProfileLoadedForEmail = email;
     loginProfileLoadedWithTemporaryAccess = hasTemporaryAccess;
@@ -2897,12 +2903,12 @@ function initAuthUI() {
         publishLoginProfileState(firebaseUser, localProfiles[email] || profile, { isLoading: false });
         return;
       }
-      const normalizedRemoteProfile = normalizeLoginProfileAcademicFields({
+      const normalizedRemoteProfile = {
         ...remoteProfile,
         authEmail,
         email,
         accountEmail: email
-      });
+      };
       applyLoginProfileToFields(normalizedRemoteProfile, firebaseUser);
       setFirstLoginPromptVisible(!hasSavedLoginProfileData(normalizedRemoteProfile));
       const cached = readLoginProfiles();

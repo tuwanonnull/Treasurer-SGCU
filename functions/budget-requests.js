@@ -1,3 +1,4 @@
+import {appendAuditEvent} from './audit-events.js';
 import {serviceCollections} from './service-layout.js';
 import {readSystemAdminAccess} from './system-admin-access.js';
 import {organizationCollections} from './organization-layout.js';
@@ -45,6 +46,7 @@ export async function mutateBudgetRequest(header,input,{auth,db,timestamp,now=()
   const round=rounds.find(r=>text(r.id)===text(source.budgetRoundId)&&text(r.year||r.budgetRoundYear)===year);
   const deadline=round&&Date.parse(`${round.deadline||round.budgetRequestDeadline}T${round.deadlineTime||round.budgetRequestDeadlineTime||'23:59'}:59+07:00`);
   if(!round||!Number.isFinite(deadline)||now()>deadline)fail(403,'รอบรับคำขอนี้ปิดแล้วหรือไม่ตรงกับปีการศึกษา');
+  let auditAfter = null;
   if(action==='delete'){tx.delete(ref);}
   else{
    if(old){
@@ -60,8 +62,10 @@ export async function mutateBudgetRequest(header,input,{auth,db,timestamp,now=()
      const value=data.requester?.[key];if(typeof value==='string'&&value.length<=300)result.requester[key]=value;
     }
     const rep=approved.data();for(const key of ['organizationType','organizationName','organizationId','organizationCatalogId','baseOrganizationId','organizationCode','organizationDocumentRunCode'])result[key]=text(rep[key]);result.representative={status:'approved',applicationId:approved.id,role:rep.representativeRole||'',email};}
-   result.updatedAt=timestamp();result.updatedByUid=user.uid;result.updatedByEmail=email;tx.set(ref,result);
+   result.updatedAt=timestamp();result.updatedByUid=user.uid;result.updatedByEmail=email;tx.set(ref,result);auditAfter=result;
   }
+  appendAuditEvent(tx, db, { action: 'budget.request.'+action, entityType: 'budgetApprovalRequest', entityId: ref.id,
+    before: old, after: auditAfter, actor: user }, timestamp);
   tx.set(db.collection('budgetRequestAudit').doc(),{action,requestId:ref.id,academicYear:year,actorUid:user.uid,actorEmail:email,representativeApplicationId:approved.id,createdAt:timestamp()});
   return {id:ref.id};
  });

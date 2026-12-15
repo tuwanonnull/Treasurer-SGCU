@@ -519,17 +519,7 @@
         await writeOrganizationCatalogUpdateItems(backfillUpdates, { updatedBy, timestampValue });
         applyOrganizationCatalogUpdateItems(backfillUpdates);
         await syncPublicOrganizationCatalogCache();
-        for (const item of backfillUpdates) {
-          void window.sgcuAuditLog?.write?.({
-            action: "staff.organization_catalog.upsert",
-            entityType: "organizationCatalogItem",
-            entityId: item.id,
-            before: previousItems.get(item.id),
-            after: getRawOrganizationCatalogItemById(item.id),
-            metadata: { operation: "year-copy", sourceYear, academicYear },
-            source: "web_app_staff"
-          });
-        }
+
         counts.backfill = backfillUpdates.length;
       }
 

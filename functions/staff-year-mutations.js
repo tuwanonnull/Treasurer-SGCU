@@ -1,3 +1,4 @@
+import {appendAuditEvent} from './audit-events.js';
 import {peopleLogicalPath} from './people-layout.js';
 import {deriveBorrowAcademicYears, deriveBudgetAcademicYears, deriveAnnualServiceYears} from './borrow-year-access.js';
 import {livePosition,expiryCeiling} from './retention-policy.js';
@@ -135,6 +136,13 @@ export async function mutateStaffYears(header,input,{auth,db,timestamp}){
     const data=plan.data;for(const k of ['approvedAt','revokedAt','reviewedAt','updatedAt'])if(data[k]?.__staffServerTimestamp===true)data[k]=at;
     data.updatedAt=at;tx.set(plan.ref,data);
    }
+   const isApplication = plan.op.path.startsWith('staffApplications/');
+   appendAuditEvent(tx, db, {
+    action: isApplication ? (plan.remove ? 'staff.application.delete' : 'staff.application.status_update') : (plan.remove ? 'staff.profile.deleted' : 'staff.profile.updated'),
+    entityType: isApplication ? 'staffApplication' : 'staffProfile', entityId: plan.ref.id,
+    before: snapshots.find(s=>s.op.path===plan.op.path).snapshot.data() || null, after: plan.remove ? null : plan.data,
+    actor: {...user,role:'staff'}
+   }, timestamp);
    tx.create(db.collection('staffYearAudit').doc(),{actorUid:user.uid,actorEmail:email,path:plan.op.path,action:plan.remove?'delete':'update',years:plan.years,at});
   }
   return {updated:plans.length};

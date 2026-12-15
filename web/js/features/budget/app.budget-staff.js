@@ -2689,21 +2689,6 @@
       budgetActiveRounds = budgetActiveRounds.filter(item => item.id !== id);
       clearRoundSettingsForm();
       setMessage(actionMessageEl, `ลบรอบและรายการคำขอ ${deletedRequestCount.toLocaleString("th-TH")} รายการเรียบร้อย`, "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "budget.round.delete",
-        entityType: "budgetApprovalSettings",
-        entityId: id,
-        before: round,
-        after: {
-          budgetActiveRounds: nextActiveRounds,
-          currentBudgetRoundId: nextCurrent.id || ""
-        },
-        metadata: {
-          deletedRequestCount,
-          deletedRequestIdSample: rowsForRound.map((row) => row.id).filter(Boolean).slice(0, 20)
-        },
-        source: "web_app_staff"
-      });
     } catch (error) {
       const code = normalizeText(error?.code);
       const detail = code ? ` (${code})` : "";
@@ -3062,6 +3047,7 @@
       const timestamp = firestore.serverTimestamp();
       transaction.set(counterRef, { academicYear: item.academicYear, prefix: item.prefix, lastSequence: sequence, updatedAt: timestamp });
       transaction.set(reservationRef, { academicYear: item.academicYear, code, requestId: item.row.id, createdAt: timestamp });
+      window.sgcuAuditLog.prepare({ action: "budget.project_codes.run", entityType: "budgetApprovalRequest", entityId: requestRef.id, source: "web_app_staff" }).append(transaction, row, { ...row, projectCodeGenerated: code });
       transaction.update(requestRef, { projectCodeGenerated: code, projectCodeAssignedAt: timestamp, updatedAt: timestamp });
       return { status: "assigned", id: item.row.id, code };
     });
@@ -3148,16 +3134,6 @@
     } catch (error) {
       setMessage(actionMessageEl, `ยังไม่ได้บันทึกรหัส: ${getCodeRunErrorMessage(error)}`, "#b91c1c");
     } finally {
-      if (result) {
-        void window.sgcuAuditLog?.write?.({
-          action: "budget.project_codes.run",
-          entityType: "budgetApprovalRequest",
-          entityId: "bulk",
-          after: { updates: result.assigned.map(({ id, code }) => ({ id, code })) },
-          metadata: { academicYear, count: result.assigned.length, skipped: result.skipped, failed: result.failed, remaining: result.remaining },
-          source: "web_app_staff"
-        });
-      }
       setCodeActionBusy(false);
     }
   };
@@ -3174,6 +3150,7 @@
       if (!expected || normalizeText(current.projectCodeGenerated) !== expected ||
           normalizeAcademicYearText(current.budgetRoundYear) !== academicYear ||
           normalizeText(current.requestType || "budget_approval") !== "budget_approval") return;
+      window.sgcuAuditLog.prepare({ action: "budget.project_codes.clear", entityType: "budgetApprovalRequest", entityId: refs[index].id, source: "web_app_staff" }).append(transaction, current, { ...current, projectCodeGenerated: "" });
       transaction.update(refs[index], {
         projectCodeGenerated: "",
         projectCodeClearedAt: firestore.serverTimestamp(),
@@ -3219,16 +3196,6 @@
       console.error("clear budget project codes failed", error);
       setMessage(actionMessageEl, `ล้างรหัสแล้ว ${cleared.length} รายการ • ข้าม ${processed - cleared.length} รายการ • ยังไม่ได้ดำเนินการ ${total - processed} รายการ: ${getCodeRunErrorMessage(error)} — กดอีกครั้งเพื่อตรวจสอบและทำต่อ`, "#b91c1c");
     } finally {
-      if (cleared.length) {
-        void window.sgcuAuditLog?.write?.({
-          action: "budget.project_codes.clear",
-          entityType: "budgetApprovalRequest",
-          entityId: "bulk",
-          before: cleared.map((row) => ({ id: row.id, projectCodeGenerated: row.projectCodeGenerated })),
-          metadata: { academicYear: currentYear, count: cleared.length, skipped: processed - cleared.length, remaining: total - processed },
-          source: "web_app_staff"
-        });
-      }
       setCodeActionBusy(false);
     }
   };
@@ -3274,47 +3241,13 @@
 
     try {
       saveBtnEl.disabled = true;
-      if (isEdit) {
-        await firestore.updateDoc(
-          firestore.doc(firestore.db, COLLECTION_REQUESTS, editingId),
-          {
-            ...payload,
-            updatedAt: firestore.serverTimestamp()
-          }
-        );
-        setMessage(formMessageEl, "บันทึกการแก้ไขเรียบร้อย", "#047857");
-        void window.sgcuAuditLog?.write?.({
-          action: "budget.request.update",
-          entityType: "budgetApprovalRequest",
-          entityId: editingId,
-          before: beforeRow,
-          after: payload,
-          source: "web_app_staff"
-        });
-      } else {
-        const docRef = await firestore.addDoc(
-          firestore.collection(firestore.db, COLLECTION_REQUESTS),
-          {
-            requestType: "budget_approval",
-            ...payload,
-            projectCodeGenerated: "",
-            requester: {
-              email: "staff-manual@system",
-              displayName: "Staff Manual"
-            },
-            createdAt: firestore.serverTimestamp(),
-            updatedAt: firestore.serverTimestamp()
-          }
-        );
-        setMessage(formMessageEl, "เพิ่มรายการเรียบร้อย", "#047857");
-        void window.sgcuAuditLog?.write?.({
-          action: "budget.request.create",
-          entityType: "budgetApprovalRequest",
-          entityId: docRef?.id || "",
-          after: payload,
-          source: "web_app_staff"
-        });
-      }
+      const targetRef = isEdit ? firestore.doc(firestore.db, COLLECTION_REQUESTS, editingId) : firestore.doc(firestore.collection(firestore.db, COLLECTION_REQUESTS));
+      await window.sgcuAuditLog.mutate({ ref: targetRef, create: !isEdit,
+        ...(isEdit ? { expected: beforeRow?.updatedAt || null } : {}),
+        data: { ...payload, ...(!isEdit ? { requestType: "budget_approval", projectCodeGenerated: "", requester: { email: "staff-manual@system", displayName: "Staff Manual" }, createdAt: firestore.serverTimestamp() } : {}), updatedAt: firestore.serverTimestamp() },
+        action: isEdit ? "budget.request.update" : "budget.request.create", entityType: "budgetApprovalRequest", source: "web_app_staff"
+      });
+      setMessage(formMessageEl, "บันทึกรายการเรียบร้อย", "#047857");
       resetForm();
     } catch (error) {
       console.error("save budget staff request failed - app.budget-staff.js:3308", error);
@@ -3339,16 +3272,11 @@
     setRequestDeleteModalBusy(true);
     setMessage(requestDeleteMessageEl, "กำลังลบรายการ...", "#1d4ed8");
     try {
-      await firestore.deleteDoc(firestore.doc(firestore.db, COLLECTION_REQUESTS, id));
+      await window.sgcuAuditLog.mutate({ ref: firestore.doc(firestore.db, COLLECTION_REQUESTS, id), remove: true,
+        expected: row.updatedAt || null, action: "budget.request.delete", entityType: "budgetApprovalRequest", source: "web_app_staff"
+      });
       if (editingId === id) resetForm();
       setMessage(actionMessageEl, "ลบรายการคำของบเรียบร้อยแล้ว", "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "budget.request.delete",
-        entityType: "budgetApprovalRequest",
-        entityId: id,
-        before: row,
-        source: "web_app_staff"
-      });
       closeRequestDeleteModal();
     } catch (error) {
       console.error("delete budget request failed - app.budget-staff.js:3342", error);

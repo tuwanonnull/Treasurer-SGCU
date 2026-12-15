@@ -174,6 +174,7 @@
       "content.document.update": "แก้เอกสาร",
       "content.document.import": "Import เอกสาร",
       "content.document.reorder": "จัดลำดับเอกสาร",
+      "booking.auto_approved": "ระบบอนุมัติห้องประชุมอัตโนมัติ",
       "booking.created": "สร้างคำขอจองห้อง",
       "booking.status_updated": "อัปเดตสถานะจองห้อง",
       "booking.status_updated_by_staff": "สตาฟอัปเดตสถานะจองห้อง",
@@ -191,6 +192,8 @@
       "staff.position.create": "เพิ่มตำแหน่งสตาฟ",
       "staff.position.update": "แก้ตำแหน่งสตาฟ",
       "staff.position.delete": "ลบตำแหน่งสตาฟ",
+      "staff.profile.updated": "แก้ไขสิทธิ์สมาชิกสตาฟ",
+      "staff.profile.deleted": "ลบสิทธิ์สมาชิกสตาฟ",
       "staff.application.create": "ส่งคำขอสมัครสตาฟ",
       "staff.application.status_update": "อัปเดตสถานะคำขอสตาฟ",
       "staff.application.revoke": "ยกเลิกอนุมัติคำขอสตาฟ",
@@ -217,6 +220,7 @@
       meetingRoomHoliday: "วันหยุดห้องประชุม",
       authEmailAccess: "สิทธิ์เข้าใช้ชั่วคราว",
       staffPosition: "ตำแหน่งสตาฟ",
+      staffProfile: "สิทธิ์สมาชิกสตาฟ",
       staffApplication: "คำขอสตาฟ",
       orgRepresentativeApplication: "คำขอตัวแทนองค์กร",
       organizationCatalogItem: "ทะเบียนองค์กร"
@@ -327,7 +331,7 @@
       const roundLabel = [data.year || data.budgetRoundYear, data.roundNo || data.budgetRoundNo].filter(Boolean).join(" / ");
       return [
         labeled("รอบ", roundLabel || item.entityId),
-        labeled("ปิดรับ", [data.budgetRequestDeadline, data.budgetRequestDeadlineTime].filter(Boolean).join(" ")),
+        labeled("ปิดรับ", [data.deadline || data.budgetRequestDeadline, data.deadlineTime || data.budgetRequestDeadlineTime].filter(Boolean).join(" ")),
         labeled("เพดานงบ", formatMoney(data.budgetCeiling)),
         labeled("ลบคำขอพร้อมรอบ", formatCount(metadata.deletedRequestCount))
       ].filter(Boolean).join(" | ");
@@ -472,6 +476,11 @@
       ].filter(Boolean).join(" | ");
     }
 
+    if (entityType === "staffProfile") {
+      const positions = value => (value?.positions || []).map(p => p.name || p.code || "-").join(", ") || "ไม่มีตำแหน่ง";
+      return [labeled("บัญชี", item.entityId), labeled("ตำแหน่งเดิม", positions(before)), labeled("ตำแหน่งใหม่", positions(after))].join(" | ");
+    }
+
     if (entityType === "staffPosition") {
       const changes = getFieldChangeText(before, after, [
         { key: "name", label: "ตำแหน่ง" },
@@ -547,42 +556,148 @@
     )).join("")}</div>`;
   };
 
-  const write = async ({
-    action = "",
-    entityType = "",
-    entityId = "",
-    before = null,
-    after = null,
-    metadata = {},
-    source = "web_app"
-  } = {}) => {
+  // Only business fields belong in the audit trail. Never copy contact profiles or tokens.
+  const snapshotFields = {
+    meetingRoomBooking: "roomId roomName date startTime endTime status requester purpose rejectionReason cancelBaseStatus cancelRequestReason rescheduleBaseStatus rescheduleRequestedRoomId rescheduleRequestedRoomName rescheduleRequestedDate rescheduleRequestedStartTime rescheduleRequestedEndTime rescheduleRequestReason cancelledByRequester projectCode projectName approvedBy approvalMethod autoApprovalReason",
+    meetingRoom: "name bookingAccess",
+    meetingRoomHoliday: "date name",
+    newsItem: "title status category publishDate date pinned order",
+    downloadDocument: "name status category org categoryOrder sortOrder",
+    budgetApprovalRequest: "status projectName budgetRoundId budgetRoundYear academicYear organizationId organizationName estimatedExpense rejectionReason projectCode projectCodeGenerated",
+    budgetApprovalSettings: "currentBudgetRoundId budgetRoundYear budgetRequestDeadline budgetRequestDeadlineTime",
+    borrowAssetRequest: "status requestNo projectId borrowProjectId projectCode projectName academicYear pickupDate returnDate staffNote rejectionReason assets",
+    authEmailAccess: "email status active startsAt endsAt reason reviewReason",
+    staffPosition: "name code academicYear divisionCodeYY divisionLabel levelCodeZZ allowedPages active",
+    staffApplication: "status academicYear requestedPosition approvedPosition approvedPositionCode reviewedNote rejectionReason",
+    orgRepresentativeApplication: "status academicYear organizationId organizationName representativeRole rejectionReason",
+    organizationCatalogItem: "name formName group code runCode organizationName organizationType academicYear active status archived"
+  };
+  const auditSnapshot = (type, value) => {
+    if (value == null) return null;
+    const keys = (snapshotFields[type] || "status name academicYear").split(" ");
+    return Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key,
+      key === "assets" && Array.isArray(value[key])
+        ? value[key].map(asset => Object.fromEntries(["code", "name", "qty", "quantity", "unit"].filter(field => asset[field] !== undefined).map(field => [field, asset[field]])))
+        : normalizeSnapshotData(value[key])
+    ]));
+  };
+  const auditError = (code, message) => Object.assign(new Error(message), { code });
+  const reportFailure = error => {
+    console.error("Audit log failed", error?.code || "unknown");
+    window.dispatchEvent(new CustomEvent("sgcu:audit-error", { detail: { code: error?.code || "unknown" } }));
+    let banner = document.getElementById("sgcuAuditFailure");
+    if (!banner && document.body) {
+      banner = document.createElement("div"); banner.id = "sgcuAuditFailure";
+      banner.className = "form-message"; banner.setAttribute("role", "alert");
+      document.body.prepend(banner);
+    }
+    if (banner) banner.textContent = "บันทึกประวัติไม่สำเร็จ กรุณาตรวจสถานะรายการก่อนทำซ้ำ และแจ้งผู้ดูแลระบบ";
+  };
+  const eventData = ({ action, entityType, entityId, before = null, after = null, metadata = {}, source = "web_app" }) => {
+    const user = getAuthUser();
+    if (!user?.uid || !user.email) throw auditError("unauthenticated", "กรุณาเข้าสู่ระบบก่อนทำรายการ");
+    return {
+      action: normalizeText(action), entityType: normalizeText(entityType), entityId: normalizeText(entityId),
+      before: auditSnapshot(entityType, before), after: auditSnapshot(entityType, after),
+      actorUid: user.uid, actorEmail: normalizeText(user.email).toLowerCase(),
+      actorDisplayName: normalizeText(user.displayName), actorRole: source === "web_app_staff" ? "staff" : "member",
+      source, metadata: Object.fromEntries(["context", "operationId", "schemaVersion", "count"].filter(key => metadata[key] !== undefined).map(key => [key, metadata[key]])),
+      timestamp: getFirestore().serverTimestamp()
+    };
+  };
+  const write = async options => {
     const firestore = getFirestore();
-    if (!firestore.db || !firestore.collection || !firestore.addDoc || !firestore.serverTimestamp) return false;
     try {
-      const user = getAuthUser();
-      await firestore.addDoc(
-        firestore.collection(firestore.db, collectionName()),
-        {
-          action: normalizeText(action),
-          entityType: normalizeText(entityType),
-          entityId: normalizeText(entityId),
-          before: normalizeSnapshotData(before),
-          after: normalizeSnapshotData(after),
-          actorUid: normalizeText(user?.uid),
-          actorEmail: normalizeText(user?.email).toLowerCase(),
-          actorDisplayName: getCurrentActorDisplayName(),
-          actorRole: source.includes("staff") ? "staff" : "",
-          source: normalizeText(source) || "web_app",
-          metadata: normalizeSnapshotData(metadata) || {},
-          timestamp: firestore.serverTimestamp()
-        }
-      );
+      if (!firestore.db || !firestore.addDoc) throw auditError("unavailable", "ระบบบันทึกประวัติยังไม่พร้อม");
+      await firestore.addDoc(firestore.collection(firestore.db, collectionName()), eventData(options));
       return true;
-    } catch (_) {
+    } catch (error) {
+      // Legacy callers include fire-and-forget tasks. Always surface failures without
+      // making a successfully committed server operation look safe to repeat.
+      reportFailure(error);
       return false;
     }
   };
+  const version = value => JSON.stringify(value == null ? null :
+    typeof value.seconds === "number" ? [value.seconds, value.nanoseconds || 0] : value);
+  const prepare = options => {
+    const firestore = getFirestore();
+    if (!firestore.db || !firestore.runTransaction) throw auditError("unavailable", "ระบบบันทึกประวัติยังไม่พร้อม");
+    const ref = options.operationId
+      ? firestore.doc(firestore.db, collectionName(), options.operationId)
+      : firestore.doc(firestore.collection(firestore.db, collectionName()));
+    // Capture the authenticated actor once, before the transaction can be retried.
+    const actor = eventData({ ...options, metadata: { ...options.metadata, operationId: ref.id, schemaVersion: 2 } });
+    return { id: ref.id, actorUid: actor.actorUid, append(transaction, before, after) {
+      const changedFields = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])]
+        .filter(key => !["updatedAt", "updatedByUid", "lastAuditEventId"].includes(key) && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]));
+      transaction.set(ref, { ...actor, before: auditSnapshot(options.entityType, before), after: auditSnapshot(options.entityType, after), metadata: { ...actor.metadata, changedFields } });
+    } };
+  };
+  const pendingOperations = new Map();
+  const mutate = async ({ ref, data, remove = false, create = false, expected, ...event }) => {
+    const firestore = getFirestore();
+    const retryKey = JSON.stringify([getAuthUser()?.uid, ref.path, event.action, expected ?? null, data ?? null, remove]);
+    const operationId = event.operationId || pendingOperations.get(retryKey);
+    const audit = prepare({ ...event, operationId, entityId: ref.id, ...(remove && event.entityType === "meetingRoomBooking" ? { operationId: `delete-${event.entityType}-${ref.id}` } : {}) });
+    pendingOperations.set(retryKey, audit.id);
+    try {
+      const result = await firestore.runTransaction(firestore.db, async transaction => {
+        const snap = await transaction.get(ref);
+        const before = snap.exists() ? snap.data() : null;
+        if (before?.lastAuditEventId === audit.id) return ref;
+        if (remove && !before) {
+          const prior = await transaction.get(firestore.doc(firestore.db, collectionName(), audit.id));
+          if (prior.exists() && prior.data().actorUid === audit.actorUid && prior.data().entityId === ref.id) return ref;
+        }
+        if (create && before) throw auditError("already-exists", "รายการนี้มีอยู่แล้ว กรุณาโหลดข้อมูลใหม่");
+        if ((remove || expected !== undefined) && !before) throw auditError("not-found", "ไม่พบรายการ กรุณาโหลดข้อมูลใหม่");
+        if (expected !== undefined && version(before?.updatedAt) !== version(expected)) {
+          throw auditError("aborted", "รายการเปลี่ยนแล้ว กรุณาโหลดข้อมูลใหม่ก่อนทำรายการ");
+        }
+        const patch = remove ? null : { ...data, updatedByUid: audit.actorUid, lastAuditEventId: audit.id };
+        if (event.entityType === "meetingRoomBooking" && patch) {
+          patch.updatedAt = firestore.serverTimestamp();
+          if (patch.status !== undefined && patch.status !== before?.status) {
+            patch.statusChangedBy = audit.actorUid;
+            patch.statusChangedAt = firestore.serverTimestamp();
+            if (patch.status === "approved") {
+              patch.approvedBy = audit.actorUid; patch.approvedAt = firestore.serverTimestamp(); patch.approvalMethod = "staff";
+            }
+          }
+        }
+        const after = remove ? null : { ...before, ...patch };
+        audit.append(transaction, before, after);
+        if (remove) transaction.delete(ref);
+        else transaction.set(ref, patch, { merge: !create });
+        return ref;
+      });
+      pendingOperations.delete(retryKey);
+      return result;
+    } catch (error) {
+      if (!["unavailable", "deadline-exceeded", "unknown"].includes(String(error?.code || "").replace("firestore/", ""))) pendingOperations.delete(retryKey);
+      reportFailure(error); throw error;
+    }
+  };
 
+  // Bulk edits remain atomic per chunk, with an event for every changed record.
+  const mutateMany = async changes => {
+    if (!Array.isArray(changes) || changes.length > 100) throw auditError("invalid-argument", "บันทึกได้ครั้งละไม่เกิน 100 รายการ");
+    if (!changes.length) return;
+    const firestore = getFirestore();
+    const plans = changes.map(change => ({ ...change, audit: prepare({ ...change, entityId: change.ref.id }) }));
+    try {
+      await firestore.runTransaction(firestore.db, async transaction => {
+        const snapshots = await Promise.all(plans.map(plan => transaction.get(plan.ref)));
+        plans.forEach((plan, index) => {
+          const before = snapshots[index].exists() ? snapshots[index].data() : null;
+          const patch = { ...plan.data, updatedByUid: plan.audit.actorUid, lastAuditEventId: plan.audit.id };
+          plan.audit.append(transaction, before, { ...before, ...patch });
+          transaction.set(plan.ref, patch, { merge: true });
+        });
+      });
+    } catch (error) { reportFailure(error); throw error; }
+  };
   const setStatus = (text, tone = "") => {
     const el = document.getElementById("dashboardAuditLogStatus");
     if (!el) return;
@@ -595,6 +710,8 @@
     rows: [],
     filterType: "all",
     query: "",
+    entityId: "",
+    generation: 0,
     startDate: "",
     endDate: "",
     pageIndex: 0,
@@ -663,6 +780,7 @@
       throw new Error("firestore-export-unavailable");
     }
     const constraints = [];
+    if (state.entityId) constraints.push(firestore.where("entityId", "==", state.entityId));
     const start = parseDateBoundary(state.startDate, false);
     const end = parseDateBoundary(state.endDate, true);
     if (start) constraints.push(firestore.where("timestamp", ">=", start));
@@ -684,6 +802,7 @@
       throw new Error("firestore-page-unavailable");
     }
     const constraints = [];
+    if (state.entityId) constraints.push(firestore.where("entityId", "==", state.entityId));
     const start = parseDateBoundary(state.startDate, false);
     const end = parseDateBoundary(state.endDate, true);
     if (start && firestore.where) constraints.push(firestore.where("timestamp", ">=", start));
@@ -711,7 +830,7 @@
       setStatus("ไม่พบตัวช่วย Export CSV", "error");
       return;
     }
-    const shouldQueryFirestore = hasExportDateRange();
+    const shouldQueryFirestore = hasExportDateRange() || !!state.entityId;
     const previousText = buttonEl?.textContent || "";
     if (buttonEl) {
       buttonEl.disabled = true;
@@ -766,8 +885,8 @@
       <tr class="dashboard-audit-row">
         <td data-label="เวลา">${escapeHtml(toDisplayDateTime(item.timestamp))}</td>
         <td data-label="การกระทำ">${escapeHtml(actionLabel(item.action))}</td>
-        <td class="dashboard-audit-detail-cell" data-label="รายละเอียด">${renderDetailHtml(item)}</td>
-        <td data-label="ผู้ทำรายการ">${escapeHtml(getActorDisplayName(item))}</td>
+        <td class="dashboard-audit-detail-cell" data-label="รายละเอียด">${renderDetailHtml(item)}<div class="meeting-row-meta">รหัส: ${escapeHtml(item.entityId || "-")}${item.metadata?.reason ? ` • ${escapeHtml(item.metadata.reason === "pending_24_hours" ? "รออนุมัติครบ 24 ชั่วโมง" : item.metadata.reason === "start_time_reached" ? "ถึงเวลาใช้ห้อง" : item.metadata.reason)}` : ""}</div></td>
+        <td data-label="ผู้ทำรายการ">${escapeHtml(getActorDisplayName(item))}<div class="meeting-row-meta">${escapeHtml(item.actorEmail || item.actorUid || "ไม่พบข้อมูลบัญชี")}</div></td>
       </tr>
     `).join("");
   };
@@ -804,11 +923,13 @@
     }
     const previousPage = targetPage > 0 ? state.pages[targetPage - 1] : null;
     if (targetPage > 0 && !previousPage) return;
+    const generation = state.generation;
     state.isLoadingPage = true;
     renderPagination();
     setStatus("กำลังโหลด Activity Log...", "");
     try {
       const page = await fetchAuditLogPageFromFirestore(previousPage?.cursor || null);
+      if (generation !== state.generation) return;
       state.pages[targetPage] = page;
       state.pageIndex = targetPage;
       state.rows = page.rows || [];
@@ -816,18 +937,22 @@
       renderRows(state.rows);
       setStatus("");
     } catch (error) {
+      if (generation !== state.generation) return;
       console.error("load audit log page failed - app.audit-log.js:821", error);
       state.rows = [];
       state.hasNextPage = false;
       renderRows([]);
       setStatus(error?.code === "permission-denied" ? "บัญชีนี้ยังไม่มีสิทธิ์อ่าน Activity Log" : "โหลด Activity Log ไม่สำเร็จ", "error");
     } finally {
+      if (generation !== state.generation) return;
       state.isLoadingPage = false;
       renderPagination();
     }
   };
 
   const resetAuditPages = () => {
+    state.generation += 1;
+    state.isLoadingPage = false;
     state.rows = [];
     state.pageIndex = 0;
     state.pages = [];
@@ -859,6 +984,12 @@
     const endDateInput = document.getElementById("dashboardAuditLogEndDate");
     const searchInput = document.getElementById("dashboardAuditLogSearchInput");
     const searchClear = document.getElementById("dashboardAuditLogSearchClear");
+    const entityInput = document.getElementById("dashboardAuditLogEntityId");
+    entityInput?.addEventListener("change", () => {
+      state.entityId = normalizeText(entityInput.value);
+      state.query = ""; if (searchInput) searchInput.value = "";
+      resetAuditPages();
+    });
     const prevPageBtn = document.getElementById("dashboardAuditLogPrevPageBtn");
     const nextPageBtn = document.getElementById("dashboardAuditLogNextPageBtn");
     typeFilter?.addEventListener("change", () => {
@@ -882,11 +1013,12 @@
       state.startDate = "";
       state.endDate = "";
       state.query = "";
+      state.entityId = ""; if (entityInput) entityInput.value = "";
       if (typeFilter) typeFilter.value = "all";
       if (startDateInput) startDateInput.value = "";
       if (endDateInput) endDateInput.value = "";
       if (searchInput) searchInput.value = "";
-      renderRows(state.rows);
+      resetAuditPages();
       searchInput?.focus();
     });
     prevPageBtn?.addEventListener("click", () => {
@@ -898,7 +1030,7 @@
   };
 
   window.sgcuAuditLog = {
-    write,
+    write, mutate, mutateMany, prepare, auditSnapshot,
     initDashboard,
     renderRows,
     actionLabel,

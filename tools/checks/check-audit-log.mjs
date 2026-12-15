@@ -36,8 +36,11 @@ function extractRulesActions(source) {
 
 function extractCodeActions(source) {
   const actions = new Set();
-  for (const match of source.matchAll(/\baction:\s*"([^"]+)"/g)) {
-    if (auditActionPattern.test(match[1])) actions.add(match[1]);
+  // Include both branches of conditional action expressions used by atomic writers.
+  for (const property of source.matchAll(/\baction:\s*([^,\n}]+)/g)) {
+    for (const match of property[1].matchAll(/["']([^"']+)["']/g)) {
+      if (auditActionPattern.test(match[1])) actions.add(match[1]);
+    }
   }
   for (const match of source.matchAll(/\bwriteAuditLog\s*\(\s*"([^"]+)"/g)) {
     if (auditActionPattern.test(match[1])) actions.add(match[1]);

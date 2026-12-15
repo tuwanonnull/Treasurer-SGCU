@@ -46,9 +46,8 @@
     });
 
     try {
-      await firestore.updateDoc(
-        firestore.doc(firestore.db, COLLECTION_ORG_REPRESENTATIVES, id),
-        {
+      await window.sgcuAuditLog.mutate({ ref: firestore.doc(firestore.db, COLLECTION_ORG_REPRESENTATIVES, id),
+        action: "staff.org_representative.status_update", entityType: "orgRepresentativeApplication", source: "web_app_staff", data: {
           status: nextStatus,
           reviewedByUid: reviewerUid,
           reviewedByEmail: reviewerEmail,
@@ -57,7 +56,7 @@
           revokedAt: nextStatus === "pending" ? firestore.serverTimestamp() : (target.revokedAt || null),
           updatedAt: firestore.serverTimestamp()
         }
-      );
+      });
       const successText = nextStatus === "approved"
         ? "อนุมัติคำขอตัวแทนองค์กรเรียบร้อยแล้ว"
         : nextStatus === "pending"
@@ -70,23 +69,6 @@
       );
       const targetOrg = getResolvedOrgRepresentativeOrganization(target);
       const applicant = getOrgRepresentativeApplicant(target);
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.org_representative.status_update",
-        entityType: "orgRepresentativeApplication",
-        entityId: id,
-        before: target,
-        after: {
-          ...target,
-          status: nextStatus,
-          reviewedByUid: reviewerUid,
-          reviewedByEmail: reviewerEmail,
-          reviewedNote,
-          applicantEmail: applicant.email || target.applicantEmail || "",
-          organizationName: targetOrg.organizationName || ""
-        },
-        metadata: { action, previousStatus: currentStatus },
-        source: "web_app_staff"
-      });
       return true;
     } catch (error) {
       console.error("update organization representative status failed - app.staff-access.js:7282", error);
@@ -139,7 +121,9 @@
     });
 
     try {
-      await firestore.deleteDoc(firestore.doc(firestore.db, COLLECTION_ORG_REPRESENTATIVES, id));
+      await window.sgcuAuditLog.mutate({ ref: firestore.doc(firestore.db, COLLECTION_ORG_REPRESENTATIVES, id), remove: true,
+        action: "staff.org_representative.delete", entityType: "orgRepresentativeApplication", source: "web_app_staff"
+      });
       const targetOrg = getResolvedOrgRepresentativeOrganization(target);
       const orgKey = getOrgRepresentativeOrgKey(targetOrg.organizationType || "", targetOrg.organizationName || "");
       const shouldRefreshOrgModal = !!approvalDetailBodyEl?.querySelector(".org-representative-org-detail");
@@ -150,14 +134,6 @@
         openOrgRepresentativeOrganizationModal(orgKey);
       }
       setMessage(orgRepresentativeMessageEl, "ลบรายชื่อตัวแทนองค์กรเรียบร้อยแล้ว", "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.org_representative.delete",
-        entityType: "orgRepresentativeApplication",
-        entityId: id,
-        before: target,
-        metadata: { organizationKey: orgKey },
-        source: "web_app_staff"
-      });
       return true;
     } catch (error) {
       console.error("delete organization representative application failed - app.staff-access.js:7352", error);
@@ -365,25 +341,6 @@
         action === "approve" ? "อนุมัติคำขอเรียบร้อยแล้ว" : "ไม่อนุมัติคำขอเรียบร้อยแล้ว",
         "#047857"
       );
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.application.status_update",
-        entityType: "staffApplication",
-        entityId: id,
-        before: [
-          ...currentPendingApplications,
-          ...currentApprovedHistory
-        ].find((item) => (item.id || "").toString() === id) || null,
-        after: {
-          status: action === "approve" ? "approved" : "rejected",
-          reviewedByUid: reviewerUid,
-          reviewedByEmail: reviewerEmail,
-          reviewedNote,
-          approvedPosition: action === "approve" ? approvedPosition : "",
-          approvedPositionCode: action === "approve" ? approvedPositionCode : ""
-        },
-        metadata: { action },
-        source: "web_app_staff"
-      });
       return true;
     } catch (error) {
       console.error("update staff application status failed - app.staff-access.js:7569", error);
@@ -490,13 +447,6 @@
       await staffChanges.commit();
       cacheAfterCommit.forEach(update=>update());
       setMessage(approvalMessageEl, "ลบคำขอสมาชิกสตาฟเรียบร้อยแล้ว", "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.application.delete",
-        entityType: "staffApplication",
-        entityId: id,
-        before: target || { applicantEmail, applicantName },
-        source: "web_app_staff"
-      });
       return true;
     } catch (error) {
       console.error("delete staff application failed - app.staff-access.js:7673", error);
@@ -552,14 +502,6 @@
         }
       }
       targets.forEach((item) => {
-        void window.sgcuAuditLog?.write?.({
-          action: "staff.application.delete",
-          entityType: "staffApplication",
-          entityId: (item.id || "").toString(),
-          before: item,
-          metadata: { bulkDelete: true, bulkCount: targets.length },
-          source: "web_app_staff"
-        });
       });
       const deletedIds = new Set(targets.map((item) => (item.id || "").toString()));
       currentPendingApplications = currentPendingApplications.filter((item) => !deletedIds.has((item.id || "").toString()));
@@ -624,14 +566,6 @@
       }
       targets.forEach((target) => {
         (Array.isArray(target.approvedItems) ? target.approvedItems : []).filter(item=>applicationIds.has(item.id)).forEach((item) => {
-          void window.sgcuAuditLog?.write?.({
-            action: "staff.application.delete",
-            entityType: "staffApplication",
-            entityId: (item?.id || "").toString(),
-            before: { ...target, approvedItems: undefined },
-            metadata: { bulkRevoke: true, bulkStaffCount: profileEmails.size, academicYear:selectedYear },
-            source: "web_app_staff"
-          });
         });
       });
 

@@ -274,3 +274,24 @@ run('temporaryAuthAccessByEmail.clear()');
 run('loadLoginProfileByUser(auth.currentUser)');
 assert.equal(context.window.sgcuLoginProfileState.isComplete,false,'loss of verified access blocks the same saved profile');
 assert.equal(pendingReads.length,readsAfterVerification+1,'access loss invalidates the cached readiness too');
+
+// Reload before admin grants arrive must preserve saved fields in both caches.
+const savedAdmin = {...context.profile, profileType:'admin', nickname:'Admin', studentId:'6534324223', faculty:'คณะเดิม', year:'4'};
+profiles = {[access.email]:{...savedAdmin}};
+context.loginProfileLoadedForEmail = '';
+context.currentUserProfileType = 'student';
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(profiles[access.email].nickname, 'Admin');
+assert.equal(context.window.sgcuLoginProfileState.isLoading, true);
+pendingReads.at(-1)({...savedAdmin});
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(profiles[access.email].nickname, 'Admin');
+assert.equal(profiles[access.email].studentId, savedAdmin.studentId);
+context.window.sgcuSystemAdminAccess.isAdmin = () => true;
+let restoredStatus = '';
+context.setLoginProfileStatus = text => { restoredStatus = text; };
+run('loadLoginProfileByUser(auth.currentUser)');
+assert.equal(context.window.sgcuLoginProfileState.isComplete, true);
+assert.equal(control('loginProfileNickname').value, 'Admin');
+assert.equal(restoredStatus, 'โหลดข้อมูลผู้ใช้เดิมแล้ว');
+console.log('Saved admin reload: delayed grants preserve cached fields and clear the profile warning.');

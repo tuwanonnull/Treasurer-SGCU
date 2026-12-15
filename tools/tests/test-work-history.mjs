@@ -110,3 +110,21 @@ h.hook(()=>{throw {code:'unavailable'};});
 await h.api.configure('staff',{...filters,service:'borrow'});assert.match(h.result().error,/โหลดประวัติไม่สำเร็จ/);
 h.hook(null);await h.api.loadMore();assert.equal(h.result().rows[0].recordId,'retry');assert.equal(h.result().error,'');
 console.log('History: lazy reads, server cursors beyond 300, exact search, merged ordering, permissions, date/status filters, stale requests, bounded scans and retry passed.');
+
+// Refresh keeps the previous result until replacement succeeds; changed filters never reuse it.
+h=setup({borrowAssetRequests:[record('existing',1)]});
+await h.api.configure('normal',{...filters,service:'borrow'});
+let finishRefresh;
+h.hook(()=>new Promise(resolve=>{finishRefresh=resolve;}));
+const refreshing=h.api.configure('normal',{...filters,service:'borrow'},true);
+assert.equal(h.result().loading,true);
+assert.equal(h.result().rows[0].recordId,'existing');
+finishRefresh();await refreshing;
+assert.equal(h.result().loading,false);
+h.hook(()=>{throw Error('offline');});
+await h.api.configure('normal',{...filters,service:'borrow'},true);
+assert.equal(h.result().rows[0].recordId,'existing');
+assert.ok(h.result().error);
+await h.api.configure('normal',{...filters,service:'meeting'});
+assert.equal(h.result().rows.length,0);
+console.log('History refresh retains rows during loading/error and clears them on filter changes.');

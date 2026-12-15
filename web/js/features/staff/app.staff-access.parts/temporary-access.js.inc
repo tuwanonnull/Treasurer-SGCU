@@ -458,6 +458,7 @@
         normalizeAuthAccessEmail(item.email || item.id || "") === (previousEmail || email)
       );
       if (previousEmail && previousEmail !== email) throw new Error("ไม่สามารถเปลี่ยนอีเมลของรายการเดิมได้");
+      const audit = window.sgcuAuditLog.prepare({action: "staff.auth_access.upsert", entityType: "authEmailAccess", entityId: email, source: "web_app_staff"});
       await firestore.runTransaction(firestore.db, async tx => {
         const ref = firestore.doc(firestore.db, COLLECTION_AUTH_EMAIL_ACCESS, email);
         const snap = await tx.get(ref);
@@ -467,6 +468,7 @@
         if (previousEntry?.status === "pending" && current?.status !== "pending") throw new Error("คำร้องนี้ถูกพิจารณาแล้ว กรุณาโหลดใหม่");
         if (current?.status === "pending" && previousEntry?.status !== "pending") throw new Error("รายการเปลี่ยนเป็นคำร้องแล้ว กรุณาโหลดใหม่");
         if (current?.status === "pending" && (!active || endsAt <= new Date())) throw new Error("การอนุมัติต้องเปิดใช้งานและวันหมดอายุอยู่ในอนาคต");
+        audit.append(tx, current, {email, active, startsAt, endsAt, reason, status: "approved"});
         tx.set(ref, {
           email, active, startsAt, endsAt, reason, status: "approved",
           updatedAt: firestore.serverTimestamp(), updatedByEmail: actor.email.toLowerCase(),
@@ -475,15 +477,6 @@
         }, { merge: true });
       });
       setMessage(staffAuthAccessMessageEl, "บันทึกสิทธิ์เข้าใช้เรียบร้อยแล้ว", "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.auth_access.upsert",
-        entityType: "authEmailAccess",
-        entityId: email,
-        before: previousEntry || null,
-        after: { email, active, startsAt, endsAt, reason },
-        metadata: { previousEmail: previousEmail && previousEmail !== email ? previousEmail : "" },
-        source: "web_app_staff"
-      });
       resetAuthAccessForm();
       closeAuthAccessEditor(true);
     } catch (error) {
@@ -567,15 +560,10 @@
       normalizeAuthAccessEmail(item.email || item.id || "") === normalizedEmail
     ) || null;
     try {
-      await firestore.deleteDoc(firestore.doc(firestore.db, COLLECTION_AUTH_EMAIL_ACCESS, normalizedEmail));
-      setMessage(staffAuthAccessMessageEl, "ลบสิทธิ์เรียบร้อยแล้ว", "#047857");
-      void window.sgcuAuditLog?.write?.({
-        action: "staff.auth_access.delete",
-        entityType: "authEmailAccess",
-        entityId: normalizedEmail,
-        before: previousEntry,
-        source: "web_app_staff"
+      await window.sgcuAuditLog.mutate({ ref: firestore.doc(firestore.db, COLLECTION_AUTH_EMAIL_ACCESS, normalizedEmail), remove: true,
+        action: "staff.auth_access.delete", entityType: "authEmailAccess", source: "web_app_staff"
       });
+      setMessage(staffAuthAccessMessageEl, "ลบสิทธิ์เรียบร้อยแล้ว", "#047857");
       if (normalizeAuthAccessEmail(staffAuthAccessFields.id?.value || "") === normalizedEmail) {
         resetAuthAccessForm();
         closeAuthAccessEditor(true);

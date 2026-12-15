@@ -21,7 +21,7 @@ for (const [file, name] of [
     setStaffActionMessage: () => {}, setBookingDetailStatusMessage: () => {},
     askRejectionReason: async () => { prompts++; return reason; },
     normalizeStatus: value => value, hasOverlap: () => false,
-    writeAuditLog: async () => {}, pickBookingAuditFields: value => value, window: {}
+    writeAuditLog: async () => {}, pickBookingAuditFields: value => value, window: { sgcuAuditLog: { mutate: async ({data}) => writes.push(data) } }
   });
   const reasonFormatter = source.match(/  const formatBookingReason = \(reason\) =>\n[^\n]+;/)[0];
   vm.runInContext(`${reasonFormatter}\n${body}\nglobalThis.apply = ${name}; globalThis.formatReason = formatBookingReason;`, context);

@@ -101,10 +101,13 @@
     paintMode(loginNav,account().mode || 'normal',enabled && hasLoginStaff());
     loginNav.querySelectorAll('[data-login-mobile-section]').forEach(button=>button.classList.toggle('is-active',button.getAttribute('aria-pressed')==='true'));
     const a = account();
-    const roles = ['ผู้ใช้ทั่วไป'];
+    const roles = [];
     if (a.staffApproved) roles.push('สตาฟ');
     if (a.representativeApproved) roles.push('ตัวแทนองค์กร');
-    $('loginMobileAccessSummary').textContent = enabled ? (a.ready === false ? 'กำลังตรวจสอบสิทธิ์การใช้งาน…' : 'สิทธิ์ปัจจุบัน: ' + roles.join(' · ')) : '';
+    if (!roles.length) roles.push('ผู้ใช้ทั่วไป');
+    const summary = $('loginAccessSummary');
+    summary.hidden = !authenticated();
+    summary.textContent = authenticated() ? (a.ready === false ? 'กำลังตรวจสอบสิทธิ์การใช้งาน…' : 'บทบาทของคุณ: ' + roles.join(' · ')) : '';
     if (!enabled) loginNav.querySelectorAll('[data-login-mobile-section]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.loginMobileSection === 'account')));
   }
   function headerOffset() {

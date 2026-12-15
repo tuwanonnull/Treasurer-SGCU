@@ -92,13 +92,19 @@
     if (nextSignature !== listSignature) { currentPage = 1; listSignature = nextSignature; $('request-list').scrollTop = 0; }
     currentPage = Math.min(currentPage, Math.max(1, Math.ceil(result.length / PAGE_SIZE)));
     const displayed = result.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-    renderPager(result.length, currentPage, false, false);
+    const loading = !!window.sgcuWorkLoading?.(mode, filter.service);
+    $('work-list-content').setAttribute('aria-busy', String(loading));
+    renderPager(result.length, currentPage, false, loading);
     $('work-history-retry').hidden = true;
     $('empty-state').querySelector('h3').textContent = 'ไม่พบรายการที่ตรงกับตัวกรอง';
     $('empty-state').querySelector('p').textContent = 'ลองเปลี่ยนคำค้น หรือกลับไปดูทุกบริการ';
-    $('result-count').textContent = `พบ ${result.length} รายการ`;
-    $('empty-state').hidden = result.length > 0;
-    renderRows(displayed);
+    $('result-count').textContent = loading ? 'กำลังโหลดคำขอ…' : `พบ ${result.length} รายการ`;
+    $('empty-state').hidden = loading || result.length > 0;
+    if (loading && !displayed.length) renderSkeleton();
+    else renderRows(displayed);
+  }
+  function renderSkeleton() {
+    $('request-list').innerHTML = Array.from({length: 4}, () => `<div class="request-row work-skeleton-row" aria-hidden="true"><span class="request-icon staff-request-skeleton-action"></span><span class="request-main"><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="request-state"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span></div>`).join('');
   }
   function renderRows(displayed) {
     $('request-list').innerHTML = displayed.map(row => `<button type="button" class="request-row service-${row.service}" data-detail="${escape(row.id)}" aria-haspopup="dialog" aria-label="${escape('เปิดรายละเอียด ' + row.title + (requestNumber(row) ? ' ' + requestNumber(row) : ''))}"><span class="request-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icons[row.service]}</svg></span><span class="request-main"><span class="request-meta">${services[row.service]}${requestNumber(row) ? ' · ' + escape(requestNumber(row)) : ''}</span><span class="request-title">${escape(row.title)}</span>${rowSummary(row) ? `<span class="request-next">${escape(rowSummary(row))}</span>` : ''}</span><span class="request-state">${badge(row)}<span class="request-deadline ${row.due !== null && row.due < 0 && row.bucket !== 'done' ? 'overdue' : ''}">${escape(row.deadline)}</span></span></button>`).join('');
@@ -117,8 +123,9 @@
     const isEmpty = historyState.started && !historyState.loading && !historyState.error && !historyState.hasMore && !visible.length;
     const hasFilters = filter.service !== 'all' || filter.status !== 'all' || filter.query || filter.from || filter.to;
     historyPage = Math.min(historyPage, Math.max(1, Math.ceil(visible.length / PAGE_SIZE)));
-    renderRows(visible.slice((historyPage - 1) * PAGE_SIZE, historyPage * PAGE_SIZE));
-    $('result-count').textContent = `โหลดแล้ว ${visible.length} รายการ`;
+    if (historyState.loading && !visible.length) renderSkeleton();
+    else renderRows(visible.slice((historyPage - 1) * PAGE_SIZE, historyPage * PAGE_SIZE));
+    $('result-count').textContent = historyState.loading && !visible.length ? 'กำลังโหลดประวัติ…' : `โหลดแล้ว ${visible.length} รายการ`;
     $('work-list-content').setAttribute('aria-busy', String(historyState.loading));
     $('work-history-status').textContent = historyState.error || (historyState.loading ? 'กำลังโหลดประวัติ…' : !visible.length && historyState.hasMore ? 'ยังไม่พบประวัติที่ตรงตัวกรองในชุดนี้ กดถัดไปเพื่อค้นต่อ' : !visible.length ? 'ไม่พบประวัติที่ตรงตัวกรอง' : historyState.hasMore ? '' : 'แสดงประวัติครบตามตัวกรองแล้ว');
     $('work-history-status').hidden = isEmpty || !$('work-history-status').textContent;

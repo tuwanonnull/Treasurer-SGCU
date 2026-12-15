@@ -439,3 +439,10 @@ html[data-theme="dark"] .retention-feedback[data-tone="error"] { background: #42
 @media(prefers-reduced-motion:reduce) {
  :is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog), :is(#retentionWorkDialog, #retentionEnableDialog, #retentionRecordDialog, #retentionHistoryDialog)::backdrop { transition:none; transform:none; }
 }
+
+.work-preview .work-skeleton-row {
+  pointer-events: none;
+  min-height: 100px;
+}
+.work-preview .work-skeleton-row .request-state { width: 100%; }
+.work-preview .work-skeleton-row .staff-request-skeleton-line { max-width: 100%; }

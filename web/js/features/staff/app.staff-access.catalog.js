@@ -195,24 +195,15 @@
       const { id, ...fields } = item;
       return { id, fields: { ...fields, importedAt: timestampValue, importedBy, updatedAt: timestampValue } };
     };
-    if (firestore.writeBatch) {
-      let written = 0;
-      for (let start = 0; start < items.length; start += 450) {
-        const batch = firestore.writeBatch(firestore.db);
-        items.slice(start, start + 450).forEach((item) => {
-          const { id, fields } = fieldsFor(item);
-          batch.set(firestore.doc(firestore.db, collectionName, id), fields, { merge: true });
-        });
-        await batch.commit();
-        written += Math.min(450, items.length - start);
-      }
-      return written;
-    }
     let written = 0;
-    for (const item of items) {
-      const { id, fields } = fieldsFor(item);
-      await firestore.setDoc(firestore.doc(firestore.db, collectionName, id), fields, { merge: true });
-      written += 1;
+    for (let start = 0; start < items.length; start += 100) {
+      const chunk = items.slice(start, start + 100);
+      await window.sgcuAuditLog.mutateMany(chunk.map(item => {
+        const { id, fields } = fieldsFor(item);
+        return { ref: firestore.doc(firestore.db, collectionName, id), data: fields,
+          action: "staff.organization_catalog.import", entityType: "organizationCatalogItem", source: "web_app_staff" };
+      }));
+      written += chunk.length;
     }
     return written;
   };

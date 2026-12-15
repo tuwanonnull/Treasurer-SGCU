@@ -10,7 +10,7 @@ let revision = 0;
 let cachedDocs = [];
 const snapshot = (id, data) => ({ id, exists: () => data !== undefined, data: () => structuredClone(data) });
 const firestore = {
-  db: {}, collection: () => 'rooms', doc: (_db, _collection, id) => id,
+  db: {}, collection: () => 'rooms', doc: (_db, _collection, id) => ({ id }),
   getDocs: async () => ({ docs: cachedDocs }),
   serverTimestamp: () => 1,
   async runTransaction(_db, callback) {
@@ -18,10 +18,10 @@ const firestore = {
       const version = revision;
       const writes = [];
       const result = await callback({
-        get: async id => snapshot(id, database.get(id)),
-        set: (id, data) => writes.push([id, data]),
-        update: (id, data) => writes.push([id, { ...database.get(id), ...data }]),
-        delete: id => writes.push([id, undefined])
+        get: async ref => snapshot(ref.id, database.get(ref.id)),
+        set: (ref, data) => writes.push([ref.id, data]),
+        update: (ref, data) => writes.push([ref.id, { ...database.get(ref.id), ...data }]),
+        delete: ref => writes.push([ref.id, undefined])
       });
       if (revision !== version) continue;
       for (const [id, data] of writes) {
@@ -35,7 +35,7 @@ const firestore = {
   }
 };
 const context = () => {
-  const c = vm.createContext({ firestore, assert });
+  const c = vm.createContext({ firestore, assert, window: { sgcuAuth: { auth: { currentUser: { uid: "staff" } } }, sgcuAuditLog: { prepare: () => ({ id: "audit", append() {} }) } } });
   vm.runInContext(`
     const ROOM_COLLECTION_NAME = 'rooms';
     const hasFirestore = true;
@@ -60,7 +60,7 @@ assert.equal(a.key('  ROOM   1 '), a.key('room 1'));
 // A stale collection read must still discover the other writer through the catalog.
 const add = (ctx, id, name) => ctx.mutate((tx, current) => {
   if (current.some(room => ctx.key(room.name) === ctx.key(name))) throw new Error('duplicate');
-  tx.set(id, { name });
+  tx.set({ id }, { name });
   current.push({ id, name });
 });
 const results = await Promise.allSettled([add(a, 'new-a', 'New room'), add(b, 'new-b', ' NEW  ROOM ')]);

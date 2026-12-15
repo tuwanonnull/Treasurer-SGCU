@@ -361,12 +361,8 @@
       firestore.collection(firestore.db, BORROW_REQUEST_COLLECTION)
     );
 
-    if (typeof firestore.runTransaction !== "function") {
-      const running = getNextBorrowRequestRunning(prefix);
-      payload.requestNo = `${prefix}.${running}`;
-      await firestore.setDoc(requestRef, payload);
-      return requestRef;
-    }
+    if (typeof firestore.runTransaction !== "function") throw new Error("ระบบบันทึกประวัติยังไม่พร้อม กรุณาโหลดหน้าใหม่");
+    const audit = window.sgcuAuditLog.prepare({ action: "borrow.request.create", entityType: "borrowAssetRequest", entityId: requestRef.id });
 
     const counterRef = firestore.doc(
       firestore.db,
@@ -393,7 +389,8 @@
         lastRunning: nextRunning,
         updatedAt: firestore.serverTimestamp()
       });
-      transaction.set(requestRef, payload);
+      audit.append(transaction, null, payload);
+      transaction.set(requestRef, { ...payload, lastAuditEventId: audit.id, updatedByUid: audit.actorUid });
     });
     return requestRef;
   };

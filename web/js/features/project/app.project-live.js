@@ -312,7 +312,15 @@ async function selectWorkFilter(id){
  await operation(async()=>{try{await refresh();$('work-filter').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}catch(error){workFilter=previous;pendingOnly=previousPending;offset=previousOffset;throw error;}},'',{quiet:true});
 }
 $('work-filter-clear').onclick=()=>selectWorkFilter(null);
-async function refresh(){const current=generation,requestedOffset=offset,params={q:query,...filters,...(pendingOnly?{pending:'true'}:{})};let state=await api('?'+new URLSearchParams({...params,offset}));if(current!==generation)return;
+async function refresh(){
+ const firstLoad=$('data').hidden;
+ $('list-skeleton').hidden=!firstLoad;
+ $('data').setAttribute('aria-busy','true');
+ message(firstLoad?'กำลังโหลดโครงการ…':'กำลังอัปเดตโครงการ…');
+ try{await refreshProjects();}
+ finally{$('list-skeleton').hidden=true;$('data').setAttribute('aria-busy','false');}
+}
+async function refreshProjects(){const current=generation,requestedOffset=offset,params={q:query,...filters,...(pendingOnly?{pending:'true'}:{})};let state=await api('?'+new URLSearchParams({...params,offset}));if(current!==generation)return;
  const chartState=state;let chartProjects;
  if(workFilter){
   chartProjects=await collectProjectPages(state,params,current);if(!chartProjects||current!==generation)return;
@@ -437,7 +445,7 @@ $('restore-form').onsubmit=e=>{e.preventDefault();operation(async()=>{
 });};
 window.addEventListener('sgcu:page-active',event=>{if(event.detail?.page==='project-live-staff'){if(!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects'))operation(refresh,'');}else closeModal(true,{restore:false});});
 let currentUid=window.sgcuAuth?.auth?.currentUser?.uid || null;
-window.sgcuAuth?.onAuthStateChanged(window.sgcuAuth.auth,user=>{if((user?.uid||null)!==currentUid){currentUid=user?.uid||null;generation++;workFilter=null;closeModal(true,{keepURL:$('modal').hidden,restore:false});$('data').hidden=true;$('updated-meta').hidden=true;$('projects').replaceChildren();if(historyDialog?.open)historyDialog.close();$('events')?.replaceChildren();$('admin').hidden=true;if(root.classList.contains('active') && user && (!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects')))operation(refresh,'');}});
+window.sgcuAuth?.onAuthStateChanged(window.sgcuAuth.auth,user=>{if((user?.uid||null)!==currentUid){currentUid=user?.uid||null;generation++;$('list-skeleton').hidden=true;workFilter=null;closeModal(true,{keepURL:$('modal').hidden,restore:false});$('data').hidden=true;$('updated-meta').hidden=true;$('projects').replaceChildren();if(historyDialog?.open)historyDialog.close();$('events')?.replaceChildren();$('admin').hidden=true;if(root.classList.contains('active') && user && (!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects')))operation(refresh,'');}});
 window.addEventListener('sgcu:project-hub-tab',event=>{$('updated-meta').hidden=event.detail?.tab!=='projects'||$('data').hidden;if(event.detail?.tab==='projects' && window.sgcuProjectHub?.canUseProjects())operation(refresh,'');else if(event.detail?.tab==='documents')closeModal(true,{restore:false});});
 if(root.classList.contains('active') && (!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects')))operation(refresh,'');
 })();

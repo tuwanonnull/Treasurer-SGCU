@@ -3,6 +3,19 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const source = fs.readFileSync('web/js/core/app.init.js', 'utf8');
+const profileStatus = {textContent: ''};
+const profileContext = vm.createContext({
+  window: {sgcuLoginProfileState: {isAuthenticated:true, isComplete:false, isLoading:true}},
+  isUserAuthenticated: true, profileGateExemptPages: new Set(['login']),
+  document: {getElementById: () => profileStatus}
+});
+vm.runInContext(source.slice(source.indexOf('  const getLoginProfileGateState ='), source.indexOf('  const isElementVisible =')), profileContext);
+assert.equal(vm.runInContext('shouldBlockForIncompleteLoginProfile("about")', profileContext), false, 'Pending profiles must not trigger the incomplete-profile gate');
+profileContext.window.sgcuLoginProfileState.isLoading = false;
+assert.equal(vm.runInContext('shouldBlockForIncompleteLoginProfile("about")', profileContext), true);
+profileContext.window.sgcuLoginProfileState.isComplete = true;
+vm.runInContext('showLoginProfileGateMessage()', profileContext);
+assert.equal(profileStatus.textContent, '', 'A delayed navigation callback must not restore a warning after profile completion');
 const routing = source.slice(source.indexOf('  let navigationRequest ='), source.indexOf('  // คลิกเมนูด้านบน'));
 const deferred = () => {
   let resolve, reject;
@@ -42,6 +55,7 @@ const nativeNodes = new Map([
 ]);
 let motionRefreshes = 0;
 const context = vm.createContext({
+  markLoaderStep: null, hasLoaderUi: false,
   currentPage: 'about', pageViews: pages, navLinks: [], navLinksAll: [],
   document: { createElement: () => element(), body: { appendChild() {} }, getElementById: id => nativeNodes.get(id) || null },
   window: { dispatchEvent() {} },
@@ -97,15 +111,20 @@ assert.ok(pages[1].children.has('page-route-error'), 'Failure offers an inline r
 assert.equal(pages[1].inert, false);
 
 loads.delete('news');
+const startupSteps = [];
+context.markLoaderStep = key => startupSteps.push(key);
 data.set('news', deferred());
 const slowData = context.switchPage('news');
 await Promise.resolve();
+assert.deepEqual(startupSteps, ['system'], 'Data stays pending while the news request is in flight');
 assert.equal(context.currentPage, 'news', 'Route state must commit before page data finishes');
 assert.equal(context.hash, '#news');
 assert.equal(pages[1].inert, false, 'Native page controls become available after scripts initialize');
 await context.switchPage('about');
 data.get('news').resolve();
 await slowData;
+assert.deepEqual(startupSteps, ['system', 'system', 'data'], 'Only the active route can finish the data step');
+context.markLoaderStep = null;
 assert.equal(active(), 'about');
 assert.equal(context.currentPage, 'about');
 assert.equal(context.hash, '#about', 'Late data must not revert the URL');

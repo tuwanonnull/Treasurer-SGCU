@@ -68,9 +68,10 @@ Object.assign(context,{
   readCurrentUserEmail:()=>user.email,document:{getElementById:()=>null},getRoomBookingAccess:()=> 'all',
   roomsLoaded:true,bookingsLoaded:true,roomsLoadFailed:false,bookingsLoadFailed:false,isStaffUser:()=>true,
   setMessage:v=>{message=v;},clearProjectFeedback(){},getNoShowRestriction:()=>({restricted:false}),hasOverlap:()=>false,bookings:[],hasFirestore:true,
-  BOOKING_COLLECTION_NAME:'bookings',firestore:{db:{},collection:()=>({}),serverTimestamp:()=> 'timestamp',addDoc:async(_,data)=>{saved=data;return {id:'new'};}},
+  BOOKING_COLLECTION_NAME:'bookings',firestore:{db:{},collection:()=>({}),doc:()=>({id:'new'}),serverTimestamp:()=> 'timestamp',addDoc:async(_,data)=>{saved=data;return {id:'new'};}},
   writeAuditLog:async()=>{},pickBookingAuditFields:v=>v,form:{reset(){}},setTimeout(){},
 });
+context.window.sgcuAuditLog = {mutate: async ({data}) => { saved=data; }};
 run(section(meeting,'  const submitBooking =','  const cancelOwnBooking ='));
 await run('submitBooking()');
 assert.match(message,/เรียบร้อย/);

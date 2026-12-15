@@ -63,6 +63,12 @@ const fallbackFirestore = {
   setDoc: async (ref, data, options) => fallbackWrites.push({ ref, data, options }),
   serverTimestamp: () => "timestamp"
 };
+globalThis.sgcuAuditLog = { mutateMany: async changes => {
+  for (const change of changes) {
+    assert.equal(change.action, "staff.organization_catalog.import");
+    await fallbackFirestore.setDoc(change.ref, change.data, {merge:true});
+  }
+}};
 assert.equal(await catalog.writeItems(csvRows, "tester@example.com", {
   firestore: fallbackFirestore,
   collectionName: "organizationCatalog"
@@ -88,12 +94,16 @@ const batchItems = Array.from({ length: 451 }, (_, index) => ({
   id: `organization-${index + 1}`,
   name: `Organization ${index + 1}`
 }));
+globalThis.sgcuAuditLog = { mutateMany: async changes => {
+  assert.ok(changes.length <= 100);
+  batchSets += changes.length; batchCommits++;
+}};
 assert.equal(await catalog.writeItems(batchItems, "tester@example.com", {
   firestore: batchFirestore,
   collectionName: "organizationCatalog"
 }), 451);
 assert.equal(batchSets, 451);
-assert.equal(batchCommits, 2, "451 writes should use two Firestore batches");
+assert.equal(batchCommits, 5, "451 records should use five audited transaction chunks");
 
 const viewSource = [
   { id: "sports-club", group: "ชมรมฝ่ายกีฬา", name: "ชื่อเดิม", code: "SPT-01", status: "active" },

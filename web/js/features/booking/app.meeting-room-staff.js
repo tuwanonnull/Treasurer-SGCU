@@ -611,6 +611,12 @@ function initMeetingRoomStaffApproval() {
   let unsubscribeHolidays = null;
   const requestSkeletonHtml = allTableBody.innerHTML;
   let requestsHaveLoaded = false;
+  let calendarHasLoaded = false;
+  let calendarLoading = true;
+  let calendarLoadError = "";
+  let calendarLoadVersion = 0;
+  let calendarLoadTimer = null;
+  const calendarLoadStatus = document.getElementById("meetingStaffCalendarLoadStatus");
   let historyLoading = false;
   let hasRenderedOnce = false;
   let subscribeGuardTimer = null;
@@ -667,6 +673,7 @@ function initMeetingRoomStaffApproval() {
         : normalizedDbStatus;
     return {
       id: docItem.id,
+      updatedAt: data.updatedAt || null,
       requesterSnapshot: requesterSnapshots.read(data.requesterSnapshot),
       roomId,
       roomDisplay: normalizeRoomDisplay(roomId, data.roomName),
@@ -741,28 +748,6 @@ function initMeetingRoomStaffApproval() {
     rescheduleRequestReason: item.rescheduleRequestReason || ""
   });
 
-  const getAuditActor = () => {
-    const authUser = window.sgcuAuth?.auth?.currentUser || null;
-    const email = (authUser?.email || "").toString().trim().toLowerCase();
-    return {
-      actorUid: authUser?.uid || "",
-      actorEmail: email,
-      actorRole: "staff"
-    };
-  };
-
-  const writeAuditLog = async (action, entityType, entityId, beforeData, afterData, metadata = {}) => {
-    const actor = getAuditActor();
-    return window.sgcuAuditLog?.write?.({
-      action,
-      entityType,
-      entityId: entityId || "",
-      before: beforeData || null,
-      after: afterData || null,
-      metadata: { ...(metadata || {}), actorRole: actor.actorRole },
-      source: "web_app_staff"
-    });
-  };
 
   const toDateTime = (date, time) => new Date(`${date}T${time}:00`);
 
@@ -1333,7 +1318,21 @@ function initMeetingRoomStaffApproval() {
         const item = await transaction.get(firestore.doc(firestore.db, ROOM_COLLECTION_NAME, id));
         if (item.exists() && roomNameKey(item.data().name)) current.push({ ...item.data(), id });
       }
-      const result = change(transaction, current);
+      const auditedTransaction = Object.create(transaction);
+      for (const method of ["set", "update", "delete"]) {
+        auditedTransaction[method] = (ref, data, options) => {
+          const before = current.find(room => room.id === ref.id) || null;
+          const after = method === "delete" ? null : { ...before, ...data };
+          const action = !after ? "meeting_room.deleted" : !before ? "meeting_room.created" :
+            before.name !== after.name ? "meeting_room.renamed" : "meeting_room.booking_access_updated";
+          const audit = window.sgcuAuditLog.prepare({ action, entityType: "meetingRoom", entityId: ref.id, source: "web_app_staff" });
+          audit.append(transaction, before, after);
+          if (method === "delete") return transaction.delete(ref);
+          const patch = { ...data, lastAuditEventId: audit.id, updatedByUid: window.sgcuAuth.auth.currentUser.uid };
+          return options ? transaction[method](ref, patch, options) : transaction[method](ref, patch);
+        };
+      }
+      const result = change(auditedTransaction, current);
       transaction.set(catalogRef, { roomIds: current.map((room) => room.id) });
       return result;
     });
@@ -1502,14 +1501,7 @@ function initMeetingRoomStaffApproval() {
         });
         current.push({ id: createdDoc.id, name });
       });
-      await writeAuditLog(
-        "meeting_room.created",
-        "meetingRoom",
-        createdDoc?.id || "",
-        null,
-        { id: createdDoc?.id || "", name, bookingAccess },
-        { context: "staff_room_manage" }
-      );
+
       setRoomManageMessage("เพิ่มห้องประชุมเรียบร้อยแล้ว", "#047857");
       if (roomManageInput) roomManageInput.value = "";
       return true;
@@ -1540,20 +1532,11 @@ function initMeetingRoomStaffApproval() {
       return false;
     }
     try {
-      const createdDoc = await firestore.addDoc(firestore.collection(firestore.db, HOLIDAY_COLLECTION_NAME), {
-        date,
-        name,
-        createdAt: firestore.serverTimestamp(),
-        updatedAt: firestore.serverTimestamp()
+      const createdDoc = firestore.doc(firestore.collection(firestore.db, HOLIDAY_COLLECTION_NAME));
+      await window.sgcuAuditLog.mutate({ ref: createdDoc, create: true,
+        data: { date, name, createdAt: firestore.serverTimestamp(), updatedAt: firestore.serverTimestamp() },
+        action: "meeting_holiday.created", entityType: "meetingRoomHoliday", source: "web_app_staff"
       });
-      await writeAuditLog(
-        "meeting_holiday.created",
-        "meetingRoomHoliday",
-        createdDoc?.id || "",
-        null,
-        { id: createdDoc?.id || "", date, name },
-        { context: "staff_holiday_manage" }
-      );
       setHolidayManageMessage("เพิ่มวันหยุดเรียบร้อยแล้ว", "#047857");
       if (holidayManageDateInput) holidayManageDateInput.value = "";
       if (holidayManageNameInput) holidayManageNameInput.value = "";
@@ -1568,15 +1551,9 @@ function initMeetingRoomStaffApproval() {
     if (!holidayId || !hasFirestore) return;
     const holiday = customHolidays.find((item) => item.id === holidayId) || null;
     try {
-      await firestore.deleteDoc(firestore.doc(firestore.db, HOLIDAY_COLLECTION_NAME, holidayId));
-      await writeAuditLog(
-        "meeting_holiday.deleted",
-        "meetingRoomHoliday",
-        holidayId,
-        holiday ? { id: holiday.id, date: holiday.date || "", name: holiday.name || "" } : null,
-        null,
-        { context: "staff_holiday_manage" }
-      );
+      await window.sgcuAuditLog.mutate({ ref: firestore.doc(firestore.db, HOLIDAY_COLLECTION_NAME, holidayId), remove: true,
+        action: "meeting_holiday.deleted", entityType: "meetingRoomHoliday", source: "web_app_staff"
+      });
       setHolidayManageMessage("ลบวันหยุดเรียบร้อยแล้ว", "#047857");
     } catch (err) {
       setHolidayManageMessage("ไม่สามารถลบวันหยุดได้ในขณะนี้", "#b91c1c");
@@ -1598,14 +1575,7 @@ function initMeetingRoomStaffApproval() {
         const index = current.findIndex((item) => item.id === roomId);
         if (index >= 0) current.splice(index, 1);
       });
-      await writeAuditLog(
-        "meeting_room.deleted",
-        "meetingRoom",
-        roomId,
-        { id: room.id, name: room.name, bookingAccess: room.bookingAccess || "public" },
-        null,
-        { context: "staff_room_manage" }
-      );
+
       setRoomManageMessage("ลบห้องประชุมเรียบร้อยแล้ว", "#047857");
       return true;
     } catch (err) {
@@ -1644,14 +1614,7 @@ function initMeetingRoomStaffApproval() {
           updatedAt: firestore.serverTimestamp()
         });
       });
-      await writeAuditLog(
-        "meeting_room.renamed",
-        "meetingRoom",
-        roomId,
-        { id: room.id, name: room.name, bookingAccess: room.bookingAccess || "public" },
-        { id: room.id, name: nextName, bookingAccess: room.bookingAccess || "public" },
-        { context: "staff_room_manage" }
-      );
+
       renderRoomManageList();
       setRoomManageMessage("แก้ไขชื่อห้องประชุมเรียบร้อยแล้ว", "#047857");
       return true;
@@ -1668,21 +1631,10 @@ function initMeetingRoomStaffApproval() {
     const nextAccess = normalizeRoomBookingAccess(accessValue);
     if (room.bookingAccess === nextAccess) return true;
     try {
-      await firestore.updateDoc(
-        firestore.doc(firestore.db, ROOM_COLLECTION_NAME, roomId),
-        {
-          bookingAccess: nextAccess,
-          updatedAt: firestore.serverTimestamp()
-        }
-      );
-      await writeAuditLog(
-        "meeting_room.booking_access_updated",
-        "meetingRoom",
-        roomId,
-        { id: room.id, name: room.name, bookingAccess: room.bookingAccess || "public" },
-        { id: room.id, name: room.name, bookingAccess: nextAccess },
-        { context: "staff_room_manage" }
-      );
+      await window.sgcuAuditLog.mutate({ ref: firestore.doc(firestore.db, ROOM_COLLECTION_NAME, roomId),
+        data: { bookingAccess: nextAccess, updatedAt: firestore.serverTimestamp() },
+        action: "meeting_room.booking_access_updated", entityType: "meetingRoom", source: "web_app_staff"
+      });
       setRoomManageMessage(
         nextAccess === "staff_only"
           ? `อัปเดตแล้ว: ${room.name} เป็น "สตาฟจองเท่านั้น"`
@@ -1959,6 +1911,19 @@ function initMeetingRoomStaffApproval() {
 
   const renderStaffCalendar = (sourceRows = []) => {
     if (!staffCalendarPanel) return;
+    staffCalendarPanel.setAttribute("aria-busy", String(calendarLoading));
+    if (calendarLoadStatus) {
+      calendarLoadStatus.textContent = calendarLoading
+        ? (calendarHasLoaded ? "กำลังอัปเดตปฏิทิน…" : "กำลังโหลดปฏิทิน…")
+        : calendarLoadError;
+      calendarLoadStatus.hidden = !calendarLoading && !calendarLoadError;
+    }
+    // Keep the last successful period and its title together until new data arrives.
+    if (calendarHasLoaded && (calendarLoading || calendarLoadError)) return;
+    if (calendarLoadError) {
+      staffCalendarPanel.innerHTML = "";
+      return;
+    }
 
     const monthState = getCalendarMonthState(calendarCursor);
     const weekStart = new Date(calendarCursor);
@@ -2032,6 +1997,10 @@ function initMeetingRoomStaffApproval() {
         cells.push(`<div class="meeting-week-room"><strong>${escapeText(room.name)}</strong></div>`);
         comparisonDates.forEach((date) => {
           const dateKey = toDateKey(date);
+          if (calendarLoading) {
+            cells.push('<div class="meeting-week-slot meeting-calendar-skeleton" aria-hidden="true"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span></div>');
+            return;
+          }
           const holidayName = getHolidayName(date, dateKey);
           const items = (periodBookings[dateKey] || []).filter((item) => item.roomId === room.id);
           const visibleItems = isMobileDayView ? items : items.slice(0, 3);
@@ -2306,18 +2275,11 @@ function initMeetingRoomStaffApproval() {
       payload.rejectionReason = "";
     }
     try {
-      await firestore.updateDoc(
-        firestore.doc(firestore.db, COLLECTION_NAME, id),
-        payload
-      );
-      await writeAuditLog(
-        "booking.status_updated_by_staff",
-        "meetingRoomBooking",
-        id,
-        pickBookingAuditFields(booking),
-        pickBookingAuditFields({ ...booking, ...payload }),
-        { context: "staff_approval" }
-      );
+      await window.sgcuAuditLog.mutate({
+        ref: firestore.doc(firestore.db, COLLECTION_NAME, id), data: payload, expected: booking.updatedAt,
+        action: "booking.status_updated_by_staff", entityType: "meetingRoomBooking", source: "web_app_staff",
+        metadata: { context: "staff_approval" }
+      });
       await window.sgcuWebPush?.dispatchMeetingNotification(id, booking.status).catch(() => null);
       setStaffActionMessage("อัปเดตสถานะคำขอเรียบร้อยแล้ว", "#047857");
     } catch (err) {
@@ -2339,15 +2301,11 @@ function initMeetingRoomStaffApproval() {
     if (!confirmed) return;
     const booking = bookings.find((item) => item.id === id) || null;
     try {
-      await firestore.deleteDoc(firestore.doc(firestore.db, COLLECTION_NAME, id));
-      await writeAuditLog(
-        "booking.deleted_by_staff",
-        "meetingRoomBooking",
-        id,
-        booking ? pickBookingAuditFields(booking) : null,
-        null,
-        { context: "staff_approval" }
-      );
+      await window.sgcuAuditLog.mutate({
+        ref: firestore.doc(firestore.db, COLLECTION_NAME, id), remove: true, expected: booking?.updatedAt,
+        action: "booking.deleted_by_staff", entityType: "meetingRoomBooking", source: "web_app_staff",
+        metadata: { context: "staff_approval" }
+      });
       setStaffActionMessage("ลบคำขอเรียบร้อยแล้ว", "#047857");
     } catch (err) {
       const code = (err?.code || "").toString().trim();
@@ -2361,8 +2319,25 @@ function initMeetingRoomStaffApproval() {
   };
 
   const subscribeBookings = ({ calendarOnly = false } = {}) => {
+    const loadVersion = ++calendarLoadVersion;
+    window.clearTimeout(calendarLoadTimer);
+    calendarLoading = true;
+    calendarLoadError = "";
+    renderStaffCalendar(getCalendarRows(bookings));
+    const finishCalendarLoad = (error = "") => {
+      if (loadVersion !== calendarLoadVersion) return;
+      window.clearTimeout(calendarLoadTimer);
+      calendarLoading = false;
+      calendarLoadError = error;
+      if (!error) calendarHasLoaded = true;
+      renderStaffCalendar(getCalendarRows(bookings));
+    };
+    calendarLoadTimer = window.setTimeout(() => {
+      finishCalendarLoad("โหลดปฏิทินนานผิดปกติ โปรดลองเลือกวันที่อีกครั้งหรือรีเฟรชหน้า");
+    }, 8000);
     if (!hasFirestore) {
       bookingsLoadFailed = true;
+      finishCalendarLoad("ระบบฐานข้อมูลยังไม่พร้อม กรุณาลองใหม่");
       allTableBody.innerHTML = '<tr><td colspan="5">ระบบฐานข้อมูลยังไม่พร้อม กรุณาลองใหม่</td></tr>';
       return;
     }
@@ -2411,12 +2386,14 @@ function initMeetingRoomStaffApproval() {
             requestsHaveLoaded = true;
           }
           syncLoadedBookings();
+          finishCalendarLoad();
           syncStaffRequestNotifications(requestBookings);
           bookingsLoadFailed = false;
           clearStaffAutoRetry();
           render();
         },
         (err) => {
+          finishCalendarLoad("ไม่สามารถโหลดปฏิทินได้ กรุณาลองใหม่");
           bookingsLoadFailed = true;
           if (subscribeGuardTimer) window.clearTimeout(subscribeGuardTimer);
           const code = (err?.code || "").toString().trim();
@@ -2460,6 +2437,7 @@ function initMeetingRoomStaffApproval() {
       if (calendarOnly) unsubscribeCalendar = nextUnsubscribe;
       else unsubscribe = nextUnsubscribe;
     } catch (err) {
+      finishCalendarLoad("ไม่สามารถโหลดปฏิทินได้ กรุณาลองใหม่");
       if (subscribeGuardTimer) window.clearTimeout(subscribeGuardTimer);
       bookingsLoadFailed = true;
       const detail = err?.code ? ` (${err.code})` : "";
@@ -2750,6 +2728,7 @@ function initMeetingRoomStaffApproval() {
 
     if (staffCalendarPanel) {
       staffCalendarPanel.addEventListener("click", (event) => {
+        if (calendarLoading || calendarLoadError) return;
         const clickedElement = event.target;
         if (!(clickedElement instanceof Element)) return;
         const eventTarget = clickedElement.closest(".calendar-event[data-booking-id]");

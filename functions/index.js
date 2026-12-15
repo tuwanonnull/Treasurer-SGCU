@@ -1,3 +1,4 @@
+import {recordAutomaticMeetingApproval} from './audit-events.js';
 const migrationDb=()=>{if(!getApps().length)initializeApp();return getFirestore();};
 const onRequest=(options,handler)=>firebaseOnRequest(options,migrationHttp(migrationDb,handler));
 const onSchedule=(options,handler)=>firebaseOnSchedule(options,(...args)=>withMigrationLease(migrationDb(),'scheduled',()=>handler(...args)));
@@ -314,13 +315,7 @@ export const sendMeetingReminders = onSchedule({
       const latestBooking = latestSnapshot.data() || {};
       const reason = getPersonnelAutoApprovalReason(latestBooking, nowMs);
       if (!reason) return null;
-      transaction.update(pendingDoc.ref, {
-        status: "approved",
-        autoApprovedAt: FieldValue.serverTimestamp(),
-        autoApprovalReason: reason,
-        updatedAt: FieldValue.serverTimestamp()
-      });
-      return { ...latestBooking, status: "approved", autoApprovalReason: reason };
+      return recordAutomaticMeetingApproval(transaction, db, pendingDoc.ref, latestBooking, reason, () => FieldValue.serverTimestamp());
     });
     if (!approvedBooking) return;
     autoApproved += 1;

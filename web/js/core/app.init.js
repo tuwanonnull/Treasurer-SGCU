@@ -275,16 +275,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   appLoaderRetryEl = document.getElementById("appLoaderRetry");
   scheduleIdleTask(() => runBackgroundTask(initDailyVisitorCounter, "visitors"));
   const loaderStepLabels = {
-    news: "กำลังโหลดข่าวสารล่าสุด",
-    page: "กำลังเตรียมหน้าเว็บ",
+    system: "กำลังเตรียมระบบเว็บไซต์",
+    data: "กำลังโหลดข้อมูล",
     auth: "กำลังตรวจสอบการเข้าสู่ระบบ"
   };
 
   const hasLoaderUi = Boolean(appLoaderEl);
-  const loaderStepKeys = new Set();
+  const loaderStepKeys = Object.keys(loaderStepLabels);
   const loaderStepProgress = new Map();
   let initialAuthStateReceived = false;
-  let shouldHoldAppLoaderForHome = false;
   let resolveLoaderReady;
   const loaderReadyPromise = new Promise((resolve) => { resolveLoaderReady = resolve; });
   let loaderWaitTimer = null;
@@ -301,7 +300,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (complete) resolveLoaderReady();
     const nextActiveKey =
       activeKey ||
-      Array.from(loaderStepKeys).find((key) => (loaderStepProgress.get(key) || 0) < 1) ||
+      loaderStepKeys.find((key) => (loaderStepProgress.get(key) || 0) < 1) ||
       "";
     if (appLoaderDetailEl) {
       appLoaderDetailEl.textContent = nextActiveKey
@@ -311,22 +310,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     appLoaderStepEls.forEach((el) => {
       const key = el.dataset.loaderStep || "";
       const progress = loaderStepProgress.get(key) || 0;
-      el.hidden = !loaderStepKeys.has(key);
       el.classList.toggle("is-complete", progress >= 1);
       el.classList.toggle("is-active", key === nextActiveKey && progress < 1);
     });
   };
 
-  const configureLoaderForInitialPage = (page) => {
+  const configureLoaderForInitialPage = () => {
     if (!hasLoaderUi) return;
-    loaderStepKeys.clear();
-    loaderStepProgress.clear();
-    shouldHoldAppLoaderForHome = page === "home";
-    if (shouldHoldAppLoaderForHome) {
-      loaderStepKeys.add("news");
-    }
-    loaderStepKeys.add("auth");
-    loaderStepKeys.add("page");
     loaderStepKeys.forEach((key) => loaderStepProgress.set(key, key === "auth" && initialAuthStateReceived ? 1 : 0));
     syncLoaderStepUi();
     loaderWaitTimer = window.setTimeout(() => {
@@ -336,7 +326,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   updateLoaderProgress = (key, value) => {
-    if (!hasLoaderUi || !loaderStepKeys.has(key)) return;
+    if (!hasLoaderUi || !loaderStepProgress.has(key)) return;
     const current = loaderStepProgress.get(key) || 0;
     const next = Math.max(current, Math.min(1, value));
     loaderStepProgress.set(key, next);
@@ -704,10 +694,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const shouldBlockForIncompleteLoginProfile = (page) => {
     if (profileGateExemptPages.has(page)) return false;
     const state = getLoginProfileGateState();
-    return Boolean(state.isAuthenticated && !state.isComplete);
+    return Boolean(state.isAuthenticated && !state.isLoading && !state.isComplete);
   };
   const showLoginProfileGateMessage = () => {
     const state = getLoginProfileGateState();
+    if (!state.isAuthenticated || state.isComplete || state.isLoading) return;
     const statusEl = document.getElementById("loginProfileStatus");
     if (statusEl) {
       statusEl.textContent = state.isLoading
@@ -1343,6 +1334,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (request !== navigationRequest) return;
     clearPendingPageFeatures();
     clearLoadError("feature-loader");
+    markLoaderStep?.("system");
 
     if (page === "project-status") {
       setActiveProjectStatusContext("public");
@@ -1388,15 +1380,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     if (page === "home") {
-      const loadHomeData = () => {
-        const tasks = [runFeatureTask("news", "loadNewsFromSheet")];
-        return Promise.allSettled(tasks);
-      };
-      if (shouldHoldAppLoaderForHome && typeof markLoaderStep === "function") {
-        runBackgroundTask(async () => {
-          await loadHomeData();
-          markLoaderStep?.("news");
-        }, "home-loader-data");
+      const loadHomeData = () => runFeatureTask("news", "loadNewsFromSheet");
+      if (hasLoaderUi && markLoaderStep) {
+        await loadHomeData();
       } else {
         scheduleIdleTask(() => runBackgroundTask(loadHomeData, "home-loader-data"));
       }
@@ -1423,16 +1409,19 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (page === "project-status" && !projectsLoaded) {
         setLoading(true, "public");
         setProjectDataLoadState("info", "กำลังโหลดข้อมูลโครงการ...");
-        scheduleIdleTask(() => runBackgroundTask(
-          () => loadProjectStatusPageData(page),
-          "project-status-data"
-        ), 100);
+        const loadProjects = () => loadProjectStatusPageData(page);
+        if (hasLoaderUi && markLoaderStep) {
+          await loadProjects();
+        } else {
+          scheduleIdleTask(() => runBackgroundTask(loadProjects, "project-status-data"), 100);
+        }
       } else {
         await ensureProjectDataLoaded();
         if (request !== navigationRequest) return;
         await finishProjectStatusPageLoad(page);
       }
     }
+    if (request === navigationRequest) markLoaderStep?.("data");
   }
 
   // คลิกเมนูด้านบน
@@ -1464,7 +1453,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const hasValidInitialHash = !!initialHashPage && isValidPage(initialHashPage);
   const initialPage = hasValidInitialHash ? initialHashPage : isValidPage("home") ? "home" : defaultPage;
 
-  configureLoaderForInitialPage(initialPage);
+  configureLoaderForInitialPage();
   await switchPage(initialPage, { fromHash: true });
   scheduleMobileBottomIndicatorSync();
   prefetchFeatureScriptsInIdle();
@@ -2237,7 +2226,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     // Include a rendered frame before declaring the startup page ready.
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    if (!loadErrors.has("feature-loader")) markLoaderStep("page");
     await loaderReadyPromise;
     window.clearTimeout(loaderWaitTimer);
     requestAnimationFrame(() => {
