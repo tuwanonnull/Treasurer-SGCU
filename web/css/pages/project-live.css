@@ -1367,3 +1367,12 @@ html[data-theme="dark"] body .project-live-page .project-live-row-meta .project-
  .project-live-page .project-live-row::after { right: 10px; font-size: inherit; color: #9ca3af; }
  html[data-theme="dark"] body .project-live-page .project-live-secondary-status { color: var(--preview-muted); }
 }
+
+/* Legacy records share the detail layout while retaining their supported editors. */
+.project-detail-page .project-live-category > header { flex-wrap: wrap; }
+.project-detail-page .project-live-category > header > .modal-section-header { flex: 1 1 260px; min-width: 0; }
+.project-detail-page .project-live-category > header > .project-live-section-actions { flex-wrap: wrap; justify-content: flex-end; }
+.project-detail-page .project-live-category .project-live-follow-up > .project-record-groups { display: grid; gap: 18px; }
+@media(max-width:760px) {
+ .project-detail-page .project-live-category > header > .project-live-section-actions { width: 100%; justify-content: flex-start; }
+}

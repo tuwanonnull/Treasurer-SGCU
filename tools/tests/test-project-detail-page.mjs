@@ -73,6 +73,14 @@ try{
     await detail.getByRole('tab',{name:title,exact:true}).click();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal page overflow');
     assert.equal(await detail.evaluate(el=>getComputedStyle(el).maxHeight),'none');
+    const panel=detail.getByRole('tabpanel',{name:title,exact:true});
+    assert.equal(await panel.locator(':scope > header h3').count(),1,'one shared section heading');
+    assert.ok(await panel.locator('.project-record-groups .modal-item-label').count()>0,'shared detail field layout');
+    if(version===1&&width<=760){
+     const titleBox=await panel.locator(':scope > header > .modal-section-header').boundingBox();
+     const actionsBox=await panel.locator(':scope > header > .project-live-section-actions').boundingBox();
+     assert.ok(actionsBox.y>=titleBox.y+titleBox.height-1,'legacy actions do not squeeze mobile heading');
+    }
    }
    await detail.getByRole('tab',{name:'ข้อมูลและการอนุมัติ',exact:true}).click();
    await page.screenshot({path:`/tmp/project-page-v${version}-${width}.png`,animations:'disabled',fullPage:true});

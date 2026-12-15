@@ -19,12 +19,12 @@ function create(project,state){
  function section(number,title,caption,wide=false){const el=node('section',undefined,`project-live-info-card${wide?' is-wide':''}`),head=node('header'),badge=node('span',number,`project-live-section-number modal-section-icon ${{'01':'icon-info','02':'icon-approve','03':'icon-transfer','04':'icon-advance','05':'icon-close'}[number]||'icon-info'}`),copy=node('div');copy.append(node('h3',title),node('p',caption));el.dataset.liveSection=number;head.append(badge,copy);const grid=node('dl',undefined,'project-live-detail-grid');el.append(head,grid);return {el,grid};}
  const grid=node('div',undefined,'project-live-info-layout');root.append(grid);
  const basic=section('01','ข้อมูลโครงการ','ข้อมูลพื้นฐานและหน่วยงานที่รับผิดชอบ',true);
- for(const [label,value] of [['รหัสโครงการ',p.code],['ปีการศึกษา',year],['ชื่อโครงการ',p.name],['ผู้รับผิดชอบโครงการ',p.organization],['ฝ่ายที่รับผิดชอบโครงการ',p.organizationGroup]])field(basic.grid,label,value);
- workbook(basic.grid,'ลำดับใน Excel','A');workbook(basic.grid,'ไฟล์โครงการ','D');
+ for(const [label,value] of [['รหัสโครงการ',p.code],['ปีการศึกษา',year],['ชื่อโครงการ',p.name],['ฝ่ายที่รับผิดชอบโครงการ',p.organizationGroup],['ผู้รับผิดชอบโครงการ',p.organization]])field(basic.grid,label,value);
+ workbook(basic.grid,'ไฟล์โครงการ','D');
  const approval=section('02','อนุมัติโครงการ','มติที่ประชุม กำหนดการ และแหล่งงบประมาณ');
  field(approval.grid,'สถานะการอนุมัติ',p.statuses.H,'status');
  for(const [label,key] of [['การประชุมสภา','councilSessionText'],['วันที่อนุมัติ','approveDate'],['แหล่งงบประมาณ (กองทุน)','fundSource'],['วันปฏิบัติงานสุดท้าย','lastWorkDate']])field(approval.grid,label,key,'meta');
- for(const [label,col] of [['สมัยประชุมสภา','I'],['สมัยที่','J'],['ครั้งที่','K']])workbook(approval.grid,label,col);
+
  field(approval.grid,'งบประมาณที่อนุมัติ',amount(p.money.O));
  const transfer=section('03','โอนงบประมาณ','รายละเอียดการโอนและยอดเงินหลังโอน');field(transfer.grid,'สถานะการโอน',p.statuses.Q,'status');field(transfer.grid,'เลขเอกสารโอนงบประมาณ','transferDocNo','meta');field(transfer.grid,'ส่วนต่างการโอน',`${display(p.formulaInputs.transferDirection)} · ${amount(p.money.V)}`);field(transfer.grid,'ยอดโอนสุทธิ',amount(p.money.W));
  workbook(transfer.grid,'วันที่ออกใบโอนงบประมาณ','S');workbook(transfer.grid,'ไฟล์ใบโอนงบประมาณ','T');
@@ -48,13 +48,13 @@ function create(project,state){
  for(const [label,col] of [['ข้อความติดตามส่งปิด','AP'],['ข้อความติดตามหลังส่งแก้ไข','AV'],['ระยะเวลาที่เหลือ (ค่าจากต้นทาง)','AW']])workbook(follow.grid,label,col);
  // Keep related values together instead of scanning one undifferentiated grid.
  for(const [card,groups] of [
-  [basic,[['ข้อมูลหลัก',['รหัสโครงการ','ปีการศึกษา','ชื่อโครงการ','ลำดับใน Excel']],['หน่วยงานและเอกสาร',[]]]],
-  [approval,[['ผลการอนุมัติ',['สถานะการอนุมัติ','งบประมาณที่อนุมัติ','วันที่อนุมัติ','แหล่งงบประมาณ (กองทุน)']],['มติและกำหนดการ',[]]]],
+  [basic,[['ข้อมูลโครงการ',[]]]],
+  [approval,[['อนุมัติ',[]]]],
   [transfer,[['สถานะและยอดเงิน',['สถานะการโอน','ส่วนต่างการโอน','ยอดโอนสุทธิ']],['เอกสารประกอบ',[]]]],
   [advance,[['สถานะและยอดเงิน',['สถานะการยืม','จำนวนเงินยืม','สัดส่วนเงินยืม']],['เอกสารและการคืนเงิน',[]]]],
   [closure,[['สถานะและกำหนดส่ง',['สถานะปิดโครงการ (อบจ.)','สถานะฎีกา (กิจการนิสิต)','วันที่ส่งปิดโครงการ','วันที่ต้องส่งเอกสารสรุปโครงการ','วันที่ส่งแก้ไข','ระยะเวลาส่งสรุป']],['สรุปการใช้เงิน',['งบประมาณใช้จริง','งบประมาณคงเหลือ','สัดส่วนการใช้งบ','ประเภทเบิกเพิ่ม / คืนรองจ่าย',state.moneyLabels.BC,state.moneyLabels.BE]],['ผู้รับผิดชอบและข้อมูลประกอบ',[]]]],
   [follow,[['ก่อนส่งปิดโครงการ',['ติดตามส่งปิดโครงการ ครั้งที่ 1','ติดตามส่งปิดโครงการ ครั้งที่ 2','ติดตามส่งปิดโครงการ ครั้งที่ 3','ติดตามส่งปิดโครงการ ครั้งที่ 4','ข้อความติดตามส่งปิด']],['หลังส่งแก้ไข',[]]]]
- ]){const container=node('div',undefined,'project-live-detail-grid project-live-detail-groups');const fields=[...card.grid.children];for(const [title,labels] of groups){const group=node('section',undefined,'project-live-field-group'),list=node('dl',undefined,'project-live-field-list');group.append(node('h4',title),list);for(const item of fields){if(item.parentElement===card.grid&&(!labels.length||labels.includes(item.querySelector('dt').textContent)))list.append(item);}if(list.children.length)container.append(group);}card.grid.replaceWith(container);}
+ ]){const container=node('div',undefined,'project-record-fields project-record-groups');const fields=[...card.grid.children];for(const [title,labels] of groups){const group=node('section',undefined,'project-live-field-group modal-section'),list=node('dl',undefined,'project-live-field-list project-record-values modal-section-grid');const header=node('div',undefined,'modal-section-header'),copy=node('div',undefined,'modal-section-header-text');copy.append(node('h4',title,'modal-section-title'));header.append(copy);group.append(header,list);for(const item of fields){if(item.parentElement===card.grid&&(!labels.length||labels.includes(item.querySelector('dt').textContent))){item.querySelector('dt').classList.add('modal-item-label');item.querySelector('dd').classList.add('modal-item-value');list.append(item);}}if(list.children.length)container.append(group);}card.grid.replaceWith(container);}
  grid.append(basic.el,approval.el,transfer.el,advance.el,closure.el,follow.el);
  const retry=node('button','ลองโหลดรายละเอียดอีกครั้ง','btn-ghost');retry.type='button';retry.hidden=true;root.append(retry);
  async function load(){retry.hidden=true;source.hidden=true;source.textContent='ยอดเงินและสถานะจากระบบจัดการ · กำลังโหลดข้อมูลประกอบจากหน้าสถานะโครงการ…';try{

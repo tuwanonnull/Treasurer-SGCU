@@ -198,7 +198,7 @@ function openProject(p,state){
  const moneyFields=[...moneyForm.querySelectorAll('[data-money-column]')];
  const buttons=[];let activeButton=null;
  function addAction(key,label,form,host,groupColumn){
-  const button=node('button',label);button.type='button';button.className='btn-ghost';button.dataset.liveAction=key;form.id=`projectLiveEditor-${key}`;button.setAttribute('aria-controls',form.id);button.setAttribute('aria-haspopup','dialog');buttons.push({button,form,label});host.append(button);
+  const sourceSection=host.closest('section').dataset.liveSection;const button=node('button',label);button.type='button';button.className='btn-ghost';button.dataset.liveAction=key;form.id=`projectLiveEditor-${key}`;button.setAttribute('aria-controls',form.id);button.setAttribute('aria-haspopup','dialog');buttons.push({button,form,label});host.append(button);
   button.onclick=()=>{if(busy)return;
    const opening=form.hidden||activeButton!==button;
    const group=form.querySelector('select[aria-label="ช่องสถานะ"]');
@@ -207,7 +207,7 @@ function openProject(p,state){
     group.value=groupColumn;group.dispatchEvent(new Event('change'));group.dispatchEvent(new Event('input',{bubbles:true}));
    }
    if(key==='money'){
-    const col=({'02':'O','03':'V','05':'AJ'})[host.closest('section').dataset.liveSection];
+    const col=({'02':'O','03':'V','05':'AJ'})[sourceSection];
     extraMoney.open=false;extraMoney.hidden=!col;
     for(const label of moneyFields){if(!col||label.dataset.moneyColumn===col||(col==='V'&&label.dataset.moneyColumn==='U'))extraMoney.before(label);else extraMoney.append(label);}
     moneyForm.querySelector('h3').textContent=col?label:'แก้ยอดเงิน';
@@ -225,8 +225,12 @@ function openProject(p,state){
  const sections=[];
  const layout=details.querySelector('.project-live-info-layout');
  for(const [number,label,members] of [['01','ข้อมูลและการอนุมัติ',['01','02']],['03','โอนงบประมาณ',['03']],['04','ยืมรองจ่าย',['04']],['05','ปิดโครงการ',['05','06']]]){
-  const panel=node('div');panel.className='project-live-category';panel.dataset.viewTransition='';panel.dataset.liveCategory=number;panel.dataset.categoryLabel=label;
-  for(const member of members){const section=details.querySelector(`[data-live-section="${member}"]`);if(member==='06'){const disclosure=node('section');disclosure.className='project-live-follow-up';disclosure.append(section);panel.append(disclosure);}else panel.append(section);}
+  const panel=node('section');panel.className='project-live-category project-live-info-card project-record-panel';panel.dataset.viewTransition='';panel.dataset.liveCategory=number;panel.dataset.categoryLabel=label;
+  const head=node('header'),titleRow=node('div'),icon=node('span'),copy=node('div'),caption=node('p'),actions=node('div'),groups=node('div');
+  const appearance={'01':['info','📁','ข้อมูลพื้นฐานและหน่วยงานที่รับผิดชอบโครงการ'],'03':['transfer','💸','สถานะการโอนงบประมาณและเอกสารประกอบ'],'04':['advance','🧾','รายละเอียดการยืมรองจ่ายและกำหนดคืน'],'05':['close','📚','การส่งปิดโครงการและข้อมูลการใช้จ่าย']}[number];
+  titleRow.className='modal-section-header';icon.className='modal-section-icon icon-'+appearance[0];icon.textContent=appearance[1];icon.setAttribute('aria-hidden','true');copy.className='modal-section-header-text';caption.className='modal-section-caption';caption.textContent=appearance[2];copy.append(node('h3',label),caption);titleRow.append(icon,copy);actions.className='project-live-section-actions';head.append(titleRow,actions);groups.className='project-record-fields project-record-groups';panel.append(head,groups);
+  for(const member of members){const section=details.querySelector(`[data-live-section="${member}"]`);actions.append(...section.querySelectorAll('.project-live-section-actions > button'));const fields=section.querySelector('.project-record-groups');if(member==='06'){const follow=node('section');follow.className='project-live-follow-up';follow.append(node('h4','การติดตามเอกสาร'),fields);groups.append(follow);}else groups.append(...fields.children);}
+
   sections.push(panel);
  }
  layout.replaceChildren(...sections);
