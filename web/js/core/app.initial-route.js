@@ -1,6 +1,7 @@
 /* Retain a signed-in deep link until the initial account reads settle. */
 (() => {
-  const target = location.hash.slice(1);
+  const hashPage = location.hash.slice(1);
+  const target = hashPage === 'project-status-staff' ? 'treasurer-handover-staff' : hashPage;
   if (!target || ['home', 'about', 'news', 'login'].includes(target)) return;
   let stopped = false, owner = '', authResolved = false, unsubscribe;
   const deadline = Date.now() + 20000;
@@ -28,11 +29,17 @@
     if (!authResolved || !owner) return;
     if (a.auth.currentUser?.uid !== owner) return stop();
     const profile = window.sgcuLoginProfileState;
-    if (!window.sgcuTourAccount?.().ready || profile?.isLoading || !profile?.isAuthenticated) return;
+    const account = window.sgcuTourAccount?.();
+    if (!account?.ready || profile?.isLoading || !profile?.isAuthenticated) return;
     if (!profile.isComplete) return stop();
     if (document.getElementById('appLoader')?.getAttribute('aria-busy') === 'true') return;
     if (!window.sgcuTourNavigation?.navigate) return;
     stop();
+    // Restore the menu together with a staff deep link, after permissions settle.
+    const staffTarget = target.endsWith('-staff') || ['staff-manage', 'staff-approval'].includes(target);
+    if (staffTarget && account.staffApproved && account.replayStaffPages?.includes(target)) {
+      window.sgcuTourNavigation.setMode('staff');
+    }
     // The normal router still enforces current permissions, mode and consent.
     void window.sgcuTourNavigation.navigate(target);
   };

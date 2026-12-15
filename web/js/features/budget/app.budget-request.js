@@ -49,7 +49,6 @@ function initBudgetApprovalRequestPage() {
   const representativeApplicationsBodyEl = document.getElementById("budgetRepresentativeMyApplicationsBody");
   const representativeModalEl = document.getElementById("budgetRepresentativeApplicationModal");
   const representativeModalCloseEl = document.getElementById("budgetRepresentativeApplicationClose");
-  const representativeCancelBtnEl = document.getElementById("budgetRepresentativeCancelBtn");
   const representativeFormEl = document.getElementById("budgetRepresentativeApplicationForm");
   const representativeOrgTypeEl = document.getElementById("budgetRepresentativeOrgType");
   const representativeOrgDeptEl = document.getElementById("budgetRepresentativeOrgDept");
@@ -1229,9 +1228,9 @@ function initBudgetApprovalRequestPage() {
         </tr>
       `;
       if (representativeStatusCaptionEl) {
-        representativeStatusCaptionEl.textContent = "ยังไม่มีสิทธิ์ตัวแทนองค์กรที่อนุมัติแล้ว";
+        representativeStatusCaptionEl.textContent = "ยังไม่มีสิทธิ์ตัวแทนองค์กรที่อนุมัติแล้ว สมัครเป็นตัวแทนองค์กรเพื่อให้ระบบผูกบัญชีกับชมรมหรือองค์กรก่อนยื่นคำขอ";
       }
-      setRepresentativeMessage("สมัครเป็นตัวแทนองค์กรเพื่อให้ระบบผูกบัญชีกับชมรมหรือองค์กรก่อนยื่นคำขอ", "#6b7280");
+      setRepresentativeMessage("");
       return;
     }
 
@@ -2595,7 +2594,6 @@ function initBudgetApprovalRequestPage() {
     void cancelBudgetRequest(editingRequestId);
   });
   representativeModalCloseEl?.addEventListener("click", closeRepresentativeModal);
-  representativeCancelBtnEl?.addEventListener("click", closeRepresentativeModal);
   representativeModalEl?.addEventListener("click", (event) => {
     if (event.target === representativeModalEl) closeRepresentativeModal();
   });

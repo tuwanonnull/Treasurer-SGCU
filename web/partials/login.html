@@ -91,7 +91,10 @@
               <div class="login-hero-panel">
                 <div class="login-grid">
                   <div id="loginGooglePanel" class="panel panel-hover login-card login-intro-card">
-                    <h3 class="login-title login-account-title"><span class="login-signed-out-title">เข้าสู่ระบบด้วย Mail CHULA</span><span class="login-signed-in-title">บัญชีที่เข้าสู่ระบบ</span></h3>
+                    <div class="login-account-heading">
+                      <h3 class="login-title login-account-title"><span class="login-signed-out-title">เข้าสู่ระบบด้วย Mail CHULA</span><span class="login-signed-in-title">บัญชีที่เข้าสู่ระบบ</span></h3>
+                      <div id="loginAccessSummary" class="login-access-summary" role="status" aria-label="บทบาทของคุณ" hidden></div>
+                    </div>
                     <div class="login-account-identity">
                       <div id="loginAccountAvatar" class="login-account-avatar" aria-hidden="true" hidden></div>
                       <div class="login-account-details">
@@ -216,7 +219,7 @@
                         </div>
                       </section>
 
-                      <section class="login-profile-block">
+                      <section class="login-profile-block login-profile-footer">
                         <div class="login-profile-actions">
                           <button id="loginProfileSaveBtn" type="button" class="btn-primary w-full">บันทึกข้อมูลผู้ใช้</button>
                           <div id="loginProfileStatus" class="login-status login-profile-status"></div>
@@ -230,7 +233,6 @@
                   </div>
                 </div>
                 <div id="loginAccessSection" class="login-help" tabindex="-1">
-                  <p id="loginAccessSummary" class="section-text-sm" hidden></p>
                   <div id="authAccessSelfService" class="login-notification-row" hidden>
                     <div class="login-notification-description">
                       <h4 class="login-notification-title">สิทธิ์เข้าใช้งาน</h4>

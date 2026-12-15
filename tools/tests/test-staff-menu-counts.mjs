@@ -19,6 +19,7 @@ try {
   await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), await fs.readFile(new URL('partials/account-work.html', root), 'utf8'));
   await page.evaluate(() => {
     window.listeners = [];
+    window.sgcuSystemAdminAccess = { isAdmin: () => true };
     window.staffListeners = () => window.listeners.filter(item => !item.stopped && item.query.condition?.[0] === 'status');
     window.sgcuFirestore = {
       db: {}, collection: (_, name) => name, where: (...args) => args,
@@ -50,7 +51,7 @@ try {
     window.deliver('staffApplications', [{ status: 'pending' }, { status: 'pending', requestType: 'other' }]);
     window.deliver('organizationRepresentativeApplications', [{ status: 'pending', requestType: 'organization_representative' }, { status: 'approved', requestType: 'organization_representative' }]);
   });
-  assert.equal(await page.evaluate(() => window.listeners.length), 10, 'Five personal/catalog reads and one shared listener per permitted staff queue');
+  assert.equal(await page.evaluate(() => window.listeners.length), 11, 'Five personal/catalog reads and one shared listener per permitted staff queue');
   assert.equal(await page.evaluate(() => window.staffListeners().length),5);
   for (const [name, expected] of [['budget-approval-staff', '2'], ['borrow-assets-staff', '3'], ['meeting-room-staff', '3'], ['staff-approval', '1'], ['org-representative-approval-staff', '1']]) {
     const badges = page.locator(`a[data-page="${name}"] > .staff-menu-count`);
@@ -217,6 +218,17 @@ try {
     assert.deepEqual(heights[0], heights[1], `Navbar height stays stable between modes at ${width}px`);
     assert.deepEqual(heights[1], heights[2]);
   }
+  await page.evaluate(() => {
+    window.sgcuSystemAdminAccess = { isAdmin: () => false };
+    window.authenticate({ allowedPages: ['budget-approval-staff'] });
+    window.deliver('budgetApprovalRequests', [{ status: 'pending', academicYear: '2568' }, { status: 'pending', academicYear: '2569' }]);
+    window.permissionListener = window.listeners.find(item => !item.stopped && item.query.name === 'staffProfiles');
+    window.permissionListener.receive({ exists: () => true, data: () => ({ budgetAcademicYears: ['2569'] }) });
+  });
+  assert.equal(await badge.textContent(), '1', 'Only actionable academic years count');
+  assert.equal(await page.locator('#hamburgerBtn > .staff-menu-count').textContent(), '1', 'Shared total excludes read-only work');
+  await page.evaluate(() => window.permissionListener.receive({ exists: () => true, data: () => ({ budgetAcademicYears: [] }) }));
+  assert.equal(await page.locator('.staff-menu-count:not([hidden])').count(), 0, 'Revoking annual write access clears all menu copies and totals');
   const healthBadge = page.locator('a[data-page="system-data-staff"] > .staff-menu-count');
   const healthSummary = page.locator('[data-health-check-summary]').last();
   assert.match(await healthSummary.textContent(), /ยังไม่ได้ตรวจ/);

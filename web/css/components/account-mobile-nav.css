@@ -1,4 +1,38 @@
 .account-mobile-subnav, .account-mobile-only { display: none; }
+
+.login-account-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+}
+.login-account-heading .login-account-title { margin: 0; }
+#loginAccessSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  text-align: left;
+}
+#loginAccessSummary[hidden] { display: none; }
+.login-access-summary-label { color: var(--color-text-muted); font-size: 12px; line-height: 1.6; }
+.login-access-role-list { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.login-access-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid var(--theme-border);
+  border-radius: var(--radius-pill);
+  background: var(--theme-pink-50);
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+html[data-theme="dark"] .login-access-role { background: var(--color-surface-muted); border-color: var(--color-border); }
+
 .account-mobile-subnav [data-account-mobile-mode] > .staff-menu-count {
   position: absolute;
   top: 0;

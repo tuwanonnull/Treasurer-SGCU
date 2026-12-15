@@ -107,7 +107,29 @@
     if (!roles.length) roles.push('ผู้ใช้ทั่วไป');
     const summary = $('loginAccessSummary');
     summary.hidden = !authenticated();
-    summary.textContent = authenticated() ? (a.ready === false ? 'กำลังตรวจสอบสิทธิ์การใช้งาน…' : 'บทบาทของคุณ: ' + roles.join(' · ')) : '';
+    const summaryState = !authenticated() ? 'signed-out' : a.ready === false ? 'loading' : roles.join('|');
+    if (summary.dataset.state !== summaryState) {
+      summary.dataset.state = summaryState;
+      summary.replaceChildren();
+      if (authenticated()) {
+        if (a.ready === false) {
+          const label = document.createElement('span');
+          label.className = 'login-access-summary-label';
+          label.textContent = 'กำลังตรวจสอบสิทธิ์การใช้งาน…';
+          summary.append(label);
+        } else {
+          const badges = document.createElement('span');
+          badges.className = 'login-access-role-list';
+          for (const role of roles) {
+            const badge = document.createElement('span');
+            badge.className = 'login-access-role';
+            badge.textContent = role;
+            badges.append(badge);
+          }
+          summary.append(badges);
+        }
+      }
+    }
     if (!enabled) loginNav.querySelectorAll('[data-login-mobile-section]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.loginMobileSection === 'account')));
   }
   function headerOffset() {

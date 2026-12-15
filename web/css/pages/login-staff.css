@@ -147,6 +147,7 @@
   margin-top: 2px;
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 14px;
 }
 
@@ -495,7 +496,19 @@
   justify-content: space-between;
   gap: 4px 16px;
   width: 100%;
-  margin-top: 0;
+  margin-top: auto;
+}
+.login-profile-footer { flex: 1; }
+@media (min-width: 901px) {
+  .login-hero.is-authenticated .login-profile-card { padding-bottom: 16px; }
+  .login-hero.is-authenticated .login-profile-help-links { align-items: flex-end; }
+  .login-hero.is-authenticated .login-profile-help-links .login-consent-link {
+    margin-top: 0;
+    padding: 6px 0;
+    line-height: 20px;
+    align-self: flex-end;
+  }
+  .login-hero.is-authenticated #adminInviteOpen.admin-invite-entry { line-height: 20px; }
 }
 .login-profile-help-links .login-consent-link {
   font-family: inherit;

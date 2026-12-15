@@ -322,7 +322,7 @@
         appDivisionEl.value = "09";
       }
       if (appLevelEl) {
-        appLevelEl.innerHTML = '<option value="04" selected>เจ้าหน้าที่</option>';
+        appLevelEl.innerHTML = `<option value="04" selected>${toSafeText(positionName)}</option>`;
         appLevelEl.value = "04";
       }
       return;
@@ -330,10 +330,11 @@
 
     const currentDivision = normalizeCode2(appDivisionEl?.value || "");
     const currentLevel = normalizeCode2(appLevelEl?.value || "");
-    const studentPositions = currentPositionCatalog.filter((item) => normalizeCode2(item.divisionCodeYY) !== "09");
+    const isAdmin = Boolean(currentUserEmail && window.sgcuSystemAdminAccess?.isAdmin(currentUserEmail));
+    const availablePositions = currentPositionCatalog.filter((item) => isAdmin || normalizeCode2(item.divisionCodeYY) !== "09");
     const divisionList = Array.from(
       new Map(
-        studentPositions.map((item) => [normalizeCode2(item.divisionCodeYY), item])
+        availablePositions.map((item) => [normalizeCode2(item.divisionCodeYY), item])
       ).values()
     ).sort((a, b) => normalizeCode2(a.divisionCodeYY).localeCompare(normalizeCode2(b.divisionCodeYY)));
 
@@ -351,7 +352,7 @@
     }
 
     const activeDivision = normalizeCode2(appDivisionEl?.value || "");
-    const levelList = studentPositions.filter((item) => normalizeCode2(item.divisionCodeYY) === activeDivision);
+    const levelList = availablePositions.filter((item) => normalizeCode2(item.divisionCodeYY) === activeDivision);
     const uniqueLevels = Array.from(
       new Map(
         levelList.map((item) => [normalizeCode2(item.levelCodeZZ), item])
@@ -363,7 +364,8 @@
         '<option value="" selected disabled>เลือกระดับตำแหน่ง</option>',
         ...uniqueLevels.map((item) => {
           const zz = normalizeCode2(item.levelCodeZZ);
-          return `<option value="${toSafeText(zz)}">${toSafeText(levelCodeLabel(zz))}</option>`;
+          const label = activeDivision === "09" && zz === "04" ? item.name : levelCodeLabel(zz);
+          return `<option value="${toSafeText(zz)}">${toSafeText(label)}</option>`;
         })
       ].join("");
       if (uniqueLevels.some((item) => normalizeCode2(item.levelCodeZZ) === currentLevel)) {

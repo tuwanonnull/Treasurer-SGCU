@@ -13,6 +13,7 @@
  ];
  const queueStatuses = {temporary:['pending'],staff:['pending'],representative:['pending'],budget:['pending','reviewing'],borrow:['pending','approved','received'],meeting:['pending','cancel_requested','reschedule_requested']};
  const labels = {staff:'สตาฟและคำขอ',budget:'งบประมาณ',borrow:'พัสดุ',meeting:'ห้องประชุม',temporary:'สิทธิ์ชั่วคราว',representative:'ตัวแทนองค์กร'};
+ let staffProfile = null;
  let state = {}, signature = '', generation = 0, stops = [], results = new Map(), statuses = new Map(), roomNames = new Map(), meetingSnapshots = new Map(), adminSnapshots = new Map();
  window.sgcuWorkShell = { render(mode,role) {
   const toggle = document.querySelector('#work-panel .page-switch');
@@ -25,7 +26,7 @@
   const definition = definitions.find(([service]) => service === row.service);
   if (!definition) return null;
   if (row.mode === 'staff') {
-   if (!allowedStaffService(row.service, definition[2])) return null;
+   if (!allowedStaffService(row.service, definition[2]) || !canManageStaffData(row.service, row.accessData || {})) return null;
    return {page:definition[2], label:row.service === 'borrow' ? 'จัดการรายการยืม–คืน' : row.service === 'temporary' ? 'ตรวจสอบสิทธิ์' : 'ตรวจคำขอ'};
   }
   const pages = {budget:'budget-approval-request',borrow:'borrow-assets',meeting:'meeting-room-booking',temporary:'login'};
@@ -46,6 +47,42 @@
  const isAdminService = service => ['temporary','representative','staff'].includes(service);
  const allowedStaffService = (service,page) => state.hasStaff && (!isAdminService(service) || state.isHeadStaff) && (state.allowedPages || []).includes(page);
  const millis = value => value?.toMillis?.() ?? (value?.seconds !== undefined ? value.seconds*1000 : value ? new Date(value).getTime() : NaN);
+ const accessData = data => ({academicYear:data.academicYear,budgetRoundYear:data.budgetRoundYear,borrowProjectId:data.borrowProjectId,pickupDate:data.pickupDate});
+ // Queue visibility follows write authority, including annual grants and expiry.
+ function canManageStaffData(service, data) {
+  if (window.sgcuSystemAdminAccess?.isAdmin(state.email)) return true;
+  const p = staffProfile;
+  const unexpired = value => value == null || millis(value) > Date.now();
+  if (!p || p.active === false || p.disabled === true || p.retentionNoActivePositions || !unexpired(p.retentionAccessExpiresAt)) return false;
+  if (service === 'meeting') return true;
+  if (service === 'temporary') return state.isHeadStaff && unexpired(p.retentionHeadExpiresAt);
+  let year = data.academicYear || '';
+  const field = {budget:'budgetAcademicYears',borrow:'borrowAcademicYears',staff:'headAcademicYears',representative:'headAcademicYears'}[service];
+  if (service === 'budget') {
+   year = data.budgetRoundYear ?? data.academicYear ?? '';
+   if (typeof year !== 'string' || !/^25\d{2}$/.test(year) || (data.academicYear ?? year) !== year) return false;
+  }
+  if (service === 'borrow' && !data.borrowProjectId) {
+   const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data.pickupDate || '');
+   if (!date || !Number.isFinite(Date.parse(data.pickupDate))) return false;
+   year = String(Number(date[1]) + (Number(date[2]) >= 6 ? 543 : 542));
+  }
+  if (!year || !unexpired(p.retentionYearExpiry?.[field]?.[year])) return false;
+  // Staff approval uses annual head positions on the server.
+  if (service === 'staff' || (service === 'borrow' && !('borrowAcademicYears' in p) && !p.positions?.length)) {
+   const positions = p.positions?.length ? p.positions : [{...p,name:p.position,code:p.positionCode}];
+   return positions.some(position => {
+    if (position.active === false || position.revoked || position.revokedAt || position.retentionSuspended || !unexpired(position.retentionExpiresAt)) return false;
+    const code = /^SGCU(\d{2})\.10\.(\d{2})\.(\d{2})-\d{3,}$/.exec(position.code || position.positionCode || '');
+    const codeYear = code ? '25' + code[1] : '';
+    if (position.academicYear && codeYear && position.academicYear !== codeYear) return false;
+    if ((position.academicYear || codeYear) !== year) return false;
+    return code?.[2] === '00' && code?.[3] === '01' || ['หัวหน้าสตาฟ','เหรัญญิก'].includes(position.name || position.position) ||
+     service === 'borrow' && position.allowedPages?.some(page => ['borrow-assets-staff','borrow-assets','ยืม-คืนพัสดุ'].includes(page));
+   });
+  }
+  return Array.isArray(p[field]) && p[field].includes(year);
+ }
  function nextStep(service,status,mode,data={}) {
   const wait='รอการดำเนินการจากผู้เกี่ยวข้อง';
   if(service==='budget') {
@@ -109,7 +146,11 @@
    steps:[d.createdAt || d.requestedAt?'ยื่นคำขอ · '+dateText(d.createdAt || d.requestedAt):null,text+(d.updatedAt?' · '+dateText(d.updatedAt):'')].filter(Boolean)};
  }
  function normalize(service,doc,mode) {
-  if(isAdminService(service)) return normalizeAdmin(service,doc,mode);
+  if (mode === 'staff' && !canManageStaffData(service, doc.data())) return null;
+  if(isAdminService(service)) {
+   const row = normalizeAdmin(service,doc,mode);
+   return row ? {...row, accessData: accessData(doc.data())} : null;
+  }
   const d=doc.data(), status=String(d.status || 'unknown').trim().toLowerCase();
   if (['true','1','yes','y'].includes(String(d.isDeleted).toLowerCase())) return null;
   const statusNames={pending:'รอพิจารณา',reviewing:'กำลังตรวจสอบ',approved:'อนุมัติแล้ว',received:'รับพัสดุแล้ว',returned:'คืนเรียบร้อย',completed:'เสร็จสิ้น',rejected:'ไม่อนุมัติ',cancelled:'ยกเลิก',cancel_requested:'รอพิจารณายกเลิก',reschedule_requested:'รอพิจารณาเปลี่ยนเวลา'};
@@ -138,7 +179,7 @@
   const title=service==='meeting'?roomName:d.projectName || d.borrowProjectName || (d.assets || []).map(x=>x.name).filter(Boolean).join(', ');
   const updated=dateText(d.updatedAt),created=dateText(d.createdAt || d.createdDate);
   const steps=[created?'ยื่นคำขอ · '+created:null,`${displayStatus}${updated?' · '+updated:''}`].filter(Boolean);
-  return {id:`${mode}-${service}-${encodeURIComponent(doc.id)}`,recordId:doc.id,requestNo:String(d.requestNo || d.projectCodeGenerated || d.bookingNo || '').trim(),purpose:service==='meeting'?String(d.purpose || d.projectName || '').trim():'',mode,service,badgeTone,organization:org.split(' · ')[0],title:title || 'รายการไม่ระบุชื่อ',org,status:bucket==='done' && status==='approved'?'สิ้นสุดเวลาจอง':displayStatus,bucket,due,
+  return {accessData:accessData(d),id:`${mode}-${service}-${encodeURIComponent(doc.id)}`,recordId:doc.id,requestNo:String(d.requestNo || d.projectCodeGenerated || d.bookingNo || '').trim(),purpose:service==='meeting'?String(d.purpose || d.projectName || '').trim():'',mode,service,badgeTone,organization:org.split(' · ')[0],title:title || 'รายการไม่ระบุชื่อ',org,status:bucket==='done' && status==='approved'?'สิ้นสุดเวลาจอง':displayStatus,bucket,due,
    deadline:date?`${dateText(date)}${service==='meeting'?' · '+(d.startTime || '—')+'–'+(d.endTime || '—')+' น.':''}`:updated?'อัปเดต '+updated:'ไม่ระบุกำหนดการ',
    next, note:service === 'meeting' ? String(d.staffNote || d.reviewReason || d.rejectionReason || '').replace(/^\s*\[NO_SHOW\]\s*/i, '').trim() : d.staffNote || d.reviewReason || d.rejectionReason || '',steps};
  }
@@ -183,7 +224,7 @@
   if(key===signature) return;
   signature=key; const current=++generation;
   window.sgcuWorkHistory?.resetAccess();
-  stops.forEach(stop=>stop());stops=[];results.clear();statuses.clear();roomNames.clear();meetingSnapshots.clear();adminSnapshots.clear();publish();
+  stops.forEach(stop=>stop());stops=[];staffProfile=null;results.clear();statuses.clear();roomNames.clear();meetingSnapshots.clear();adminSnapshots.clear();publish();
   if(!state.isAuthenticated || !state.email) return;
   const f=window.sgcuFirestore;
   if(!f?.db) {
@@ -193,6 +234,19 @@
    return;
   }
   const collections=globalThis.SGCU_APP_CONFIG?.firestore?.collections || {};
+  if (state.hasStaff) {
+   try {
+    stops.push(f.onSnapshot(f.doc(f.db, collections.staffProfiles || 'staffProfiles', state.email), snapshot => {
+     if (current !== generation) return;
+     staffProfile = snapshot.exists() ? snapshot.data() : null;
+     refreshRows();
+    }, () => {
+     if (current !== generation) return;
+     staffProfile = null;
+     refreshRows();
+    }));
+   } catch { staffProfile = null; }
+  }
   for(const [service,collection,page,ownerField] of definitions) {
    for(const mode of ['normal','staff']) {
     if(['representative','staff'].includes(service) && mode==='normal') continue;
@@ -250,7 +304,8 @@
   } catch {statuses.set('rooms:catalog','โหลดชื่อห้องไม่สำเร็จ');}
   publish();
  }
- window.addEventListener('sgcu:staff-auth-updated',e=>sync(e.detail));
+ window.addEventListener('sgcu:staff-auth-updated',e=>{sync(e.detail);refreshRows();});
+ window.addEventListener('sgcu:system-admin-updated',refreshRows);
  window.addEventListener('sgcu:firestore-ready',()=>{if(state.isAuthenticated) sync(state);});
  window.addEventListener('sgcu:auth-state',e=>{if(e.detail?.isAuthenticated===false)sync({});});
  function refreshRows() { if (!adminSnapshots.size) return; for (const [id,{service,mode,docs}] of adminSnapshots) results.set(id,docs.map(doc=>normalize(service,doc,mode)).filter(Boolean)); publish(); }

@@ -336,22 +336,21 @@
                 <div id="budgetRepresentativeApplicationTitle" class="modal-title">สมัครเป็นตัวแทนองค์กร</div>
                 <div class="modal-subtitle">ยื่นคำขอตามปีการศึกษาที่ระบบเปิดรับสมัคร</div>
               </div>
-              <button id="budgetRepresentativeApplicationClose" type="button" class="modal-close" aria-label="ปิด">✕</button>
+              <button id="budgetRepresentativeApplicationClose" type="button" class="modal-close" aria-label="ปิดหน้าสมัครตัวแทนองค์กร"><span aria-hidden="true">×</span></button>
             </div>
             <div class="modal-body budget-representative-modal-body">
-              <div class="panel panel-hover staff-access-panel">
-                <div class="panel-header">
-                  <div>
-                    <h3 class="panel-title">แบบฟอร์มสมัคร</h3>
-                    <p class="panel-caption">ต้องเข้าสู่ระบบและบันทึกข้อมูลผู้ใช้ให้ครบก่อนจึงจะยื่นคำขอได้</p>
-                  </div>
-                </div>
+              <div class="panel staff-access-panel representative-application-section">
                 <div class="panel-body">
                   <form id="budgetRepresentativeApplicationForm" class="staff-access-form" aria-label="แบบฟอร์มสมัครเป็นตัวแทนองค์กร">
+                    <div class="borrow-detail-section representative-application-details" role="group" aria-labelledby="budgetRepresentativeDetailsTitle">
+                      <div class="borrow-detail-section-head">
+                        <h3 id="budgetRepresentativeDetailsTitle" class="borrow-detail-section-title">ข้อมูลการสมัคร</h3>
+                        <p class="borrow-detail-section-caption">ต้องเข้าสู่ระบบและบันทึกข้อมูลผู้ใช้ให้ครบก่อนจึงจะยื่นคำขอได้</p>
+                      </div>
                     <div class="staff-application-position-grid">
-                      <div class="borrow-form-field">
-                        <label class="login-label">ปีการศึกษาที่สมัคร</label>
-                        <div id="budgetRepresentativeAcademicYearDisplay" class="login-input readonly-field" aria-live="polite">-</div>
+                      <div class="borrow-form-field representative-academic-year">
+                        <span id="budgetRepresentativeAcademicYearLabel" class="login-label">ปีการศึกษาที่สมัคร</span>
+                        <div id="budgetRepresentativeAcademicYearDisplay" class="login-input readonly-field" aria-labelledby="budgetRepresentativeAcademicYearLabel" aria-live="polite">-</div>
                       </div>
                       <div class="borrow-form-field">
                         <label class="login-label" for="budgetRepresentativeOrgType">ประเภทองค์กร</label>
@@ -388,33 +387,34 @@
                         />
                       </div>
 
-                      <div class="borrow-form-field staff-application-result-field">
-                        <label class="login-label" for="budgetRepresentativeEvidence">ข้อมูลยืนยันเพิ่มเติม</label>
+                      <div class="borrow-form-field staff-application-result-field representative-evidence">
+                        <label class="login-label" for="budgetRepresentativeEvidence">ข้อมูลยืนยันเพิ่มเติม <span class="representative-optional">(ไม่บังคับ)</span></label>
                         <textarea
                           id="budgetRepresentativeEvidence"
                           class="login-input staff-access-textarea"
-                          rows="4"
+                          rows="3"
                           maxlength="1000"
-                          placeholder="เช่น ช่องทางติดต่อผู้รับรอง ลิงก์เอกสารแต่งตั้ง หรือรายละเอียดที่ช่วยยืนยันสิทธิ์"
+                          aria-describedby="budgetRepresentativeEvidenceHint"
+                          placeholder="ระบุรายละเอียดหรือลิงก์ที่ช่วยยืนยันสิทธิ์"
                         ></textarea>
+                        <p id="budgetRepresentativeEvidenceHint" class="representative-field-hint">เช่น ช่องทางติดต่อผู้รับรอง หรือลิงก์เอกสารแต่งตั้ง</p>
                       </div>
                     </div>
 
+                    </div>
+
                     <div class="staff-access-actions">
-                      <button id="budgetRepresentativeSubmitBtn" type="submit" class="btn-primary">ส่งคำขอสมัคร</button>
-                      <button id="budgetRepresentativeCancelBtn" type="button" class="btn-ghost">ยกเลิก</button>
                       <div id="budgetRepresentativeApplicationMessage" class="section-text-sm" aria-live="polite"></div>
+                      <button id="budgetRepresentativeSubmitBtn" type="submit" class="btn-primary">ส่งคำขอสมัคร</button>
                     </div>
                   </form>
                 </div>
               </div>
 
-              <div class="panel panel-hover staff-access-panel">
-                <div class="panel-header">
-                  <div>
-                    <h3 class="panel-title">ประวัติคำขอของฉัน</h3>
-                    <p id="budgetRepresentativeStatusCaption" class="panel-caption">กำลังตรวจสอบสิทธิ์ตัวแทนองค์กร...</p>
-                  </div>
+              <div class="borrow-detail-section representative-history-section">
+                <div class="borrow-detail-section-head">
+                  <h3 class="borrow-detail-section-title">ประวัติคำขอของฉัน</h3>
+                  <p id="budgetRepresentativeStatusCaption" class="borrow-detail-section-caption">กำลังตรวจสอบสิทธิ์ตัวแทนองค์กร...</p>
                 </div>
                 <div class="project-table-wrapper budget-representative-table-wrap">
                   <div id="budgetRepresentativeMessage" class="section-text-sm staff-access-status" aria-live="polite"></div>

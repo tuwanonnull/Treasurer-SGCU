@@ -219,7 +219,7 @@
     .borrow-asset-actions-hint, .borrow-date-rule, .borrow-project-window,
     .budget-org-summary-caption, .budget-org-summary-label, .budget-org-floating-subvalue,
     .budget-request-field-hint, .budget-request-counter, .budget-org-totals-note,
-    .meeting-manage-helper, .meeting-calendar-heading, .staff-breadcrumb,
+    .meeting-manage-helper, .meeting-calendar-heading, .staff-breadcrumb, .project-detail-breadcrumb,
     .status-pie-center-sub, .rank-item-title) {
     color: var(--preview-muted);
   }
@@ -266,7 +266,7 @@
     outline-offset: 3px;
   }
   html[data-theme="dark"] body :is(.about-org-link, .login-consent-link, .person-modal-contact-value a,
-    .download-card a, .staff-breadcrumb [aria-current="page"]) {
+    .download-card a, .staff-breadcrumb [aria-current="page"], .project-detail-breadcrumb [aria-current="page"]) {
     color: var(--preview-accent);
   }
   html[data-theme="dark"] body :is(.table-wrapper table, .project-table-wrapper table, .modal-table,

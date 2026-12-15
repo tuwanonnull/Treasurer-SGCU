@@ -43,8 +43,7 @@
 .project-live-editors button { margin: 4px 6px 0 0; }
 .project-live-editors form > div:not(:empty) { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--theme-pink-50); font-size: 12px; overflow-wrap: anywhere; }
 .project-live-editors form > div p { margin: 4px 0; }
-.project-live-page nav { justify-content: center; padding-top: 16px; }
-.project-live-page nav span { color: #6b7280; font-size: 12px; }
+.project-live-page [data-live-id="pagination-nav"] span { color: #6b7280; font-size: 12px; }
 .project-live-empty { text-align: center; padding: 32px 16px; color: #6b7280; }
 .project-live-empty h3 { font-size: 14px; font-weight: 500; color: #374151; }
 .project-live-page .project-live-backup-note { margin: 12px 0; color: #6b7280; font-size: 11px; overflow-wrap: anywhere; }
@@ -831,19 +830,13 @@ html[data-theme="dark"] .project-record-history-count { color: var(--preview-acc
 
 /* Breadcrumb trail follows the selected section without adding a sidebar. */
 .project-live-page .project-detail-page .project-detail-breadcrumb { justify-content: flex-start; flex-wrap: wrap; padding: 0; margin-bottom: 18px; }
-.project-detail-breadcrumb ol { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; list-style: none; margin: 0; padding: 0; min-width: 0; max-width: 100%; }
-.project-detail-breadcrumb li { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; line-height: 1.7; }
-.project-live-page .project-detail-breadcrumb a { color: var(--record-muted); text-decoration: none; }
-.project-live-page .project-detail-breadcrumb a:hover { color: var(--theme-pink-700); text-decoration: underline; text-underline-offset: 3px; }
+/* Colors, typography, separators and links share the staff breadcrumb rules. */
+.project-detail-breadcrumb ol { min-width: 0; max-width: 100%; }
+.project-detail-breadcrumb li { display: flex; align-items: center; min-width: 0; }
+.project-detail-breadcrumb li + li::before { flex-shrink: 0; }
 .project-detail-breadcrumb .project-breadcrumb-project { max-width: min(48vw,440px); }
 .project-breadcrumb-project a { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.project-detail-breadcrumb [aria-hidden="true"] { color: var(--record-muted); flex-shrink: 0; }
-.project-live-page .project-detail-breadcrumb [aria-current="page"] { color: var(--record-text); font-weight: 500; }
-html[data-theme="dark"] body .project-live-page .project-detail-breadcrumb a { color: var(--preview-muted); }
-html[data-theme="dark"] body .project-live-page .project-detail-breadcrumb a:hover { color: var(--preview-accent); }
 @media(max-width:600px){
- .project-detail-breadcrumb ol { gap: 3px 8px; }
- .project-detail-breadcrumb li { gap: 8px; font-size: 11px; }
  .project-detail-breadcrumb .project-breadcrumb-project { max-width: calc(100vw - 156px); }
 }
 

@@ -221,7 +221,7 @@
     }
     setAppFormEnabled(true);
     if (!currentMyApplications.length && !appFormStatusLocked) {
-      setMessage(appMessageEl, "กรอกข้อมูลแล้วกดส่งคำขอได้ทันที", "#6b7280");
+      setMessage(appMessageEl, "");
     }
   };
 

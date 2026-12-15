@@ -1,0 +1,103 @@
+/* Match the staff application dialog's section frames, spacing and form controls. */
+#budgetRepresentativeApplicationModal .budget-representative-modal-dialog {
+  width: min(920px, calc(100% - 32px));
+  max-width: 920px;
+  padding: 20px;
+}
+#budgetRepresentativeApplicationModal .modal-header {
+  padding: 0 0 16px;
+  margin: 0;
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--theme-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+#budgetRepresentativeApplicationModal .modal-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 22px;
+}
+#budgetRepresentativeApplicationModal .budget-representative-modal-body {
+  padding: 16px 0 0;
+  gap: 24px;
+  overscroll-behavior: contain;
+}
+#budgetRepresentativeApplicationModal .budget-representative-modal-body > * { min-width: 0; }
+#budgetRepresentativeApplicationModal .staff-access-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#budgetRepresentativeApplicationModal .panel-body { padding: 0; }
+#budgetRepresentativeApplicationModal .staff-access-form { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#budgetRepresentativeApplicationModal .representative-application-details { gap: 16px; }
+#budgetRepresentativeApplicationModal .borrow-detail-section-head { gap: 4px; }
+#budgetRepresentativeApplicationModal .borrow-detail-section-head :is(h3, p) { margin: 0; }
+#budgetRepresentativeApplicationModal .staff-application-position-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  align-items: start;
+}
+#budgetRepresentativeApplicationModal .borrow-form-field { display: grid; min-width: 0; gap: 6px; }
+#budgetRepresentativeApplicationModal .login-label { display: block; margin: 0; line-height: 1.5; }
+#budgetRepresentativeApplicationModal .login-input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; margin: 0; }
+#budgetRepresentativeApplicationModal .representative-evidence {
+  grid-column: 1 / -1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#budgetRepresentativeApplicationModal .representative-optional,
+#budgetRepresentativeApplicationModal .representative-field-hint { color: var(--color-text-muted); font-size: 12px; font-weight: 400; }
+#budgetRepresentativeApplicationModal .representative-field-hint { margin: 0; }
+#budgetRepresentativeApplicationModal .staff-access-textarea { min-height: 88px; }
+#budgetRepresentativeApplicationModal .staff-access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+#budgetRepresentativeApplicationModal #budgetRepresentativeApplicationMessage { flex: 1 1 100%; margin: 0; overflow-wrap: anywhere; }
+#budgetRepresentativeApplicationModal #budgetRepresentativeApplicationMessage:empty,
+#budgetRepresentativeApplicationModal #budgetRepresentativeMessage:empty { display: none; }
+#budgetRepresentativeApplicationModal .representative-history-section {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  justify-self: stretch;
+  padding: 12px;
+}
+#budgetRepresentativeApplicationModal .budget-representative-table-wrap { box-shadow: none; margin: 0; }
+html[data-theme=dark] #budgetRepresentativeApplicationModal :is(.representative-application-details, .representative-history-section) { background: var(--preview-surface); border-color: var(--preview-border); }
+html[data-theme=dark] #budgetRepresentativeApplicationModal .borrow-detail-section-title { color: var(--preview-accent); }
+html[data-theme=dark] #budgetRepresentativeApplicationModal .borrow-detail-section-caption { color: var(--preview-muted); }
+@media (max-width: 640px) {
+  #budgetRepresentativeApplicationModal .budget-representative-modal-dialog {
+    width: 100%;
+    max-width: none;
+    inset: auto 0 0;
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    overflow: hidden;
+  }
+  #budgetRepresentativeApplicationModal .budget-representative-modal-body { max-height: calc(100dvh - 164px); }
+  #budgetRepresentativeApplicationModal .staff-access-form { gap: 14px; }
+  #budgetRepresentativeApplicationModal .staff-application-position-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #budgetRepresentativeApplicationModal .login-input { font-size: 16px; }
+  #budgetRepresentativeApplicationModal .staff-access-actions .btn-primary { width: 100%; min-height: 48px; }
+}
