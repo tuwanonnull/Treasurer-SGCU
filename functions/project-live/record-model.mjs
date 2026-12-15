@@ -1,3 +1,5 @@
+import {followupMessages} from './followup-messages.mjs';
+import {normalizeProjectLinks} from './project-links.mjs';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { PilotError } from './model.mjs';
@@ -11,7 +13,7 @@ export const moneyText=n=>`${BigInt(n)/100n}.${String(BigInt(n)%100n).padStart(2
 const addDays=(v,days)=>{if(!v)return '';const d=new Date(v+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 export const bangkokDate=(now=new Date())=>new Date(now.getTime()+7*3600000).toISOString().slice(0,10);
 function normalize(column,value,users){
- const f=Object.hasOwn(FIELD_BY_COLUMN,column)?FIELD_BY_COLUMN[column]:null;fail(f&&typeof value==='string',400,'ช่องข้อมูลหรือชนิดข้อมูลไม่ถูกต้อง');const v=value.trim();fail(v.length<=(f.type==='note'?4000:f.type==='url'?2000:500),400,'ข้อความยาวเกินกำหนด');
+ const f=Object.hasOwn(FIELD_BY_COLUMN,column)?FIELD_BY_COLUMN[column]:null;fail(f&&typeof value==='string',400,'ช่องข้อมูลหรือชนิดข้อมูลไม่ถูกต้อง');const v=value.trim();if(f.type==='links')return normalizeProjectLinks(value);fail(v.length<=(f.type==='note'?4000:f.type==='url'?2000:500),400,'ข้อความยาวเกินกำหนด');
  if(['B','C'].includes(column))fail(v.length>0,400,'ต้องระบุรหัสและชื่อโครงการ');
  if(f.type==='date')fail(!v||dateValid(v),400,'วันที่ต้องเป็น ค.ศ. YYYY-MM-DD ที่มีอยู่จริง');
  if(f.type==='url'&&v){let url;try{url=new URL(v);}catch{fail(false,400,'ลิงก์ไม่ถูกต้อง');}fail(['https:','http:'].includes(url.protocol)&&!url.username&&!url.password,400,'ใช้ลิงก์ http หรือ https เท่านั้น');}
@@ -29,7 +31,7 @@ export function calculateRecord(fields,now=new Date()){
  const AE=safe((BigInt(O)*BigInt(rate)+5000n)/10000n),BC=safe(BigInt(AJ)-BigInt(AE));
  const active=['อนุมัติการโอนงบประมาณโดยเหรัญญิก','ผ่านที่ประชุมสภาใหญ่','รอนายกและประธานสภาลงนาม','ส่งกิจการนิสิตแล้ว รออนุมัติ','กระบวนการโอนงบประมาณมีผลบังคับใช้'].includes(fields.Q);
  const AK=addDays(fields.M,14),AW=AK?Math.round((Date.parse(AK)-Date.parse(bangkokDate(now)))/86400000):null;
- return {money:{O:fields.O?O:null,V:fields.V?V:null,AJ:fields.AJ?AJ:null,W,AE,BC,BE:AJ,BF:safe(BigInt(active?W:O)-BigInt(AJ))},derived:{AK,AW,BB:BC<0?'คืนรองจ่าย':BC>0?'รับเพิ่ม':'ไม่มียอดรับเพิ่ม / คืน',AP:`ติดตามเอกสารปิดโครงการ ${fields.B} ${fields.C} กำหนดส่ง ${AK||'ยังไม่ระบุ'}`,AV:`ติดตามเอกสารแก้ไขโครงการ ${fields.B} ${fields.C} ส่งแก้ไขวันที่ ${fields.AQ||'ยังไม่ระบุ'}`}};
+ return {money:{O:fields.O?O:null,V:fields.V?V:null,AJ:fields.AJ?AJ:null,W,AE,BC,BE:AJ,BF:safe(BigInt(active?W:O)-BigInt(AJ))},derived:{AK,AW,BB:BC<0?'คืนรองจ่าย':BC>0?'รับเพิ่ม':'ไม่มียอดรับเพิ่ม / คืน',AP:'',AV:''}};
 }
 export function seedRecord(project,sourceFields={},users={}){
  const fields=Object.fromEntries(RECORD_FIELDS.map(f=>[f.column,sourceFields[f.column]??'']));
@@ -41,8 +43,12 @@ export function seedRecord(project,sourceFields={},users={}){
  for(const f of RECORD_FIELDS)fields[f.column]=normalize(f.column,String(fields[f.column]),users);
  return {schemaVersion:2,id:project.id,year:2568,version:randomUUID(),fields,assigneeUid:fields.AI||null,statusEditors:{},followupCount:0,legacyReviewer:project.responsibleName||'',legacyFollowups:structuredClone(sourceFields.legacyFollowups||[]),referenceFields:Object.fromEntries(['BH','BI','BJ','BK'].map(col=>[col,String(sourceFields.referenceFields?.[col]??sourceFields[col]??'')]))};
 }
-export function recordView(record,actor,users,now=new Date()){
- const {money,derived}=calculateRecord(record.fields,now);return {...structuredClone(record),code:record.fields.B,name:record.fields.C,organization:record.fields.E,organizationGroup:record.fields.F,responsibleName:users[record.assigneeUid]?.name||record.legacyReviewer||'',money,derived,statuses:Object.fromEntries(STATUS_GROUPS.map(g=>[g.column,record.fields[g.column]])),formulaInputs:{advanceRate:record.fields.AD,transferDirection:record.fields.U},fieldPermissions:fieldPermissions(actor,record),canFollow:canFollow(actor,record)};
+export function recordView(record,actor,users,now=new Date(),followups=[]){
+ const {money,derived}=calculateRecord(record.fields,now);
+ const legacyChecked=column=>(record.legacyFollowups||[]).some(item=>item.column===column&&['true','ติดตามแล้ว'].includes(String(item.value).trim().toLowerCase()));
+ const assistantName=users[record.assigneeUid]?.name||record.legacyReviewer||'';
+ Object.assign(derived,followupMessages({fields:record.fields,remainingDays:derived.AW,assistantName,closureFollowed:legacyChecked('AL')||followups.some(item=>item.kind==='closure'),revisionFollowed:legacyChecked('AR')||followups.some(item=>item.kind==='revision')}));
+ return {...structuredClone(record),code:record.fields.B,name:record.fields.C,organization:record.fields.E,organizationGroup:record.fields.F,responsibleName:users[record.assigneeUid]?.name||record.legacyReviewer||'',money,derived,statuses:Object.fromEntries(STATUS_GROUPS.map(g=>[g.column,record.fields[g.column]])),formulaInputs:{advanceRate:record.fields.AD,transferDirection:record.fields.U},fieldPermissions:fieldPermissions(actor,record),canFollow:canFollow(actor,record)};
 }
 export function previewRecord(record,actor,changes,users,now=new Date()){
  fail(changes&&typeof changes==='object'&&!Array.isArray(changes)&&Object.keys(changes).length>0,400,'ระบุข้อมูลที่ต้องการแก้');

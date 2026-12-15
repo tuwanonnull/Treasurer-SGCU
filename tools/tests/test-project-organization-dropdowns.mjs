@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {chromium} from '@playwright/test';
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try {
+ const page=await browser.newPage();
+ const url=(process.env.PROJECT_PREVIEW_URL||'http://127.0.0.1:4175')+'/?records=2&project=PROJECT68%3A0#project-live-staff';
+ await page.goto(url);
+ const edit=page.getByRole('button',{name:'แก้ไขข้อมูล',exact:true});await edit.click();
+ const dialog=page.locator('dialog[open]'),group=dialog.getByLabel('ฝ่ายที่รับผิดชอบโครงการ',{exact:true}),organization=dialog.getByLabel('ผู้รับผิดชอบโครงการ',{exact:true});
+ await page.waitForFunction(()=>document.querySelector('dialog[open] select[name="F"]').disabled===false);
+ assert.equal(await organization.evaluate(el=>el.tagName),'SELECT');
+ assert.equal(await group.evaluate(el=>el.tagName),'SELECT');
+ await group.selectOption('ชมรมฝ่ายกีฬา');
+ assert.equal(await organization.inputValue(),'');
+ assert.equal(await organization.evaluate(el=>el.checkValidity()),false);
+ assert.deepEqual(await organization.locator('option').allTextContents(),['เลือกจากทะเบียนองค์กร','ชมรมฟุตบอล','ชมรมแบดมินตัน']);
+ await organization.selectOption('ชมรมฟุตบอล');
+ await page.keyboard.press('Escape');await edit.click();assert.equal(await organization.inputValue(),'ชมรมฟุตบอล');
+ await dialog.getByRole('button',{name:'ตรวจสอบก่อนบันทึก',exact:true}).click();
+ await dialog.locator('.project-live-review h4').waitFor();
+ await dialog.getByRole('button',{name:'ยืนยันบันทึก',exact:true}).click();
+ await dialog.waitFor({state:'hidden'});
+ await page.reload();await edit.click();
+ assert.equal(await organization.inputValue(),'ชมรมฟุตบอล');assert.equal(await group.inputValue(),'ชมรมฝ่ายกีฬา');
+ await page.keyboard.press('Escape');await page.reload();
+ await page.evaluate(()=>{window.loadOrgFiltersFromPublicCache=async()=>{throw Error('ทดสอบโหลดไม่สำเร็จ');};});
+ await edit.click();await dialog.locator('.project-record-catalog-hint').filter({hasText:'ทดสอบโหลดไม่สำเร็จ'}).waitFor();
+ assert.equal(await organization.inputValue(),'ชมรมฟุตบอล');assert.equal(await organization.isDisabled(),true);
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>{window.loadOrgFiltersFromPublicCache=async()=>[{academicYear:'2569',group:'ชมรมฝ่ายกีฬา',name:'ปีอื่น'},{academicYear:'2568',group:'ชมรมฝ่ายกีฬา',name:'องค์กรใหม่'}];});
+ await edit.click();await page.waitForFunction(()=>document.querySelector('dialog[open] select[name="E"]').disabled===false);
+ assert.equal(await organization.inputValue(),'ชมรมฟุตบอล');
+ assert.deepEqual(await organization.locator('option').allTextContents(),['เลือกจากทะเบียนองค์กร','องค์กรใหม่','ชมรมฟุตบอล (ค่าเดิม ไม่อยู่ในทะเบียนปีนี้)']);
+ console.log('PASS: year-specific organization dropdowns, dependent choices, saved pair, retained drafts, failed-load retry and legacy values');
+} finally {await browser.close();}

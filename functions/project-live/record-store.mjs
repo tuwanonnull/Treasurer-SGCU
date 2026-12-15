@@ -38,7 +38,7 @@ export async function createRecordStore(options){
  return {
   async query(uid,params=new URLSearchParams()){
    return db.runTransaction(async tx=>{const actor=await authorize(tx,uid),overview=unpack(await tx.get(c.view)),permitted=overview.filter(p=>actor.role!=='assistant'||p.assigneeUid===uid),filtered=filterLiveProjects(params.get('pending')==='true'?permitted.filter(p=>p.pendingRequestId):permitted,params),records=[];
-    for(const p of filtered.matched.slice(filtered.offset,filtered.offset+25)){const record=unpack(await tx.get(c.project(p.id)));visible(record,actor);records.push(recordView(record,actor,users));}
+    for(const p of filtered.matched.slice(filtered.offset,filtered.offset+25)){const record=unpack(await tx.get(c.project(p.id)));visible(record,actor);const history=record.followupCount?(await tx.get(c.project(p.id).collection('followups'))).docs.map(unpack):[];records.push(recordView(record,actor,users,new Date(),history));}
     return {recordSchemaVersion:2,pendingRequestsCount:permitted.filter(p=>p.pendingRequestId).length,user:actor,datasetId:options.datasetId,totalCount:permitted.length,matchedCount:filtered.matched.length,offset:filtered.offset,filterOptions:filtered.filterOptions,projects:records,recordFields:RECORD_FIELDS,statusGroups:STATUS_GROUPS,moneyLabels:{O:'งบอนุมัติ',V:'ยอดโอน',W:'งบสุทธิ',AE:'เงินยืม',AJ:'ยอดใช้จริง',BC:'ยอดรับเพิ่ม / คืน',BE:'ยอดเบิกจริง',BF:'งบคงเหลือ'},assistantAccounts:['head','admin'].includes(actor.role)?Object.values(users).filter(u=>u.role==='assistant').map(({id,name})=>({id,name})):[],requests:[]};});
   },
   async list(uid,kind,params){

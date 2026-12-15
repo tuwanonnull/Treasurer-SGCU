@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {projectWorkItems,workCategories} from '../../web/js/features/project/project-work-items.mjs';
+const p={id:'p1',assigneeUid:'a',pendingRequestId:'request',canFollow:true,statuses:{H:'อนุมัติโครงการ',AZ:'ผู้ช่วยเหรัญญิกตรวจสอบ',Q:'ผู้ช่วยตรวจสอบ',Y:'เลขาตรวจสอบ'},derived:{AP:'',AV:''}};
+assert.equal(projectWorkItems(p,{id:'a',role:'assistant'}).filter(w=>w.category==='documents').length,2);
+assert.deepEqual(projectWorkItems(p,{id:'b',role:'assistant'}),[]);
+assert.deepEqual(projectWorkItems(p,{role:'assistant'}),[]);
+assert.deepEqual(projectWorkItems(p,{role:'head'}).map(w=>w.category),['requests']);
+assert.equal(projectWorkItems(p,{role:'secretary'}).filter(w=>w.category==='documents').length,1);
+assert.equal(projectWorkItems({...p,statuses:{AZ:'เหรัญญิกตรวจสอบ'}},{role:'head'}).filter(w=>w.category==='documents').length,1);
+assert.deepEqual(projectWorkItems({...p,statuses:{H:'ยกเลิกโครงการ'}},{role:'head'}).map(w=>w.category),['requests']);
+assert.deepEqual(projectWorkItems({...p,pendingRequestId:null,statuses:{H:'ยกเลิกโครงการ'}},{role:'head'}),[]);
+assert.equal(projectWorkItems({...p,pendingRequestId:null,statuses:{AZ:'ส่งกิจการนิสิตเรียบร้อย'}},{role:'head'}).length,0);
+assert.equal(projectWorkItems({...p,derived:{AP:'eligible',AW:0},statuses:{AZ:'รอส่งเอกสารปิดโครง'}},{role:'head'}).filter(w=>w.category==='closure').length,1);
+assert.equal(projectWorkItems({...p,canFollow:false,derived:{AP:'eligible',AV:'eligible'}},{role:'secretary'}).some(w=>['closure','revision'].includes(w.category)),false);
+assert.equal(projectWorkItems({...p,derived:{AV:'eligible',AW:0},fields:{AQ:'2026-12-01'},statuses:{AZ:'ชมรมรับเอกสารแก้ไข'}},{role:'head'}).filter(w=>w.category==='revision').length,1);
+assert.equal(workCategories({role:'secretary'}).length,1);
+assert.equal(workCategories({role:'assistant'}).length,3);
+assert.equal(workCategories({role:'admin'}).length,4);
+console.log('PASS work stages, role and assignee scope, multiple tasks per project, followup eligibility and finished projects');
+
+assert.equal(projectWorkItems({...p,pendingRequestId:null,statuses:{AZ:'ส่งกิจการนิสิตเรียบร้อย'},derived:{AP:'legacy text',AV:'legacy text',AW:0}},{role:'head'}).length,0);
+assert.equal(projectWorkItems({...p,pendingRequestId:null,statuses:{AZ:'รอส่งเอกสารปิดโครง'},derived:{AP:'legacy text',AW:15}},{role:'head'}).length,0);

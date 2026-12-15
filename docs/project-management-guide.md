@@ -30,6 +30,14 @@ The dedicated bucket `sgcu-project-private-departmentwebsite-5aec1` uses uniform
 
 The frontend API URL is configured in `web/js/core/app.config.js`. Publish the website only after deploying and checking the API. Public assets exclude server code and Emulator exports; the service worker excludes authenticated and `/api/` requests.
 
+## Project detail navigation
+
+Selecting a project opens a full detail page inside the staff workspace, with horizontal section navigation below the project heading and full-width details. Summary cards reuse the Project Status card styling, and the horizontal pill tabs follow Project Overview. Section editing opens in a centered native dialog on desktop and a bottom sheet on mobile, with an internally scrolling form and viewport-aware height; closing it keeps the draft available until the user saves or leaves the detail page. The read-only page stays full width. The back button restores the current list filters and scroll position; browser Back/Forward and unsaved-edit confirmation are supported.
+
+A direct link uses `?project=<id>&projectCode=<code>#project-live-staff`, with optional `projectTab=01|03|04|05`. The entry code and authenticated API permissions still apply. The code narrows the search; the exact authorized project ID determines the match, with a paginated fallback if the code has changed. Saving or approving a record keeps its detail open even when it no longer matches the list filter.
+
+For local verification, start `npm run preview:projects`, then run `node tools/tests/test-project-detail-page.mjs`. This uses the preview's in-memory sample data and covers both record versions, routing, filters, drafts, saves, approval, missing records, access denial, and mobile layout.
+
 ## Verification
 
 ```sh
@@ -52,3 +60,15 @@ User preference (2026-11-14): keep the project menu in staff navigation only, on
 ## Database grouping status
 
 Production uses grouped-v1 / epoch 2 according to the [11 December 2026 cutover record](migrations/production-migration-report-2026-12-11.md). The legacy-default adapter remains in the baseline source; resolve production paths through the reviewed release and [current data model](data-sources-and-schema.md). The [project migration rehearsal](migrations/database-projects-rehearsal.md) records the earlier marker/freeze contract, v1/v2 parity tests, runtime backup checks and operational limits.
+
+Project record field D accepts legacy single document URLs and a typed list of document links (project, date change, purchase change, other). Each link has an optional title and an HTTP(S) URL; the API validates up to 20 links. Lists use a JSON string in the existing field so record permissions, approval requests, audit changes, and backups use the same flow. Release the API and editor together when enabling this format.
+
+Followup copy text uses the supplied AP/AV wording. AP requires AZ = รอส่งเอกสารปิดโครง; AV requires AQ and AZ = ส่งให้ชมรมกลับเพื่อแก้ไข or ชมรมรับเอกสารแก้ไข. Both require a known AW <= 14 (including overdue projects). Legacy AL/AR TRUE and recorded closure/revision followups select the corresponding repeat message independently. Assistant account IDs resolve to display names, and copying preserves paragraph breaks. Missing dates or ineligible statuses show no copyable message.
+
+## Work queue and budget overview
+
+The staff list includes a role-specific work chart and an approved-budget chart. Chart totals cover every authorized project matching the filters, not just the current page. Selecting a work category filters projects before pagination; one project can contribute multiple work items. Assistants only see tasks assigned to their account. Review stages are explicit per role, and followup tasks verify the due-day/status conditions as well as API eligibility so older generic AP/AV messages do not create false tasks.
+
+Run `node tools/tests/test-project-work-items.mjs` for classification checks and `node tools/tests/test-project-work-queue.mjs` against `npm run preview:projects` for role-specific counts, drilldown, pagination, and responsive checks. Preview organization and budget samples are isolated from production. The entry-code bypass is preview-only.
+
+A Pages push publishes frontend assets only. The editor follows the server-provided field types: an older API retains the single-URL document input until the updated API is deployed. New multiple-link validation and followup wording require the matching backend release.

@@ -1,6 +1,6 @@
 <section class="page-view" data-page="project-live-staff">
   <div class="page project-live-page">
-    <div class="page-header-flex"><div><h1 class="page-title">จัดการโครงการ</h1><p class="page-meta">โครงการ เอกสาร และผู้ลงนามในพื้นที่เดียวกัน</p></div>
+    <div class="page-header-flex"><div><h1 class="page-title">จัดการโครงการ</h1><p class="page-meta project-last-updated-meta" data-live-id="updated-meta" hidden>อัปเดตล่าสุด : <span data-live-id="updated-at">—</span> <button class="project-refresh-data-btn" data-live-id="list-refresh" type="button" aria-label="ดึงข้อมูลใหม่" title="ดึงข้อมูลใหม่"><span aria-hidden="true">↻</span></button></p></div>
     <div class="tabs project-hub-tabs" data-project-hub-navigation role="tablist" aria-label="จัดการโครงการและเอกสาร">
       <button type="button" id="projectHubProjectsTab" class="tab-btn view-toggle-btn is-active" role="tab" data-project-hub-tab="projects" aria-controls="projectHubProjectsPanel" aria-selected="true">โครงการปี 2568</button>
       <button type="button" id="projectHubDocumentsTab" class="tab-btn view-toggle-btn" role="tab" data-project-hub-tab="documents" aria-controls="projectHubDocumentsPanel" aria-selected="false" tabindex="-1">เอกสารและผู้ลงนาม</button>
@@ -27,24 +27,44 @@
         <div class="filter-group filter-year"><label for="projectLiveYear">ปีการศึกษา</label><select id="projectLiveYear" data-live-id="year"><option value="all">ทุกปีการศึกษา</option><option value="2568" selected>2568</option></select></div>
         <div class="filter-group filter-orgtype"><label for="projectLiveGroup">ประเภทองค์กร</label><select id="projectLiveGroup" data-live-id="group"><option value="all">ทุกประเภทองค์กร</option></select></div>
         <div class="filter-group filter-org"><label for="projectLiveOrg">ฝ่าย / ชมรม</label><select id="projectLiveOrg" data-live-id="organization"><option value="all">ทุกฝ่าย / ทุกชมรม</option></select></div>
-        <div class="filter-group filter-search"><label for="projectLiveQuery">ค้นหาข้อความ (โค้ด / ชื่อ / ฝ่าย)</label><div class="search-box"><input id="projectLiveQuery" data-live-id="query" type="search" maxlength="200" placeholder="พิมพ์คำค้น เช่น SGCU-01 หรือ ชมรมกีฬา"><button class="search-clear" data-live-id="clear" type="button" aria-label="ล้างตัวกรองทั้งหมด">✕</button></div></div>
-        <div class="project-live-toolbar"><button class="btn-primary" type="submit">ค้นหา / โหลดล่าสุด</button></div>
+        <div class="filter-group filter-search"><label for="projectLiveQuery">ค้นหาโครงการ</label><div class="project-live-search-line"><div class="search-box"><input id="projectLiveQuery" data-live-id="query" type="search" maxlength="200" placeholder="รหัสโครงการ ชื่อโครงการ หรือหน่วยงาน"><button class="search-clear" data-live-id="clear" type="button" aria-label="ล้างตัวกรองทั้งหมด">✕</button></div><button class="btn-primary" type="submit">ค้นหา</button></div></div>
       </form>
-      <div class="cards project-live-overview" aria-label="ภาพรวมโครงการ">
-        <article class="card"><div class="card-title">จำนวนโครงการทั้งหมด</div><div class="card-value" data-live-id="total">—</div><div class="card-caption">ปีการศึกษา 2568</div></article>
-        <article class="card"><div class="card-title">โครงการที่ตรงกับคำค้น</div><div class="card-value" data-live-id="matched">—</div><div class="card-caption">จากโครงการทั้งหมด</div></article>
-      </div>
+      <section class="chart-grid project-live-charts" aria-label="กราฟสรุปโครงการ">
+        <article class="chart-card"><header class="chart-header"><h3 class="chart-title">งานที่ต้องดำเนินการ</h3></header><p class="chart-caption" data-live-id="chart-scope">ข้อมูลตามตัวกรองที่เลือก</p><div class="chart-inner project-live-status-chart" data-live-id="status-chart" aria-live="polite"></div></article>
+        <article class="chart-card"><header class="chart-header"><h3 class="chart-title">สัดส่วนงบประมาณที่ได้รับอนุมัติ</h3></header><p class="chart-caption">แยกตามประเภทองค์กร · เฉพาะสถานะอนุมัติโครงการ</p><div class="chart-inner project-live-budget-chart" data-live-id="budget-chart" aria-live="polite"></div></article>
+      </section>
       <section class="panel project-live-list">
-      <div class="panel-header project-live-list-heading"><div><h2 class="panel-title">รายการโครงการ</h2><p class="panel-caption" data-live-id="count" role="status"></p></div>
-        <div class="project-live-toolbar"><button class="btn-ghost" data-live-id="history" type="button" aria-expanded="false" aria-controls="project-live-events">ดูประวัติ</button><button class="btn-ghost" data-live-id="backup" type="button">ดาวน์โหลดชุดสำรองทั้งหมด</button></div>
+      <div class="panel-header project-live-list-heading"><div><h2 class="panel-title">รายการโครงการ</h2><p class="panel-caption" data-live-id="count" role="status">พบ <strong data-live-id="matched">—</strong> จาก <span data-live-id="total">—</span> โครงการ</p></div>
+        <div class="project-live-heading-actions">
+      <div data-live-id="list-filters" class="tabs panel-header-tabs project-live-list-filters" role="group" aria-label="กรองตามคำขอตรวจ" hidden><button class="tab-btn view-toggle-btn is-active" data-live-id="all-projects" type="button" aria-pressed="true" aria-controls="project-live-projects">ทั้งหมด</button></div>
+        <details class="project-live-more" data-live-id="list-more">
+          <summary aria-label="ตัวเลือกเพิ่มเติม" title="ตัวเลือกเพิ่มเติม"><span aria-hidden="true">•••</span></summary>
+          <div class="project-live-more-items">
+            <button data-live-id="history" type="button" aria-haspopup="dialog" aria-controls="project-live-history-dialog">ดูประวัติ</button>
+            <button data-live-id="backup" type="button" title="ดาวน์โหลดชุดสำรองทั้งหมด">ดาวน์โหลดสำรอง</button>
+          </div>
+        </details>
+        </div>
       </div>
-      <div data-live-id="events" id="project-live-events" aria-live="polite"></div>
+      <div class="project-work-filter" data-live-id="work-filter" hidden><span>กำลังแสดง: <strong data-live-id="work-filter-label"></strong></span><button type="button" class="btn-ghost" data-live-id="work-filter-clear">ดูทุกงาน ×</button></div>
+      <div data-live-id="history-host"></div>
       <div class="project-live-table">
       <div class="project-live-columns" aria-hidden="true"><span>รหัสโครงการ</span><span>ชื่อโครงการ</span><span>สถานะ</span><span>งบอนุมัติ (บาท)</span></div>
-      <div data-live-id="projects"></div>
-      <div data-live-id="empty" class="project-live-empty" hidden><h3>ไม่พบโครงการที่ตรงกับคำค้น</h3><p>ลองใช้คำค้นที่สั้นลง หรือกดล้างตัวกรองเพื่อดูโครงการทั้งหมด</p></div>
+      <div data-live-id="projects" id="project-live-projects"></div>
+      <div data-live-id="empty" class="project-live-empty" role="status" hidden>
+        <span class="project-empty-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="project-empty-search"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></g><g class="project-empty-check"><path d="m7 12 3 3 7-7"/><circle cx="12" cy="12" r="9"/></g></svg></span>
+        <h3>ไม่พบโครงการที่ตรงกับคำค้น</h3><p>ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</p>
+        <button data-live-id="empty-action" class="btn-ghost" type="button">ล้างตัวกรอง</button>
       </div>
-      <nav class="project-live-toolbar" aria-label="เปลี่ยนหน้าโครงการ"><button class="btn-ghost" data-live-id="previous" type="button">ก่อนหน้า</button><span data-live-id="page"></span><button class="btn-ghost" data-live-id="next" type="button">ถัดไป</button></nav>
+      </div>
+      <div class="pattern-pagination">
+        <strong class="pattern-table-total" data-live-id="pagination-total"></strong>
+        <nav data-live-id="pagination-nav" aria-label="เปลี่ยนหน้าโครงการ">
+          <button class="pattern-page-button" data-live-id="previous" type="button" aria-label="ก่อนหน้า" title="ก่อนหน้า"><span aria-hidden="true">‹</span></button>
+          <span data-live-id="page" role="status" aria-live="polite"></span>
+          <button class="pattern-page-button" data-live-id="next" type="button" aria-label="ถัดไป" title="ถัดไป"><span aria-hidden="true">›</span></button>
+        </nav>
+      </div>
       </section>
       <p data-live-id="backup-status" class="project-live-backup-note"></p>
       <details data-live-id="admin" hidden><summary>จัดการระบบสำหรับแอดมิน</summary>
@@ -108,10 +128,19 @@
             </section>
           </section>
 
-    <dialog data-live-id="modal" class="project-live-modal" aria-labelledby="projectLiveModalTitle">
-      <div class="modal-header"><div><h2 id="projectLiveModalTitle" data-live-id="modal-title" class="modal-title"></h2><p data-live-id="modal-meta" class="page-meta"></p></div><button type="button" data-live-id="modal-close" class="modal-close" aria-label="ปิดรายละเอียดโครงการ" autofocus>×</button></div>
+    <section data-live-id="modal" class="project-live-modal project-detail-page" hidden aria-labelledby="projectLiveModalTitle">
+      <nav class="project-detail-breadcrumb" aria-label="เส้นทางโครงการ">
+        <ol>
+          <li><a data-live-id="modal-close" href="#project-live-staff">จัดการโครงการ</a></li>
+          <li class="project-breadcrumb-project"><span aria-hidden="true">›</span><a data-live-id="breadcrumb-project" href="#project-live-staff"></a></li>
+          <li><span aria-hidden="true">›</span><span data-live-id="breadcrumb-section" aria-current="page">รายละเอียด</span></li>
+        </ol>
+        <button type="button" data-live-id="detail-retry" class="btn-ghost" hidden>ลองโหลดอีกครั้ง</button>
+      </nav>
+      <div class="modal-header"><div><p class="project-record-eyebrow" data-live-id="detail-organization"></p><h1 id="projectLiveModalTitle" data-live-id="modal-title" class="modal-title" tabindex="-1"></h1><p data-live-id="modal-meta" class="page-meta"></p></div><div class="project-detail-status-summary" data-live-id="detail-status-summary" hidden><span>สถานะอนุมัติ</span><strong data-live-id="detail-status"></strong></div></div>
       <p data-live-id="modal-message" class="project-live-modal-message" role="status" aria-live="polite"></p>
-      <div data-live-id="modal-body" class="project-live-modal-body"></div>
-    </dialog>
+      <div data-live-id="detail-summary" class="cards project-summary-cards project-detail-summary" hidden aria-label="สรุปงบประมาณ"></div>
+  <div data-live-id="modal-body" class="project-live-modal-body"></div>
+    </section>
   </div>
 </section>
