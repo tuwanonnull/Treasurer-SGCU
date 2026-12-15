@@ -26,6 +26,12 @@ try{
   for(const title of ['ข้อมูลและการอนุมัติ','โอนงบประมาณ','ยืมรองจ่าย','ปิดโครงการ']){
    await detail.getByRole('tab',{name:title,exact:true}).click();const panel=detail.getByRole('tabpanel',{name:title,exact:true});
    assert.equal(await panel.locator(':scope > header .project-live-section-actions button').count(),1);
+   if(title==='ปิดโครงการ'){
+    const selected=views.find(p=>p.id===new URL(page.url()).searchParams.get('project')),legacyCount=selected.legacyFollowups.filter(item=>['true','ติดตามแล้ว'].includes(String(item.value).trim().toLowerCase())).length;
+    assert.equal(await panel.locator('.project-record-history-count').textContent(),(selected.followupCount+legacyCount)+' ครั้ง');
+    assert.equal(await panel.locator('.project-record-legacy-history .project-record-follow-entry').count(),legacyCount);
+    assert.doesNotMatch(await panel.locator('.project-record-history-card').textContent(),/\b(?:TRUE|FALSE)\b|AL:|AR:/);
+   }
    await panel.getByRole('button',{name:'แก้ไขข้อมูล',exact:true}).click();const dialog=panel.locator('dialog[open]');await dialog.waitFor();
    assert.equal(await dialog.getByLabel('ส่วนที่ต้องการแก้ไข',{exact:true}).count(),0,'uses the preview editor, not the V1 action picker');
    assert.equal(await dialog.getByRole('button',{name:'เก็บฟอร์ม',exact:true}).count(),0);

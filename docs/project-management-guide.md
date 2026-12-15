@@ -80,3 +80,5 @@ A Pages push publishes frontend assets only. The editor follows the server-provi
 `activateRecordUpgrade` switches only to an inactive, verified dataset. Its transaction checks the current configuration, original dataset revision, candidate checksum and overview before preserving existing member grants and switching the active pointer. Concurrent legacy edits require a fresh backup and preparation. Keep the original dataset and verified backup; do not reset data to the preview fixture.
 
 Validate an upgrade in isolated project emulators with `tools/tests/test-project-record-upgrade.mjs BACKUP METADATA REGISTRY`. `tools/tests/test-project-production-shape.mjs CANDIDATE_BACKUP` checks that all four tabs use the preview editor across desktop/mobile and light/dark themes; its API is local and read-only. Private inputs and release evidence belong outside published assets.
+
+Production activation evidence for 16 December 2026 is recorded in [the V2 rollout report](migrations/project-record-v2-rollout-2026-12-16.md).
