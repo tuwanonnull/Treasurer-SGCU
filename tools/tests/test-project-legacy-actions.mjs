@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {chromium} from '@playwright/test';
+const base=process.env.PROJECT_PREVIEW_URL||'http://127.0.0.1:4175';
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],writes=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://fonts.googleapis.com/**',r=>r.abort());
+ await page.route('**/api/commit',async route=>{writes.push({action:'commit',body:route.request().postDataJSON()});await route.fulfill({json:{savedInFirestore:true}});});
+ await page.route('**/api/status',async route=>{writes.push({action:'status',body:route.request().postDataJSON()});await route.fulfill({json:{savedInFirestore:true}});});
+ await page.goto(base+'/');
+ await page.locator('[data-live-id="projects"] button').first().click();
+ const detail=page.locator('[data-live-id="modal"]');
+ for(const width of [1280,390,320]){
+  await page.setViewportSize({width,height:800});
+  const panel=detail.getByRole('tabpanel',{name:'ข้อมูลและการอนุมัติ',exact:true});
+  assert.equal(await panel.locator(':scope > header .project-live-section-actions button').count(),1);
+  await panel.getByRole('button',{name:'แก้ไขข้อมูล',exact:true}).click();
+  const dialog=detail.locator('dialog[open]');await dialog.waitFor();
+  assert.equal(await dialog.getByRole('button',{name:'เก็บฟอร์ม',exact:true}).count(),0);
+  assert.equal(await dialog.locator(':scope > .project-live-form-footer:not([hidden])').count(),1);
+  assert.equal(await dialog.getByRole('button',{name:'ยืนยันบันทึก',exact:true}).isDisabled(),true);
+  const selector=dialog.getByLabel('ส่วนที่ต้องการแก้ไข',{exact:true});
+  await selector.selectOption('status-S');
+  await dialog.getByLabel('สถานะใหม่',{exact:true}).selectOption('กำลังดำเนินการ');
+  await dialog.getByRole('button',{name:'ตรวจสอบก่อนบันทึก',exact:true}).click();
+  await dialog.getByRole('button',{name:'ยืนยันบันทึก',exact:true}).waitFor();
+  await page.waitForFunction(()=>!document.querySelector('dialog[open] .project-live-form-footer:not([hidden]) [type=submit]').disabled);
+  await selector.selectOption('money-O');
+  assert.equal(await dialog.getByRole('button',{name:'ยืนยันบันทึก',exact:true}).isDisabled(),true,'status review cannot authorize money save');
+  await dialog.getByLabel('งบอนุมัติ',{exact:true}).fill('1600');
+  await dialog.locator('form:not([hidden])').getByLabel('เหตุผล / หมายเหตุ',{exact:true}).fill('ทดสอบปุ่มรุ่นเดิม');
+  await dialog.getByRole('button',{name:'ตรวจสอบก่อนบันทึก',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('dialog[open] .project-live-form-footer:not([hidden]) [type=submit]').disabled);
+  const footer=dialog.locator(':scope > .project-live-form-footer:not([hidden])');
+  await dialog.locator('.project-live-editors').evaluate(el=>el.scrollTop=el.scrollHeight);
+  const box=await footer.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=800,'actions remain in viewport');
+  assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),'modal fits mobile width');
+  await page.screenshot({path:`/tmp/project-legacy-actions-${width}.png`});
+  await dialog.getByRole('button',{name:'ยืนยันบันทึก',exact:true}).click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(writes.at(-1).action,'commit');assert.deepEqual(writes.at(-1).body.changes,{O:'1600'},'saving one section excludes hidden drafts in other sections');
+  await panel.getByRole('button',{name:'แก้ไขข้อมูล',exact:true}).click();
+  await dialog.getByLabel('ส่วนที่ต้องการแก้ไข',{exact:true}).selectOption('status-S');
+  await dialog.getByLabel('สถานะใหม่',{exact:true}).selectOption('กำลังดำเนินการ');
+  await dialog.getByRole('button',{name:'ตรวจสอบก่อนบันทึก',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('dialog[open] .project-live-form-footer:not([hidden]) [type=submit]').disabled);
+  await dialog.getByRole('button',{name:'ยืนยันบันทึก',exact:true}).click();await dialog.waitFor({state:'hidden'});
+  assert.equal(writes.at(-1).action,'status');assert.equal(writes.at(-1).body.field,'S');
+ }
+ assert.deepEqual(errors,[]);console.log('PASS: single edit action, fixed footer, isolated money/status reviews, legacy save endpoints and mobile layout');
+}finally{await browser.close();}

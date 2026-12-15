@@ -24,7 +24,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='POST'){
    let raw='';for await(const part of req)raw+=part;
    const body=JSON.parse(raw),p=projects.find(p=>p.id===body.projectId);
-   if(['/preview','/status-preview'].includes(action)&&p){const after={...p.money};if(body.changes)for(const col of ['O','V','AJ']){const value=body.changes[col];if(!/^\d+(\.\d{1,2})?$/.test(value)){res.statusCode=400;return res.end(JSON.stringify({error:'กรอกยอดเงินเป็นตัวเลขทศนิยมไม่เกิน 2 ตำแหน่ง'}));}after[col]=Math.round(Number(value)*100);}return res.end(JSON.stringify({before:p.money,after}));}
+   if(['/preview','/status-preview'].includes(action)&&p){const after={...p.money};if(body.changes)for(const col of ['O','V','AJ']){if(!Object.hasOwn(body.changes,col))continue;const value=body.changes[col];if(!/^\d+(\.\d{1,2})?$/.test(value)){res.statusCode=400;return res.end(JSON.stringify({error:'กรอกยอดเงินเป็นตัวเลขทศนิยมไม่เกิน 2 ตำแหน่ง'}));}after[col]=Math.round(Number(value)*100);}return res.end(JSON.stringify({before:p.money,after}));}
    res.statusCode=400;return res.end(JSON.stringify({error:'โหมดพรีวิว: ทดลองดูผลได้ แต่ยังไม่บันทึกหรือเปลี่ยนสิทธิ์ข้อมูล'}));
   }
   if(action==='/history')return res.end(JSON.stringify({audit:[]}));

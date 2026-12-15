@@ -156,15 +156,15 @@ function editForm(p,state,status){
     const choices=()=>{currentStatus.textContent=`สถานะปัจจุบัน: ${p.statuses[group.value]||'ไม่ระบุ'}`;value.replaceChildren();const placeholder=node('option','เลือกสถานะใหม่');placeholder.value='';value.append(placeholder);for(const v of groups.find(g=>g.column===group.value).values.filter(v=>v!==p.statuses[group.value] && state.projectStatusPermissions[p.id][group.value][v]==='direct')){const o=node('option',v);o.value=v;value.append(o);}};group.onchange=choices;choices();controls=[group,value];patch=()=>({projectId:p.id,version:p.version,field:group.value,value:value.value});
   }else{const inputs={};for(const col of ['O','V','AJ']){const input=node('input');input.type='text';input.inputMode='decimal';input.value=p.money[col]===null?'':money(p.money[col]).replaceAll(',', '');input.pattern='[0-9]+([.][0-9]{1,2})?';input.title='ตัวเลขทศนิยมไม่เกิน 2 ตำแหน่ง';inputs[col]=field(form,state.moneyLabels[col],input);input.parentElement.dataset.moneyColumn=col;const previous=node('small',`ปัจจุบัน ${money(p.money[col])} บาท`);previous.id=`projectLiveCurrent-${col}`;input.setAttribute('aria-label',state.moneyLabels[col]);input.setAttribute('aria-describedby',previous.id);input.parentElement.append(previous);controls.push(input);}
     const direction=field(form,'ทิศทางโอน',node('select'));for(const v of ['','เพิ่ม','ลด']){const o=node('option',v||'ยังไม่ระบุ');o.value=v;direction.append(o);}direction.value=p.formulaInputs.transferDirection||'';direction.parentElement.dataset.moneyColumn='U';controls.push(direction);
-    patch=()=>({projectId:p.id,version:p.version,changes:{O:inputs.O.value,V:inputs.V.value,AJ:inputs.AJ.value,U:direction.value}});
+    patch=()=>{const values={O:inputs.O.value,V:inputs.V.value,AJ:inputs.AJ.value,U:direction.value},scope=form.dataset.moneyScope;return {projectId:p.id,version:p.version,changes:Object.fromEntries((scope?(scope==='V'?['V','U']:[scope]):Object.keys(values)).map(col=>[col,values[col]]))};};
   }
   const reason=field(form,'เหตุผล / หมายเหตุ',node('textarea'));reason.maxLength=1000;if(!status){reason.required=true;reason.minLength=3;}
-  const preview=node('button','ดูผลก่อนบันทึก');preview.type='button';preview.className='btn-ghost';const save=node('button','ยืนยันบันทึก');save.type='submit';save.className='btn-primary';save.dataset.previewRequired='true';save.disabled=true;const footer=node('div');footer.className='project-live-form-footer';footer.append(preview,save);form.append(output,footer);
+  const preview=node('button','ตรวจสอบก่อนบันทึก');preview.type='button';preview.className='btn-ghost';const save=node('button','ยืนยันบันทึก');save.type='submit';save.className='btn-primary';save.dataset.previewRequired='true';save.disabled=true;const footer=node('div');footer.className='project-live-form-footer';footer.append(preview,save);form.append(output,footer);
   let reviewed=null;
   const invalidate=()=>{reviewed=null;save.dataset.previewRequired='true';save.disabled=true;output.replaceChildren();};controls.forEach(control=>control.addEventListener('input',invalidate));
   preview.onclick=()=>{if(!form.reportValidity())return;operation(async current=>{const body=patch(),result=await api(status?'/status-preview':'/preview',body);if(current!==generation)return;const changes=[];
     if(status)changes.push(['สถานะ',p.statuses[body.field]||'—',body.value]);
-    else if(body.changes.U!==(p.formulaInputs.transferDirection||''))changes.push(['ทิศทางโอน',p.formulaInputs.transferDirection||'ยังไม่ระบุ',body.changes.U||'ยังไม่ระบุ']);
+    else if(Object.hasOwn(body.changes,'U')&&body.changes.U!==(p.formulaInputs.transferDirection||''))changes.push(['ทิศทางโอน',p.formulaInputs.transferDirection||'ยังไม่ระบุ',body.changes.U||'ยังไม่ระบุ']);
     for(const col of Object.keys(state.moneyLabels))if(result.before[col]!==result.after[col])changes.push([state.moneyLabels[col],`${money(result.before[col])} บาท`,`${money(result.after[col])} บาท`]);
     output.replaceChildren();
     if(!changes.length){reviewed=null;save.dataset.previewRequired='true';output.append(node('p','ยังไม่มีข้อมูลเปลี่ยนแปลง'));return;}
@@ -193,34 +193,41 @@ function openProject(p,state){
  const moneyForm=editForm(p,state,false),statusForm=editForm(p,state,true);
  moneyForm.dataset.liveEditor='money';statusForm.dataset.liveEditor='status';moneyForm.hidden=true;statusForm.hidden=true;
  editors.append(moneyForm,statusForm);editors.addEventListener('input',()=>modalDirty=true);const editModal=window.sgcuProjectRecordEditor.editDialog('แก้ไขข้อมูลโครงการ',editors);overview.insertBefore(editModal,details);
- moneyForm.addEventListener('invalid',event=>{const disclosure=event.target.closest('details');if(disclosure)disclosure.open=true;},true);
- const extraMoney=node('details');extraMoney.className='project-live-other-money';extraMoney.append(node('summary','ยอดเงินอื่น ๆ ในโครงการ'));moneyForm.querySelector('h3').after(extraMoney);
- const moneyFields=[...moneyForm.querySelectorAll('[data-money-column]')];
- const buttons=[];let activeButton=null;
- function addAction(key,label,form,host,groupColumn){
-  const sourceSection=host.closest('section').dataset.liveSection;const button=node('button',label);button.type='button';button.className='btn-ghost';button.dataset.liveAction=key;form.id=`projectLiveEditor-${key}`;button.setAttribute('aria-controls',form.id);button.setAttribute('aria-haspopup','dialog');buttons.push({button,form,label});host.append(button);
-  button.onclick=()=>{if(busy)return;
-   const opening=form.hidden||activeButton!==button;
-   const group=form.querySelector('select[aria-label="ช่องสถานะ"]');
-   if(opening&&groupColumn&&group.value!==groupColumn){
-    if(form.querySelector('select[aria-label="สถานะใหม่"]').value&&!confirm('มีสถานะที่เลือกไว้แต่ยังไม่ได้บันทึก ต้องการเปลี่ยนไปแก้สถานะหมวดนี้หรือไม่?'))return;
-    group.value=groupColumn;group.dispatchEvent(new Event('change'));group.dispatchEvent(new Event('input',{bubbles:true}));
-   }
-   if(key==='money'){
-    const col=({'02':'O','03':'V','05':'AJ'})[sourceSection];
-    extraMoney.open=false;extraMoney.hidden=!col;
-    for(const label of moneyFields){if(!col||label.dataset.moneyColumn===col||(col==='V'&&label.dataset.moneyColumn==='U'))extraMoney.before(label);else extraMoney.append(label);}
-    moneyForm.querySelector('h3').textContent=col?label:'แก้ยอดเงิน';
-   }
-   for(const item of buttons)item.form.hidden=item.form!==form;
-   activeButton=button;editModal.querySelector('h2').textContent=label;editModal.openEditor();$('modal-message').textContent='';
-  };return button;
+ const moneyFields=[...moneyForm.querySelectorAll('[data-money-column]')],actionsBySection=new Map(),selectedActions=new Map();
+ const selectorGroup=node('fieldset'),selectorLegend=node('legend','ส่วนที่ต้องการแก้ไข'),selector=node('select');
+ selectorGroup.className='project-record-form-section project-live-action-picker';selector.setAttribute('aria-label','ส่วนที่ต้องการแก้ไข');selectorGroup.append(selectorLegend,selector);editors.prepend(selectorGroup);
+ const footers=new Map();
+ for(const [key,form] of [['money',moneyForm],['status',statusForm]]){
+  if(form.tagName!=='FORM')continue;form.id=`projectLiveEditor-${key}`;
+  const feedback=node('p');feedback.dataset.liveFormMessage='';feedback.setAttribute('role','status');const footer=form.querySelector('.project-live-form-footer');footer.before(feedback);footer.querySelector('[type=submit]').setAttribute('form',form.id);footer.hidden=true;editModal.append(footer);footers.set(form,footer);
  }
- const sectionForStatus={H:'02',Q:'03',Y:'04',AZ:'05',BA:'05'};
- function localActions(number){const section=details.querySelector(`[data-live-section="${number}"]`);let host=section.querySelector('.project-live-section-actions');if(!host){host=node('div');host.className='project-live-section-actions';section.querySelector('header').append(host);}return host;}
- for(const [number,label] of [['02','แก้ยอดงบอนุมัติ'],['03','แก้ยอดโอน'],['05','แก้ยอดใช้จริง']])addAction('money',label,moneyForm,localActions(number));
- for(const g of state.statusGroups){if([...statusForm.querySelectorAll('select[aria-label="ช่องสถานะ"] option')].some(o=>o.value===g.column))addAction('status',`แก้${g.label}`,statusForm,localActions(sectionForStatus[g.column]||'01'),g.column);}
- for(const form of [moneyForm,statusForm]){if(form.tagName!=='FORM')continue;const feedback=node('p');feedback.dataset.liveFormMessage='';feedback.setAttribute('role','status');form.querySelector('.project-live-form-footer').before(feedback);const close=node('button','เก็บฟอร์ม');close.type='button';close.className='btn-ghost';close.onclick=()=>editModal.close();form.querySelector('.project-live-form-footer').append(close);}
+ editModal.classList.add('has-fixed-actions');
+ const sectionForStatus={H:'01',Q:'03',Y:'04',AZ:'05',BA:'05'};
+ function registerAction(section,key,label,form,column){if(!actionsBySection.has(section))actionsBySection.set(section,[]);actionsBySection.get(section).push({id:`${key}-${column}`,key,label,form,column});}
+ for(const [section,column,label] of [['01','O','งบประมาณที่อนุมัติ'],['03','V','ยอดโอนงบประมาณ'],['05','AJ','ยอดใช้จริง']])registerAction(section,'money',label,moneyForm,column);
+ for(const g of state.statusGroups){if([...statusForm.querySelectorAll('select[aria-label="ช่องสถานะ"] option')].some(o=>o.value===g.column))registerAction(sectionForStatus[g.column]||'01','status',g.label,statusForm,g.column);}
+ let activeSection=null,activeAction=null;
+ function selectAction(action){
+  if(busy)return false;
+  const {form,key,column}=action;
+  if(key==='status'){
+   const group=form.querySelector('select[aria-label="ช่องสถานะ"]');
+   if(group.value!==column){
+    if(form.querySelector('select[aria-label="สถานะใหม่"]').value&&!confirm('มีสถานะที่เลือกไว้แต่ยังไม่ได้บันทึก ต้องการเปลี่ยนไปแก้สถานะหมวดนี้หรือไม่?'))return false;
+    group.value=column;group.dispatchEvent(new Event('change'));
+    // A review of another status cannot authorize the newly selected status.
+    group.dispatchEvent(new Event('input'));
+   }
+   group.parentElement.hidden=true;
+  }else{
+   if(form.dataset.moneyScope!==column){form.dataset.moneyScope=column;form.querySelector('input').dispatchEvent(new Event('input'));}
+   for(const label of moneyFields)label.hidden=label.dataset.moneyColumn!==column&&!(column==='V'&&label.dataset.moneyColumn==='U');
+  }
+  for(const other of [moneyForm,statusForm])other.hidden=other!==form;
+  for(const [other,footer]of footers)footer.hidden=other!==form;
+  activeAction=action;selectedActions.set(activeSection,action.id);selector.value=action.id;return true;
+ }
+ selector.onchange=()=>{const action=actionsBySection.get(activeSection).find(item=>item.id===selector.value);if(!selectAction(action))selector.value=activeAction.id;};
  const navigation=node('div');navigation.className='tabs project-live-section-nav';navigation.setAttribute('role','tablist');navigation.setAttribute('aria-label','หมวดรายละเอียดโครงการ');
  const sections=[];
  const layout=details.querySelector('.project-live-info-layout');
@@ -229,8 +236,19 @@ function openProject(p,state){
   const head=node('header'),titleRow=node('div'),icon=node('span'),copy=node('div'),caption=node('p'),actions=node('div'),groups=node('div');
   const appearance={'01':['info','📁','ข้อมูลพื้นฐานและหน่วยงานที่รับผิดชอบโครงการ'],'03':['transfer','💸','สถานะการโอนงบประมาณและเอกสารประกอบ'],'04':['advance','🧾','รายละเอียดการยืมรองจ่ายและกำหนดคืน'],'05':['close','📚','การส่งปิดโครงการและข้อมูลการใช้จ่าย']}[number];
   titleRow.className='modal-section-header';icon.className='modal-section-icon icon-'+appearance[0];icon.textContent=appearance[1];icon.setAttribute('aria-hidden','true');copy.className='modal-section-header-text';caption.className='modal-section-caption';caption.textContent=appearance[2];copy.append(node('h3',label),caption);titleRow.append(icon,copy);actions.className='project-live-section-actions';head.append(titleRow,actions);groups.className='project-record-fields project-record-groups';panel.append(head,groups);
-  for(const member of members){const section=details.querySelector(`[data-live-section="${member}"]`);actions.append(...section.querySelectorAll('.project-live-section-actions > button'));const fields=section.querySelector('.project-record-groups');if(member==='06'){const follow=node('section');follow.className='project-live-follow-up';follow.append(node('h4','การติดตามเอกสาร'),fields);groups.append(follow);}else groups.append(...fields.children);}
+  for(const member of members){const section=details.querySelector(`[data-live-section="${member}"]`);const fields=section.querySelector('.project-record-groups');if(member==='06'){const follow=node('section');follow.className='project-live-follow-up';follow.append(node('h4','การติดตามเอกสาร'),fields);groups.append(follow);}else groups.append(...fields.children);}
 
+
+  const available=actionsBySection.get(number)||[];
+  if(available.length){
+   const edit=node('button','แก้ไขข้อมูล');edit.type='button';edit.className='btn-ghost';edit.setAttribute('aria-haspopup','dialog');editModal.id='projectLiveLegacyEditor';edit.setAttribute('aria-controls',editModal.id);actions.append(edit);
+   edit.onclick=()=>{if(busy)return;const previousSection=activeSection;activeSection=number;
+    const action=available.find(item=>item.id===selectedActions.get(number))||available[0];
+    if(!selectAction(action)){activeSection=previousSection;return;}
+    selector.replaceChildren(...available.map(item=>{const option=node('option',item.label);option.value=item.id;return option;}));selector.value=action.id;selectorGroup.hidden=available.length<2;
+    editModal.querySelector('h2').textContent='แก้ไข'+label;editModal.openEditor();$('modal-message').textContent='';
+   };
+  }
   sections.push(panel);
  }
  layout.replaceChildren(...sections);

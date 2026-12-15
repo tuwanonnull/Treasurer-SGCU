@@ -76,15 +76,11 @@ try{
     const panel=detail.getByRole('tabpanel',{name:title,exact:true});
     assert.equal(await panel.locator(':scope > header h3').count(),1,'one shared section heading');
     assert.ok(await panel.locator('.project-record-groups .modal-item-label').count()>0,'shared detail field layout');
-    if(version===1&&width<=760){
-     const titleBox=await panel.locator(':scope > header > .modal-section-header').boundingBox();
-     const actionsBox=await panel.locator(':scope > header > .project-live-section-actions').boundingBox();
-     assert.ok(actionsBox.y>=titleBox.y+titleBox.height-1,'legacy actions do not squeeze mobile heading');
-    }
+
    }
    await detail.getByRole('tab',{name:'ข้อมูลและการอนุมัติ',exact:true}).click();
    await page.screenshot({path:`/tmp/project-page-v${version}-${width}.png`,animations:'disabled',fullPage:true});
-   const edit=version===2?detail.getByRole('button',{name:'แก้ไขข้อมูล',exact:true}):detail.getByRole('button',{name:'แก้ยอดงบอนุมัติ',exact:true});
+   const edit=detail.getByRole('button',{name:'แก้ไขข้อมูล',exact:true});
    await edit.click();const dialog=detail.locator('dialog[open]');await dialog.waitFor();
    assert.equal(await dialog.evaluate(el=>el.contains(document.activeElement)),true,'focus moves into modal');
    assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),true,'form fits modal width');
