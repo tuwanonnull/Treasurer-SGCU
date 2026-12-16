@@ -26,10 +26,8 @@ function showDetailPage(){
  if(entering){for(const [el] of listScroll)el.scrollTo({top:0,left:0,behavior:'instant'});$('modal-title').tabIndex=-1;$('modal-title').focus({preventScroll:true});}
 }
 function updateBreadcrumb(){
- const title=$('modal-title').textContent||'รายละเอียดโครงการ',tab=$('modal').querySelector('[role="tab"][aria-selected="true"]');
+ const title=$('modal-title').textContent||'รายละเอียดโครงการ';
  $('breadcrumb-project').textContent=title;$('breadcrumb-project').title=title;$('modal-close').href=listURL().href;
- const url=new URL(location.href);url.searchParams.set('projectTab','01');$('breadcrumb-project').href=url.href;
- $('breadcrumb-section').textContent=tab?.textContent||'รายละเอียด';
 }
 let indicatorNav=null;
 function positionTabIndicator(){
@@ -44,7 +42,6 @@ function updateDetailOrientation(){
  if(nav!==indicatorNav){indicatorObserver?.disconnect();indicatorNav=nav;if(nav){indicatorObserver?.observe(nav);nav.querySelectorAll('[role="tab"]').forEach(tab=>indicatorObserver?.observe(tab));}}
  positionTabIndicator();updateBreadcrumb();
 }
-$('breadcrumb-project').onclick=event=>{event.preventDefault();if(busy)return;$('modal').querySelector('[role="tab"][data-section-target="01"]')?.click();};
 function canLeaveDetail(){
  if(busy)return false;
  return !modalDirty || confirm('มีข้อมูลที่ยังไม่ได้บันทึก ต้องการออกจากรายละเอียดโครงการหรือไม่?');
@@ -316,9 +313,10 @@ async function refresh(){
  const firstLoad=$('data').hidden;
  $('list-skeleton').hidden=!firstLoad;
  $('data').setAttribute('aria-busy','true');
- message(firstLoad?'กำลังโหลดโครงการ…':'กำลังอัปเดตโครงการ…');
+ $('loading-status').textContent=firstLoad?'กำลังโหลดโครงการ…':'';
+ message(firstLoad?'':'กำลังอัปเดตโครงการ…');
  try{await refreshProjects();}
- finally{$('list-skeleton').hidden=true;$('data').setAttribute('aria-busy','false');}
+ finally{$('list-skeleton').hidden=true;$('loading-status').textContent='';$('data').setAttribute('aria-busy','false');}
 }
 async function refreshProjects(){const current=generation,requestedOffset=offset,params={q:query,...filters,...(pendingOnly?{pending:'true'}:{})};let state=await api('?'+new URLSearchParams({...params,offset}));if(current!==generation)return;
  const chartState=state;let chartProjects;

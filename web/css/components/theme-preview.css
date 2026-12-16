@@ -266,8 +266,11 @@
     outline-offset: 3px;
   }
   html[data-theme="dark"] body :is(.about-org-link, .login-consent-link, .person-modal-contact-value a,
-    .download-card a, .staff-breadcrumb [aria-current="page"], .project-detail-breadcrumb [aria-current="page"]) {
+    .download-card a) {
     color: var(--preview-accent);
+  }
+  html[data-theme="dark"] body :is(.staff-breadcrumb, .project-detail-breadcrumb) [aria-current="page"] {
+    color: var(--preview-text);
   }
   html[data-theme="dark"] body :is(.table-wrapper table, .project-table-wrapper table, .modal-table,
     .budget-org-totals-table) {

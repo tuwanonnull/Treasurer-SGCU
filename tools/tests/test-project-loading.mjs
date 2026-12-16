@@ -15,6 +15,8 @@ try {
   await page.goto(base+'/?records=2');
   const skeleton=page.locator('[data-live-id="list-skeleton"]');
   await skeleton.waitFor();
+  assert.equal(await page.locator('[data-live-id="message"]').textContent(),'');
+  assert.equal(await page.locator('[data-live-id="loading-status"]').textContent(),'กำลังโหลดโครงการ…');
   assert.equal(await page.locator('[data-live-id="data"]').isVisible(),false);
   assert.equal(await skeleton.locator('.project-loading-row').count(),5);
   assert.equal(await skeleton.locator('button,input,a').count(),0);

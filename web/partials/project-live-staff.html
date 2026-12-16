@@ -22,6 +22,7 @@
     </form>
     <section id="projectHubProjectsPanel" hidden data-project-hub-panel="projects" role="tabpanel" aria-labelledby="projectHubProjectsTab" data-view-transition>
     <p data-live-id="message" role="status" aria-live="polite"></p>
+    <p data-live-id="loading-status" class="sr-only" role="status" aria-live="polite"></p>
     <div data-live-id="list-skeleton" class="project-loading-skeleton" hidden aria-hidden="true">
       <div class="project-loading-filters"><span class="staff-request-skeleton-action"></span><span class="staff-request-skeleton-action"></span><span class="staff-request-skeleton-action"></span></div>
       <div class="project-loading-summary"><div><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span></div><div><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span></div></div>
@@ -142,9 +143,9 @@
     <section data-live-id="modal" class="project-live-modal project-detail-page" hidden aria-labelledby="projectLiveModalTitle">
       <nav class="project-detail-breadcrumb" aria-label="เส้นทางโครงการ">
         <ol>
+          <li>โครงการ</li>
           <li><a data-live-id="modal-close" href="#project-live-staff">จัดการโครงการ</a></li>
-          <li class="project-breadcrumb-project"><a data-live-id="breadcrumb-project" href="#project-live-staff"></a></li>
-          <li><span data-live-id="breadcrumb-section" aria-current="page">รายละเอียด</span></li>
+          <li class="project-breadcrumb-project"><span data-live-id="breadcrumb-project" aria-current="page"></span></li>
         </ol>
         <button type="button" data-live-id="detail-retry" class="btn-ghost" hidden>ลองโหลดอีกครั้ง</button>
       </nav>

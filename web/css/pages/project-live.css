@@ -375,7 +375,7 @@ html[data-theme="dark"] .project-live-follow-up > .project-live-info-card { bord
 .project-record-follow-form { display: grid; gap: 12px; padding-bottom: 18px; }
 .project-record-follow-form label { display: grid; gap: 5px; }
 .project-record-follow-form :is(input,select,textarea),.project-record-pending textarea { padding: 10px; border: 1px solid var(--theme-border); border-radius: 10px; font: inherit; max-width: 100%; }
-.project-record-follow-entry { padding: 12px 0; border-bottom: 1px solid #e5e7eb; overflow-wrap: anywhere; }
+.project-record-follow-entry { padding: 12px 0; border-bottom: 1px solid var(--record-line, #e5e7eb); overflow-wrap: anywhere; }
 .project-record-pending { margin-bottom: 16px; border: 1px solid var(--theme-border); border-radius: 14px; overflow-wrap: anywhere; }
 .project-record-pending button { margin: 8px; }
 .project-record-panel [data-live-form-message] { grid-column: 1/-1; }
@@ -820,6 +820,26 @@ html[data-theme="dark"] body .project-live-page .project-detail-page .project-de
 .project-record-template-row p { margin: 4px 0 0; font-size: 11px; color: var(--record-muted); line-height: 1.6; overflow-wrap: anywhere; }
 .project-record-template-row button { flex-shrink: 0; font-size: 11px; padding: 6px 10px; }
 html[data-theme="dark"] .project-record-history-count { color: var(--preview-accent); background: var(--preview-raised); }
+html[data-theme="dark"] .project-live-modal .project-record-history-card {
+ color: var(--preview-text);
+ background: var(--preview-surface);
+ border-color: var(--preview-border);
+}
+html[data-theme="dark"] .project-record-history-card .project-record-follow-entry {
+ background: transparent;
+ border-color: var(--preview-border);
+}
+html[data-theme="dark"] .project-record-history-card .project-record-history-header > .btn-primary {
+ background: #35232d;
+ color: var(--preview-accent);
+ border: 1px solid #694357;
+ box-shadow: none;
+}
+html[data-theme="dark"] .project-record-history-card .project-record-history-header > .btn-primary:hover {
+ background: #482e3d;
+ border-color: var(--preview-accent);
+ box-shadow: none;
+}
 @media(max-width:600px){
  .project-live-modal .project-record-history-card { padding: 16px; border-radius: 16px; }
  .project-record-history-header { flex-wrap: wrap; gap: 12px; }
@@ -828,14 +848,14 @@ html[data-theme="dark"] .project-record-history-count { color: var(--preview-acc
 .project-record-template-row p { white-space: pre-line; font-size: 12px; line-height: 1.8; }
 .project-record-template-row { align-items: flex-start; }
 
-/* Breadcrumb trail follows the selected section without adding a sidebar. */
+/* The breadcrumb ends at the project, independently of the selected tab. */
 .project-live-page .project-detail-page .project-detail-breadcrumb { justify-content: flex-start; flex-wrap: wrap; padding: 0; margin-bottom: 18px; }
 /* Colors, typography, separators and links share the staff breadcrumb rules. */
 .project-detail-breadcrumb ol { min-width: 0; max-width: 100%; }
 .project-detail-breadcrumb li { display: flex; align-items: center; min-width: 0; }
 .project-detail-breadcrumb li + li::before { flex-shrink: 0; }
 .project-detail-breadcrumb .project-breadcrumb-project { max-width: min(48vw,440px); }
-.project-breadcrumb-project a { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-breadcrumb-project [aria-current="page"] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media(max-width:600px){
  .project-detail-breadcrumb .project-breadcrumb-project { max-width: calc(100vw - 156px); }
 }
