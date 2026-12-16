@@ -2228,6 +2228,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     await loaderReadyPromise;
     window.clearTimeout(loaderWaitTimer);
+    await window.finishAppLoaderMotion?.(appLoaderEl);
     requestAnimationFrame(() => {
       appLoaderEl.classList.add("is-hidden");
       appLoaderEl.setAttribute("aria-busy", "false");

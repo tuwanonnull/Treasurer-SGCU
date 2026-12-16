@@ -89,10 +89,7 @@
     <div id="appLoader" class="app-loader" aria-live="polite" aria-busy="true">
       <div class="app-loader-panel">
         <div class="app-loader-logo" aria-hidden="true">
-          <picture>
-            <source media="(prefers-reduced-motion: reduce)" srcset="img/treasurer-loader-static.svg" />
-            <img src="img/treasurer-loader.svg" alt="" decoding="async" fetchpriority="high" width="144" height="182" />
-          </picture>
+          <!-- @include partials/app-loader-logo.html -->
         </div>
         <div class="app-loader-title">Treasurer SGCU</div>
         <div class="app-loader-version">V <span data-site-version>X.X.XX</span></div>
@@ -1249,6 +1246,7 @@
     <script src="js/core/app.visitor-stats.js" defer></script>
     <script src="js/core/app.visitor-users.js" defer></script>
     <script src="js/core/mobile/app.mobile-account.js" defer></script>
+    <script src="js/core/app.loader-motion.js" defer></script>
     <script src="js/core/app.init.js" defer></script>
     <script src="js/core/app.tour-policy.js" defer></script>
     <script src="js/core/app.onboarding-tour.js" defer></script>

@@ -17,6 +17,7 @@ const APP_SHELL_URLS = [
   "./js/motion/app.motion.js",
   "./js/core/app.feature-loader.js",
   "./js/core/app.init.js",
+  "./js/core/app.loader-motion.js",
   "./manifest.webmanifest",
   "./img/treasurer-loader.svg",
   "./img/treasurer-loader-static.svg",

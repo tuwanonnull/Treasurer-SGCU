@@ -37,8 +37,7 @@
   place-items: center;
 }
 
-.app-loader-logo picture,
-.app-loader-logo img {
+.app-loader-logo svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -196,6 +195,15 @@
   transition: transform 620ms var(--motion-ease), opacity 460ms ease, filter 520ms ease;
 }
 
+.app-loader.is-finishing {
+  transition-duration: 220ms;
+}
+
+.app-loader.is-finishing.is-hidden .app-loader-panel {
+  filter: none;
+  transition-duration: 180ms;
+}
+
 @keyframes app-loader-panel-enter {
   from {
     opacity: 0;
@@ -253,6 +261,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-loader,
+  .app-loader.is-hidden .app-loader-panel {
+    transition: none;
+  }
   .app-loader,
   .app-loader-panel,
   .app-loader-logo,

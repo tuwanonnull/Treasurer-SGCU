@@ -110,6 +110,42 @@ loader_svg = loader_svg.replace('</defs>', waiting_defs + '</defs>')
 loader_svg = loader_svg.replace('</svg>', '<g mask="url(#finished-ink)"><rect class="waiting-light" x="0" y="40" width="160" height="810" fill="url(#waiting-light-gradient)"/></g></svg>')
 loader_path = out.parents[2] / 'web/img/treasurer-loader.svg'
 loader_path.write_text(loader_svg)
+# Inline on the startup screen so its running timeline can be accelerated.
+# Namespace selectors and keyframes to avoid affecting the rest of the page.
+inline_svg = loader_svg.replace('<svg xmlns=', '<svg id="appLoaderLogo" xmlns=', 1)
+inline_svg = inline_svg.replace('svg { shape-rendering:', '#appLoaderLogo { shape-rendering:')
+# One opaque white reveal expands from the coin center. Both the backing
+# and coin share this mask, so there are no independently timed fill patches.
+white_mask = '''<mask id="loader-center-white" maskUnits="userSpaceOnUse" x="220" y="40" width="640" height="810">
+<circle class="loader-mark-white-spread" cx="539.117" cy="623.5197" r="580" fill="white"/>
+</mask>'''
+white_backing = f'<g mask="url(#loader-center-white)"><path class="loader-mark-white-backing" transform="translate(0 1080) scale(1 -1) {paths[0].attrib["transform"]}" d="{outer_contour}"/></g>'
+white_css = '''
+.loader-mark-white-backing { fill:transparent; }
+html[data-theme="dark"] #appLoaderLogo .loader-mark-white-backing { fill:white; }
+.loader-mark-white-spread { r:0px; animation:loader-mark-white-outward 1.65s linear 3s both; }
+@keyframes loader-mark-white-outward { to { r:580px; } }
+.coin-paper { opacity:1; animation:none; }
+@media(prefers-reduced-motion:reduce) {
+  .loader-mark-white-spread { animation:none; r:580px; }
+}
+'''
+inline_svg = inline_svg.replace('</style>', white_css + '</style>')
+inline_svg = inline_svg.replace('</defs>', white_mask + '</defs>')
+inline_svg = inline_svg.replace('<g id="emblem-layer">', white_backing + '<g id="emblem-layer">')
+inline_svg = inline_svg.replace('<circle class="coin-paper"', '<circle mask="url(#loader-center-white)" class="coin-paper"')
+for name in ['pen', 'ink', 'exact-emblem', 'drawn-emblem', 'ring', 'coin-paper', 'waiting-light']:
+    inline_svg = inline_svg.replace(f'.{name} ', f'.loader-mark-{name} ').replace(f'.{name},', f'.loader-mark-{name},')
+    inline_svg = inline_svg.replace(f'class="{name}"', f'class="loader-mark-{name}"')
+for name in ['write', 'paper', 'retire', 'waiting-light-pass']:
+    inline_svg = inline_svg.replace(f'@keyframes {name} ', f'@keyframes loader-mark-{name} ')
+    inline_svg = inline_svg.replace(f'animation:{name} ', f'animation:loader-mark-{name} ')
+(out.parents[2] / 'web/partials/app-loader-logo.html').write_text(inline_svg)
+loading_preview = out / 'loading.html'
+if loading_preview.exists():
+    preview_html = loading_preview.read_text()
+    preview_html = re.sub(r'<svg id="appLoaderLogo".*?</svg>|<picture>.*?</picture>', lambda _: inline_svg, preview_html, count=1, flags=re.S)
+    loading_preview.write_text(preview_html)
 print(f'Built vector-only startup logo ({loader_path.stat().st_size:,} bytes).')
 static_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="220 40 640 810" shape-rendering="geometricPrecision">
 {shape(0, '#ff94b5')}
