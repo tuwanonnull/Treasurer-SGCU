@@ -885,8 +885,8 @@
       <tr class="dashboard-audit-row">
         <td data-label="เวลา">${escapeHtml(toDisplayDateTime(item.timestamp))}</td>
         <td data-label="การกระทำ">${escapeHtml(actionLabel(item.action))}</td>
-        <td class="dashboard-audit-detail-cell" data-label="รายละเอียด">${renderDetailHtml(item)}<div class="meeting-row-meta">รหัส: ${escapeHtml(item.entityId || "-")}${item.metadata?.reason ? ` • ${escapeHtml(item.metadata.reason === "pending_24_hours" ? "รออนุมัติครบ 24 ชั่วโมง" : item.metadata.reason === "start_time_reached" ? "ถึงเวลาใช้ห้อง" : item.metadata.reason)}` : ""}</div></td>
-        <td data-label="ผู้ทำรายการ">${escapeHtml(getActorDisplayName(item))}<div class="meeting-row-meta">${escapeHtml(item.actorEmail || item.actorUid || "ไม่พบข้อมูลบัญชี")}</div></td>
+        <td class="dashboard-audit-detail-cell" data-label="รายละเอียด"><div class="dashboard-audit-cell-content">${renderDetailHtml(item)}<div class="meeting-row-meta">รหัส: ${escapeHtml(item.entityId || "-")}${item.metadata?.reason ? ` • ${escapeHtml(item.metadata.reason === "pending_24_hours" ? "รออนุมัติครบ 24 ชั่วโมง" : item.metadata.reason === "start_time_reached" ? "ถึงเวลาใช้ห้อง" : item.metadata.reason)}` : ""}</div></div></td>
+        <td data-label="ผู้ทำรายการ"><div class="dashboard-audit-cell-content">${escapeHtml(getActorDisplayName(item))}<div class="meeting-row-meta">${escapeHtml(item.actorEmail || item.actorUid || "ไม่พบข้อมูลบัญชี")}</div></div></td>
       </tr>
     `).join("");
   };

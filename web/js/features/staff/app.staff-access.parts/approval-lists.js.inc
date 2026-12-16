@@ -407,6 +407,20 @@
         }
       });
 
+      groupedMap.forEach((item) => {
+        // Sort by year, then division code; retain update order for ties.
+        item.approvedItems.sort((a, b) => {
+          const aYear = Number(a.academicYear) || 0;
+          const bYear = Number(b.academicYear) || 0;
+          if (aYear !== bYear) return bYear - aYear;
+          const aCode = /^SGCU\d{2}\.10\.(\d{2})\./.exec(a.code);
+          const bCode = /^SGCU\d{2}\.10\.(\d{2})\./.exec(b.code);
+          const aYY = aCode ? Number(aCode[1]) : Infinity;
+          const bYY = bCode ? Number(bCode[1]) : Infinity;
+          return aYY === bYY ? 0 : aYY - bYY;
+        });
+      });
+
       currentApprovedHistoryGrouped = Array.from(groupedMap.values()).sort((a, b) => {
         const aTime = typeof a?.primaryUpdatedAt?.toMillis === "function"
           ? a.primaryUpdatedAt.toMillis()

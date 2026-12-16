@@ -317,16 +317,27 @@ body.has-dashboard-floating-filter {
   overflow: visible;
 }
 
-#dashboardAuditLogTable td:nth-child(3) {
+#dashboardAuditLogTable {
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+#dashboardAuditLogTable :is(th, td) {
+  min-width: 0;
   white-space: normal;
-  min-width: 280px;
-  max-width: 520px;
   overflow-wrap: anywhere;
+}
+
+#dashboardAuditLogTable td:nth-child(3) {
   line-height: 1.45;
 }
 
-#dashboardAuditLogTable td:nth-child(4) {
-  overflow-wrap: anywhere;
+@media (min-width: 761px) {
+  #dashboardAuditLogTable th:nth-child(1) { width: 17%; }
+  #dashboardAuditLogTable th:nth-child(2) { width: 19%; }
+  #dashboardAuditLogTable th:nth-child(3) { width: 38%; }
+  #dashboardAuditLogTable th:nth-child(4) { width: 26%; }
 }
 
 #dashboardAuditLogTable thead th {
@@ -334,6 +345,11 @@ body.has-dashboard-floating-filter {
   top: 0;
   z-index: 20;
   background: #f8fafc;
+}
+
+.dashboard-audit-cell-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-audit-detail-list {
@@ -612,3 +628,37 @@ html[data-theme="dark"] #systemHealthStatus[data-tone="error"] { color: #ffb4b4;
   font-size: 0.84rem;
 }
 
+
+/* Keep date/category filters together and give both searches equal space. */
+#dashboardStaffAuditPanel .activity-log-filters {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+#dashboardStaffAuditPanel .activity-log-filters > .filter-group {
+  grid-column: span 2;
+}
+
+#dashboardStaffAuditPanel .activity-log-filters > :is(.activity-log-entity-filter, .filter-search) {
+  grid-column: span 3;
+}
+
+#dashboardStaffAuditPanel .activity-log-filters input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  #dashboardStaffAuditPanel .activity-log-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #dashboardStaffAuditPanel .activity-log-filters > .filter-group {
+    grid-column: 1 / -1;
+  }
+
+  #dashboardStaffAuditPanel .activity-log-filters > .filter-group:nth-child(-n + 2) {
+    grid-column: span 1;
+  }
+}

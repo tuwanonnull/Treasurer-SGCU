@@ -69,17 +69,21 @@
   nameEditors[key]={fill,getParts,partsRow};
  }
  const phoneField=fields.treasurerPhone.parentElement;phoneField.classList.add('signer-phone-field');const treasurerBody=nameEditors.treasurerName.partsRow.parentElement,meta=document.createElement('div');meta.className='signer-person-meta';meta.append(treasurerBody.querySelector('.signer-name-preview'),phoneField);treasurerBody.append(meta);
- let loaded=null,busy=false,dirty=false,failure='',generation=0,identity=user()?.uid||null;
+ const skeleton=document.createElement('div');skeleton.className='signer-loading-skeleton';skeleton.hidden=true;skeleton.setAttribute('aria-hidden','true');
+ const skeletonLine=kind=>`<span class="signer-skeleton-block signer-skeleton-${kind}"></span>`;
+ skeleton.innerHTML=skeletonLine('title')+skeletonLine('caption')+signerNameKeys.map(key=>`<div class="signer-skeleton-person">${skeletonLine('role')}<div><div class="signer-name-parts">${Array.from({length:3},()=>`<div>${skeletonLine('label')}${skeletonLine('input')}</div>`).join('')}</div>${skeletonLine('preview')}${key==='treasurerName'?skeletonLine('phone'):''}</div></div>`).join('')+skeletonLine('label')+`<div class="signer-skeleton-options">${skeletonLine('input')}${skeletonLine('input')}</div><div class="signer-skeleton-footer">${skeletonLine('button')}</div>`;
+ editor.before(skeleton);
+ let loaded=null,busy=false,loading=false,dirty=false,failure='',generation=0,identity=user()?.uid||null;
  function controls(){
   year.disabled=retry.disabled=busy;retry.hidden=!failure;
-  const matching=!!user()&&loaded?.year===year.value;editor.hidden=!matching;footer.hidden=!matching;
+  const matching=!!user()&&loaded?.year===year.value;skeleton.hidden=!loading;form.setAttribute('aria-busy',String(busy));editor.hidden=loading||!matching;footer.hidden=loading||!matching;
   form.querySelectorAll('input:not(#documentSignerAcademicYear),.signer-name-edit').forEach(el=>el.disabled=busy||!matching||!loaded?.canManage);
   $('documentSignerSaveBtn').disabled=busy||!matching||!loaded?.canManage||!dirty;
   $('documentSignerSaveBtn').textContent=busy?'กำลังดำเนินการ...':`บันทึกผู้ลงนามปี ${loaded?.year||year.value}`;
   badge.textContent=failure|| (busy?'กำลังโหลด…':!matching?'เลือกปีการศึกษา':!loaded.canManage?'ดูได้อย่างเดียว':dirty?'ยังไม่บันทึก':loaded.signers?'บันทึกแล้ว':'ยังไม่มีผู้ลงนาม');
   badge.dataset.state=dirty?'dirty':loaded?.signers?'saved':'empty';
  }
- function clear(){generation++;busy=false;dirty=false;failure='';loaded=null;Object.values(fields).forEach(el=>el.value='');Object.values(nameEditors).forEach(editor=>editor.fill('',null));form.querySelectorAll('[name=documentApprovalMeetingBody]').forEach(el=>{el.checked=false;el.closest('label').classList.remove('is-active');});controls();}
+ function clear(){generation++;busy=false;loading=false;dirty=false;failure='';loaded=null;Object.values(fields).forEach(el=>el.value='');Object.values(nameEditors).forEach(editor=>editor.fill('',null));form.querySelectorAll('[name=documentApprovalMeetingBody]').forEach(el=>{el.checked=false;el.closest('label').classList.remove('is-active');});controls();}
  async function run(action){
   if(busy)return;
   if(!user()){message.textContent='กรุณาเข้าสู่ระบบก่อน';controls();return;}
@@ -89,7 +93,7 @@
   const selected=year.value,currentUser=user(),seq=++generation;
   const signers={...Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value.trim()])),approvalMeetingBody:form.querySelector('[name=documentApprovalMeetingBody]:checked')?.value||''};
   const payload={action,year:selected,...(action==='saveSigners'?{revision:loaded.revision,signers,nameParts:Object.fromEntries(Object.entries(nameEditors).filter(([,editor])=>!editor.partsRow.hidden).map(([key,editor])=>[key,editor.getParts()]))}:{})};
-  failure='';busy=true;controls();message.textContent='กำลังดำเนินการ...';
+  failure='';busy=true;loading=action==='getSigners';controls();message.textContent='กำลังดำเนินการ...';
   const current=()=>seq===generation&&currentUser.uid===user()?.uid&&selected===year.value;
   try{
    const token=await currentUser.getIdToken();if(!current())return;
@@ -106,7 +110,7 @@
    form.querySelectorAll('[name=documentApprovalMeetingBody]').forEach(el=>{el.checked=el.value===(data.signers?.approvalMeetingBody||'สภานิสิต');el.closest('label').classList.toggle('is-active',el.checked);});
    message.textContent=(action==='saveSigners'?`บันทึกผู้ลงนามปี ${selected} แล้ว`:data.signers?`ผู้ลงนามปี ${selected}`:`ยังไม่มีผู้ลงนามของปี ${selected}`)+(data.canManage?'':' · ดูได้อย่างเดียว');
   }catch(error){if(current()){if(action==='getSigners')loaded=null;failure=error.name==='TimeoutError'?'ยังยืนยันผลไม่ได้ กรุณาโหลดข้อมูลอีกครั้งเพื่อตรวจสอบ':error.message;message.textContent=failure;}}
-  finally{if(current()){busy=false;controls();}}
+  finally{if(current()){busy=false;loading=false;controls();}}
  }
  const date=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
  year.value=String(Number(date.year)+543-(Number(date.month)<6?1:0));

@@ -212,6 +212,11 @@
 
 /* Tabs */
 
+.tab-btn:not(:where(.dashboard-filter-sticky-trigger)),
+.view-toggle-btn:not(:where(.dashboard-filter-sticky-trigger)) {
+  min-width: var(--toggle-min-width, 96px);
+}
+
 .tabs {
   display: inline-flex;
   padding: 3px;
