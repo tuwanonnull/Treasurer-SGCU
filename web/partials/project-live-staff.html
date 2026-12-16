@@ -60,7 +60,7 @@
       </div>
       <div class="project-work-filter" data-live-id="work-filter" hidden><span>กำลังแสดง: <strong data-live-id="work-filter-label"></strong></span><button type="button" class="btn-ghost" data-live-id="work-filter-clear">ดูทุกงาน ×</button></div>
       <div data-live-id="history-host"></div>
-      <div class="project-live-table">
+      <div class="project-live-table" tabindex="0" role="region" aria-label="รายการโครงการ เลื่อนเพื่อดูเพิ่มเติม">
       <div class="project-live-columns" aria-hidden="true"><span>รหัสโครงการ</span><span>ชื่อโครงการ</span><span>สถานะ</span><span>งบอนุมัติ (บาท)</span></div>
       <div data-live-id="projects" id="project-live-projects"></div>
       <div data-live-id="empty" class="project-live-empty" role="status" hidden>
@@ -79,12 +79,50 @@
       </div>
       </section>
       <p data-live-id="backup-status" class="project-live-backup-note"></p>
-      <details data-live-id="admin" hidden><summary>จัดการระบบสำหรับแอดมิน</summary>
-        <p>แอดมินดูและแก้ได้ทุกโครงการ ทุกการแก้ไขบันทึกด้วยบัญชีแอดมินจริง</p>
-        <button class="btn-ghost" data-live-id="access-load" type="button">ตรวจสิทธิ์เหรัญญิก</button><p data-live-id="access-state" role="status"></p>
-        <form data-live-id="access-form"><label>สิทธิ์เหรัญญิก<select data-live-id="access-active"><option value="true">เปิดใช้งาน</option><option value="false">ระงับสิทธิ์</option></select></label><label>เหตุผลเปลี่ยนสิทธิ์<textarea data-live-id="access-reason" required minlength="3" maxlength="1000"></textarea></label><button type="submit">บันทึกสิทธิ์</button></form>
-        <details><summary>กู้คืนจากชุดสำรอง</summary><p>ระบบจะสำรองข้อมูลปัจจุบันก่อนกู้ลงชุดใหม่ และคงชุดเดิมไว้ตรวจสอบ</p><form data-live-id="restore-form"><label>ไฟล์สำรองข้อมูลจริง<input data-live-id="restore-file" type="file" accept="application/json,.json" required></label><label>เหตุผลกู้คืน<textarea data-live-id="restore-reason" required minlength="3" maxlength="1000"></textarea></label><button type="submit">ตรวจไฟล์และกู้คืน</button></form></details>
-      </details>
+      <section class="project-management" data-live-id="management" aria-labelledby="project-management-title" hidden>
+        <header class="project-management-heading"><h2 id="project-management-title">เครื่องมือจัดการโครงการ</h2><p>ดำเนินการกับข้อมูลและสิทธิ์การใช้งานตามบทบาทของคุณ</p></header>
+        <section class="project-admin-card project-import-card" data-live-id="import" aria-labelledby="project-import-title" hidden>
+          <header><span class="project-admin-tag">เหรัญญิก · แอดมิน</span><h3 id="project-import-title">นำเข้าโครงการใหม่</h3><p>อัปโหลด Excel (.xlsx) หรือ CSV UTF-8 ครั้งละไม่เกิน 100 รายการ สำหรับปีการศึกษา 2568 สร้างใหม่เท่านั้น ไม่แก้ทับรหัสที่มีอยู่</p></header>
+          <p class="project-import-help">ใช้คอลัมน์ B–O ตามลำดับเดิม รวมช่องว่าง G มีหัวตาราง B, C, …, O หรือชื่อคอลัมน์จากตารางโครงการ วันที่ใช้ วัน/เดือน/ปี 4 หลัก หรือ YYYY-MM-DD</p>
+          <fieldset data-import="controls">
+            <legend class="sr-only">เลือกไฟล์และตรวจข้อมูลนำเข้า</legend>
+            <div class="project-import-inputs">
+              <label>ไฟล์ข้อมูล (ไม่เกิน 8 MiB)<input data-import="file" type="file" accept=".xlsx,.csv"></label>
+              <label>ชีตที่จะนำเข้า<select data-import="sheet"></select></label>
+            </div>
+            <div class="project-import-toolbar"><button data-import="template" type="button">ดาวน์โหลดไฟล์ตัวอย่าง CSV</button><button data-import="check" type="button">ตรวจข้อมูลก่อนนำเข้า</button></div>
+            <p data-import="message" role="status" aria-live="polite"></p>
+            <div data-import="preview"></div>
+            <label>เหตุผลการนำเข้า<textarea data-import="reason" required minlength="3" maxlength="1000" placeholder="เช่น โครงการที่อนุมัติรอบประชุมครั้งที่ 1"></textarea></label>
+            <div class="project-admin-actions"><button data-import="save" type="button" hidden>ยืนยันนำเข้าโครงการใหม่</button></div>
+          </fieldset>
+        </section>
+      <section data-live-id="admin" aria-label="เครื่องมือสำหรับแอดมิน" hidden>
+        <div class="project-admin-grid">
+          <section class="project-admin-card" aria-labelledby="project-admin-access-title">
+            <header><span class="project-admin-tag">เฉพาะแอดมิน</span><h3 id="project-admin-access-title">สิทธิ์เหรัญญิก</h3><p>ตรวจสอบสถานะ และเปิดใช้งานหรือระงับสิทธิ์เหรัญญิก</p></header>
+            <div class="project-admin-access-status">
+              <div class="project-admin-status-copy"><span>สถานะสิทธิ์ปัจจุบัน</span><p data-live-id="access-state" role="status">ยังไม่ได้ตรวจสอบ</p></div>
+              <button class="btn-ghost" data-live-id="access-load" type="button" aria-label="ตรวจสอบสิทธิ์เหรัญญิกปัจจุบัน">ตรวจสอบ</button>
+            </div>
+            <form data-live-id="access-form">
+              <label>สิทธิ์ที่ต้องการตั้งค่า<select data-live-id="access-active"><option value="true">เปิดใช้งาน</option><option value="false">ระงับสิทธิ์</option></select></label>
+              <label>เหตุผลเปลี่ยนสิทธิ์<textarea data-live-id="access-reason" placeholder="ระบุเหตุผลในการเปิดใช้งานหรือระงับสิทธิ์" required minlength="3" maxlength="1000"></textarea></label>
+              <div class="project-admin-actions"><button type="submit">บันทึกสิทธิ์</button></div>
+            </form>
+          </section>
+          <section class="project-admin-card" aria-labelledby="project-admin-restore-title">
+            <header><span class="project-admin-tag">เฉพาะแอดมิน</span><h3 id="project-admin-restore-title">กู้คืนข้อมูล</h3><p>นำข้อมูลโครงการกลับมาจากไฟล์สำรองที่บันทึกไว้</p></header>
+            <p class="project-admin-restore-note">ระบบจะสำรองข้อมูลปัจจุบันก่อนกู้ลงชุดใหม่ และเก็บชุดเดิมไว้ตรวจสอบ</p>
+            <form data-live-id="restore-form">
+              <label>ไฟล์สำรองข้อมูลจริง (.json)<input data-live-id="restore-file" type="file" accept="application/json,.json" required></label>
+              <label>เหตุผลกู้คืน<textarea data-live-id="restore-reason" placeholder="ระบุเหตุผลที่ต้องกู้คืนข้อมูล" required minlength="3" maxlength="1000"></textarea></label>
+              <div class="project-admin-actions"><button type="submit">ตรวจไฟล์และกู้คืน</button></div>
+            </form>
+          </section>
+        </div>
+      </section>
+      </section>
     </section>
     </section>
           <section id="projectHubDocumentsPanel" role="tabpanel" aria-labelledby="projectHubDocumentsTab" class="dashboard-section document-settings-section project-hub-documents" data-project-hub-panel="documents" hidden data-view-transition>

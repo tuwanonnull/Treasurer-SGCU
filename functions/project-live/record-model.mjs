@@ -13,6 +13,7 @@ const decimal=v=>{fail(typeof v==='string'&&/^\d{1,14}(\.\d{1,2})?$/.test(v),400
 export const moneyText=n=>`${BigInt(n)/100n}.${String(BigInt(n)%100n).padStart(2,'0')}`;
 const addDays=(v,days)=>{if(!v)return '';const d=new Date(v+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 export const bangkokDate=(now=new Date())=>new Date(now.getTime()+7*3600000).toISOString().slice(0,10);
+export function normalizeRecordField(column,value,users={}){ return normalize(column,value,users); }
 function normalize(column,value,users){
  const f=Object.hasOwn(FIELD_BY_COLUMN,column)?FIELD_BY_COLUMN[column]:null;fail(f&&typeof value==='string',400,'ช่องข้อมูลหรือชนิดข้อมูลไม่ถูกต้อง');const v=value.trim();if(f.type==='links')return normalizeProjectLinks(value);fail(v.length<=(f.type==='note'?4000:f.type==='url'?2000:500),400,'ข้อความยาวเกินกำหนด');
  if(['B','C'].includes(column))fail(v.length>0,400,'ต้องระบุรหัสและชื่อโครงการ');

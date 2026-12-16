@@ -3,6 +3,7 @@
 const root=document.querySelector('.page-view[data-page="project-live-staff"]');
 if(!root || root.dataset.liveMounted)return;root.dataset.liveMounted='true';
 let datasetId=null;
+let importController=null;
 const $=id=>root.querySelector(`[data-live-id="${id}"]`), node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 let offset=0,query='',generation=0,busy=false,matchedCount=0,filterOptions=[],activeProjectId=null,modalDirty=false,pendingOnly=false;
 let recordDrafts={},workFilter=null;
@@ -337,6 +338,9 @@ async function refreshProjects(){const current=generation,requestedOffset=offset
  filterOptions=state.filterOptions?.organizations||[];
  fillOptions('group',[...new Set(filterOptions.map(o=>o.group).filter(Boolean))],'ทุกประเภทองค์กร');updateOrgOptions();
   $('data').hidden=false;$('updated-meta').hidden=false;$('updated-at').textContent=new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'});$('admin').hidden=state.user.role!=='admin';datasetId=state.datasetId;$('events')?.replaceChildren();
+  if(!importController&&$('import')){const {mountProjectImport}=await import('./project-import-ui.mjs');if(current!==generation)return;importController=mountProjectImport($('import'),{api,onSaved:()=>refresh()});}
+  importController?.setContext(state.recordSchemaVersion===2&&['head','admin'].includes(state.user.role)?{datasetId,uid:window.sgcuAuth?.auth?.currentUser?.uid}:null);
+  $('management').hidden=$('admin').hidden&&$('import').hidden;
   matchedCount=state.matchedCount;
   $('total').textContent=state.totalCount.toLocaleString('th-TH');$('matched').textContent=matchedCount.toLocaleString('th-TH');
   $('page').textContent=`หน้า ${Math.floor(offset/25)+1} / ${Math.max(1,Math.ceil(matchedCount/25))}`;
@@ -350,7 +354,7 @@ async function refreshProjects(){const current=generation,requestedOffset=offset
   root.querySelector('.project-live-columns').hidden=matchedCount===0;
   syncPagination();
   const b=state.automaticBackup;$('backup-status').textContent=b?.backupAt?`สำรองนอกเครื่องล่าสุด ${new Date(b.backupAt).toLocaleString('th-TH')} ${b.failed||b.overdue?'· ต้องตรวจสำรอง':''} · เก็บในพื้นที่ส่วนตัวบนคลาวด์`:'ยังไม่มีชุดสำรองอัตโนมัติที่ตรวจผ่าน';
-  $('projects').replaceChildren();for(const p of state.projects){
+  $('projects').replaceChildren();root.querySelector('.project-live-table').scrollTop=0;for(const p of state.projects){
     const row=node('button');row.type='button';row.dataset.projectId=p.id;row.className='project-live-row';row.setAttribute('aria-label',`ดูรายละเอียดและดำเนินการ ${p.code} ${p.name}`);
     const code=node('span',p.code);code.className='project-live-code';const title=node('span',p.name);title.className='project-live-name';
     const heading=node('span'),meta=node('span'),organization=node('span',p.organization||'ยังไม่ระบุหน่วยงาน');heading.className='project-live-card-heading';meta.className='project-live-row-meta';organization.className='project-live-row-org';meta.append(code,organization);heading.append(title,meta);
@@ -416,7 +420,7 @@ $('history').onclick=()=>{
     symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/><path d="M12 7v5l3 2"/></svg>';
     empty.append(symbol,node('h3','ยังไม่มีประวัติการแก้ไข'),node('p','เมื่อมีการดำเนินการกับโครงการ ประวัติจะแสดงที่นี่'));$('events').append(empty);return;
    }
-   const actions={commit:'แก้ยอดเงิน',status:'เปลี่ยนสถานะ','record-propose':'ส่งคำขอแก้ไข','record-save':'แก้ไขข้อมูล','record-approve':'อนุมัติการแก้ไข','record-reject':'ไม่อนุมัติการแก้ไข','followup-add':'บันทึกการติดตาม'};
+   const actions={commit:'แก้ยอดเงิน',status:'เปลี่ยนสถานะ','record-import':'นำเข้าโครงการใหม่','record-propose':'ส่งคำขอแก้ไข','record-save':'แก้ไขข้อมูล','record-approve':'อนุมัติการแก้ไข','record-reject':'ไม่อนุมัติการแก้ไข','followup-add':'บันทึกการติดตาม'};
    const caption=node('p',`${result.audit.length.toLocaleString('th-TH')} รายการ · เรียงจากล่าสุด`);caption.className='project-history-caption';$('events').append(caption);
    const list=node('ol');list.className='project-history-list';$('events').append(list);
    for(const event of result.audit.slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))){
@@ -443,7 +447,7 @@ $('restore-form').onsubmit=e=>{e.preventDefault();operation(async()=>{
 });};
 window.addEventListener('sgcu:page-active',event=>{if(event.detail?.page==='project-live-staff'){if(!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects'))operation(refresh,'');}else closeModal(true,{restore:false});});
 let currentUid=window.sgcuAuth?.auth?.currentUser?.uid || null;
-window.sgcuAuth?.onAuthStateChanged(window.sgcuAuth.auth,user=>{if((user?.uid||null)!==currentUid){currentUid=user?.uid||null;generation++;$('list-skeleton').hidden=true;workFilter=null;closeModal(true,{keepURL:$('modal').hidden,restore:false});$('data').hidden=true;$('updated-meta').hidden=true;$('projects').replaceChildren();if(historyDialog?.open)historyDialog.close();$('events')?.replaceChildren();$('admin').hidden=true;if(root.classList.contains('active') && user && (!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects')))operation(refresh,'');}});
+window.sgcuAuth?.onAuthStateChanged(window.sgcuAuth.auth,user=>{if((user?.uid||null)!==currentUid){currentUid=user?.uid||null;generation++;importController?.setContext(null);$('list-skeleton').hidden=true;workFilter=null;closeModal(true,{keepURL:$('modal').hidden,restore:false});$('data').hidden=true;$('updated-meta').hidden=true;$('projects').replaceChildren();if(historyDialog?.open)historyDialog.close();$('events')?.replaceChildren();$('admin').hidden=true;if(root.classList.contains('active') && user && (!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects')))operation(refresh,'');}});
 window.addEventListener('sgcu:project-hub-tab',event=>{$('updated-meta').hidden=event.detail?.tab!=='projects'||$('data').hidden;if(event.detail?.tab==='projects' && window.sgcuProjectHub?.canUseProjects())operation(refresh,'');else if(event.detail?.tab==='documents')closeModal(true,{restore:false});});
 if(root.classList.contains('active') && (!window.sgcuProjectHub || (window.sgcuProjectHub.canUseProjects() && window.sgcuProjectHub.selected==='projects')))operation(refresh,'');
 })();

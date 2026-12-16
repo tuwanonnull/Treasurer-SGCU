@@ -4,7 +4,9 @@ import {recordChangeReason,seedRecord,recordView,previewRecord,applyRecord,asser
 import {RECORD_FIELDS} from '../../functions/project-live/record-policy.mjs';
 import {STATUS_GROUPS} from '../../functions/project-live/statuses.mjs';
 import {filterLiveProjects} from '../../functions/project-live/query-filters.mjs';
+import {previewRecordImport,createImportedRecord} from '../../functions/project-live/record-import.mjs';
 const users=Object.fromEntries(['head','secretary','assistant'].map(role=>[role,{id:role,role,name:({head:'เหรัญญิกตัวอย่าง',secretary:'เลขาตัวอย่าง',assistant:'ผู้ช่วยตัวอย่าง'})[role]}]));
+users.admin={id:'admin',role:'admin',name:'แอดมินตัวอย่าง'};
 export function createRecordPreview(projects){
  // Varied preview-only records make charts useful without changing production data.
  const organizations=[
@@ -35,10 +37,23 @@ export function createRecordPreview(projects){
    if(req.method==='GET'){
     if(!action){const views=records.map(p=>recordView(p,actor,users,new Date(),followups.filter(item=>item.projectId===p.id))),result=filterLiveProjects(url.searchParams.get('pending')==='true'?views.filter(p=>p.pendingRequestId):views,url.searchParams);return send({recordSchemaVersion:2,pendingRequestsCount:views.filter(p=>p.pendingRequestId).length,user:actor,datasetId:'preview-records',projects:result.matched.slice(result.offset,result.offset+25),totalCount:records.length,matchedCount:result.matched.length,offset:result.offset,filterOptions:result.filterOptions,recordFields:RECORD_FIELDS,statusGroups:STATUS_GROUPS,moneyLabels:{O:'งบอนุมัติ',V:'ยอดโอน',W:'งบสุทธิ',AE:'เงินยืม',AJ:'ยอดใช้จริง',BC:'รับเพิ่ม / คืน',BE:'เบิกจริง',BF:'งบคงเหลือ'},assistantAccounts:actor.role==='head'?[users.assistant]:[]});}
     if(action==='history')return send({audit});
+    if(action==='access'&&role==='admin')return send({active:true});
     if(['followups','requests'].includes(action)){const items=(action==='followups'?followups:requests).filter(r=>r.projectId===url.searchParams.get('projectId')&&(url.searchParams.get('pending')!=='true'||r.state==='pending')),after=Number(url.searchParams.get('after')||0);return send({items:items.slice(after,after+25),next:items.length>after+25?String(after+25):null});}
     throw Error('โหมดทดลองไม่รองรับคำสั่งนี้');
    }
-   let raw='';for await(const part of req)raw+=part;const body=JSON.parse(raw),index=records.findIndex(p=>p.id===body.projectId);if(index<0)throw Error('ไม่พบโครงการ');let p=records[index];
+   let raw='';for await(const part of req)raw+=part;const body=JSON.parse(raw);
+   if(['import-preview','import-save'].includes(action)){
+    if(!['head','admin'].includes(role))throw Error('เฉพาะเหรัญญิกหรือแอดมินนำเข้าโครงการ');
+    if(body.expectedDatasetId!=='preview-records')throw Error('ชุดข้อมูลเปลี่ยนแล้ว');
+    const result=previewRecordImport(body.rows,records.map(p=>p.fields.B),'preview-records');
+    if(action==='import-preview')return send(result);
+    if(!result.canImport||result.previewHash!==body.previewHash)throw Error('พบรหัสซ้ำหรือข้อมูลเปลี่ยน กรุณาตรวจไฟล์ใหม่');
+    if(typeof body.reason!=='string'||body.reason.trim().length<3||body.reason.length>1000)throw Error('ระบุเหตุผลการนำเข้า');
+    const added=result.rows.map(row=>createImportedRecord(row.fields,users));records.push(...added);
+    for(const p of added)audit.push({id:randomUUID(),projectId:p.id,actorName:actor.name,code:p.fields.B,action:'record-import',reason:body.reason,at:new Date().toISOString()});
+    return send({importedCount:added.length,savedInMemory:true,sandboxOnly:true});
+   }
+   const index=records.findIndex(p=>p.id===body.projectId);if(index<0)throw Error('ไม่พบโครงการ');let p=records[index];
    if(action==='record-preview'||action==='record-save'){
     assertVersion(p,body.version);const result=previewRecord(p,actor,body.changes,users);if(action==='record-preview')return send(result);
     body.reason=recordChangeReason(body.reason,result.changes);

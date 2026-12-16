@@ -6,6 +6,7 @@ import {recordChangeReason,recordView,previewRecord,applyRecord,assertVersion,ma
 import {RECORD_FIELDS} from './record-policy.mjs';
 import {filterLiveProjects} from './query-filters.mjs';
 import {STATUS_GROUPS} from './statuses.mjs';
+import {previewRecordImport,createImportedRecord} from './record-import.mjs';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const fail=(ok,code,message)=>{if(!ok)throw new PilotError(code,message);};
 const pack=value=>{const payload=JSON.stringify(value);fail(Buffer.byteLength(payload)<750000,400,'ข้อมูลเกินขนาดที่รองรับ');return {payload};};
@@ -36,6 +37,30 @@ export async function createRecordStore(options){
  };
  const visible=(p,actor)=>fail(actor.role!=='assistant'||p.assigneeUid===actor.id,403,'เข้าถึงได้เฉพาะโครงการที่รับผิดชอบ');
  return {
+  async importRecords(uid,action,body){
+   fail(['import-preview','import-save'].includes(action)&&body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).every(k=>['rows','expectedDatasetId','previewHash','reason'].includes(k)),400,'คำขอนำเข้าไม่ถูกต้อง');
+   fail(body.expectedDatasetId===options.datasetId,409,'ชุดข้อมูลเปลี่ยนแล้ว กรุณาตรวจไฟล์ใหม่');
+   return db.runTransaction(async tx=>{
+    const actor=await authorize(tx,uid);fail(['head','admin'].includes(actor.role),403,'เฉพาะเหรัญญิกหรือแอดมินนำเข้าโครงการ');
+    const overview=await tx.get(c.view),rows=unpack(overview);
+    const result=previewRecordImport(body.rows,rows.map(p=>p.code),options.datasetId);
+    if(action==='import-preview')return result;
+    fail(result.canImport,409,'พบรหัสซ้ำหรือข้อมูลไม่ถูกต้อง กรุณาตรวจไฟล์อีกครั้ง');
+    fail(body.previewHash===result.previewHash,409,'ข้อมูลไม่ตรงกับที่ตรวจ กรุณาตรวจไฟล์อีกครั้ง');
+    const note=reason(body.reason),records=result.rows.map(row=>createImportedRecord(row.fields,users));
+    const codes=await Promise.all(records.map(p=>tx.get(c.code(p.fields.B))));
+    fail(codes.every(s=>!s.exists),409,'มีรหัสโครงการซ้ำ กรุณาตรวจไฟล์อีกครั้ง');
+    let sequence=overview.data().sequence;
+    const batchId=randomUUID(),at=new Date().toISOString();
+    const updated=pack([...rows,...records.map(summary)]);
+    for(const record of records){
+     const audit={id:randomUUID(),projectId:record.id,code:record.fields.B,actor:actor.id,actorName:actor.name,at,action:'record-import',batchId,reason:note,fields:record.fields};
+     tx.create(c.project(record.id),pack(record));tx.create(c.code(record.fields.B),{projectId:record.id});tx.create(c.root.collection('audit').doc(audit.id),{...pack(audit),order:++sequence});
+    }
+    tx.set(c.view,{...updated,sequence});tx.update(c.root,{projectCount:rows.length+records.length});
+    return {importedCount:records.length,batchId,savedInFirestore:true};
+   });
+  },
   async query(uid,params=new URLSearchParams()){
    return db.runTransaction(async tx=>{const actor=await authorize(tx,uid),overview=unpack(await tx.get(c.view)),permitted=overview.filter(p=>actor.role!=='assistant'||p.assigneeUid===uid),filtered=filterLiveProjects(params.get('pending')==='true'?permitted.filter(p=>p.pendingRequestId):permitted,params),records=[];
     for(const p of filtered.matched.slice(filtered.offset,filtered.offset+25)){const record=unpack(await tx.get(c.project(p.id)));visible(record,actor);const history=record.followupCount?(await tx.get(c.project(p.id).collection('followups'))).docs.map(unpack):[];records.push(recordView(record,actor,users,new Date(),history));}

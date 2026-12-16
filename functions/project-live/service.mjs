@@ -37,6 +37,7 @@ export function createProjectService({ db, auth, loadOptions, saveBackup }) {
         }
       }
       if(method === 'POST') {
+        if(v2 && ['import-preview','import-save'].includes(action))return store.importRecords(actor.id,action,body);
         if(v2 && ['record-preview','record-save','record-approve','record-reject','followup-add'].includes(action))return store.mutate(actor.id,action,body);
         if(!v2 && ['preview','commit','status-preview','status'].includes(action))return store.mutate(actor.id,action,body);
         fail(actor.role === 'admin',403,'เฉพาะแอดมิน');await requireAdmin(actor.id);

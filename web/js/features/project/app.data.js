@@ -160,6 +160,24 @@ let projectSourceConfigs = [];
 let activeProjectSourceConfig = null;
 let projectSourceLoadPromise = null;
 let selectedProjectSourceYear = "";
+const PROJECT_SELECTED_YEAR_STORAGE_KEY = "sgcu:project-selected-year";
+
+function readSavedProjectSourceYear() {
+  try {
+    return (localStorage.getItem(PROJECT_SELECTED_YEAR_STORAGE_KEY) || "").trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+function rememberProjectSourceYear(year) {
+  if (!year || !projectSourceConfigs.some((source) => source.year === year)) return;
+  try {
+    localStorage.setItem(PROJECT_SELECTED_YEAR_STORAGE_KEY, year);
+  } catch (_) {
+    // Year selection remains usable when browser storage is unavailable.
+  }
+}
 
 function parseProjectSourceList(rows) {
   if (!Array.isArray(rows) || rows.length < 2) return [];
@@ -214,6 +232,8 @@ function fillProjectYearSelect(selectEl, selectedYear = selectedProjectSourceYea
     "all";
 
   selectEl.replaceChildren();
+  selectEl.disabled = false;
+  selectEl.removeAttribute("aria-busy");
   if (!optionYears.length) {
     const opt = document.createElement("option");
     opt.value = "all";
@@ -301,7 +321,7 @@ async function resolveProjectSourceConfig(year = selectedProjectSourceYear, opti
     isActive: true
   };
   const sources = await loadProjectSourceConfigs(options);
-  const normalizedYear = (year || "").toString().trim();
+  const normalizedYear = (year || readSavedProjectSourceYear()).toString().trim();
   return (
     (normalizedYear && sources.find((source) => source.year === normalizedYear)) ||
     activeProjectSourceConfig ||
@@ -471,6 +491,7 @@ function refreshProjectFiltersForContext(ctxKey, selectedYear = selectedProjectS
 
 async function switchProjectSourceYear(year) {
   const selectedYear = (year || "").toString().trim();
+  rememberProjectSourceYear(selectedYear);
   if (!selectedYear || selectedYear === selectedProjectSourceYear) {
     syncProjectYearSelects(selectedProjectSourceYear);
     return;

@@ -6,6 +6,16 @@ The `project-live-staff` page uses the site's existing Google session. The API v
 
 The administrator can edit all available monetary inputs and statuses, inspect history, download backups, suspend/re-enable the treasurer and restore a verified live backup. Formula-derived amounts stay calculated. Project edits retain the actual administrator UID and display name. Access and restore operations are recorded separately in `system/audit/projectEvents`.
 
+### Import new projects from Excel or CSV
+
+The V2 project page includes a separate **นำเข้าโครงการใหม่** card for year 2568, available to the treasurer and administrators. Access management and restore remain administrator-only. It accepts `.xlsx` or UTF-8 `.csv`, up to 8 MiB and 100 nonblank project rows per import. Select the worksheet, check the preview, enter a reason, then confirm. This creates new projects only; it never updates an existing project.
+
+Use B–O in the workbook's original order, including blank separator G. A full sheet beginning at A or an export beginning at B is supported. Include column-letter headers B–O or the corresponding project headers; the downloadable CSV template uses Thai field names. Dates accept Excel serial dates, ISO dates, or day/month/four-digit-year (Buddhist years are converted). Budget values accept decimal baht and properly grouped thousands separators. Keep project codes as text to preserve leading zeros. D must contain a supported HTTP(S) document link; Excel hyperlinks use their stored target without fetching it. XLSX formula cells use cached values, with a notice to verify them; the reader does not calculate formulas or refresh external sources.
+
+The file is parsed locally. Only the selected B–O data is sent to the API for validation. Errors identify the source row and column. Duplicate codes within the file or existing dataset, invalid dates, statuses and amounts block the whole import. `/import-save` rechecks active treasurer or administrator access, active dataset, normalized preview hash and unique code reservations inside one Firestore transaction. It writes projects, code reservations, per-project `record-import` audit entries, overview and count together. Subsequent uploads or concurrent imports cannot overwrite an existing code. Transfer, loan and closure inputs remain blank; new projects have no assigned assistant until explicitly assigned. The existing backup format includes imported records and audit events.
+
+Local demo: `http://127.0.0.1:4175/?records=2&role=admin`. Demo imports exist only in server memory. Verification: `record-import.test.mjs`, `tools/tests/test-project-import-file.mjs`, `test-project-import-store.mjs` (isolated project emulator), and `test-project-import-ui.mjs` (preview browser).
+
 ## Runtime versions
 
 `functions/project-live/service.mjs` selects v1 (`projectDatasets`) or v2 (`projectRecordDatasets`) from `recordSchemaVersion`. V2 stores individual projects, requests, followups and audit records; routes include `record-preview`, `record-save`, `record-approve`, `record-reject` and `followup-add`. Use the matching backup format (`SGCU-record-backup` version 2 for v2), not a v1 fixture. The project management API is separate from the CSV-based public Project Status page.
