@@ -3047,10 +3047,14 @@ body.directory-filter-open { overflow: hidden; }
   gap: 18px;
 }
 @media (max-width: 720px) {
-  #loginProfileForm .borrow-form-row:not(.login-profile-type-row):not(.login-profile-academic-row):not(.is-affairs-contact) {
+  #loginProfileForm .borrow-form-row:not(.login-profile-academic-row) {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+  #loginProfileForm #loginProfileStudentFields > .borrow-form-row:has(> .borrow-form-field:not([hidden]) > #loginProfileStudentId:not([hidden])),
+  #loginProfileForm #loginProfileStudentFields > .borrow-form-row:has(> .borrow-form-field:not([hidden]) > #loginProfileStudentIdDisplay:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #loginProfileStudentFields .login-profile-academic-row {
     grid-template-columns: minmax(0, 1fr) auto;

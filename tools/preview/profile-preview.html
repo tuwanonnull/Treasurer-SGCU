@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ทดสอบหน้าโปรไฟล์ · Treasurer SGCU</title>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/components/theme-preview.css">
   <style>
     .preview-toolbar { max-width:1200px; margin:20px auto; padding:20px; border:1px dashed var(--preview-border,#f9a8d4); border-radius:16px; background:var(--preview-surface,#fff); color:var(--preview-text,#1f2937); }
@@ -13,6 +12,25 @@
     .preview-controls label { display:flex; flex-direction:column; gap:6px; font-size:13px; min-width:0; }
     .preview-controls input,.preview-controls select { width:100%; min-width:0; font:inherit; padding:8px; border:1px solid var(--preview-border,#e5e7eb); border-radius:8px; background:var(--preview-raised,#fff); color:inherit; }
     .preview-toolbar #feedback { margin:12px 0 0; }
+    #loginProfileForm.preview-floating .preview-floating-field { position:relative; gap:0; }
+    #loginProfileForm.preview-floating .preview-floating-field > .login-input {
+      height:60px; min-height:60px; margin:0; padding:26px 12px 8px; font-size:16px; line-height:24px;
+    }
+    #loginProfileForm.preview-floating .preview-floating-field > .login-label {
+      position:absolute; top:18px; left:12px; right:12px; z-index:1; margin:0;
+      font-size:14px; font-weight:400; line-height:24px; color:var(--color-text-muted);
+      cursor:text; transition:top 140ms ease,font-size 140ms ease;
+    }
+    #loginProfileForm.preview-floating .preview-floating-field:has(> .login-input:focus) > .login-label,
+    #loginProfileForm.preview-floating .preview-floating-field:has(> .login-input:not(:placeholder-shown)) > .login-label {
+      top:6px; font-size:12px; line-height:18px;
+    }
+    #loginProfileForm.preview-floating .preview-floating-field:has(> .login-input:focus) > .login-label { color:var(--color-accent); }
+    #loginProfileForm.preview-floating .preview-floating-field > .login-input::placeholder { color:transparent; }
+    #loginProfileForm.preview-floating .preview-floating-field > .login-input:focus::placeholder { color:var(--color-text-muted); }
+    @media(prefers-reduced-motion:reduce) {
+      #loginProfileForm.preview-floating .preview-floating-field > .login-label { transition:none; }
+    }
     @media(max-width:720px){.preview-toolbar{margin:12px;padding:14px}.preview-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-controls .preview-wide{grid-column:1/-1}}
   </style>
 <script src="/js/core/app.student-id.js"></script></head>
@@ -23,10 +41,12 @@
     <div class="preview-controls">
       <label class="preview-wide">คณะสำหรับทดสอบ<select id="faculty"></select></label>
       <label>ชั้นปีสำหรับทดสอบ<select id="year"></select></label>
-      <label>บัญชีจำลอง<select id="domain"><option value="student">อีเมลนิสิต</option><option value="alumni">อีเมลนิสิตเก่า</option><option value="root">เลขนิสิต @chula.ac.th</option><option value="other">เลขนิสิต @อื่น ๆ.chula.ac.th</option><option value="staff">บุคลากร @chula.ac.th</option><option value="manual">tuwanon.kimchiang@gmail.com</option><option value="temporary">สิทธิ์ชั่วคราว</option></select></label>
+      <label>ประเภทบัญชี<select id="domain"><option value="student">นิสิต</option><option value="alumni">นิสิตเก่า</option><option value="staff">บุคลากร</option><option value="temporary">ผู้ใช้งานชั่วคราว</option><option value="admin">แอดมิน</option><option value="root">นิสิต — อีเมล @chula.ac.th</option><option value="other">นิสิต — อีเมลโดเมนย่อยจุฬาฯ</option></select></label>
+      <label>บทบาท / แบจบัญชี<select id="previewRole"><option value="general">ผู้ใช้ทั่วไป</option><option value="staff">สตาฟ</option><option value="representative">ตัวแทนองค์กร</option><option value="both">สตาฟ + ตัวแทนองค์กร</option><option value="loading">กำลังตรวจสอบสิทธิ์</option></select></label>
       <label>ปีการศึกษา พ.ศ.<input id="academic" type="number" min="2500" value="2569"></label>
       <label>เลขนิสิตจำลอง<input id="custom" maxlength="10" inputmode="numeric"></label>
       <label>ธีม<select id="previewTheme"><option value="light">สว่าง</option><option value="dark">มืด</option></select></label>
+      <label>รูปแบบป้ายชื่อช่องกรอก<select id="previewLabels"><option value="standard" selected>ป้ายชื่อปกติ</option><option value="floating">Floating label (ทดลอง)</option></select></label>
     </div>
     <p id="feedback" role="status"></p>
   </aside>
@@ -39,7 +59,19 @@ const auth = {currentUser:{email:''}};
 let currentUserProfileType = 'student';
 const getCurrentAcademicYearBE = () => Number(el('academic').value);
 const getLoginTemporaryAccess = () => el('domain').value === 'temporary' ? {endsAt:new Date('2026-12-31T16:59:00Z')} : null;
+window.sgcuSystemAdminAccess = {isAdmin: email => el('domain').value === 'admin' && email === auth.currentUser.email};
 // PRODUCTION_FUNCTIONS
+function renderAccountBadges() {
+ const $ = el;
+ const authenticated = () => true;
+ const account = () => ({
+  user: auth.currentUser,
+  ready: el('previewRole').value !== 'loading',
+  staffApproved: ['staff','both'].includes(el('previewRole').value),
+  representativeApproved: ['representative','both'].includes(el('previewRole').value)
+ });
+ // PRODUCTION_ACCOUNT_BADGES
+}
 for(const [code,name] of Object.entries(loginProfileFacultyMap)){const option=document.createElement('option');option.value=code;option.textContent=name;el('faculty').append(option);}
 for(let i=1;i<=8;i++){const option=document.createElement('option');option.value=i;option.textContent=i;el('year').append(option);}
 document.querySelector('.page-view').classList.add('active');
@@ -57,19 +89,32 @@ el('loginAccountAvatar').textContent='ท';
 el('loginPageStatus').textContent='สวัสดี ทดสอบ ระบบ';
 el('loginNotificationSummary').textContent='การแจ้งเตือน: ยังไม่ได้เปิดใช้งาน';
 for(const [id,value] of Object.entries({loginProfileFirstName:'ทดสอบ',loginProfileLastName:'ระบบ',loginProfileNickname:'ตัวอย่าง',loginProfilePhone:'0812345678',loginProfileLineId:'test.profile',loginProfileOrganization:'หน่วยงานตัวอย่าง'}))el(id).value=value;
+for (const input of el('loginProfileForm').querySelectorAll('input:not([readonly]):not([type="hidden"]):not(#loginProfileStudentId)')) {
+ input.closest('.borrow-form-field')?.classList.add('preview-floating-field');
+}
+function setLabelStyle() { el('loginProfileForm').classList.toggle('preview-floating', el('previewLabels').value === 'floating'); }
+el('previewLabels').addEventListener('change', setLabelStyle);
+setLabelStyle();
 function render(){
  const domain=el('domain').value;
  const id=el('custom').value;
- auth.currentUser.email=domain==='manual'?'tuwanon.kimchiang@gmail.com':domain==='temporary'?'guest@example.com':domain==='staff'?'staff@chula.ac.th':domain==='root'?id+'@chula.ac.th':id+'@'+domain+'.chula.ac.th';
+ auth.currentUser.email=domain==='admin'?'admin@example.com':domain==='temporary'?'guest@example.com':domain==='staff'?'staff@chula.ac.th':domain==='root'?id+'@chula.ac.th':id+'@'+domain+'.chula.ac.th';
+ currentUserProfileType = domain === 'staff' ? 'affairs' : domain === 'temporary' ? 'temporary' : domain === 'admin' ? 'admin' : 'student';
  el('loginAccountEmail').textContent=auth.currentUser.email;
  el('loginProfileStudentId').value=id;
  applyLoginProfileTypeUI();
  updateLoginProfileStudentMeta();
- el('feedback').textContent=domain==='temporary'?'กำลังแสดงผู้ใช้งานชั่วคราว':/^\d{10}$/.test(id)&&el('loginProfileFaculty').value&&el('loginProfileYear').value?'':'เลขนิสิตไม่ครบ หรือไม่พบคณะ/ชั้นปี';
+ renderAccountBadges();
+ const isStudent = getLoginProfileType() === 'student';
+ for (const control of ['faculty','year','custom']) el(control).disabled = !isStudent;
+ el('feedback').textContent = isStudent && (!/^\d{10}$/.test(id) || !el('loginProfileFaculty').value || !el('loginProfileYear').value)
+  ? 'เลขนิสิตไม่ครบ หรือไม่พบคณะ/ชั้นปี'
+  : 'กำลังแสดงบัญชี' + (domain === 'temporary' ? 'ผู้ใช้งานชั่วคราว' : el('loginProfileTypeDisplay').textContent) + ' · บทบาทเป็นข้อมูลจำลองสำหรับทดสอบ';
 }
 function preset(){const entry=Number(el('academic').value)-Number(el('year').value)+1;el('custom').value=String(entry).slice(-2)+'000001'+el('faculty').value;render();}
 for(const id of ['faculty','year','academic'])el(id).addEventListener('change',preset);
 el('domain').addEventListener('change',render);
+el('previewRole').addEventListener('change',renderAccountBadges);
 el('custom').addEventListener('input',render);
 
 el('loginProfileStudentId').addEventListener('input',()=>{el('custom').value=el('loginProfileStudentId').value;updateLoginProfileStudentMeta();});
@@ -81,7 +126,7 @@ el('loginHelpApplyBtn').hidden=false;
 const staffModal=el('staffApplicationModal');
 const staffForm=el('staffApplicationForm');
 staffModal.querySelector('.modal-subtitle').textContent='ทดลองสมัครด้วยข้อมูลสมมติ — ไม่ส่งคำขอเข้าระบบจริง';
-staffModal.querySelector('.panel-caption').textContent='ตัวเลือกด้านล่างเป็นข้อมูลตัวอย่างสำหรับทดสอบหน้าตา';
+staffModal.querySelector('.borrow-detail-section-caption').textContent='ตัวเลือกด้านล่างเป็นข้อมูลตัวอย่างสำหรับทดสอบหน้าตา';
 el('staffApplicationMyTableBody').innerHTML='<tr><td colspan="4">ยังไม่มีคำขอในโหมดทดสอบ</td></tr>';
 for(const [id,items] of Object.entries({staffApplicationDivision:['ฝ่ายเหรัญญิก (ตัวอย่าง)','ฝ่ายเลขานุการ (ตัวอย่าง)'],staffApplicationLevel:['สตาฟ (ตัวอย่าง)','ผู้ช่วย (ตัวอย่าง)']})) {
   el(id).required=true;
@@ -90,6 +135,7 @@ for(const [id,items] of Object.entries({staffApplicationDivision:['ฝ่าย�
 }
 function closeStaffPreview(){staffModal.classList.remove('show');staffModal.setAttribute('aria-hidden','true');document.body.classList.remove('has-modal');el('loginHelpApplyBtn').focus();}
 el('loginHelpApplyBtn').onclick=()=>{
+ el('staffApplicationAcademicYear').value=el('academic').value;
  el('staffApplicationProfileHint').textContent='บัญชีจำลอง: '+auth.currentUser.email;
  el('staffApplicationMessage').textContent='';
  staffModal.classList.add('show');staffModal.setAttribute('aria-hidden','false');document.body.classList.add('has-modal');el('staffApplicationDivision').focus();
@@ -109,7 +155,7 @@ staffForm.onsubmit=event=>{event.preventDefault();el('staffApplicationMessage').
 el('budgetRepresentativeApplyBtn').hidden=false;
 const orgModal=el('budgetRepresentativeApplicationModal');
 orgModal.querySelector('.modal-subtitle').textContent='ทดลองสมัครด้วยข้อมูลสมมติ — ไม่ส่งคำขอเข้าระบบจริง';
-orgModal.querySelector('.panel-caption').textContent='ตัวเลือกองค์กรเป็นข้อมูลตัวอย่างสำหรับทดสอบหน้าตา';
+orgModal.querySelector('.borrow-detail-section-caption').textContent='ตัวเลือกองค์กรเป็นข้อมูลตัวอย่างสำหรับทดสอบหน้าตา';
 el('budgetRepresentativeStatusCaption').textContent='แสดงผล 0 รายการ (ข้อมูลจำลอง)';
 el('budgetRepresentativeMyApplicationsBody').innerHTML='<tr><td colspan="4">ยังไม่มีคำขอในโหมดทดสอบ</td></tr>';
 for(const [id,items] of Object.entries({budgetRepresentativeOrgType:['ชมรม (ตัวอย่าง)','ฝ่าย (ตัวอย่าง)'],budgetRepresentativeOrgDept:['องค์กรตัวอย่าง A','องค์กรตัวอย่าง B']})) {
@@ -121,7 +167,7 @@ el('budgetRepresentativeApplyBtn').onclick=()=>{
  el('budgetRepresentativeApplicationMessage').textContent='';
  orgModal.classList.add('show');orgModal.setAttribute('aria-hidden','false');document.body.classList.add('has-modal');el('budgetRepresentativeOrgType').focus();
 };
-for(const id of ['budgetRepresentativeApplicationClose','budgetRepresentativeCancelBtn'])el(id).onclick=closeOrgPreview;
+el('budgetRepresentativeApplicationClose').onclick=closeOrgPreview;
 orgModal.addEventListener('click',event=>{if(event.target===orgModal)closeOrgPreview();});
 orgModal.addEventListener('keydown',event=>{
  if(event.key==='Escape'){event.preventDefault();closeOrgPreview();}

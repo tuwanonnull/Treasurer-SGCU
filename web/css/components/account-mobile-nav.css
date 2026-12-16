@@ -17,7 +17,34 @@
   text-align: left;
 }
 #loginAccessSummary[hidden] { display: none; }
-.login-access-summary-label { color: var(--color-text-muted); font-size: 12px; line-height: 1.6; }
+.login-access-summary-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.login-access-summary-label::before {
+  content: "";
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: account-access-loading 900ms linear infinite;
+}
+@keyframes account-access-loading { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .login-access-summary-label::before { animation: none; }
+}
 .login-access-role-list { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .login-access-role {
   display: inline-flex;
@@ -32,6 +59,20 @@
   line-height: 1.4;
 }
 html[data-theme="dark"] .login-access-role { background: var(--color-surface-muted); border-color: var(--color-border); }
+.login-access-role.login-access-role-admin {
+  gap: 5px;
+  background: var(--theme-pink-700);
+  border-color: var(--theme-pink-700);
+  color: #fff;
+  font-weight: 600;
+}
+.login-access-admin-icon { display: inline-flex; flex: 0 0 13px; }
+.login-access-admin-icon svg { width: 13px; height: 13px; }
+html[data-theme="dark"] .login-access-role.login-access-role-admin {
+  background: var(--theme-pink-700);
+  border-color: #f9a8d4;
+  color: #fff;
+}
 
 .account-mobile-subnav [data-account-mobile-mode] > .staff-menu-count {
   position: absolute;

@@ -102,6 +102,7 @@
     loginNav.querySelectorAll('[data-login-mobile-section]').forEach(button=>button.classList.toggle('is-active',button.getAttribute('aria-pressed')==='true'));
     const a = account();
     const roles = [];
+    if (a.user?.email && window.sgcuSystemAdminAccess?.isAdmin(a.user.email)) roles.push('แอดมิน');
     if (a.staffApproved) roles.push('สตาฟ');
     if (a.representativeApproved) roles.push('ตัวแทนองค์กร');
     if (!roles.length) roles.push('ผู้ใช้ทั่วไป');
@@ -124,6 +125,14 @@
             const badge = document.createElement('span');
             badge.className = 'login-access-role';
             badge.textContent = role;
+            if (role === 'แอดมิน') {
+              badge.classList.add('login-access-role-admin');
+              const icon = document.createElement('span');
+              icon.className = 'login-access-admin-icon';
+              icon.setAttribute('aria-hidden', 'true');
+              icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg>';
+              badge.prepend(icon);
+            }
             badges.append(badge);
           }
           summary.append(badges);
@@ -170,7 +179,7 @@
     root?.querySelector(`[data-staff-mode="${mode === 'staff' ? 'normal' : 'staff'}"]`)?.click();
     sync();
   });
-  for (const name of ['sgcu:auth-state','sgcu:staff-auth-updated','sgcu:login-profile-state']) window.addEventListener(name,event => {
+  for (const name of ['sgcu:auth-state','sgcu:staff-auth-updated','sgcu:login-profile-state','sgcu:system-admin-updated']) window.addEventListener(name,event => {
     if (typeof event.detail?.isAuthenticated === 'boolean') authState = event.detail.isAuthenticated;
     sync();
   });
