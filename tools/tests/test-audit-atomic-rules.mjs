@@ -66,3 +66,22 @@ try{
  const logs=await db.collection(events).where('entityId','==',automatic.id).get();assert.equal(logs.size,1);assert.equal(logs.docs[0].data().metadata.reason,'pending_24_hours');
  console.log('Scheduler: audit failure rollback, concurrent job idempotency and named system actor passed.');
 }finally{await deleteApp(app);}
+
+// Holiday creation commits the catalog entry and audit event together for admins.
+actors.admin = { uid: 'holiday-admin', email: 'holiday-admin@example.com' };
+await commit([write((grouped ? 'identity/main/administrators/' : 'systemAdminGrants/') + actors.admin.uid, {
+  uid: actors.admin.uid, email: actors.admin.email, active: true
+})], 'owner');
+const holidayPath = (grouped ? 'services/rooms/holidays/' : 'meetingRoomHolidays/') + id;
+const holiday = { date: '2027-01-01', name: 'New Year', updatedByUid: actors.admin.uid, lastAuditEventId: 'holiday-' + id };
+await commit([
+  write(holidayPath, holiday, ['createdAt', 'updatedAt']),
+  write(events + '/holiday-' + id, {
+    action: 'meeting_holiday.created', entityType: 'meetingRoomHoliday', entityId: id,
+    before: null, after: { date: holiday.date, name: holiday.name },
+    actorUid: actors.admin.uid, actorEmail: actors.admin.email, actorDisplayName: 'Admin',
+    actorRole: 'staff', source: 'web_app_staff', metadata: { schemaVersion: 2 }
+  }, ['timestamp'])
+], 'admin');
+assert.ok(await read(holidayPath));
+console.log('Admin holiday creation with audit passed');

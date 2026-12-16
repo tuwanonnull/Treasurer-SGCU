@@ -1542,7 +1542,14 @@ function initMeetingRoomStaffApproval() {
       if (holidayManageNameInput) holidayManageNameInput.value = "";
       return true;
     } catch (err) {
-      setHolidayManageMessage("ไม่สามารถเพิ่มวันหยุดได้ในขณะนี้", "#b91c1c");
+      const code = String(err?.code || "unknown").replace(/^firestore\//, "");
+      console.error("Meeting holiday creation failed", code);
+      const message = code === "permission-denied"
+        ? "ระบบปฏิเสธสิทธิ์บันทึกวันหยุด กรุณาแจ้งผู้ดูแลระบบ"
+        : code === "unavailable"
+          ? "ไม่สามารถเชื่อมต่อระบบได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต"
+          : "ไม่สามารถเพิ่มวันหยุดได้ในขณะนี้";
+      setHolidayManageMessage(`${message} (${code})`, "#b91c1c");
       return false;
     }
   };

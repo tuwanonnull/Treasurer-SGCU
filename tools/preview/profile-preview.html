@@ -64,10 +64,21 @@ window.sgcuSystemAdminAccess = {isAdmin: email => el('domain').value === 'admin'
 function renderAccountBadges() {
  const $ = el;
  const authenticated = () => true;
+ const isAdmin = window.sgcuSystemAdminAccess.isAdmin(auth.currentUser.email);
+ const roleSelect = el('previewRole');
+ for (const option of roleSelect.options) {
+  const unavailable = isAdmin && ['general','representative'].includes(option.value);
+  option.hidden = unavailable;
+  option.disabled = unavailable;
+  if (option.value === 'staff') option.textContent = isAdmin ? 'แอดมิน + สตาฟ' : 'สตาฟ';
+  if (option.value === 'both') option.textContent = isAdmin ? 'แอดมิน + สตาฟ + ตัวแทนองค์กร' : 'สตาฟ + ตัวแทนองค์กร';
+ }
+ if (isAdmin && roleSelect.value === 'general') roleSelect.value = 'staff';
+ if (isAdmin && roleSelect.value === 'representative') roleSelect.value = 'both';
  const account = () => ({
   user: auth.currentUser,
   ready: el('previewRole').value !== 'loading',
-  staffApproved: ['staff','both'].includes(el('previewRole').value),
+  staffApproved: isAdmin || ['staff','both'].includes(el('previewRole').value),
   representativeApproved: ['representative','both'].includes(el('previewRole').value)
  });
  // PRODUCTION_ACCOUNT_BADGES
