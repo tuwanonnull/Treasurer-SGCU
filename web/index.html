@@ -89,7 +89,10 @@
     <div id="appLoader" class="app-loader" aria-live="polite" aria-busy="true">
       <div class="app-loader-panel">
         <div class="app-loader-logo" aria-hidden="true">
-          <img src="img/icons/treasurer-icon-512.png" alt="" decoding="async" width="70" height="70" />
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="img/treasurer-loader-static.svg" />
+            <img src="img/treasurer-loader.svg" alt="" decoding="async" fetchpriority="high" width="144" height="182" />
+          </picture>
         </div>
         <div class="app-loader-title">Treasurer SGCU</div>
         <div class="app-loader-version">V <span data-site-version>X.X.XX</span></div>

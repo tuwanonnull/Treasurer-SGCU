@@ -18,6 +18,8 @@ const APP_SHELL_URLS = [
   "./js/core/app.feature-loader.js",
   "./js/core/app.init.js",
   "./manifest.webmanifest",
+  "./img/treasurer-loader.svg",
+  "./img/treasurer-loader-static.svg",
   "./img/icons/treasurer-icon-192.png",
   "./img/icons/treasurer-icon-512.png"
 ];

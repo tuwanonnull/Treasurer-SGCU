@@ -30,21 +30,20 @@
 }
 
 .app-loader-logo {
-  width: 132px;
-  height: 132px;
+  width: 144px;
+  height: 182px;
   margin: 0 auto 18px;
   display: grid;
   place-items: center;
-  animation: app-loader-logo-float 3.8s ease-in-out infinite;
 }
 
+.app-loader-logo picture,
 .app-loader-logo img {
-  width: 104px;
-  height: 104px;
+  display: block;
+  width: 100%;
+  height: 100%;
   box-sizing: border-box;
   object-fit: contain;
-  border: 1px solid rgba(236, 72, 153, 0.14);
-  border-radius: 24px;
   filter: none;
 }
 
@@ -52,6 +51,7 @@
   font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.2px;
+  animation: app-loader-brand-reveal 650ms ease 4.9s both;
 }
 
 .app-loader-version {
@@ -61,6 +61,7 @@
   line-height: 1.5;
   color: #64748b;
   font-variant-numeric: tabular-nums;
+  animation: app-loader-brand-reveal 500ms ease 5.05s both;
 }
 
 .app-loader-status {
@@ -198,12 +199,10 @@
 @keyframes app-loader-panel-enter {
   from {
     opacity: 0;
-    filter: blur(10px);
     transform: translateY(-18px) scale(0.98);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(-36px) scale(1);
   }
 }
@@ -217,12 +216,14 @@
   }
 }
 
-@keyframes app-loader-logo-float {
-  0%, 100% {
-    transform: translateY(0) scale(1);
+@keyframes app-loader-brand-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
-  50% {
-    transform: translateY(-7px) scale(1.015);
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -255,6 +256,8 @@
   .app-loader,
   .app-loader-panel,
   .app-loader-logo,
+  .app-loader-title,
+  .app-loader-version,
   .app-loader-progress span,
   .app-loader-step.is-active::before {
     animation: none !important;

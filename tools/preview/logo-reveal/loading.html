@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>พรีวิวหน้าโหลด — Treasurer SGCU</title>
+<link rel="stylesheet" href="../../../web/css/style.css">
+<link rel="stylesheet" href="../../../web/css/components/theme-preview.css">
+<style>
+body { margin:0; background:#fff8fb; font-family:system-ui,sans-serif; }
+.preview-home { min-height:100svh; display:grid; place-content:center; text-align:center; padding:24px; color:#562c40; }
+.preview-controls { position:fixed; z-index:10000; bottom:14px; left:0; right:0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.preview-controls button { border:1px solid #ead6df; border-radius:24px; background:white; padding:10px 16px; color:#562c40; cursor:pointer; font:inherit; font-size:13px; }
+</style></head><body>
+<main class="preview-home"><h1>พร้อมเข้าเว็บไซต์</h1><p>พรีวิวหน้าโหลด · จำลองข้อมูลพร้อมใน 6 วินาที</p></main>
+    <div id="appLoader" class="app-loader" aria-live="polite" aria-busy="true">
+      <div class="app-loader-panel">
+        <div class="app-loader-logo" aria-hidden="true">
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="../../../web/img/treasurer-loader-static.svg"><img src="../../../web/img/treasurer-loader.svg" alt="" decoding="async" fetchpriority="high" width="144" height="182" /></picture>
+        </div>
+        <div class="app-loader-title">Treasurer SGCU</div>
+        <div class="app-loader-version">V <span data-site-version>พรีวิว</span></div>
+        <div class="app-loader-status">
+          กำลังเชื่อมต่อข้อมูล <span id="appLoaderPercent" class="app-loader-percent">0</span>%
+        </div>
+        <div class="app-loader-progress" aria-hidden="true"><span id="appLoaderBar"></span></div>
+        <div id="appLoaderDetail" class="app-loader-detail">กำลังเตรียมระบบเว็บไซต์</div>
+        <div class="app-loader-steps" aria-hidden="true">
+          <span class="app-loader-step" data-loader-step="system">ระบบเว็บไซต์</span>
+          <span class="app-loader-step" data-loader-step="data">ข้อมูล</span>
+          <span class="app-loader-step" data-loader-step="auth">สิทธิ์การใช้งาน</span>
+        </div>
+        <div id="appLoaderError" class="app-loader-error" role="alert" hidden>
+          <div id="appLoaderErrorText" class="app-loader-error-text">
+            ไม่สามารถเชื่อมต่อข้อมูลได้ในขณะนี้
+          </div>
+          <button id="appLoaderRetry" class="app-loader-retry" type="button">ลองโหลดใหม่</button>
+        </div>
+      </div>
+    </div>
+
+<div class="preview-controls"><button id="replay" type="button">เล่นอีกครั้ง ↻</button><button id="slow" type="button">จำลองรอนาน</button><button id="finish" type="button">จำลองข้อมูลพร้อมทันที</button></div>
+<script>
+let timer;
+const loader = document.querySelector('#appLoader');
+function finish() {
+  clearInterval(timer);
+  document.querySelector('#appLoaderPercent').textContent = '100';
+  document.querySelector('#appLoaderBar').style.width = '100%';
+  loader.classList.add('is-hidden'); loader.setAttribute('aria-busy', 'false');
+}
+function replay(waitMs = 6000) {
+  clearInterval(timer);
+  loader.classList.remove('is-hidden'); loader.setAttribute('aria-busy','true');
+  const img=loader.querySelector('img');
+  img.src=img.src.split('?')[0]+'?replay='+Date.now();
+  loader.querySelectorAll('.app-loader-title,.app-loader-version').forEach(el => {
+    el.getAnimations().forEach(animation => { animation.cancel(); animation.play(); });
+  });
+  document.querySelector('.preview-home p').textContent = `พรีวิวหน้าโหลด · จำลองข้อมูลพร้อมใน ${waitMs / 1000} วินาที`;
+  let progress=0;
+  const render=()=>{
+    document.querySelector('#appLoaderPercent').textContent=String(progress);
+    document.querySelector('#appLoaderBar').style.width=progress+'%';
+    const active=progress<33?0:progress<67?1:2;
+    document.querySelector('#appLoaderDetail').textContent=['กำลังเตรียมระบบเว็บไซต์','กำลังโหลดข้อมูล','กำลังตรวจสอบการเข้าสู่ระบบ'][active];
+    loader.querySelectorAll('[data-loader-step]').forEach((e,i)=>{e.classList.toggle('is-complete',i<active);e.classList.toggle('is-active',i===active)});
+  };
+  render(); timer=setInterval(()=>{progress=Math.min(100,progress+5);render();if(progress===100)finish()},waitMs / 20);
+}
+document.querySelector('#replay').addEventListener('click',()=>replay());
+document.querySelector('#slow').addEventListener('click',()=>replay(18000));
+document.querySelector('#finish').addEventListener('click',finish);
+document.querySelector('#appLoaderRetry').addEventListener('click',()=>replay());
+replay();
+</script></body></html>
