@@ -50,7 +50,6 @@
   font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.2px;
-  animation: app-loader-brand-reveal 650ms ease 4.9s both;
 }
 
 .app-loader-version {
@@ -60,7 +59,6 @@
   line-height: 1.5;
   color: #64748b;
   font-variant-numeric: tabular-nums;
-  animation: app-loader-brand-reveal 500ms ease 5.05s both;
 }
 
 .app-loader-status {

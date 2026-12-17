@@ -30,8 +30,6 @@ html[data-theme="dark"] .trial-dark { display:inline; }
 @keyframes trial-draw { to { stroke-dashoffset:0; } }
 @keyframes trial-outline-hide { to { opacity:0; } }
 @keyframes trial-fill { to { opacity:1; } }
-html[data-theme="dark"] .app-loader-title { animation-delay:3.85s; }
-html[data-theme="dark"] .app-loader-version { animation-delay:4s; }
 @media(prefers-reduced-motion:reduce) {
   .trial-outline,.trial-outlines,.trial-dark-finished { animation:none; }
   .trial-outlines { opacity:0; }
