@@ -1,46 +1,58 @@
-/* Finish the existing reveal quickly once startup data is ready. */
+/* Dissolve into the finished logo when startup data is ready. */
 (() => {
-  const finishes = new WeakMap();
-  window.finishAppLoaderMotion = (loader) => {
+  const completions = new WeakMap();
+  window.finishAppLoaderMotion = loader => {
     if (!loader) return Promise.resolve();
-    if (finishes.has(loader)) return finishes.get(loader);
-    const completion = (async () => {
-      loader.classList.add("is-finishing");
-      let timer;
-      const finite = [];
+    if (completions.has(loader)) return completions.get(loader);
+    const task = (async () => {
+      loader.classList.add('is-finishing');
+      let timeout;
+      const fades = [];
+      let running, settled, brands = [];
       try {
-        const roots = loader.querySelectorAll("#appLoaderLogo, .app-loader-title, .app-loader-version");
-        const animations = new Set(Array.from(roots).flatMap(root => root.getAnimations?.({ subtree: true }) || []));
-        for (const animation of animations) {
-          const end = animation.effect?.getComputedTiming().endTime;
-          if (!Number.isFinite(end)) {
-            animation.cancel();
-          } else if (animation.playState !== "finished" && animation.playState !== "idle") {
-            finite.push({ animation, remaining: Math.max(0, end - Number(animation.currentTime || 0)) });
-          }
-        }
-        if (!finite.length || document.hidden || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-        // One shared rate preserves the drawing order and never slows a near-complete reveal.
-        const rate = Math.max(1, ...finite.map(item => item.remaining / 450));
-        for (const { animation } of finite) {
-          if (animation.updatePlaybackRate) animation.updatePlaybackRate(rate);
-          else animation.playbackRate = rate;
-          if (animation.playState === "paused") animation.play();
+        running = loader.querySelector('#trial-running');
+        settled = loader.querySelector('#trial-settled');
+        brands = [...loader.querySelectorAll('.app-loader-title,.app-loader-version')];
+        const roots = [loader.querySelector('#appLoaderLogo'), ...brands].filter(Boolean);
+        const animations = roots.flatMap(el => el.getAnimations?.({subtree:true}) || []);
+        const dark = document.documentElement.dataset.theme === 'dark';
+        const logoDone = dark
+          ? Number(getComputedStyle(loader.querySelector('.trial-dark-finished')).opacity) >= .999
+          : animations.filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).every(a => a.playState === 'finished');
+        const brandsDone = brands.every(el => Number(getComputedStyle(el).opacity) >= .999);
+        const instant = document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || (logoDone && brandsDone);
+
+        // Freeze the current drawing frame rather than squeezing its timeline.
+        animations.forEach(a => { if (a.playState === 'running') a.pause(); });
+        if (instant || !running?.animate || !settled?.animate) return;
+        const options = {duration:420, easing:'ease-in-out', fill:'forwards'};
+        fades.push(running.animate([{opacity:1}, {opacity:0}], options));
+        fades.push(settled.animate([{opacity:0}, {opacity:1}], options));
+        for (const el of brands) {
+          const style = getComputedStyle(el);
+          fades.push(el.animate([
+            {opacity:style.opacity, transform:style.transform},
+            {opacity:1, transform:'translateY(0px)'}
+          ], options));
         }
         await Promise.race([
-          Promise.allSettled(finite.map(({ animation }) => animation.finished)),
-          new Promise(resolve => { timer = window.setTimeout(resolve, 600); })
+          Promise.allSettled(fades.map(a => a.finished)),
+          new Promise(resolve => { timeout = window.setTimeout(resolve, 600); })
         ]);
       } catch {
-        // A missing animation API must never block access to the ready website.
+        // Unsupported animation APIs must never block entry to the ready site.
       } finally {
-        window.clearTimeout(timer);
-        for (const { animation } of finite) {
-          try { animation.finish(); } catch { /* Already cancelled or detached. */ }
-        }
+        window.clearTimeout(timeout);
+        fades.forEach(a => { try { a.finish(); } catch {} });
+        if (running) running.style.opacity = '0';
+        if (settled) settled.style.opacity = '1';
+        brands.forEach(el => {
+          el.getAnimations?.().forEach(a => a.cancel());
+          el.style.opacity = '1';
+        });
       }
     })();
-    finishes.set(loader, completion);
-    return completion;
+    completions.set(loader, task);
+    return task;
   };
 })();

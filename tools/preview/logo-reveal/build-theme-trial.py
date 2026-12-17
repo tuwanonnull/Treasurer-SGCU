@@ -1,10 +1,10 @@
-"""Generate an isolated theme/motion trial without changing website assets."""
+"""Generate the production loader and matching preview from the legacy drawing."""
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 out = Path(__file__).resolve().parent
 root = out.parents[2]
-svg = (root / 'web/partials/app-loader-logo.html').read_text()
+svg = re.search(r'<svg id="appLoaderLogo".*?</svg>', (out / 'loading.html').read_text(), re.S).group()
 source = ET.fromstring((out / 'logo-reveal.svg').read_text())
 paths = list(source.iter('{http://www.w3.org/2000/svg}path'))
 def shape(i, color):
@@ -54,11 +54,11 @@ drawing = drawing.rsplit('</svg>', 1)[0]
 svg = head + '</defs><g id="trial-running"><g class="trial-light">' + drawing + '</g><g class="trial-dark">' + outline + '<g class="trial-dark-finished"><use href="#trial-final-art"/></g></g></g><g id="trial-settled"><use href="#trial-final-art"/></g></svg>'
 html = (out / 'loading.html').read_text()
 html = re.sub(r'<svg id="appLoaderLogo".*?</svg>', lambda _: svg, html, count=1, flags=re.S)
-html = html.replace('../../../web/js/core/app.loader-motion.js', 'theme-trial-motion.js')
+(root / 'web/partials/app-loader-logo.html').write_text(svg + '\n')
 html = html.replace('<title>พรีวิวหน้าโหลด — Treasurer SGCU</title>', '<title>ทดลอง: ปลายมน / ดาร์กวาดกรอบ / จบแบบนุ่มนวล</title>')
 html = html.replace('syncPauseButton();\n  loader.querySelector', '''syncPauseButton();
   loader.querySelectorAll('#trial-running,#trial-settled,.app-loader-title,.app-loader-version').forEach(el=>el.style.removeProperty('opacity'));
   loader.querySelector''')
 html = html.replace('พรีวิวหน้าโหลด · จำลองข้อมูลพร้อมใน', 'ทดลองปลายมน / ดาร์กวาดกรอบ · ข้อมูลพร้อมใน')
 (out / 'theme-trial.html').write_text(html)
-print('Created isolated theme-trial.html; website unchanged.')
+print('Updated production loader and matching theme-trial.html preview.')
