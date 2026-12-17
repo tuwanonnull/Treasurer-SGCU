@@ -91,23 +91,10 @@ service cloud.firestore {
     }
 
     function isStaff() {
-      return isBootstrapHeadStaff() ||
-        (
-          hasStaffProfile() &&
-          (
-            staffProfile().role is string ||
-            staffProfile().positionCodeYY is string ||
-            staffProfile().divisionCodeYY is string ||
-            staffProfile().positions is list ||
-            staffProfile().allowedPages is list ||
-            staffProfile().allowedPageIds is list ||
-            staffProfile().allowedStaffPages is list ||
-            staffProfile().staffPages is list ||
-            staffProfile().pages is list ||
-            staffProfile().pageAccess is list ||
-            staffProfile().pagePermissions is list
-          )
-        );
+      // Resolve the profile once; nested layout/auth checks exceed the rules
+      // expression budget when a staff mutation includes its audit event.
+      let profile = get(staffProfilePath());
+      return (profile != null && signedIn() && retentionAccessValid(profile.data) && profileIsStaff(profile.data)) || isBootstrapHeadStaff();
     }
 
     function isHeadStaff() {
@@ -392,11 +379,11 @@ service cloud.firestore {
     }
 
     function isOwnerByUid(uid) {
-      return signedIn() && uid == request.auth.uid;
+      return request.auth != null && uid == request.auth.uid && signedIn();
     }
 
     function isOwnerByEmail(email) {
-      return signedIn() && email == request.auth.token.email;
+      return request.auth != null && email == request.auth.token.email && signedIn();
     }
 
     function unchanged(field) {
@@ -557,8 +544,8 @@ service cloud.firestore {
         (!("actorDisplayName" in request.resource.data) || request.resource.data.actorDisplayName is string) &&
         request.resource.data.actorRole is string &&
         request.resource.data.source in ["web_app", "web_app_staff"] &&
-        (request.resource.data.entityType == 'meetingRoomBooking' ||
-          (request.resource.data.source != "web_app_staff" && !auditLogActionRequiresStaff(request.resource.data.action)) || isStaff()) &&
+        ((request.resource.data.entityType == 'meetingRoomBooking' ||
+          (request.resource.data.source != "web_app_staff" && !auditLogActionRequiresStaff(request.resource.data.action))) ? signedIn() : isStaff()) &&
         request.resource.data.metadata is map &&
         request.resource.data.timestamp == request.time && auditBookingEventIsLinked(logId);
     }
@@ -661,29 +648,31 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Check the access policy once, then compare the verified token directly.
+    // Re-entering signedIn via userUid/userEmail exceeds the grouped rules
+    // expression budget for temporary email grants.
     match /staffApplications/{applicationId} {
       allow create: if signedIn() &&
-        request.resource.data.applicantUid == userUid() &&
-        request.resource.data.applicantEmail == userEmail() &&
+        request.resource.data.applicantUid == request.auth.uid &&
+        request.resource.data.applicantEmail == request.auth.token.email &&
         request.resource.data.status == "pending" &&
         request.resource.data.academicYear is string && request.resource.data.academicYear.matches("^2[5-9][0-9]{2}$");
-      allow read: if isStaff() ||
-        isOwnerByUid(resource.data.applicantUid) ||
-        isOwnerByEmail(resource.data.applicantEmail);
+      allow read: if isOwnerByUid(resource.data.applicantUid) ||
+        isOwnerByEmail(resource.data.applicantEmail) || isStaff();
       allow update, delete: if false;
     }
 
     match /organizationRepresentativeApplications/{applicationId} {
       allow create: if signedIn() &&
-        request.resource.data.applicantUid == userUid() &&
-        request.resource.data.applicantEmail == userEmail() &&
+        request.resource.data.applicantUid == request.auth.uid &&
+        request.resource.data.applicantEmail == request.auth.token.email &&
         request.resource.data.status == "pending" &&
         request.resource.data.academicYear is string && request.resource.data.academicYear.matches("^25[0-9]{2}$");
-      allow read: if isStaff() ||
-        isOwnerByUid(resource.data.applicantUid) ||
-        isOwnerByEmail(resource.data.applicantEmail);
+      allow read: if isOwnerByUid(resource.data.applicantUid) ||
+        isOwnerByEmail(resource.data.applicantEmail) || isStaff();
       allow update: if preserveRetentionHold() && canManageAnnualService(resource.data.get("academicYear", ""), "headAcademicYears") &&
-        canManageAnnualService(request.resource.data.get("academicYear", ""), "headAcademicYears") &&
+        (request.resource.data.get("academicYear", "") == resource.data.get("academicYear", "") ||
+          canManageAnnualService(request.resource.data.get("academicYear", ""), "headAcademicYears")) &&
         request.resource.data.applicantEmail == resource.data.applicantEmail &&
         request.resource.data.applicantUid == resource.data.applicantUid;
       allow delete: if canManageAnnualService(resource.data.get("academicYear", ""), "headAcademicYears");
@@ -1059,8 +1048,10 @@ service cloud.firestore {
       return retentionAccessValid(profile) && profileIsStaff(profile);
     }
     function isBookingStaff() {
-      let path = /databases/$(database)/documents/staffProfiles/$(rawAuthEmail());
-      return (exists(path) && signedIn() && activeBookingStaffProfile(get(path).data)) || isBootstrapHeadStaff();
+      // Only used alongside validBookingAudit/validBookingDeletion: their NEW
+      // audit event enforces signedIn for this atomic commit, including expiry.
+      let profile = get(/databases/$(database)/documents/staffProfiles/$(rawAuthEmail()));
+      return (profile != null && activeBookingStaffProfile(profile.data)) || isBootstrapHeadStaff();
     }
     // The mutation and its immutable audit event must commit together.
     function bookingAuditPath(eventId) {
@@ -1126,7 +1117,7 @@ service cloud.firestore {
     }
 
     match /auditLogs/{logId} {
-      allow create: if signedIn() && validAuditLogCreate(logId);
+      allow create: if validAuditLogCreate(logId);
       allow read: if isStaff();
       allow update, delete: if false;
     }

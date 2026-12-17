@@ -8,9 +8,7 @@ rules=rules.replace('/documents/staffProfiles/$(userEmail())','/documents/staffP
 rules=rules.replace('signedIn() && exists(staffProfilePath())', 'exists(staffProfilePath()) && signedIn()');
 rules=rules.replace(/!systemAdminsInitialized\(\) && userEmail\(\) in (\[[\s\S]*?\])/, 'rawAuthEmail() in $1 && !systemAdminsInitialized() && signedIn()');
 // Reuse the existing profile predicates, evaluating the document once per role check.
-rules=rules.replace(/    function isStaff\(\) \{[\s\S]*?\n    \}/, `    function isStaff() {
-      return isBootstrapHeadStaff() || (hasStaffProfile() && profileIsStaff(staffProfile()));
-    }`);
+// isStaff resolves the profile once in the baseline; retain that optimization.
 rules=rules.replace(/    function isHeadStaff\(\) \{[\s\S]*?\n    \}/, `    function activeHeadProfile(profile) {
       return (profile.get("retentionHeadExpiresAt", null) == null || profile.retentionHeadExpiresAt > request.time) && profileIsHeadStaff(profile);
     }

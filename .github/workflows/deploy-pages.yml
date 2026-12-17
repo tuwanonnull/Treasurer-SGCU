@@ -37,6 +37,17 @@ jobs:
       - name: Run static checks
         run: npm run check
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check Firestore permissions before publishing
+        run: |
+          npm ci --prefix functions
+          npm install --global firebase-tools@15.12.0
+          npm run test:permissions:rules
+
       - name: Build reviewed migration stage
         id: release
         run: npm run build:release
