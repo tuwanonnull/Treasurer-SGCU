@@ -1,0 +1,14 @@
+import {spawn,execFileSync} from 'node:child_process';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../../',import.meta.url));process.chdir(root);
+execFileSync(process.execPath,['tools/migrations/prepare-cutover-rehearsal.mjs','--with-content'],{stdio:'inherit'});
+const rules=await readFile('.local/cutover-rehearsal/firestore.rules');
+await mkdir('.local/permission-lab',{recursive:true});
+await writeFile('.local/permission-lab/firestore.rules',rules);
+await writeFile('.local/permission-lab/manifest.json',JSON.stringify({source:'generated-workspace',label:'Rules จากซอร์สในเครื่อง',sha256:createHash('sha256').update(rules).digest('hex'),builtAt:new Date().toISOString(),productionVerified:false},null,2));
+await writeFile('.local/permission-lab/firebase.json',JSON.stringify({firestore:{rules:'.local/permission-lab/firestore.rules'},emulators:{firestore:{host:'127.0.0.1',port:8193,websocketPort:9193},hub:{host:'127.0.0.1',port:4419},logging:{host:'127.0.0.1',port:4519},ui:{enabled:false},singleProjectMode:true}}));
+const child=spawn(process.execPath,['tools/emulator/run-firebase.mjs','emulators:exec','--only','firestore','--project','demo-permission-lab','--config','.local/permission-lab/firebase.json','node tools/permission-lab/server.mjs'],{stdio:'inherit'});
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>child.kill(signal));
+child.on('error',error=>{console.error(error.message);process.exitCode=1;});child.on('exit',code=>{process.exitCode=code??1;});

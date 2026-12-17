@@ -25,6 +25,7 @@
     "preview:representatives": "node tools/preview/serve-representative-preview.mjs",
     "cleanup:dry-run": "node tools/preview/cleanup.mjs",
     "cleanup": "node tools/preview/cleanup.mjs --apply",
+    "preview:permissions": "node tools/permission-lab/start.mjs",
     "preview:site": "node tools/preview/serve-site-preview.mjs",
     "preview:documents": "node tools/preview/serve-receipt-preview.mjs",
     "preview:staff-positions:refresh": "node tools/preview/read-staff-position-catalog.mjs",

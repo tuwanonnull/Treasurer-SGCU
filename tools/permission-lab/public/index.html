@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ห้องทดสอบสิทธิ์ · Treasurer SGCU</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar"><a class="brand" href="/"><img class="brand-mark" src="/brand.png" width="44" height="44" alt=""><span>Treasurer SGCU<small>ฝ่ายเหรัญญิก องค์การบริหารสโมสรนิสิตจุฬาฯ</small></span></a><div class="environment"><span class="dot" id="connectionDot"></span><span id="connection">กำลังเชื่อมต่อ Emulator</span><span class="local-badge">ใช้ในเครื่อง</span></div></header>
+<main>
+<section class="intro"><div><div class="eyebrow">เครื่องมือทดสอบ <span>/</span> สิทธิ์การใช้งาน</div><h1>ทดสอบสิทธิ์การใช้งาน</h1><p>เลือกการดำเนินการและสถานะบัญชี เพื่อดูผลที่คาดหวังเทียบกับผลจริง</p></div><div class="intro-action"><button class="button secondary" id="runAll" disabled>รันทุกกรณี <span>↗</span></button><small>ทุกงาน × ทุกบัญชี ตามสถานการณ์ที่เลือก</small></div></section>
+<div class="sourcebar"><span class="source-icon" aria-hidden="true">i</span><span><b id="rulesLabel">กำลังโหลดชุด Rules</b><small id="rulesMeta">—</small></span><span class="source-note">ข้อมูลและบัญชีจำลองทั้งหมด</span></div>
+<div id="notice" class="notice" role="alert" hidden></div>
+<section class="workspace" aria-label="ตั้งค่าการทดสอบ">
+ <div class="panel operations-panel"><div class="panel-heading"><span class="step">01</span><h2>เลือกการดำเนินการ</h2><span id="opCount" class="count">—</span></div><label class="field-label" for="group">หมวดงาน</label><select id="group" disabled><option>กำลังโหลด</option></select><div id="operations" class="operation-list" aria-label="รายการดำเนินการ"></div></div>
+ <div class="right-column">
+  <div class="panel setup-panel"><div class="panel-heading"><span class="step">02</span><h2>กำหนดผู้ดำเนินการและสถานการณ์</h2></div><div class="config-grid">
+   <div><label class="field-label" for="actor">บัญชีผู้ทดสอบ</label><select id="actor" disabled></select></div>
+   <div><label class="field-label" for="scenario">สถานการณ์</label><select id="scenario" disabled></select></div>
+  </div><div class="actor-summary"><span class="avatar" id="avatar">S</span><div><b id="actorRole">กำลังโหลดบัญชีจำลอง</b><span id="actorEmail">—</span></div><span id="actorState" class="state-chip">—</span></div>
+  <div class="layout-row"><label for="layout">โครงสร้างฐานข้อมูล</label><select id="layout"><option value="grouped-v1">ปัจจุบัน · grouped-v1</option><option value="legacy">แบบเดิม · legacy</option></select></div><p id="scenarioDescription" class="helper">—</p></div>
+  <div class="panel expected-panel"><div class="panel-heading"><span class="step">03</span><h2>ผลที่คาดหวัง</h2><span class="policy-label">ก่อนรันทดสอบ</span></div><div class="expectation"><span id="expectedIcon" class="expected-icon">→</span><div><strong id="expectedTitle">เลือกกรณีทดสอบ</strong><p id="expectedReason">ระบบจะแสดงเงื่อนไขสิทธิ์ของกรณีที่เลือก</p></div></div><div class="transition"><span id="operationName">—</span><span id="transition">—</span></div><div class="run-actions"><button class="button primary" id="runOne" disabled>ทดสอบกรณีนี้ <span>→</span></button><button class="button secondary" id="runActors" disabled>ทดสอบทุกบัญชี</button></div></div>
+ </div>
+</section>
+<section class="results-section" aria-label="ผลทดสอบ">
+ <div class="section-heading"><div><div class="eyebrow">ผลจาก Firebase Emulator</div><h2>ผลทดสอบจริง</h2></div><div class="result-actions"><button class="button ghost" id="runGroup" disabled>รันทั้งหมวด</button><button class="button ghost" id="export" disabled>ดาวน์โหลด JSON ↓</button></div></div>
+ <div class="stats"><div><span>ทดสอบแล้ว</span><strong id="doneCount">0<small> / 0</small></strong></div><div><span><i class="stat-dot green"></i>ตรงตามที่คาด</span><strong id="passCount">0</strong></div><div><span><i class="stat-dot red"></i>ไม่ตรงตามที่คาด</span><strong id="failCount">0</strong></div><div><span><i class="stat-dot amber"></i>ระบบทดสอบขัดข้อง</span><strong id="errorCount">0</strong></div></div>
+ <div class="progress-row"><div class="progress-copy"><span id="jobStatus" role="status" aria-live="polite">ยังไม่ได้เริ่มทดสอบ</span><button class="stop" id="cancel" hidden>หยุดทดสอบ</button></div><progress id="progress" max="1" value="0" aria-label="ความคืบหน้าทดสอบ"></progress></div>
+ <div class="panel results-panel"><div class="table-toolbar"><div class="tabs" aria-label="กรองผล"><button class="active" data-filter="all" aria-pressed="true">ทั้งหมด</button><button data-filter="pass" aria-pressed="false">ผ่าน</button><button data-filter="fail" aria-pressed="false">ไม่ผ่าน</button><button data-filter="error" aria-pressed="false">ขัดข้อง</button></div><input id="search" type="search" placeholder="ค้นหางานหรือบัญชี…" aria-label="ค้นหาผลทดสอบ"></div>
+  <div class="table-scroll"><table id="resultTable" hidden><thead><tr><th>การดำเนินการ / บัญชี</th><th>คาดหวัง</th><th>ผลจาก Emulator</th><th>ผลทดสอบ</th><th><span class="sr-only">รายละเอียด</span></th></tr></thead><tbody id="resultRows"></tbody></table></div>
+  <div id="empty" class="empty"><div class="empty-icon">⌘</div><h3>พร้อมลองสถานการณ์แรกแล้วหรือยัง?</h3><p>เลือกงานและบัญชีด้านบน แล้วกด “ทดสอบกรณีนี้”<br>ผลจะแสดงหลังจากเรียก Firestore Emulator จริงเท่านั้น</p><span id="coverage" class="coverage">กำลังโหลดรายการทดสอบ</span></div>
+  <div id="noMatches" class="no-matches" hidden>ไม่พบผลที่ตรงกับตัวกรอง</div>
+ </div><p class="result-note"><span class="legend-check">✓</span> “ปฏิเสธ” ก็ทดสอบผ่านได้ หากเป็นผลที่คาดหวัง <span>·</span> กดแต่ละรายการเพื่อดูข้อมูลก่อน–หลังและ audit</p>
+</section>
+<footer><span>Treasurer SGCU <b> / </b> หน้าทดสอบสิทธิ์</span><p>ทดสอบ Firestore Rules โดยตรงด้วยข้อมูลจำลอง ไม่ใช่การทดสอบหน้าเว็บหรือ Cloud Functions ทั้งระบบ<br>Rules มาจากซอร์สในเครื่อง อาจต่างจาก production · เริ่มใหม่ด้วย <code>npm run preview:permissions</code> เมื่อต้องการโหลด Rules ล่าสุด</p></footer>
+</main>
+<dialog id="detail"><div class="dialog-top"><div><span class="eyebrow">รายละเอียดการทดสอบ</span><h2 id="detailTitle">รายละเอียดผลทดสอบ</h2></div><button id="closeDetail" class="close" aria-label="ปิดรายละเอียด">×</button></div><div id="detailBody"></div></dialog>
+<script type="module" src="/app.js"></script>
+</body></html>
