@@ -1213,6 +1213,10 @@ function initContentDocumentsStaffPage() {
       tableBody.innerHTML = `<tr><td colspan="5" class="list-empty-cell">${renderListEmptyState("ไม่พบเอกสารตามตัวกรอง", "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น", "search")}</td></tr>`;
       return;
     }
+    const moveButtons = (kind, key, index, count) => `<span class="content-documents-move-buttons" role="group" aria-label="เลื่อนลำดับ">
+      <button type="button" data-order-kind="${kind}" data-order-key="${esc(key)}" data-order-step="-1" aria-label="เลื่อนขึ้น" ${index === 0 ? "disabled" : ""}>↑</button>
+      <button type="button" data-order-kind="${kind}" data-order-key="${esc(key)}" data-order-step="1" aria-label="เลื่อนลง" ${index === count - 1 ? "disabled" : ""}>↓</button>
+    </span>`;
     const renderDocumentRow = (item) => {
         const status = item.status || "published";
         const statusLabel = ({ published: "เผยแพร่แล้ว", draft: "ฉบับร่าง", archived: "เก็บถาวร" })[status] || status;
@@ -1222,20 +1226,25 @@ function initContentDocumentsStaffPage() {
           buildLink(item.docxUrl, "DOCX"),
           buildLink(item.xlsxUrl, "XLSX")
         ].filter(Boolean).join("");
-        const draggableAttr = state.isReorderMode ? ` draggable="true"` : "";
-        const roleAttr = state.isReorderMode ? "" : ` tabindex="0" role="button" aria-label="แก้ไขเอกสาร ${esc(item.name || "")}"`;
-        const reorderPrefix = state.isReorderMode
-          ? `
-            <div class="content-documents-inline-order">
-              <button class="content-documents-drag-handle" type="button" draggable="true" data-document-drag-handle data-document-id="${esc(item.id)}" aria-label="ลากเพื่อจัดลำดับเอกสาร">☰</button>
-              ${buildOrderMeta(item)}
-            </div>
-          `
-          : "";
+        if (state.isReorderMode) {
+          const siblings = getDocumentsInCategory(item.category || "อื่น ๆ");
+          return `<tr class="content-documents-row is-reordering" data-document-id="${esc(item.id)}" data-category="${esc(item.category || "อื่น ๆ")}">
+            <td colspan="5" class="content-documents-reorder-cell">
+              <div class="content-documents-reorder-summary">
+                <button class="content-documents-drag-handle" type="button" draggable="false" data-document-drag-handle data-document-id="${esc(item.id)}" aria-label="ลากเพื่อจัดลำดับเอกสาร">☰</button>
+                <div class="content-documents-reorder-name">
+                  <strong>${esc(item.name)}</strong>
+                  ${item.org ? `<small>${esc(item.org)}</small>` : ""}
+                </div>
+                ${moveButtons("document", item.id, siblings.findIndex((entry) => entry.id === item.id), siblings.length)}
+              </div>
+            </td>
+          </tr>`;
+        }
+        const roleAttr = ` tabindex="0" role="button" aria-label="แก้ไขเอกสาร ${esc(item.name || "")}"`;
         return `
-          <tr class="content-documents-row${state.isReorderMode ? " is-reordering" : ""}" data-document-id="${esc(item.id)}" data-category="${esc(item.category || "อื่น ๆ")}"${draggableAttr}${roleAttr}>
+          <tr class="content-documents-row${state.isReorderMode ? " is-reordering" : ""}" data-document-id="${esc(item.id)}" data-category="${esc(item.category || "อื่น ๆ")}"${roleAttr}>
             <td>
-              ${reorderPrefix}
               <strong>${esc(item.name)}</strong>
               ${item.desc ? `<small>${esc(item.desc)}</small>` : ""}
             </td>
@@ -1255,15 +1264,17 @@ function initContentDocumentsStaffPage() {
           const collapsed = isCategoryCollapsed(category);
           const categoryRows = collapsed ? "" : categoryItems.map(renderDocumentRow).join("");
           return `
-            <tr class="content-documents-category-row${collapsed ? " is-collapsed" : ""}" data-category="${esc(category)}" draggable="true">
+            <tr class="content-documents-category-row${collapsed ? " is-collapsed" : ""}" data-category="${esc(category)}" draggable="false">
               <td colspan="5">
                 <div class="content-documents-category-control">
-                  <button class="content-documents-drag-handle" type="button" draggable="true" data-category-drag-handle data-category="${esc(category)}" aria-label="ลากเพื่อจัดลำดับหมวด">☰</button>
+                  <button class="content-documents-drag-handle" type="button" draggable="false" data-category-drag-handle data-category="${esc(category)}" aria-label="ลากเพื่อจัดลำดับหมวด">☰</button>
                   <div class="content-documents-category-main">
+                    <span class="content-documents-category-label">หมวดเอกสาร</span>
                     <strong>${esc(category)}</strong>
-                    <span>หมวด ${index + 1} · ${categoryItems.length.toLocaleString("th-TH")} เอกสาร</span>
+                    <span>${categoryItems.length.toLocaleString("th-TH")} เอกสาร</span>
                   </div>
-                  <button class="content-documents-category-toggle" type="button" data-category-toggle data-category="${esc(category)}" aria-expanded="${collapsed ? "false" : "true"}">${collapsed ? "แสดง" : "ซ่อน"}</button>
+                  ${moveButtons("category", category, index, categories.length)}
+                  <button class="content-documents-category-toggle" type="button" data-category-toggle data-category="${esc(category)}" aria-expanded="${!collapsed}" aria-label="${collapsed ? "แสดง" : "ซ่อน"}เอกสารในหมวด ${esc(category)}"><span class="content-documents-category-chevron" aria-hidden="true"></span></button>
                 </div>
               </td>
             </tr>
@@ -1276,9 +1287,12 @@ function initContentDocumentsStaffPage() {
     tableBody.innerHTML = visibleItems.map(renderDocumentRow).join("");
   };
 
+  const filterFold = pageEl.querySelector(".content-documents-filter-fold");
+  const reorderStatus = pageEl.querySelector(".content-documents-reorder-status");
   const syncReorderUi = () => {
     const inMode = state.isReorderMode;
     pageEl.dataset.documentsReorderMode = inMode ? "true" : "false";
+    if (filterFold) filterFold.inert = inMode;
     if (addButton) addButton.disabled = inMode;
     if (actionGroups.normal) actionGroups.normal.hidden = inMode;
     if (actionGroups.reorder) actionGroups.reorder.hidden = !inMode;
@@ -1601,7 +1615,7 @@ function initContentDocumentsStaffPage() {
     }
   };
 
-  const moveDraftCategoryBefore = (category, targetCategory) => {
+  const moveDraftCategoryBefore = (category, targetCategory, placement = "before") => {
     if (!category || !targetCategory || category === targetCategory) return false;
     const categories = getOrderedCategories(state.draftItems).map((entry) => entry.category);
     const currentIndex = categories.findIndex((entry) => entry === category);
@@ -1609,7 +1623,8 @@ function initContentDocumentsStaffPage() {
     if (currentIndex < 0 || targetIndex < 0 || targetIndex >= categories.length) return false;
     const nextCategories = [...categories];
     const [moved] = nextCategories.splice(currentIndex, 1);
-    nextCategories.splice(targetIndex, 0, moved);
+    const insertionIndex = nextCategories.indexOf(targetCategory) + (placement === "after" ? 1 : 0);
+    nextCategories.splice(insertionIndex, 0, moved);
     const nextOrderByCategory = new Map(nextCategories.map((name, index) => [name, (index + 1) * 10]));
     state.draftItems = state.draftItems.map((item) => ({
       ...item,
@@ -1638,7 +1653,7 @@ function initContentDocumentsStaffPage() {
     );
   };
 
-  const moveDraftDocumentToCategory = (documentId, targetCategory, targetDocumentId = "") => {
+  const moveDraftDocumentToCategory = (documentId, targetCategory, targetDocumentId = "", placement = "before") => {
     if (!documentId || !targetCategory) return false;
     const item = state.draftItems.find((candidate) => candidate.id === documentId);
     if (!item) return false;
@@ -1650,18 +1665,17 @@ function initContentDocumentsStaffPage() {
     const allTargetItems = sortDocuments(
       state.draftItems.filter((candidate) => (candidate.category || "อื่น ๆ") === normalizedTargetCategory)
     );
-    const targetIndex = targetDocumentId
-      ? allTargetItems.findIndex((candidate) => candidate.id === targetDocumentId)
-      : allTargetItems.length;
-    if (targetDocumentId && targetIndex < 0) return false;
     const targetItems = allTargetItems.filter((candidate) => candidate.id !== documentId);
-
+    const targetIndex = targetDocumentId
+      ? targetItems.findIndex((candidate) => candidate.id === targetDocumentId)
+      : targetItems.length;
+    if (targetDocumentId && targetIndex < 0) return false;
     const movedItem = {
       ...item,
       category: normalizedTargetCategory,
       categoryOrder
     };
-    targetItems.splice(Math.min(targetIndex, targetItems.length), 0, movedItem);
+    targetItems.splice(Math.min(targetIndex + (targetDocumentId && placement === "after" ? 1 : 0), targetItems.length), 0, movedItem);
 
     const targetSortOrderById = new Map(targetItems.map((candidate, index) => [candidate.id, (index + 1) * 10]));
     let nextDraftItems = state.draftItems.map((candidate) => {
@@ -1694,15 +1708,17 @@ function initContentDocumentsStaffPage() {
       return;
     }
     state.isReorderMode = true;
+    if (reorderStatus) reorderStatus.textContent = "กำลังจัดลำดับ";
     state.draftItems = sortDocuments(state.items.map((item) => ({ ...item })));
     state.drag = null;
     state.collapsedCategories = new Set(getOrderedCategories(state.draftItems).map((entry) => getCategoryKey(entry.category)));
     syncReorderUi();
     renderRows();
-    setMessage("ลากหัวหมวดเพื่อจัดลำดับหมวด หรือลากเอกสารไปวางบนหัวหมวด/รายการในหมวดปลายทาง", "info");
+    setMessage("");
   };
 
   const cancelReorderMode = () => {
+    clearLift();
     state.isReorderMode = false;
     state.draftItems = [];
     state.drag = null;
@@ -1713,6 +1729,7 @@ function initContentDocumentsStaffPage() {
   };
 
   const saveReorderDraft = async () => {
+    clearLift();
     const categories = getOrderedCategories(state.draftItems).map((entry) => entry.category);
     const categoryOrderByName = new Map(categories.map((category, index) => [category, (index + 1) * 10]));
     const updates = [];
@@ -1756,11 +1773,66 @@ function initContentDocumentsStaffPage() {
 
   tableBody.addEventListener("click", (event) => {
     if (state.isReorderMode) {
+      if (state.isReordering || state.drag) return;
+      const moveButton = event.target.closest("[data-order-step]");
+      if (moveButton) {
+        const { orderKind: kind, orderKey: key, orderStep } = moveButton.dataset;
+        const step = Number(orderStep);
+        const item = state.draftItems.find((entry) => entry.id === key);
+        const entries = kind === "category"
+          ? getOrderedCategories(state.draftItems).map((entry) => entry.category)
+          : getDocumentsInCategory(item?.category || "อื่น ๆ").map((entry) => entry.id);
+        const index = entries.indexOf(key);
+        const target = entries[index + step];
+        if (index < 0 || !target) return;
+        const rowKey = (row) => row.dataset.documentId ? "doc:" + row.dataset.documentId : "category:" + row.dataset.category;
+        const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const positions = animate ? new Map([...tableBody.rows].map(row => [rowKey(row), row.getBoundingClientRect().top])) : null;
+        if (kind === "category") moveDraftCategoryBefore(key, target, step > 0 ? "after" : "before");
+        else moveDraftDocumentToCategory(key, item.category || "อื่น ๆ", target, step > 0 ? "after" : "before");
+        renderRows();
+        if (positions) {
+          for (const row of tableBody.rows) {
+            const offset = positions.get(rowKey(row)) - row.getBoundingClientRect().top;
+            if (Number.isFinite(offset) && offset) row.animate([{ transform: `translateY(${offset}px)` }, { transform: "translateY(0)" }], { duration: 160, easing: "ease-out" });
+          }
+        }
+        const controls = [...tableBody.querySelectorAll("[data-order-step]")].filter((button) => button.dataset.orderKind === kind && button.dataset.orderKey === key);
+        (controls.find((button) => button.dataset.orderStep === orderStep && !button.disabled) || controls.find((button) => !button.disabled))?.focus({ preventScroll: true });
+        if (reorderStatus) reorderStatus.textContent = "ยังไม่บันทึก";
+        return;
+      }
       const toggleButton = event.target.closest("[data-category-toggle]");
       if (toggleButton) {
         event.preventDefault();
-        toggleCategoryCollapsed(toggleButton.dataset.category || "");
+        const category = toggleButton.dataset.category || "";
+        toggleCategoryCollapsed(category);
+        const collapsed = isCategoryCollapsed(category);
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const categoryRows = () => [...tableBody.rows].filter((row) => row.dataset.documentId && row.dataset.category === category);
+        const folded = { opacity: 0, transform: "translateY(-6px)" };
+        const expanded = { opacity: 1, transform: "translateY(0)" };
+        const timing = { duration: 160, easing: "ease-out" };
+        if (collapsed && !reduceMotion) {
+          toggleButton.setAttribute("aria-expanded", "false");
+          toggleButton.setAttribute("aria-label", `แสดงเอกสารในหมวด ${category}`);
+          toggleButton.closest("tr").classList.add("is-collapsed");
+          const rows = categoryRows();
+          const animations = rows.map((row) => {
+            row.inert = true;
+            return row.animate([expanded, folded], { ...timing, fill: "forwards" }).finished;
+          });
+          void Promise.allSettled(animations).then(() => rows.forEach((row) => row.remove()));
+          return;
+        }
         renderRows();
+        const nextToggle = [...tableBody.querySelectorAll("[data-category-toggle]")]
+          .find((button) => button.dataset.category === category);
+        if (!collapsed && !reduceMotion) {
+          categoryRows().forEach((row) => row.animate([folded, expanded], timing));
+          nextToggle?.firstElementChild.animate([{ transform: "rotate(135deg)" }, { transform: "rotate(315deg)" }], timing);
+        }
+        nextToggle?.focus({ preventScroll: true });
         return;
       }
       if (event.target.closest("button, select, a")) return;
@@ -1783,147 +1855,145 @@ function initContentDocumentsStaffPage() {
     fillForm(item);
   });
 
-  tableBody.addEventListener("dragstart", (event) => {
-    if (!state.isReorderMode || state.isReordering) return;
-    const categoryHandle = event.target.closest("[data-category-drag-handle]");
-    const documentHandle = event.target.closest("[data-document-drag-handle]");
-    if (!categoryHandle && !documentHandle) return;
-    const categoryRow = event.target.closest(".content-documents-category-row");
-    const documentRow = event.target.closest(".content-documents-row");
-    if (categoryHandle && categoryRow) {
-      state.drag = { type: "category", category: categoryRow.dataset.category || "" };
-      categoryRow.classList.add("is-dragging");
-    } else if (documentHandle && documentRow) {
-      state.drag = {
-        type: "document",
-        id: documentRow.dataset.documentId || "",
-        category: documentRow.dataset.category || ""
-      };
-      documentRow.classList.add("is-dragging");
-    }
-    if (state.drag && event.dataTransfer) {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", state.drag.type);
-    }
-  });
-
-  tableBody.addEventListener("dragover", (event) => {
-    if (!state.isReorderMode || !state.drag) return;
-    const categoryRow = event.target.closest(".content-documents-category-row");
-    const documentRow = event.target.closest(".content-documents-row");
-    const canDropCategory = state.drag.type === "category" && categoryRow;
-    const canDropDocument = state.drag.type === "document" && (documentRow || categoryRow);
-    if (!canDropCategory && !canDropDocument) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    tableBody.querySelectorAll(".is-drop-target").forEach((row) => row.classList.remove("is-drop-target"));
-    (categoryRow || documentRow)?.classList.add("is-drop-target");
-  });
-
-  tableBody.addEventListener("dragleave", (event) => {
-    const row = event.target.closest(".content-documents-category-row, .content-documents-row");
-    row?.classList.remove("is-drop-target");
-  });
-
-  const clearReorderDragClasses = () => {
-    tableBody.querySelectorAll(".is-dragging, .is-drop-target").forEach((row) => row.classList.remove("is-dragging", "is-drop-target"));
-  };
-
-  const applyReorderDropTarget = (target) => {
-    tableBody.querySelectorAll(".is-drop-target").forEach((row) => row.classList.remove("is-drop-target"));
-    target?.classList.add("is-drop-target");
-  };
-
-  const resolvePointerDropTarget = (clientX, clientY) => {
-    const element = document.elementFromPoint(clientX, clientY);
-    if (!element || !state.drag) return null;
-    const categoryRow = element.closest(".content-documents-category-row");
-    const documentRow = element.closest(".content-documents-row");
-    if (state.drag.type === "category" && categoryRow) {
-      return { row: categoryRow, category: categoryRow.dataset.category || "" };
-    }
-    if (state.drag.type === "document" && documentRow) {
-      return { row: documentRow, id: documentRow.dataset.documentId || "", category: documentRow.dataset.category || "" };
-    }
-    if (state.drag.type === "document" && categoryRow) {
-      return { row: categoryRow, category: categoryRow.dataset.category || "" };
-    }
-    return null;
-  };
-
-  tableBody.addEventListener("drop", (event) => {
-    if (!state.isReorderMode || !state.drag) return;
-    event.preventDefault();
-    const categoryRow = event.target.closest(".content-documents-category-row");
-    const documentRow = event.target.closest(".content-documents-row");
-    let moved = false;
-    if (state.drag.type === "category" && categoryRow) {
-      moved = moveDraftCategoryBefore(state.drag.category, categoryRow.dataset.category || "");
-    } else if (state.drag.type === "document" && documentRow) {
-      moved = moveDraftDocumentToCategory(state.drag.id, documentRow.dataset.category || "", documentRow.dataset.documentId || "");
-    } else if (state.drag.type === "document" && categoryRow) {
-      moved = moveDraftDocumentToCategory(state.drag.id, categoryRow.dataset.category || "");
-    }
+  let lift = null;
+  const clearLift = () => {
+    if (!lift) return;
+    const { frame, preview, pointerId } = lift;
+    lift = null;
     state.drag = null;
-    clearReorderDragClasses();
-    if (moved) renderRows();
-  });
+    cancelAnimationFrame(frame);
+    preview.remove();
+    tableBody.querySelector(".is-dragging")?.classList.remove("is-dragging");
+    if (tableBody.hasPointerCapture(pointerId)) tableBody.releasePointerCapture(pointerId);
+  };
+  const finishLift = (cancelled = false) => {
+    if (!lift) return;
+    const { initialItems, initialCollapsed, moved, row } = lift;
+    clearLift();
+    if (cancelled && moved) {
+      state.draftItems = initialItems;
+      state.collapsedCategories = initialCollapsed;
+      renderRows();
+    } else if (moved) {
+      if (reorderStatus) reorderStatus.textContent = "ยังไม่บันทึก";
+    }
+    const handle = [...tableBody.querySelectorAll("[data-category-drag-handle], [data-document-drag-handle]")]
+      .find((button) => row.dataset.documentId
+        ? button.dataset.documentId === row.dataset.documentId
+        : button.dataset.category === row.dataset.category);
+    handle?.focus({ preventScroll: true });
+  };
+  const rearrangeLift = () => {
+    const { x, y, row } = lift;
+    const target = document.elementFromPoint(x, y)?.closest(".content-documents-category-row, .content-documents-row");
+    if (!target || !tableBody.contains(target) || target === row) return;
+    const drag = state.drag;
+    const categoryRow = target.classList.contains("content-documents-category-row");
+    if (drag.type === "category" && !categoryRow) return;
+    const category = target.dataset.category;
+    const bounds = target.getBoundingClientRect();
+    const placement = y < bounds.top + bounds.height / 2 ? "before" : "after";
+    const inside = drag.type === "document" && categoryRow;
+    if (inside && category === row.dataset.category) return;
 
-  tableBody.addEventListener("dragend", () => {
-    state.drag = null;
-    clearReorderDragClasses();
-  });
+    const targetFollows = Boolean(row.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (!inside && category === row.dataset.category && targetFollows !== (placement === "after")) return;
+    if (drag.type === "category" && targetFollows !== (placement === "after")) return;
 
+    const moved = drag.type === "category"
+      ? moveDraftCategoryBefore(drag.category, category, placement)
+      : moveDraftDocumentToCategory(drag.id, category, inside ? "" : target.dataset.documentId, placement);
+    if (!moved) return;
+    lift.moved = true;
+    renderRows();
+    lift.row = [...tableBody.rows].find((candidate) => drag.type === "category"
+      ? candidate.classList.contains("content-documents-category-row") && candidate.dataset.category === drag.category
+      : candidate.dataset.documentId === drag.id);
+    lift.row.classList.add("is-dragging");
+  };
+  const updateLift = () => {
+    if (!lift.touch) {
+      lift.preview.style.left = `${lift.x - lift.grabX}px`;
+      lift.preview.style.top = `${lift.y - lift.grabY}px`;
+      return;
+    }
+    const { offsetWidth: width, offsetHeight: height } = lift.preview;
+    const x = lift.x - width / 2;
+    const aboveFinger = lift.y - height - 24;
+    const y = aboveFinger >= 8 ? aboveFinger : lift.y + 16;
+    lift.preview.style.left = `${Math.max(8, Math.min(x, window.innerWidth - width - 8))}px`;
+    lift.preview.style.top = `${Math.max(8, Math.min(y, window.innerHeight - height - 8))}px`;
+  };
+  const scrollLift = () => {
+    if (!lift) return;
+    if (!lift.row.isConnected || !lift.row.getClientRects().length) { finishLift(true); return; }
+    // Scroll the nearest vertical scroll container, falling back to the page.
+    let container = tableBody.parentElement;
+    while (container && !(container.scrollHeight > container.clientHeight && /auto|scroll/.test(getComputedStyle(container).overflowY))) container = container.parentElement;
+    const bounds = container ? container.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const top = Math.max(0, bounds.top), bottom = Math.min(window.innerHeight, bounds.bottom);
+    const delta = lift.y < top + 56 ? -10 : lift.y > bottom - 56 ? 10 : 0;
+    if (delta) {
+      const scroller = container || document.scrollingElement;
+      const before = scroller.scrollTop;
+      scroller.scrollTop += delta;
+      if (scroller.scrollTop !== before) rearrangeLift();
+    }
+    lift.frame = requestAnimationFrame(scrollLift);
+  };
   tableBody.addEventListener("pointerdown", (event) => {
-    if (!state.isReorderMode || state.isReordering || event.pointerType === "mouse") return;
+    if (!state.isReorderMode || state.isReordering || lift || event.button !== 0 || !event.isPrimary) return;
     const handle = event.target.closest("[data-category-drag-handle], [data-document-drag-handle]");
     if (!handle) return;
-    const categoryRow = handle.closest(".content-documents-category-row");
-    const documentRow = handle.closest(".content-documents-row");
-    if (handle.matches("[data-category-drag-handle]") && categoryRow) {
-      state.drag = { type: "category", category: categoryRow.dataset.category || "", pointer: true };
-      categoryRow.classList.add("is-dragging");
-    } else if (documentRow) {
-      state.drag = {
-        type: "document",
-        id: documentRow.dataset.documentId || "",
-        category: documentRow.dataset.category || "",
-        pointer: true
-      };
-      documentRow.classList.add("is-dragging");
-    }
-    if (!state.drag) return;
+    const row = handle.closest("tr");
+    const type = handle.hasAttribute("data-category-drag-handle") ? "category" : "document";
+    state.drag = { type, id: row.dataset.documentId, category: row.dataset.category };
+    const preview = document.createElement("div");
+    preview.className = "content-documents-page content-documents-lift-preview";
+    preview.dataset.documentsReorderMode = "true";
+    preview.style.width = `${row.getBoundingClientRect().width}px`;
+    preview.inert = true;
+    preview.setAttribute("aria-hidden", "true");
+    preview.append(row.cells[0].firstElementChild.cloneNode(true));
+    document.body.append(preview);
+    const handleBounds = handle.getBoundingClientRect();
+    const previewBounds = preview.getBoundingClientRect();
+    const previewHandle = preview.querySelector(".content-documents-drag-handle") || preview.querySelector("button");
+    const previewHandleBounds = previewHandle.getBoundingClientRect();
+    lift = {
+      row, preview, pointerId: event.pointerId, touch: event.pointerType === "touch",
+      x: event.clientX, y: event.clientY, moved: false,
+      grabX: previewHandleBounds.left - previewBounds.left + event.clientX - handleBounds.left,
+      grabY: previewHandleBounds.top - previewBounds.top + event.clientY - handleBounds.top,
+      initialItems: state.draftItems,
+      initialCollapsed: new Set(state.collapsedCategories)
+    };
+    row.classList.add("is-dragging");
     event.preventDefault();
-    handle.setPointerCapture?.(event.pointerId);
+    // The table body stays mounted when sorting renders the rows again.
+    tableBody.setPointerCapture(event.pointerId);
+    updateLift();
+    lift.frame = requestAnimationFrame(scrollLift);
   });
-
   tableBody.addEventListener("pointermove", (event) => {
-    if (!state.isReorderMode || !state.drag?.pointer) return;
-    event.preventDefault();
-    const target = resolvePointerDropTarget(event.clientX, event.clientY);
-    applyReorderDropTarget(target?.row || null);
+    if (!lift || event.pointerId !== lift.pointerId || (event.clientX === lift.x && event.clientY === lift.y)) return;
+    lift.x = event.clientX;
+    lift.y = event.clientY;
+    updateLift();
+    rearrangeLift();
   });
-
   tableBody.addEventListener("pointerup", (event) => {
-    if (!state.isReorderMode || !state.drag?.pointer) return;
-    event.preventDefault();
-    const target = resolvePointerDropTarget(event.clientX, event.clientY);
-    let moved = false;
-    if (target && state.drag.type === "category") {
-      moved = moveDraftCategoryBefore(state.drag.category, target.category);
-    } else if (target && state.drag.type === "document") {
-      moved = moveDraftDocumentToCategory(state.drag.id, target.category, target.id || "");
-    }
-    state.drag = null;
-    clearReorderDragClasses();
-    if (moved) renderRows();
+    if (event.pointerId === lift?.pointerId) finishLift();
   });
-
-  tableBody.addEventListener("pointercancel", () => {
-    if (!state.drag?.pointer) return;
-    state.drag = null;
-    clearReorderDragClasses();
+  const cancelLiftPointer = (event) => {
+    if (event.pointerId === lift?.pointerId) finishLift(true);
+  };
+  tableBody.addEventListener("pointercancel", cancelLiftPointer);
+  tableBody.addEventListener("lostpointercapture", cancelLiftPointer);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && lift) { event.preventDefault(); finishLift(true); }
   });
+  window.addEventListener("blur", () => finishLift(true));
 
   form.addEventListener("submit", saveDocumentItem);
   filters.query?.addEventListener("input", () => {

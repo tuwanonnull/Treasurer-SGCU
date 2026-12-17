@@ -22,10 +22,15 @@
         const brandsDone = brands.every(el => Number(getComputedStyle(el).opacity) >= .999);
         const instant = document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || (logoDone && brandsDone);
 
-        // Freeze the current drawing frame rather than squeezing its timeline.
-        animations.forEach(a => { if (a.playState === 'running') a.pause(); });
         if (instant || !running?.animate || !settled?.animate) return;
-        const options = {duration:420, easing:'ease-in-out', fill:'forwards'};
+        const lightDrawing = !dark && !logoDone;
+        if (lightDrawing) {
+          loader.classList.add('is-finishing-light-drawing');
+        } else {
+          animations.forEach(a => { if (a.playState === 'running') a.pause(); });
+        }
+        const duration = lightDrawing ? 720 : 420;
+        const options = {duration, easing:'ease-in-out', fill:'forwards'};
         fades.push(running.animate([{opacity:1}, {opacity:0}], options));
         fades.push(settled.animate([{opacity:0}, {opacity:1}], options));
         for (const el of brands) {
@@ -37,7 +42,7 @@
         }
         await Promise.race([
           Promise.allSettled(fades.map(a => a.finished)),
-          new Promise(resolve => { timeout = window.setTimeout(resolve, 600); })
+          new Promise(resolve => { timeout = window.setTimeout(resolve, duration + 180); })
         ]);
       } catch {
         // Unsupported animation APIs must never block entry to the ready site.

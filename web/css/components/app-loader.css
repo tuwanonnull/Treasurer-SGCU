@@ -202,6 +202,16 @@
   transition-duration: 180ms;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .app-loader.is-finishing-light-drawing {
+    transition: opacity 540ms ease-in-out, visibility 540ms linear;
+  }
+
+  .app-loader.is-finishing-light-drawing.is-hidden .app-loader-panel {
+    transition-duration: 540ms;
+  }
+}
+
 @keyframes app-loader-panel-enter {
   from {
     opacity: 0;

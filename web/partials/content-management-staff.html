@@ -224,34 +224,38 @@
             <button id="contentDocumentsAddBtn" class="btn-primary" type="button" aria-haspopup="dialog" aria-controls="contentDocumentsEditor" aria-expanded="false">เพิ่มเอกสาร</button>
           </div>
 
-          <div class="filter-bar content-documents-filters" aria-label="ตัวกรองรายการเอกสารการเงิน">
-            <div class="filter-group">
-              <label for="contentDocumentsCategoryFilter">หมวดหมู่</label>
-              <select id="contentDocumentsCategoryFilter">
-                <option value="all">ทุกหมวด</option>
-              </select>
-            </div>
-            <div class="filter-group">
-              <label for="contentDocumentsOrgFilter">องค์กร</label>
-              <select id="contentDocumentsOrgFilter">
-                <option value="all">ทุกองค์กร</option>
-              </select>
-            </div>
-            <div class="filter-group">
-              <label for="contentDocumentsFormatFilter">ประเภทไฟล์</label>
-              <select id="contentDocumentsFormatFilter">
-                <option value="all">ทุกประเภท</option>
-                <option value="ex">EX</option>
-                <option value="pdf">PDF</option>
-                <option value="docx">DOCX</option>
-                <option value="xlsx">XLSX</option>
-              </select>
-            </div>
-            <div class="filter-group filter-search">
-              <label for="contentDocumentsSearchInput">ค้นหา</label>
-              <div class="search-box">
-                <input id="contentDocumentsSearchInput" type="search" placeholder="ชื่อเอกสาร / รายละเอียด / หมวด / องค์กร" />
-                <button id="contentDocumentsFilterReset" class="search-clear" type="button" aria-label="ล้างตัวกรอง">✕</button>
+          <div class="content-documents-filter-fold">
+            <div class="content-documents-filter-clip">
+              <div class="filter-bar content-documents-filters" aria-label="ตัวกรองรายการเอกสารการเงิน">
+                <div class="filter-group">
+                  <label for="contentDocumentsCategoryFilter">หมวดหมู่</label>
+                  <select id="contentDocumentsCategoryFilter">
+                    <option value="all">ทุกหมวด</option>
+                  </select>
+                </div>
+                <div class="filter-group">
+                  <label for="contentDocumentsOrgFilter">องค์กร</label>
+                  <select id="contentDocumentsOrgFilter">
+                    <option value="all">ทุกองค์กร</option>
+                  </select>
+                </div>
+                <div class="filter-group">
+                  <label for="contentDocumentsFormatFilter">ประเภทไฟล์</label>
+                  <select id="contentDocumentsFormatFilter">
+                    <option value="all">ทุกประเภท</option>
+                    <option value="ex">EX</option>
+                    <option value="pdf">PDF</option>
+                    <option value="docx">DOCX</option>
+                    <option value="xlsx">XLSX</option>
+                  </select>
+                </div>
+                <div class="filter-group filter-search">
+                  <label for="contentDocumentsSearchInput">ค้นหา</label>
+                  <div class="search-box">
+                    <input id="contentDocumentsSearchInput" type="search" placeholder="ชื่อเอกสาร / รายละเอียด / หมวด / องค์กร" />
+                    <button id="contentDocumentsFilterReset" class="search-clear" type="button" aria-label="ล้างตัวกรอง">✕</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -268,13 +272,18 @@
                   <button id="contentDocumentsReorderBtn" class="btn-ghost content-documents-reorder-start" type="button">จัดลำดับ</button>
                 </div>
                 <div class="content-documents-actions-group content-documents-reorder-actions" data-documents-reorder-actions hidden>
-                  <span class="content-documents-reorder-status">กำลังจัดลำดับเอกสาร</span>
+                  <span class="content-documents-reorder-status" role="status">กำลังจัดลำดับ</span>
                   <button id="contentDocumentsReorderCancelBtn" class="btn-ghost" type="button">ยกเลิก</button>
                   <button id="contentDocumentsReorderSaveBtn" class="btn-primary" type="button">บันทึกลำดับ</button>
                 </div>
               </div>
             </div>
 
+            <dl class="content-documents-reorder-guide" aria-label="วิธีจัดลำดับเอกสาร">
+              <div><dt>เรียงลำดับ</dt><dd>กด ↑ ↓ เพื่อเลื่อนทีละตำแหน่ง หรือลากที่ ☰</dd></div>
+              <div><dt>ย้ายข้ามหมวด</dt><dd>ลากเอกสารไปที่ชื่อหมวดปลายทาง เพื่อวางไว้ท้ายหมวด</dd></div>
+              <div><dt>บันทึกลำดับ</dt><dd>เมื่อจัดเสร็จ กด “บันทึกลำดับ”<span class="content-documents-keyboard-tip"> หรือกด Esc ขณะลากเพื่อยกเลิกการลาก</span></dd></div>
+            </dl>
             <p id="contentDocumentsMessage" class="content-admin-message" role="status" aria-live="polite"></p>
 
             <div class="project-table-wrapper content-documents-table-wrapper">

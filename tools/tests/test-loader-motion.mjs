@@ -34,11 +34,11 @@ test('readiness dissolves from the current frame without accelerating and is ide
     const s = setup({ dark });
     const ready = s.finish();
     assert.equal(s.finish(), ready);
-    assert.equal(s.drawing.playState, 'paused');
+    assert.equal(s.drawing.playState, dark ? 'paused' : 'running');
     assert.equal(s.drawing.playbackRate, 1);
     assert.equal(s.fades.length, 3);
-    assert.equal(s.fades[0].options.duration, 420);
-    assert.equal(s.timers.get(1).delay, 600);
+    assert.equal(s.fades[0].options.duration, dark ? 420 : 720);
+    assert.equal(s.timers.get(1).delay, dark ? 600 : 900);
     s.fades.forEach(f => f.finish()); await ready;
     assert.equal(s.running.style.opacity, '0');
     assert.equal(s.settled.style.opacity, '1');

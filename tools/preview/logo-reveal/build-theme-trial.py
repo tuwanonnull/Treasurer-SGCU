@@ -49,7 +49,10 @@ svg = svg.replace('@keyframes loader-mark-write { to { stroke-dashoffset:0; } }'
 svg = svg.replace('</style>', styles + '</style>', 1).replace('</defs>', art + '</defs>', 1)
 head, drawing = svg.split('</defs>', 1)
 drawing = drawing.rsplit('</svg>', 1)[0]
-svg = head + '</defs><g id="trial-running"><g class="trial-light">' + drawing + '</g><g class="trial-dark">' + outline + '<g class="trial-dark-finished"><use href="#trial-final-art"/></g></g></g><g id="trial-settled"><use href="#trial-final-art"/></g></svg>'
+# Keep the long-wait shimmer above either theme's artwork until startup finishes.
+drawing, waiting_light = drawing.split('<g mask="url(#finished-ink)">')
+waiting_light = '<g mask="url(#finished-ink)">' + waiting_light
+svg = head + '</defs><g id="trial-running"><g class="trial-light">' + drawing + '</g><g class="trial-dark">' + outline + '<g class="trial-dark-finished"><use href="#trial-final-art"/></g></g>' + waiting_light + '</g><g id="trial-settled"><use href="#trial-final-art"/></g></svg>'
 html = (out / 'loading.html').read_text()
 html = re.sub(r'<svg id="appLoaderLogo".*?</svg>', lambda _: svg, html, count=1, flags=re.S)
 (root / 'web/partials/app-loader-logo.html').write_text(svg + '\n')

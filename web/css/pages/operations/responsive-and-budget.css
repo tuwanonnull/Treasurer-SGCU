@@ -857,10 +857,6 @@
     min-height: 40px;
   }
 
-  .page-view[data-page="content-documents-staff"][data-documents-reorder-mode="true"] .content-documents-filters {
-    display: none;
-  }
-
   .page-view[data-page="content-documents-staff"][data-documents-reorder-mode="true"] .content-documents-list-panel {
     gap: 8px;
   }

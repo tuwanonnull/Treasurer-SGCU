@@ -1146,15 +1146,6 @@
     text-align: center;
   }
 
-  .page-view[data-page="content-documents-staff"][data-documents-reorder-mode="true"] .content-documents-category-control {
-    grid-template-columns: 42px minmax(0, 1fr) 58px;
-  }
-
-  .page-view[data-page="content-documents-staff"][data-documents-reorder-mode="true"] .content-documents-category-toggle {
-    min-width: 58px;
-    padding-inline: 6px;
-  }
-
   .budget-org-overview .budget-org-floating-cards {
     grid-template-columns: 1fr;
   }
