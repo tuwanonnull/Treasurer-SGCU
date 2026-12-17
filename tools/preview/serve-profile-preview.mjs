@@ -13,7 +13,7 @@ async function page() {
     readFile(path.join(root, 'partials/budget-approval-request.html'), 'utf8'),
     readFile(path.join(root, 'js/core/mobile/app.mobile-account.js'), 'utf8')
   ]);
-  const names = ['getStudentIdFromEmail', 'isAlumniChulaEmail', 'resolveLoginProfileType', 'getLoginProfileType', 'renderLoginProfileTypeSummary', 'applyLoginProfileTypeUI', 'deriveLoginProfileStudentMeta', 'updateLoginProfileStudentMeta'];
+  const names = ['setLoginProfileStatus', 'markLoginProfileDirty', 'getStudentIdFromEmail', 'isAlumniChulaEmail', 'resolveLoginProfileType', 'getLoginProfileType', 'renderLoginProfileTypeSummary', 'applyLoginProfileTypeUI', 'deriveLoginProfileStudentMeta', 'updateLoginProfileStudentMeta'];
   const functions = names.map(name => {
     const start = source.indexOf(`  function ${name}(`);
     if(start < 0) throw new Error(`Missing production function: ${name}`);
@@ -37,8 +37,8 @@ http.createServer(async (req,res) => {
     res.setHeader('Cache-Control','no-store');
     if(url.pathname === '/') {res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await page());return;}
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-    if(!file.startsWith(root + path.sep) || !(url.pathname.startsWith('/css/') || url.pathname.startsWith('/fonts/') || url.pathname === '/js/core/app.student-id.js')){res.writeHead(404);res.end();return;}
-    const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+    if(!file.startsWith(root + path.sep) || !(url.pathname.startsWith('/css/') || url.pathname.startsWith('/fonts/') || url.pathname === '/img/treasurer-loader-static.svg' || url.pathname === '/js/core/app.student-id.js')){res.writeHead(404);res.end();return;}
+    const types = { '.svg': 'image/svg+xml', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.woff': 'font/woff' };
     res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');res.end(await readFile(file));
   }catch{res.writeHead(500);res.end('Preview unavailable');}
 }).listen(4176,'127.0.0.1',()=>console.log('Profile preview: http://localhost:4176'));

@@ -293,5 +293,5 @@ context.setLoginProfileStatus = text => { restoredStatus = text; };
 run('loadLoginProfileByUser(auth.currentUser)');
 assert.equal(context.window.sgcuLoginProfileState.isComplete, true);
 assert.equal(control('loginProfileNickname').value, 'Admin');
-assert.equal(restoredStatus, 'โหลดข้อมูลผู้ใช้เดิมแล้ว');
+assert.equal(restoredStatus, '');
 console.log('Saved admin reload: delayed grants preserve cached fields and clear the profile warning.');

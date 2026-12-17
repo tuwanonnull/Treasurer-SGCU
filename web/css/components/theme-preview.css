@@ -1,6 +1,9 @@
 /* Charcoal theme for the main application.
    Screen-only rules deliberately leave printed documents in the light theme. */
 @media screen {
+  html[data-theme="dark"] body {
+    --table-header-shadow-color: var(--preview-border);
+  }
   html[data-theme="dark"] body #filterBarHostDashboardStaff.is-floating-open {
     background: var(--preview-surface);
     color: var(--preview-text);

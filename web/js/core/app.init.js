@@ -701,10 +701,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!state.isAuthenticated || state.isComplete || state.isLoading) return;
     const statusEl = document.getElementById("loginProfileStatus");
     if (statusEl) {
+      if (statusEl.dataset.kind === "warning") return;
       statusEl.textContent = state.isLoading
         ? "กำลังตรวจสอบข้อมูลบัญชีผู้ใช้ กรุณากรอกและบันทึกข้อมูลให้ครบก่อนใช้งานส่วนอื่น"
         : state.message;
       statusEl.style.color = "#b91c1c";
+      statusEl.dataset.kind = "notice";
     }
   };
   const isElementVisible = (el) => {

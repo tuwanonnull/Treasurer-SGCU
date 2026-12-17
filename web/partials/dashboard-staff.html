@@ -680,11 +680,13 @@
                   </table>
                 </div>
               </div>
-              <div id="dashboardAuditLogPagination" class="list-pagination-controls dashboard-audit-pagination" hidden>
-                <span id="dashboardAuditLogPaginationSummary" class="list-pagination-summary">แสดง 0 รายการ</span>
-                <button id="dashboardAuditLogPrevPageBtn" class="btn-ghost list-pagination-btn" type="button" disabled>ก่อนหน้า</button>
-                <span id="dashboardAuditLogPageLabel" class="list-pagination-page">หน้า 1</span>
-                <button id="dashboardAuditLogNextPageBtn" class="btn-ghost list-pagination-btn" type="button" disabled>ถัดไป</button>
+              <div id="dashboardAuditLogPagination" class="pattern-pagination" hidden>
+                <span id="dashboardAuditLogPaginationSummary" class="pattern-table-total" aria-live="polite">แสดง 0 รายการ</span>
+                <nav id="dashboardAuditLogPageActions" aria-label="เปลี่ยนหน้าประวัติ">
+                <button id="dashboardAuditLogPrevPageBtn" class="pattern-page-button" type="button" aria-label="ก่อนหน้า" title="ก่อนหน้า" disabled><span aria-hidden="true">‹</span></button>
+                <span id="dashboardAuditLogPageLabel" role="status" aria-live="polite">หน้า 1</span>
+                <button id="dashboardAuditLogNextPageBtn" class="pattern-page-button" type="button" aria-label="ถัดไป" title="ถัดไป" disabled><span aria-hidden="true">›</span></button>
+                </nav>
               </div>
             </section>
           </div>

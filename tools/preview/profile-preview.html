@@ -12,25 +12,27 @@
     .preview-controls label { display:flex; flex-direction:column; gap:6px; font-size:13px; min-width:0; }
     .preview-controls input,.preview-controls select { width:100%; min-width:0; font:inherit; padding:8px; border:1px solid var(--preview-border,#e5e7eb); border-radius:8px; background:var(--preview-raised,#fff); color:inherit; }
     .preview-toolbar #feedback { margin:12px 0 0; }
-    #loginProfileForm.preview-floating .preview-floating-field { position:relative; gap:0; }
-    #loginProfileForm.preview-floating .preview-floating-field > .login-input {
-      height:60px; min-height:60px; margin:0; padding:26px 12px 8px; font-size:16px; line-height:24px;
+    .login-profile-footer { position:relative; }
+    .preview-account-scene { display:none; position:absolute; left:0; right:0; pointer-events:none; overflow:hidden; }
+    @media(min-width:901px) {
+      #loginProfileCard .preview-account-scene:not([hidden]) { display:grid; place-items:center; }
     }
-    #loginProfileForm.preview-floating .preview-floating-field > .login-label {
-      position:absolute; top:18px; left:12px; right:12px; z-index:1; margin:0;
-      font-size:14px; font-weight:400; line-height:24px; color:var(--color-text-muted);
-      cursor:text; transition:top 140ms ease,font-size 140ms ease;
-    }
-    #loginProfileForm.preview-floating .preview-floating-field:has(> .login-input:focus) > .login-label,
-    #loginProfileForm.preview-floating .preview-floating-field:has(> .login-input:not(:placeholder-shown)) > .login-label {
-      top:6px; font-size:12px; line-height:18px;
-    }
-    #loginProfileForm.preview-floating .preview-floating-field:has(> .login-input:focus) > .login-label { color:var(--color-accent); }
-    #loginProfileForm.preview-floating .preview-floating-field > .login-input::placeholder { color:transparent; }
-    #loginProfileForm.preview-floating .preview-floating-field > .login-input:focus::placeholder { color:var(--color-text-muted); }
-    @media(prefers-reduced-motion:reduce) {
-      #loginProfileForm.preview-floating .preview-floating-field > .login-label { transition:none; }
-    }
+    .preview-rain { display:flex; flex-direction:column; justify-content:space-between; width:100%; height:100%; padding:3px 0; background:radial-gradient(ellipse at 50% 50%,rgb(244 114 182 / 4%),transparent 72%); mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); }
+    .preview-rain-line { display:block; position:relative; flex:1; min-height:0; width:100%; overflow:hidden; }
+    .preview-rain-line svg { display:block; width:100%; height:100%; overflow:visible; }
+    .preview-rain-line path { fill:none; stroke:var(--theme-pink-600,#db2777); stroke-width:1; vector-effect:non-scaling-stroke; }
+    .preview-rain-track { opacity:.08; }
+    .preview-rain-light { position:absolute; inset:0; display:block; opacity:.85; mask-image:linear-gradient(90deg,transparent,rgb(0 0 0 / 30%) 25%,#000 50%,rgb(0 0 0 / 30%) 75%,transparent); mask-size:28% 100%; mask-repeat:no-repeat; animation:preview-rain-light var(--duration) linear var(--delay) infinite; }
+    .preview-rain-light::before { content:""; position:absolute; top:calc(50% - var(--light-thickness,1.5px) / 2); left:0; right:0; height:var(--light-thickness,1.5px); background:color-mix(in srgb,#f3a3c6,var(--theme-pink-600,#db2777) var(--hover-color,0%)); }
+    html[data-theme="dark"] .preview-rain-light::before { background:color-mix(in srgb,#c985a7,#f9a8d4 var(--hover-color,0%)); }
+    .preview-rain-highlight { opacity:var(--nearby,0); }
+    .preview-rain-line:nth-child(even) { opacity:.85; }
+    @keyframes preview-rain-light { from { mask-position:-39% 0; } to { mask-position:139% 0; } }
+    html[data-theme="dark"] .preview-rain { background:radial-gradient(ellipse at 50% 50%,rgb(244 114 182 / 5%),transparent 72%); }
+    html[data-theme="dark"] .preview-rain-line path { stroke:#f9a8d4; }
+    #loginProfileForm:has(input:focus,select:focus,textarea:focus) .preview-rain-light,
+    body.has-modal .preview-rain-light,.preview-account-scene.is-paused .preview-rain-light { animation-play-state:paused; }
+    @media(prefers-reduced-motion:reduce) { .preview-rain-light { animation:none; mask-position:50% 0; opacity:.35; } }
     @media(max-width:720px){.preview-toolbar{margin:12px;padding:14px}.preview-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-controls .preview-wide{grid-column:1/-1}}
   </style>
 <script src="/js/core/app.student-id.js"></script></head>
@@ -41,16 +43,26 @@
     <div class="preview-controls">
       <label class="preview-wide">คณะสำหรับทดสอบ<select id="faculty"></select></label>
       <label>ชั้นปีสำหรับทดสอบ<select id="year"></select></label>
-      <label>ประเภทบัญชี<select id="domain"><option value="student">นิสิต</option><option value="alumni">นิสิตเก่า</option><option value="staff">บุคลากร</option><option value="temporary">ผู้ใช้งานชั่วคราว</option><option value="admin">แอดมิน</option><option value="root">นิสิต — อีเมล @chula.ac.th</option><option value="other">นิสิต — อีเมลโดเมนย่อยจุฬาฯ</option></select></label>
+      <label>ประเภทบัญชี<select id="domain"><option value="student">นิสิต</option><option value="alumni">นิสิตเก่า</option><option value="staff">บุคลากร</option><option value="temporary">ผู้ใช้งานชั่วคราว</option><option value="admin" selected>แอดมิน</option><option value="root">นิสิต — อีเมล @chula.ac.th</option><option value="other">นิสิต — อีเมลโดเมนย่อยจุฬาฯ</option></select></label>
       <label>บทบาท / แบจบัญชี<select id="previewRole"><option value="general">ผู้ใช้ทั่วไป</option><option value="staff">สตาฟ</option><option value="representative">ตัวแทนองค์กร</option><option value="both">สตาฟ + ตัวแทนองค์กร</option><option value="loading">กำลังตรวจสอบสิทธิ์</option></select></label>
       <label>ปีการศึกษา พ.ศ.<input id="academic" type="number" min="2500" value="2569"></label>
       <label>เลขนิสิตจำลอง<input id="custom" maxlength="10" inputmode="numeric"></label>
       <label>ธีม<select id="previewTheme"><option value="light">สว่าง</option><option value="dark">มืด</option></select></label>
-      <label>รูปแบบป้ายชื่อช่องกรอก<select id="previewLabels"><option value="standard" selected>ป้ายชื่อปกติ</option><option value="floating">Floating label (ทดลอง)</option></select></label>
+      <label>ลูกเล่นบน PC<select id="previewAccountArt"><option value="rain">เส้นฝนแนวนอนกับไฟวิ่ง</option><option value="off">ไม่แสดงลูกเล่น</option></select></label>
     </div>
     <p id="feedback" role="status"></p>
   </aside>
   <main class="main"><!-- LOGIN_PARTIAL --></main>
+<template id="previewAccountCardTemplate">
+  <div class="preview-account-scene" aria-hidden="true">
+    <div class="preview-rain">
+      <i class="preview-rain-line" style="--duration:4.5s;--delay:-1.1s"><svg viewBox="0 0 1000 24" preserveAspectRatio="none"><path class="preview-rain-track" d="M0 12H1000"/><path class="preview-rain-highlight" d="M0 12H1000"/></svg><span class="preview-rain-light"></span></i>
+      <i class="preview-rain-line" style="--duration:5.7s;--delay:-4.2s"><svg viewBox="0 0 1000 24" preserveAspectRatio="none"><path class="preview-rain-track" d="M0 12H1000"/><path class="preview-rain-highlight" d="M0 12H1000"/></svg><span class="preview-rain-light"></span></i>
+      <i class="preview-rain-line" style="--duration:5.2s;--delay:-2.8s"><svg viewBox="0 0 1000 24" preserveAspectRatio="none"><path class="preview-rain-track" d="M0 12H1000"/><path class="preview-rain-highlight" d="M0 12H1000"/></svg><span class="preview-rain-light"></span></i>
+      <i class="preview-rain-line" style="--duration:6.1s;--delay:-1.9s"><svg viewBox="0 0 1000 24" preserveAspectRatio="none"><path class="preview-rain-track" d="M0 12H1000"/><path class="preview-rain-highlight" d="M0 12H1000"/></svg><span class="preview-rain-light"></span></i>
+    </div>
+  </div>
+</template>
 <!-- STAFF_MODAL -->
 <!-- ORG_MODAL -->
 <script>
@@ -100,12 +112,6 @@ el('loginAccountAvatar').textContent='ท';
 el('loginPageStatus').textContent='สวัสดี ทดสอบ ระบบ';
 el('loginNotificationSummary').textContent='การแจ้งเตือน: ยังไม่ได้เปิดใช้งาน';
 for(const [id,value] of Object.entries({loginProfileFirstName:'ทดสอบ',loginProfileLastName:'ระบบ',loginProfileNickname:'ตัวอย่าง',loginProfilePhone:'0812345678',loginProfileLineId:'test.profile',loginProfileOrganization:'หน่วยงานตัวอย่าง'}))el(id).value=value;
-for (const input of el('loginProfileForm').querySelectorAll('input:not([readonly]):not([type="hidden"]):not(#loginProfileStudentId)')) {
- input.closest('.borrow-form-field')?.classList.add('preview-floating-field');
-}
-function setLabelStyle() { el('loginProfileForm').classList.toggle('preview-floating', el('previewLabels').value === 'floating'); }
-el('previewLabels').addEventListener('change', setLabelStyle);
-setLabelStyle();
 function render(){
  const domain=el('domain').value;
  const id=el('custom').value;
@@ -132,7 +138,9 @@ el('loginProfileStudentId').addEventListener('input',()=>{el('custom').value=el(
 function setTheme(theme){document.documentElement.dataset.theme=theme;el('previewTheme').value=theme;el('themePreference').querySelector('[data-theme-label]').textContent=theme==='dark'?'มืด':'สว่าง';for(const icon of el('themePreference').querySelectorAll('[data-theme-icon]'))icon.hidden=icon.dataset.themeIcon!==theme;}
 el('previewTheme').addEventListener('change',()=>setTheme(el('previewTheme').value));
 el('themePreference').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-for(const id of ['loginProfileSaveBtn','loginPageLogoutBtn','loginNotificationEnableBtn','loginViewConsentBtn'])el(id).onclick=()=>{el('loginProfileStatus').textContent='โหมดทดสอบ: ไม่มีการบันทึกหรือเปลี่ยนข้อมูลบัญชีจริง';};
+el('loginProfileSaveBtn').onclick=()=>setLoginProfileStatus('บันทึกข้อมูลผู้ใช้เรียบร้อยแล้ว', '#047857', {kind:'success', autoHideMs:4000});
+el('loginProfileForm').addEventListener('input', markLoginProfileDirty);
+for(const id of ['loginPageLogoutBtn','loginNotificationEnableBtn','loginViewConsentBtn'])el(id).onclick=()=>{el('feedback').textContent='โหมดทดสอบ: ไม่มีการบันทึกหรือเปลี่ยนข้อมูลบัญชีจริง';};
 el('loginHelpApplyBtn').hidden=false;
 const staffModal=el('staffApplicationModal');
 const staffForm=el('staffApplicationForm');
@@ -190,5 +198,66 @@ orgModal.addEventListener('keydown',event=>{
 });
 el('budgetRepresentativeApplicationForm').onsubmit=event=>{event.preventDefault();el('budgetRepresentativeApplicationMessage').textContent='ทดลองส่งสำเร็จ — ไม่มีการส่งคำขอหรือบันทึกข้อมูลจริง';};
 setTheme('light');preset();
+document.querySelector('.login-profile-help-links').before(el('previewAccountCardTemplate').content.cloneNode(true));
+const accountScene = document.querySelector('.preview-account-scene');
+const profileFooter = document.querySelector('.login-profile-footer');
+const profileActions = document.querySelector('.login-profile-actions');
+const profileHelp = document.querySelector('.login-profile-help-links');
+function fitAccountArt() {
+ accountScene.dataset.style = el('previewAccountArt').value;
+ const inset = 12;
+ const footer = profileFooter.getBoundingClientRect();
+ const top = profileActions.getBoundingClientRect().bottom - footer.top + inset;
+ const available = profileHelp.getBoundingClientRect().top - footer.top - top - inset;
+ accountScene.hidden = el('previewAccountArt').value === 'off' || available < 80 || !matchMedia('(min-width:901px)').matches;
+ accountScene.style.top = `${top}px`;
+ accountScene.style.height = `${Math.max(0,available)}px`;
+}
+const artResizeObserver = new ResizeObserver(fitAccountArt);
+for (const node of [profileFooter, profileActions, profileHelp]) artResizeObserver.observe(node);
+window.addEventListener('resize', fitAccountArt);
+new MutationObserver(fitAccountArt).observe(el('loginProfileStatus'), {childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-kind']});
+el('previewAccountArt').addEventListener('change',fitAccountArt);
+const rainMotionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const rainRows = [...accountScene.querySelectorAll('.preview-rain-line')].map(node=>({node,light:node.querySelector('.preview-rain-light'),near:0,targetNear:0}));
+let rainFrame = 0;
+function animateRainEmphasis() {
+ rainFrame = 0;
+ let moving = false;
+ for(const row of rainRows){
+  row.near += (row.targetNear-row.near)*.14;
+  if(Math.abs(row.targetNear-row.near)<.002)row.near=row.targetNear;
+  row.node.style.setProperty('--nearby',String(row.near*.3));
+  row.node.style.setProperty('--hover-color',`${row.near*70}%`);
+  row.node.style.setProperty('--light-thickness',`${1.5+row.near}px`);
+  row.light.style.opacity=String(.85+row.near*.15);
+  for(const animation of row.light.getAnimations()) animation.updatePlaybackRate(1+row.near*1.5);
+  moving ||= row.near!==row.targetNear;
+ }
+ if(moving)rainFrame=requestAnimationFrame(animateRainEmphasis);
+}
+function scheduleRainEmphasis(){if(!rainFrame)rainFrame=requestAnimationFrame(animateRainEmphasis);}
+function resetRainEmphasis(){
+ for(const row of rainRows){row.targetNear=0;if(rainMotionPreference.matches)row.near=0;}
+ scheduleRainEmphasis();
+}
+profileFooter.addEventListener('pointermove',event=>{
+ if(event.pointerType!=='mouse'||rainMotionPreference.matches||accountScene.hidden)return;
+ const scene=accountScene.getBoundingClientRect();
+ if(event.clientX<scene.left||event.clientX>scene.right||event.clientY<scene.top||event.clientY>scene.bottom){resetRainEmphasis();return;}
+ for(const row of rainRows){
+  const rect=row.node.getBoundingClientRect();
+  row.targetNear=Math.max(0,1-Math.abs(event.clientY-(rect.top+rect.height/2))/42);
+ }
+ scheduleRainEmphasis();
+});
+profileFooter.addEventListener('pointerleave',resetRainEmphasis);
+el('previewAccountArt').addEventListener('change',resetRainEmphasis);
+window.addEventListener('resize',resetRainEmphasis);
+rainMotionPreference.addEventListener('change',resetRainEmphasis);
+function pauseHiddenArt(){accountScene.classList.toggle('is-paused',document.hidden);}
+document.addEventListener('visibilitychange',pauseHiddenArt);
+pauseHiddenArt();
+fitAccountArt();
 </script>
 </body></html>

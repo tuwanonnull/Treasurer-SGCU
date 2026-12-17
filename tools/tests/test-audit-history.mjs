@@ -18,3 +18,38 @@ assert.ok(calls.at(-1).constraints.some(c=>c.key==='entityId'&&c.value==='target
 input.value='delayed';input.events.change();await flush();input.value='target';input.events.change();await flush();release();await flush();assert.ok(node('dashboardAuditLogBody').innerHTML.includes('รหัส: target'),'stale response must not replace current search');
 node('dashboardAuditLogSearchClear').events.click();await flush();assert.ok(!calls.at(-1).constraints.some(c=>c.key==='entityId'));assert.equal(input.value,'');
 console.log('Audit history: exact entity query beyond first 100, stale response protection and clear/reset passed.');
+
+const originalGetDocs = f.getDocs;
+let missingIndex = true;
+f.getDocs = async q => {
+  if (missingIndex && q.constraints.some(c => c.key === 'entityId') && q.constraints.some(c => c.order)) {
+    throw Object.assign(new Error('The query requires an index'), {code: 'failed-precondition'});
+  }
+  return originalGetDocs(q);
+};
+rows.push(...Array.from({length:205},(_,n)=>({id:'fallback-'+n,data:()=>({action:'booking.created',entityId:'fallback',timestamp:new Date(2030,0,2,0,0,n)})})));
+input.value='fallback';input.events.change();await flush();
+assert.equal(window.__sgcuAuditLogRows.length,100);
+assert.equal(window.__sgcuAuditLogRows[0].id,'fallback-204');
+assert.equal(node('dashboardAuditLogStatus').textContent,'');
+node('dashboardAuditLogNextPageBtn').events.click();await flush();
+assert.equal(window.__sgcuAuditLogRows[0].id,'fallback-104');
+node('dashboardAuditLogNextPageBtn').events.click();await flush();
+assert.equal(window.__sgcuAuditLogRows.length,5);
+assert.equal(node('dashboardAuditLogNextPageBtn').disabled,true);
+node('dashboardAuditLogExportCsvBtn').events.click();await flush();
+assert.equal(window.exported.rows.length,205);
+node('dashboardAuditLogStartDate').value='2030-01-03';node('dashboardAuditLogStartDate').events.change();await flush();
+assert.equal(window.__sgcuAuditLogRows.length,0);
+missingIndex=false;
+console.log('Audit history: missing-index fallback, chronological pagination, full entity export and date filtering passed.');
+const errors=[];
+const originalConsoleError=console.error;
+let deniedCalls=0;
+try {
+  console.error=(...args)=>errors.push(args);
+  f.getDocs=async()=>{deniedCalls++;throw Object.assign(new Error('Denied'),{code:'permission-denied'});};
+  input.value='denied';input.events.change();await flush();
+  assert.equal(deniedCalls,1,'permission errors must not trigger fallback');
+  assert.equal(node('dashboardAuditLogStatus').textContent,'บัญชีนี้ยังไม่มีสิทธิ์อ่าน Activity Log');
+} finally { console.error=originalConsoleError; }

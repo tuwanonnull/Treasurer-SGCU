@@ -200,6 +200,8 @@
   line-height: 1.5;
 }
 
+.login-logout-status { color: var(--profile-status-error, #b91c1c); font-size: 13px; margin-top: 8px; }
+.login-logout-status:empty,
 .login-profile-status:empty {
   display: none;
 }

@@ -774,6 +774,30 @@
     return hasExportDateRange() ? `sgcu-activity-log-${start}-to-${end}` : "sgcu-activity-log";
   };
 
+  // Equality-only queries remain usable while the composite index is building.
+  const getAuditDocs = async (queryRef, { entityId, start, end, cursor = null, pageSize = null }) => {
+    const firestore = getFirestore();
+    try {
+      return await firestore.getDocs(queryRef);
+    } catch (error) {
+      if (!entityId || !["failed-precondition", "firestore/failed-precondition"].includes(error?.code) || !/index/i.test(error?.message || "")) throw error;
+      const snapshot = await firestore.getDocs(firestore.query(
+        firestore.collection(firestore.db, collectionName()),
+        firestore.where("entityId", "==", entityId)
+      ));
+      let docs = snapshot.docs.filter((doc) => {
+        const date = toDateObject(doc.data()?.timestamp);
+        return date && (!start || date >= start) && (!end || date <= end);
+      }).sort((a, b) => {
+        const difference = toDateObject(b.data().timestamp) - toDateObject(a.data().timestamp);
+        return difference || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+      });
+      if (cursor) docs = docs.slice(docs.findIndex(doc => doc.id === cursor.id) + 1);
+      if (pageSize) docs = docs.slice(0, pageSize);
+      return { docs, forEach: callback => docs.forEach(callback) };
+    }
+  };
+
   const fetchRowsForExportFromFirestore = async () => {
     const firestore = getFirestore();
     if (!firestore.db || !firestore.collection || !firestore.query || !firestore.where || !firestore.orderBy || !firestore.getDocs) {
@@ -790,7 +814,7 @@
       firestore.collection(firestore.db, collectionName()),
       ...constraints
     );
-    const snapshot = await firestore.getDocs(queryRef);
+    const snapshot = await getAuditDocs(queryRef, { entityId: state.entityId, start, end });
     const rows = [];
     snapshot.forEach((docSnap) => rows.push({ id: docSnap.id, ...(docSnap.data() || {}) }));
     return rows;
@@ -814,7 +838,7 @@
       firestore.collection(firestore.db, collectionName()),
       ...constraints
     );
-    const snapshot = await firestore.getDocs(queryRef);
+    const snapshot = await getAuditDocs(queryRef, { entityId: state.entityId, start, end, cursor, pageSize: AUDIT_LOG_PAGE_SIZE + 1 });
     const docs = Array.isArray(snapshot.docs) ? snapshot.docs : [];
     const visibleDocs = docs.slice(0, AUDIT_LOG_PAGE_SIZE);
     const rows = visibleDocs.map((docSnap) => ({ id: docSnap.id, ...(docSnap.data() || {}) }));
@@ -899,6 +923,8 @@
     const nextBtn = document.getElementById("dashboardAuditLogNextPageBtn");
     if (!wrap) return;
     wrap.hidden = false;
+    const actions = document.getElementById("dashboardAuditLogPageActions");
+    if (actions) actions.hidden = state.pageIndex === 0 && !state.hasNextPage;
     if (summary) {
       summary.textContent = state.isLoadingPage
         ? "กำลังโหลดรายการ..."

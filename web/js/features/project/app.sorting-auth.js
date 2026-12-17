@@ -2461,9 +2461,14 @@ function initAuthUI() {
     }
   }
 
-  function setLoginProfileStatus(text, color = "#6b7280") {
+  function setLoginProfileStatus(text, color = "#6b7280", options = {}) {
     if (!loginProfileStatusEl) return;
+    if (options.passive && ["dirty", "error", "warning", "success"].includes(loginProfileStatusEl.dataset.kind)) return;
+    clearTimeout(loginProfileStatusEl.statusTimer);
+    loginProfileStatusEl.statusExitAnimation?.cancel();
+    loginProfileStatusEl.statusExitAnimation = null;
     loginProfileStatusEl.textContent = text || "";
+    loginProfileStatusEl.dataset.kind = options.kind || (color === "#b45309" ? "warning" : color === "#b91c1c" ? "error" : "notice");
     const statusToken = {
       "#047857": "--profile-status-success",
       "#0f766e": "--profile-status-success",
@@ -2472,6 +2477,34 @@ function initAuthUI() {
       "#b45309": "--profile-status-warning"
     }[color];
     loginProfileStatusEl.style.color = statusToken ? `var(${statusToken}, ${color})` : color;
+    if (text && options.autoHideMs) {
+      loginProfileStatusEl.statusTimer = setTimeout(() => {
+        if (loginProfileStatusEl.textContent === text && loginProfileStatusEl.dataset.kind === options.kind) {
+          if (!loginProfileStatusEl.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+            setLoginProfileStatus("");
+            return;
+          }
+          const animation = loginProfileStatusEl.animate([
+            { opacity: 1, height: `${loginProfileStatusEl.getBoundingClientRect().height}px`, marginBottom: "0px", transform: "translateY(0)", overflow: "hidden" },
+            { opacity: 0, height: "0px", marginBottom: "-8px", transform: "translateY(-3px)", overflow: "hidden" }
+          ], { duration: 260, easing: "ease-out", fill: "forwards" });
+          loginProfileStatusEl.statusExitAnimation = animation;
+          animation.finished.then(() => {
+            if (loginProfileStatusEl.statusExitAnimation !== animation) return;
+            if (loginProfileStatusEl.textContent === text && loginProfileStatusEl.dataset.kind === options.kind) setLoginProfileStatus("");
+            else { animation.cancel(); loginProfileStatusEl.statusExitAnimation = null; }
+          }).catch(() => {});
+        }
+      }, options.autoHideMs);
+    }
+  }
+
+  function markLoginProfileDirty() {
+    if (!loginProfileStatusEl) return;
+    loginProfileStatusEl.editRevision = (loginProfileStatusEl.editRevision || 0) + 1;
+    if (loginProfileStatusEl.dataset.kind !== "warning") {
+      setLoginProfileStatus("มีการเปลี่ยนแปลงข้อมูล กดบันทึกเพื่ออัปเดต", "#6b7280", { kind: "dirty" });
+    }
   }
 
   function hasSavedLoginProfileData(profile) {
@@ -2546,7 +2579,11 @@ function initAuthUI() {
     window.sgcuLoginProfileState = state;
     if (isAuthenticated && isComplete) {
       setFirstLoginPromptVisible(false);
-      setLoginProfileStatus("โหลดข้อมูลผู้ใช้เดิมแล้ว", "#047857");
+    }
+    if (isAuthenticated) {
+      setLoginProfileStatus(state.isLoading ? "กำลังโหลดข้อมูลผู้ใช้…" : state.message, "#6b7280", {
+        kind: state.isLoading ? "loading" : "notice", passive: true
+      });
     }
     window.dispatchEvent(new CustomEvent("sgcu:login-profile-state", { detail: state }));
     return state;
@@ -2845,6 +2882,7 @@ function initAuthUI() {
     const email = normalizeAccountEmail(authEmail);
     if (!authEmail || !email) {
       loginProfileLoadedForEmail = "";
+      setLoginProfileStatus("");
       clearLoginProfileFields();
       publishLoginProfileState(firebaseUser, null, { isLoading: false });
       return;
@@ -2881,18 +2919,14 @@ function initAuthUI() {
     }
     setFirstLoginPromptVisible(!hasLocalProfile);
     applyLoginProfileToFields(profile, firebaseUser);
-    if (hasLocalProfile) {
-      setLoginProfileStatus("โหลดข้อมูลผู้ใช้เดิมแล้ว", "#047857");
-    } else {
-      setLoginProfileStatus(getLoginTemporaryAccess(authEmail) ? "กรุณากรอกชื่อ นามสกุล หน่วยงาน / สถานะ และเบอร์ติดต่อ แล้วกดบันทึก" : "ระบบเลือกประเภทผู้ใช้งานเป็นนิสิตไว้ก่อน กรุณากรอกข้อมูลผู้ใช้และกดบันทึก", "#6b7280");
-    }
+    if (loginProfileLoadedForEmail !== email) setLoginProfileStatus("");
     publishLoginProfileState(firebaseUser, localProfiles[email] || profile, {
       isLoading: !isLoginProfileComplete(profile) && canUseRemoteProfileStore()
     });
     loginProfileLoadedForEmail = email;
     loginProfileLoadedWithTemporaryAccess = hasTemporaryAccess;
     if (forceReload) {
-      setLoginProfileStatus("กำลังโหลดข้อมูลผู้ใช้ล่าสุดจาก Firebase...", "#0f766e");
+      setLoginProfileStatus("กำลังโหลดข้อมูลผู้ใช้…", "#6b7280", { kind: "loading", passive: true });
     }
 
     const currentSeq = ++loginProfileLoadSeq;
@@ -2936,7 +2970,7 @@ function initAuthUI() {
     const authEmail = (firebaseUser?.email || "").toString().trim().toLowerCase();
     const email = normalizeAccountEmail(authEmail);
     if (!authEmail || !email) {
-      setLoginProfileStatus("กรุณาเข้าสู่ระบบก่อนบันทึกข้อมูลผู้ใช้", "#b91c1c");
+      setLoginProfileStatus("");
       return false;
     }
 
@@ -2981,6 +3015,8 @@ function initAuthUI() {
     updateLoginProfileStudentMeta();
     if (isStudent && (!loginProfileFacultyEl?.value || !loginProfileYearEl?.value)) {
       setLoginProfileStatus("กรุณาตรวจสอบเลขประจำตัวนิสิตเพื่อให้ระบบระบุคณะและชั้นปี", "#b91c1c");
+      const invalidField = loginProfileStudentIdEl?.hidden ? document.getElementById("loginProfileStudentIdDisplay") : loginProfileStudentIdEl;
+      if (invalidField) { invalidField.tabIndex = -1; invalidField.focus?.(); }
       return false;
     }
 
@@ -3024,10 +3060,17 @@ function initAuthUI() {
       detail: { email, authEmail, accountEmail: email, profile: profiles[email] }
     }));
     if (loginProfileSaveBtnEl) loginProfileSaveBtnEl.disabled = true;
+    const editsBeforeSave = document.getElementById("loginProfileStatus")?.editRevision;
     const remoteResult = await writeRemoteLoginProfile(firebaseUser, profiles[email]);
     if (loginProfileSaveBtnEl) loginProfileSaveBtnEl.disabled = false;
+    if (normalizeAccountEmail(auth.currentUser?.email || "") !== email) return false;
     if (remoteResult.ok) {
-      setLoginProfileStatus("บันทึกข้อมูลผู้ใช้เรียบร้อยแล้ว", "#047857");
+      const currentStatus = document.getElementById("loginProfileStatus");
+      if (currentStatus?.editRevision !== editsBeforeSave) {
+        setLoginProfileStatus("มีการเปลี่ยนแปลงข้อมูล กดบันทึกเพื่ออัปเดต", "#6b7280", { kind: "dirty" });
+        return true;
+      }
+      setLoginProfileStatus("บันทึกข้อมูลผู้ใช้เรียบร้อยแล้ว", "#047857", { kind: "success", autoHideMs: 4000 });
     } else {
       const code = remoteResult.code || "unknown";
       if (code === "permission-denied") {
@@ -3183,7 +3226,7 @@ function initAuthUI() {
     loadLoginProfileByUser(firebaseUser);
     if (!isAuth) {
       setFirstLoginPromptVisible(false);
-      setLoginProfileStatus("เข้าสู่ระบบก่อนจึงจะบันทึกข้อมูลผู้ใช้ได้", "#6b7280");
+      setLoginProfileStatus("");
       publishLoginProfileState(null, null, { isLoading: false });
     }
     applyStaffViewMode();
@@ -3419,11 +3462,11 @@ function initAuthUI() {
       void saveLoginProfile(auth.currentUser);
     });
   }
-  [loginProfileFirstNameEl, loginProfileLastNameEl, loginProfileNicknameEl, loginProfilePhoneEl, loginProfileLineIdEl].forEach((input) => {
+  [loginProfileFirstNameEl, loginProfileLastNameEl, loginProfileNicknameEl, loginProfilePhoneEl, loginProfileLineIdEl, loginProfileOrganizationEl].forEach((input) => {
     if (!input) return;
     input.addEventListener("input", () => {
       if (auth.currentUser) {
-        setLoginProfileStatus("มีการเปลี่ยนแปลงข้อมูล กดบันทึกเพื่ออัปเดต", "#6b7280");
+        markLoginProfileDirty();
       }
     });
   });
@@ -3431,7 +3474,7 @@ function initAuthUI() {
     loginProfileStudentIdEl.addEventListener("input", () => {
       updateLoginProfileStudentMeta();
       if (auth.currentUser) {
-        setLoginProfileStatus("มีการเปลี่ยนแปลงข้อมูล กดบันทึกเพื่ออัปเดต", "#6b7280");
+        markLoginProfileDirty();
       }
     });
     loginProfileStudentIdEl.addEventListener("blur", updateLoginProfileStudentMeta);
@@ -3442,6 +3485,8 @@ function initAuthUI() {
   async function handleLogout() {
     if (logoutInProgress) return;
     logoutInProgress = true;
+    const logoutStatus = document.getElementById("loginLogoutStatus");
+    if (logoutStatus) logoutStatus.textContent = "";
     const buttons = [logoutBtnEl, loginPageLogoutBtnEl, mobileLogoutBtnEl].filter(Boolean);
     buttons.forEach(button => { button.disabled = true; });
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -3461,7 +3506,7 @@ function initAuthUI() {
       clearAuthSession();
       loginProfileLoadedForEmail = "";
       refreshAuthDisplay(null);
-      setLoginProfileStatus("ออกจากระบบแล้ว", "#6b7280");
+      setLoginProfileStatus("");
 
       const hamburger = document.getElementById("hamburgerBtn");
       const mobileMenu = document.getElementById("mobileMenu");
@@ -3483,7 +3528,7 @@ function initAuthUI() {
       }
     } catch (err) {
       console.error("logout error - app.sorting-auth.js", err);
-      setLoginProfileStatus("ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง", "#b91c1c");
+      if (logoutStatus) logoutStatus.textContent = "ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง";
     } finally {
       exitAnimation?.cancel();
       buttons.forEach(button => { button.disabled = false; });

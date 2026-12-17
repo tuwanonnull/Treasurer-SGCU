@@ -1164,7 +1164,7 @@ th {
   color: #64748b;
   background: #f8fafc;
   letter-spacing: 0.02em;
-  box-shadow: 0 1px 0 #e5e7eb;
+  box-shadow: 0 1px 0 var(--table-header-shadow-color, #e5e7eb);
 }
 
 tbody tr:nth-child(even) {
