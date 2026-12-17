@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ทดลอง: ปลายมน / ดาร์กวาดกรอบ / จบแบบนุ่มนวล</title>
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light';</script>
+<link rel="stylesheet" href="../../../web/css/style.css">
+<link rel="stylesheet" href="../../../web/css/components/theme-preview.css">
+<style>
+body { margin:0; background:#fff8fb; font-family:system-ui,sans-serif; }
+.preview-home { min-height:100svh; display:grid; place-content:center; text-align:center; padding:24px; color:#562c40; }
+.preview-controls { position:fixed; z-index:10000; bottom:14px; left:0; right:0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.preview-controls button { border:1px solid #ead6df; border-radius:24px; background:white; padding:10px 16px; color:#562c40; cursor:pointer; font:inherit; font-size:13px; }
+html[data-theme="dark"] .preview-home { color:var(--preview-text); }
+html[data-theme="dark"] .preview-controls button { background:var(--preview-raised); border-color:var(--preview-border); color:var(--preview-text); }
+.preview-controls button:focus-visible { outline:2px solid #f9a8d4; outline-offset:3px; }
+.preview-controls button:disabled { opacity:.45; cursor:default; }
+.preview-controls #pause[aria-pressed="true"] { border-color:#f9a8d4; }
+#appLoader.preview-paused, #appLoader.preview-paused * { animation-play-state:paused !important; }
+</style></head><body>
+<main class="preview-home"><h1>พร้อมเข้าเว็บไซต์</h1><p>ทดลองปลายมน / ดาร์กวาดกรอบ · ข้อมูลพร้อมใน 1.2 วินาที</p></main>
+    <div id="appLoader" class="app-loader" aria-live="polite" aria-busy="true">
+      <div class="app-loader-panel">
+        <div class="app-loader-logo" aria-hidden="true">
+          <svg id="appLoaderLogo" xmlns="http://www.w3.org/2000/svg" viewBox="220 40 640 810" role="img" aria-labelledby="smooth-title">
+<title id="smooth-title">Treasurer SGCU — เส้นต่อเนื่อง</title>
+<style>
+#appLoaderLogo { shape-rendering:geometricPrecision; }
+.loader-mark-pen,.loader-mark-ink { fill:none; stroke:white; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; animation:loader-mark-write var(--duration) cubic-bezier(.35,0,.3,1) var(--delay) both; }
+.loader-mark-ink { stroke:#ff94b5; stroke-linecap:round; stroke-linejoin:miter; stroke-miterlimit:4; }
+.loader-mark-exact-emblem { opacity:0; animation:loader-mark-paper .35s ease 3.18s both; }
+.loader-mark-drawn-emblem { animation:loader-mark-retire .35s ease 3.18s both; }
+@keyframes loader-mark-retire { to { opacity:0; } }
+.loader-mark-ring { fill:none; stroke:#ff82a9; stroke-width:17.236; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; animation:loader-mark-write 1.05s cubic-bezier(.35,0,.3,1) 3.05s both; }
+.loader-mark-coin-paper { opacity:0; animation:loader-mark-paper .65s ease 3s both; }
+@keyframes loader-mark-write { to { stroke-dashoffset:0; } }
+@keyframes loader-mark-paper { to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .loader-mark-pen,.loader-mark-ink,.loader-mark-ring,.loader-mark-coin-paper,.loader-mark-exact-emblem,.loader-mark-drawn-emblem { animation:none; } .loader-mark-pen,.loader-mark-ink,.loader-mark-ring { stroke-dashoffset:0; } .loader-mark-coin-paper,.loader-mark-exact-emblem { opacity:1; } .loader-mark-drawn-emblem { opacity:0; } }
+
+.loader-mark-waiting-light { opacity:0; animation:loader-mark-waiting-light-pass 6s linear 8s infinite both; }
+@keyframes loader-mark-waiting-light-pass {
+  0% { transform:translateX(40px); opacity:0; }
+  4% { opacity:.42; }
+  26% { transform:translateX(1000px); opacity:.42; }
+  27%,100% { transform:translateX(1000px); opacity:0; }
+}
+@media(prefers-reduced-motion:reduce) { .loader-mark-waiting-light { animation:none; opacity:0; } }
+
+.loader-mark-white-backing { fill:transparent; }
+html[data-theme="dark"] #appLoaderLogo .loader-mark-white-backing { fill:white; }
+.loader-mark-white-spread { r:0px; animation:loader-mark-white-outward 1.65s linear 3s both; }
+@keyframes loader-mark-white-outward { to { r:580px; } }
+.loader-mark-coin-paper { opacity:1; animation:none; }
+@media(prefers-reduced-motion:reduce) {
+  .loader-mark-white-spread { animation:none; r:580px; }
+}
+
+#appLoaderLogo { --trial-paper:transparent; }
+html[data-theme="dark"] #appLoaderLogo { --trial-paper:white; }
+.trial-dark { display:none; }
+html[data-theme="dark"] .trial-light { display:none; }
+html[data-theme="dark"] .trial-dark { display:inline; }
+.trial-outline { fill:none; stroke:#ff82a9; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; animation:trial-draw 2.4s cubic-bezier(.45,0,.25,1) var(--trial-delay) both; }
+.trial-outlines { animation:trial-outline-hide .65s ease 3.15s both; }
+.trial-dark-finished { opacity:0; animation:trial-fill 1s ease 2.85s both; }
+#trial-settled { opacity:0; }
+@keyframes trial-draw { to { stroke-dashoffset:0; } }
+@keyframes trial-outline-hide { to { opacity:0; } }
+@keyframes trial-fill { to { opacity:1; } }
+html[data-theme="dark"] .app-loader-title { animation-delay:3.85s; }
+html[data-theme="dark"] .app-loader-version { animation-delay:4s; }
+@media(prefers-reduced-motion:reduce) {
+  .trial-outline,.trial-outlines,.trial-dark-finished { animation:none; }
+  .trial-outlines { opacity:0; }
+  .trial-dark-finished { opacity:1; }
+}
+</style>
+<defs>
+
+<clipPath id="outer-silhouette"><path transform="translate(0 1080) scale(1 -1) matrix(1 0 0 1 648.1516 431.7433)" d="M 158.959 65.478 C 114.008 103.713 55.974 124.525 5.385 135.866 L -109.035 578.308 L -223.454 135.834 C -274.075 124.493 -332.109 103.713 -377.028 65.446 L -390.776 53.725 L -378.58 40.389 C -376.236 37.823 -334.801 -6.24 -242.936 -30.094 C -254.625 -47.041 -262.26 -63.292 -267.265 -77.642 C -279.008 -111.367 -278.358 -153.842 -276.898 -174.126 C -276.483 -179.887 -276.003 -183.862 -275.723 -185.333 C -275.734 -185.332 -275.746 -185.32 -275.758 -185.318 L -275.751 -185.345 L -274.169 -184.714 L -176.31 -145.724 L -109.069 -118.919 L -109.069 -118.918 L -109.068 -118.918 L -109.066 -118.918 L -109.049 -118.925 L -109.032 -118.918 L -109.032 -118.931 L 16.631 -169 C 16.63 -169 16.63 -169 16.63 -169.001 L 57.626 -185.335 L 57.633 -185.33 C 58.87 -178.777 64.333 -121.028 49.195 -77.61 C 44.19 -63.292 36.556 -47.01 24.867 -30.062 C 116.732 -6.177 158.167 37.855 160.511 40.421 L 172.707 53.757 Z Z"/></clipPath>
+<mask id="s-write" maskUnits="userSpaceOnUse" x="415" y="500" width="250" height="250"><path class="loader-mark-pen" pathLength="1" stroke-width="60" style="--delay:3.85s;--duration:0.9s" d="M579 578 C572 540 494 542 494 584 C494 613 583 606 583 648 C583 693 505 700 494 662"/></mask>
+<mask id="bar-write" maskUnits="userSpaceOnUse" x="415" y="500" width="250" height="250"><path class="loader-mark-pen" pathLength="1" stroke-width="23" style="--delay:4.4s;--duration:0.5s" d="M539.117 535 L539.117 720.3"/></mask>
+
+
+
+<linearGradient id="waiting-light-gradient">
+  <stop offset="0" stop-color="white" stop-opacity="0"/>
+  <stop offset=".5" stop-color="white" stop-opacity="1"/>
+  <stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<mask id="finished-ink" maskUnits="userSpaceOnUse" x="220" y="40" width="640" height="810">
+<g transform="translate(0 1080) scale(1 -1)"><path fill="white" transform="matrix(1 0 0 1 648.1516 431.7433)" d="M 0 0 C -11.436 11.689 -25.089 23.315 -41.403 34.529 L 94.051 34.687 C 72.193 22.428 41.149 8.965 0 0 M 24.93 -134.789 L -91.612 -88.349 L -91.612 -45.109 L -91.612 -45.109 C -62.468 -44.666 -36.113 -42.068 -12.418 -38.045 C 18.183 -75.615 24.487 -112.519 24.93 -134.789 M -91.612 24.17 C -72.764 14.223 -56.893 3.675 -43.589 -7.159 C -58.572 -8.87 -74.569 -9.947 -91.612 -10.232 Z M -91.612 113.913 L -91.612 113.913 C -57.083 112.044 22.84 104.029 89.996 69.501 L -91.612 69.279 Z M -91.612 371.738 L -32.438 142.898 C -57.02 146.636 -77.864 148.22 -91.612 148.885 Z M -126.457 148.885 C -140.205 148.251 -161.049 146.668 -185.631 142.898 L -126.457 371.738 Z M -126.457 69.311 L -308.002 69.533 C -240.94 103.966 -160.986 112.012 -126.457 113.913 Z M -126.457 -10.232 C -143.5 -9.947 -159.497 -8.87 -174.481 -7.159 C -161.144 3.675 -145.306 14.223 -126.457 24.17 Z M -126.457 -88.349 L -243 -134.789 C -242.556 -112.487 -236.252 -75.583 -205.652 -38.045 C -181.957 -42.068 -155.601 -44.666 -126.457 -45.109 Z M -312.12 34.687 L -176.666 34.529 C -192.98 23.346 -206.634 11.689 -218.069 0 C -259.218 8.965 -290.263 22.428 -312.12 34.687 M 158.959 65.478 C 114.008 103.713 55.974 124.525 5.385 135.866 L -109.035 578.308 L -223.454 135.834 C -274.075 124.493 -332.109 103.713 -377.028 65.446 L -390.776 53.725 L -378.58 40.389 C -376.236 37.823 -334.801 -6.24 -242.936 -30.094 C -254.625 -47.041 -262.26 -63.292 -267.265 -77.642 C -279.008 -111.367 -278.358 -153.842 -276.898 -174.126 C -276.483 -179.887 -276.003 -183.862 -275.723 -185.333 C -275.734 -185.332 -275.746 -185.32 -275.758 -185.318 L -275.751 -185.345 L -274.169 -184.714 L -176.31 -145.724 L -109.069 -118.919 L -109.069 -118.918 L -109.068 -118.918 L -109.066 -118.918 L -109.049 -118.925 L -109.032 -118.918 L -109.032 -118.931 L 16.631 -169 C 16.63 -169 16.63 -169 16.63 -169.001 L 57.626 -185.335 L 57.633 -185.33 C 58.87 -178.777 64.333 -121.028 49.195 -77.61 C 44.19 -63.292 36.556 -47.01 24.867 -30.062 C 116.732 -6.177 158.167 37.855 160.511 40.421 L 172.707 53.757 Z Z"/></g>
+<circle cx="539.117" cy="623.5197" r="130.475" fill="black" stroke="white" stroke-width="17.236"/>
+<g transform="translate(0 1080) scale(1 -1)"><path fill="white" transform="matrix(1 0 0 1 597.7083 427.0087)" d="M 0 0 C 0 -8.919 -2.298 -16.933 -6.89 -24.04 C -11.484 -31.148 -18.206 -36.714 -27.058 -40.737 C -35.909 -44.761 -46.405 -46.772 -58.541 -46.772 C -73.093 -46.772 -85.096 -44.023 -94.551 -38.524 C -101.257 -34.568 -106.706 -29.288 -110.896 -22.682 C -115.087 -16.078 -117.183 -9.656 -117.183 -3.42 C -117.183 0.201 -115.925 3.302 -113.411 5.884 C -110.896 8.465 -107.694 9.757 -103.805 9.757 C -100.653 9.757 -97.988 8.751 -95.808 6.739 C -93.63 4.728 -91.769 1.743 -90.226 -2.213 C -88.349 -6.907 -86.32 -10.83 -84.14 -13.981 C -81.962 -17.134 -78.894 -19.732 -74.937 -21.777 C -70.98 -23.823 -65.783 -24.845 -59.346 -24.845 C -50.494 -24.845 -43.302 -22.783 -37.77 -18.659 C -32.238 -14.535 -29.472 -9.389 -29.472 -3.219 C -29.472 1.675 -30.965 5.648 -33.948 8.701 C -36.932 11.751 -40.788 14.082 -45.515 15.691 C -50.243 17.301 -56.564 19.011 -64.476 20.821 C -75.072 23.301 -83.939 26.203 -91.081 29.522 C -98.222 32.841 -103.89 37.368 -108.08 43.101 C -112.271 48.834 -114.366 55.959 -114.366 64.476 C -114.366 72.588 -112.153 79.798 -107.728 86.102 C -103.302 92.404 -96.899 97.25 -88.516 100.636 C -80.134 104.021 -70.276 105.716 -58.943 105.716 C -49.891 105.716 -42.062 104.592 -35.457 102.346 C -28.853 100.099 -23.371 97.116 -19.011 93.394 C -14.652 89.672 -11.467 85.765 -9.455 81.676 C -7.443 77.585 -6.437 73.594 -6.437 69.706 C -6.437 66.151 -7.695 62.95 -10.209 60.1 C -12.724 57.249 -15.859 55.825 -19.614 55.825 C -23.034 55.825 -25.634 56.68 -27.41 58.39 C -29.187 60.1 -31.116 62.899 -33.193 66.789 C -35.876 72.354 -39.095 76.697 -42.85 79.815 C -46.606 82.933 -52.641 84.492 -60.955 84.492 C -68.667 84.492 -74.886 82.798 -79.614 79.413 C -84.341 76.026 -86.705 71.952 -86.705 67.191 C -86.705 64.24 -85.9 61.692 -84.291 59.547 C -82.682 57.4 -80.469 55.557 -77.652 54.015 C -74.836 52.471 -71.986 51.264 -69.103 50.394 C -66.22 49.521 -61.458 48.247 -54.819 46.571 C -46.505 44.625 -38.977 42.48 -32.238 40.134 C -25.499 37.786 -19.765 34.937 -15.038 31.584 C -10.31 28.23 -6.623 23.99 -3.973 18.86 C -1.325 13.73 0 7.443 0 0 Z"/></g><g transform="translate(0 1080) scale(1 -1)"><path fill="white" transform="matrix(1 0 0 1 539.1169 359.7428)" d="M 0 0 L 0 0 C -4.764 0 -8.626 3.862 -8.626 8.626 L -8.626 184.849 C -8.626 189.613 -4.764 193.475 0 193.475 C 4.764 193.475 8.626 189.613 8.626 184.849 L 8.626 8.626 C 8.626 3.862 4.764 0 0 0 Z"/></g>
+</mask>
+<mask id="loader-center-white" maskUnits="userSpaceOnUse" x="220" y="40" width="640" height="810">
+<circle class="loader-mark-white-spread" cx="539.117" cy="623.5197" r="580" fill="white"/>
+</mask><g id="trial-final-art"><path fill="var(--trial-paper, transparent)" transform="translate(0 1080) scale(1 -1) matrix(1 0 0 1 648.1516 431.7433)" d="M 158.959 65.478 C 114.008 103.713 55.974 124.525 5.385 135.866 L -109.035 578.308 L -223.454 135.834 C -274.075 124.493 -332.109 103.713 -377.028 65.446 L -390.776 53.725 L -378.58 40.389 C -376.236 37.823 -334.801 -6.24 -242.936 -30.094 C -254.625 -47.041 -262.26 -63.292 -267.265 -77.642 C -279.008 -111.367 -278.358 -153.842 -276.898 -174.126 C -276.483 -179.887 -276.003 -183.862 -275.723 -185.333 C -275.734 -185.332 -275.746 -185.32 -275.758 -185.318 L -275.751 -185.345 L -274.169 -184.714 L -176.31 -145.724 L -109.069 -118.919 L -109.069 -118.918 L -109.068 -118.918 L -109.066 -118.918 L -109.049 -118.925 L -109.032 -118.918 L -109.032 -118.931 L 16.631 -169 C 16.63 -169 16.63 -169 16.63 -169.001 L 57.626 -185.335 L 57.633 -185.33 C 58.87 -178.777 64.333 -121.028 49.195 -77.61 C 44.19 -63.292 36.556 -47.01 24.867 -30.062 C 116.732 -6.177 158.167 37.855 160.511 40.421 L 172.707 53.757 Z Z"/><g transform="translate(0 1080) scale(1 -1)"><path fill="#ff94b5" transform="matrix(1 0 0 1 648.1516 431.7433)" d="M 0 0 C -11.436 11.689 -25.089 23.315 -41.403 34.529 L 94.051 34.687 C 72.193 22.428 41.149 8.965 0 0 M 24.93 -134.789 L -91.612 -88.349 L -91.612 -45.109 L -91.612 -45.109 C -62.468 -44.666 -36.113 -42.068 -12.418 -38.045 C 18.183 -75.615 24.487 -112.519 24.93 -134.789 M -91.612 24.17 C -72.764 14.223 -56.893 3.675 -43.589 -7.159 C -58.572 -8.87 -74.569 -9.947 -91.612 -10.232 Z M -91.612 113.913 L -91.612 113.913 C -57.083 112.044 22.84 104.029 89.996 69.501 L -91.612 69.279 Z M -91.612 371.738 L -32.438 142.898 C -57.02 146.636 -77.864 148.22 -91.612 148.885 Z M -126.457 148.885 C -140.205 148.251 -161.049 146.668 -185.631 142.898 L -126.457 371.738 Z M -126.457 69.311 L -308.002 69.533 C -240.94 103.966 -160.986 112.012 -126.457 113.913 Z M -126.457 -10.232 C -143.5 -9.947 -159.497 -8.87 -174.481 -7.159 C -161.144 3.675 -145.306 14.223 -126.457 24.17 Z M -126.457 -88.349 L -243 -134.789 C -242.556 -112.487 -236.252 -75.583 -205.652 -38.045 C -181.957 -42.068 -155.601 -44.666 -126.457 -45.109 Z M -312.12 34.687 L -176.666 34.529 C -192.98 23.346 -206.634 11.689 -218.069 0 C -259.218 8.965 -290.263 22.428 -312.12 34.687 M 158.959 65.478 C 114.008 103.713 55.974 124.525 5.385 135.866 L -109.035 578.308 L -223.454 135.834 C -274.075 124.493 -332.109 103.713 -377.028 65.446 L -390.776 53.725 L -378.58 40.389 C -376.236 37.823 -334.801 -6.24 -242.936 -30.094 C -254.625 -47.041 -262.26 -63.292 -267.265 -77.642 C -279.008 -111.367 -278.358 -153.842 -276.898 -174.126 C -276.483 -179.887 -276.003 -183.862 -275.723 -185.333 C -275.734 -185.332 -275.746 -185.32 -275.758 -185.318 L -275.751 -185.345 L -274.169 -184.714 L -176.31 -145.724 L -109.069 -118.919 L -109.069 -118.918 L -109.068 -118.918 L -109.066 -118.918 L -109.049 -118.925 L -109.032 -118.918 L -109.032 -118.931 L 16.631 -169 C 16.63 -169 16.63 -169 16.63 -169.001 L 57.626 -185.335 L 57.633 -185.33 C 58.87 -178.777 64.333 -121.028 49.195 -77.61 C 44.19 -63.292 36.556 -47.01 24.867 -30.062 C 116.732 -6.177 158.167 37.855 160.511 40.421 L 172.707 53.757 Z Z"/></g><circle cx="539.117" cy="623.5197" r="130.475" fill="white" stroke="#ff82a9" stroke-width="17.236"/><g transform="translate(0 1080) scale(1 -1)"><path fill="#ff94b5" transform="matrix(1 0 0 1 597.7083 427.0087)" d="M 0 0 C 0 -8.919 -2.298 -16.933 -6.89 -24.04 C -11.484 -31.148 -18.206 -36.714 -27.058 -40.737 C -35.909 -44.761 -46.405 -46.772 -58.541 -46.772 C -73.093 -46.772 -85.096 -44.023 -94.551 -38.524 C -101.257 -34.568 -106.706 -29.288 -110.896 -22.682 C -115.087 -16.078 -117.183 -9.656 -117.183 -3.42 C -117.183 0.201 -115.925 3.302 -113.411 5.884 C -110.896 8.465 -107.694 9.757 -103.805 9.757 C -100.653 9.757 -97.988 8.751 -95.808 6.739 C -93.63 4.728 -91.769 1.743 -90.226 -2.213 C -88.349 -6.907 -86.32 -10.83 -84.14 -13.981 C -81.962 -17.134 -78.894 -19.732 -74.937 -21.777 C -70.98 -23.823 -65.783 -24.845 -59.346 -24.845 C -50.494 -24.845 -43.302 -22.783 -37.77 -18.659 C -32.238 -14.535 -29.472 -9.389 -29.472 -3.219 C -29.472 1.675 -30.965 5.648 -33.948 8.701 C -36.932 11.751 -40.788 14.082 -45.515 15.691 C -50.243 17.301 -56.564 19.011 -64.476 20.821 C -75.072 23.301 -83.939 26.203 -91.081 29.522 C -98.222 32.841 -103.89 37.368 -108.08 43.101 C -112.271 48.834 -114.366 55.959 -114.366 64.476 C -114.366 72.588 -112.153 79.798 -107.728 86.102 C -103.302 92.404 -96.899 97.25 -88.516 100.636 C -80.134 104.021 -70.276 105.716 -58.943 105.716 C -49.891 105.716 -42.062 104.592 -35.457 102.346 C -28.853 100.099 -23.371 97.116 -19.011 93.394 C -14.652 89.672 -11.467 85.765 -9.455 81.676 C -7.443 77.585 -6.437 73.594 -6.437 69.706 C -6.437 66.151 -7.695 62.95 -10.209 60.1 C -12.724 57.249 -15.859 55.825 -19.614 55.825 C -23.034 55.825 -25.634 56.68 -27.41 58.39 C -29.187 60.1 -31.116 62.899 -33.193 66.789 C -35.876 72.354 -39.095 76.697 -42.85 79.815 C -46.606 82.933 -52.641 84.492 -60.955 84.492 C -68.667 84.492 -74.886 82.798 -79.614 79.413 C -84.341 76.026 -86.705 71.952 -86.705 67.191 C -86.705 64.24 -85.9 61.692 -84.291 59.547 C -82.682 57.4 -80.469 55.557 -77.652 54.015 C -74.836 52.471 -71.986 51.264 -69.103 50.394 C -66.22 49.521 -61.458 48.247 -54.819 46.571 C -46.505 44.625 -38.977 42.48 -32.238 40.134 C -25.499 37.786 -19.765 34.937 -15.038 31.584 C -10.31 28.23 -6.623 23.99 -3.973 18.86 C -1.325 13.73 0 7.443 0 0 Z"/></g><g transform="translate(0 1080) scale(1 -1)"><path fill="#ff82a9" transform="matrix(1 0 0 1 539.1169 359.7428)" d="M 0 0 L 0 0 C -4.764 0 -8.626 3.862 -8.626 8.626 L -8.626 184.849 C -8.626 189.613 -4.764 193.475 0 193.475 C 4.764 193.475 8.626 189.613 8.626 184.849 L 8.626 8.626 C 8.626 3.862 4.764 0 0 0 Z"/></g></g></defs><g id="trial-running"><g class="trial-light">
+<!-- Complete vector layers; no future-stroke cutouts in the underlying artwork. -->
+<g mask="url(#loader-center-white)"><path class="loader-mark-white-backing" transform="translate(0 1080) scale(1 -1) matrix(1 0 0 1 648.1516 431.7433)" d="M 158.959 65.478 C 114.008 103.713 55.974 124.525 5.385 135.866 L -109.035 578.308 L -223.454 135.834 C -274.075 124.493 -332.109 103.713 -377.028 65.446 L -390.776 53.725 L -378.58 40.389 C -376.236 37.823 -334.801 -6.24 -242.936 -30.094 C -254.625 -47.041 -262.26 -63.292 -267.265 -77.642 C -279.008 -111.367 -278.358 -153.842 -276.898 -174.126 C -276.483 -179.887 -276.003 -183.862 -275.723 -185.333 C -275.734 -185.332 -275.746 -185.32 -275.758 -185.318 L -275.751 -185.345 L -274.169 -184.714 L -176.31 -145.724 L -109.069 -118.919 L -109.069 -118.918 L -109.068 -118.918 L -109.066 -118.918 L -109.049 -118.925 L -109.032 -118.918 L -109.032 -118.931 L 16.631 -169 C 16.63 -169 16.63 -169 16.63 -169.001 L 57.626 -185.335 L 57.633 -185.33 C 58.87 -178.777 64.333 -121.028 49.195 -77.61 C 44.19 -63.292 36.556 -47.01 24.867 -30.062 C 116.732 -6.177 158.167 37.855 160.511 40.421 L 172.707 53.757 Z Z"/></g><g id="emblem-layer"><g class="loader-mark-drawn-emblem"><g clip-path="url(#outer-silhouette)"><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:0.15s;--duration:0.95s" d="M539.117 74 L539.117 140 L438 535"/><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:0.42s;--duration:0.95s" d="M539.117 74 L539.117 140 L640 535"/></g><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:0.82s;--duration:0.95s" d="M539.117 155 L539.117 748"/><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:1.18s;--duration:1.1s" d="M539 518 C444 512 344 547 277 594 C340 650 432 680 539 680"/><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:1.4s;--duration:1.1s" d="M539 518 C634 512 734 547 801 594 C738 650 646 680 539 680"/><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:1.75s;--duration:0.75s" d="M281 596 L797 596"/><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:2.05s;--duration:0.9s" d="M539 617 C488 641 448 663 428 688 C394 734 385 775 389 808 L539.117 742"/><path class="loader-mark-ink" pathLength="1" stroke-width="34.845" style="--delay:2.3s;--duration:0.9s" d="M539 617 C590 641 630 663 650 688 C684 734 693 775 689 808 L539.117 742"/></g><g class="loader-mark-exact-emblem"><g transform="translate(0 1080) scale(1 -1)"><path fill="#ff94b5" transform="matrix(1 0 0 1 648.1516 431.7433)" d="M 0 0 C -11.436 11.689 -25.089 23.315 -41.403 34.529 L 94.051 34.687 C 72.193 22.428 41.149 8.965 0 0 M 24.93 -134.789 L -91.612 -88.349 L -91.612 -45.109 L -91.612 -45.109 C -62.468 -44.666 -36.113 -42.068 -12.418 -38.045 C 18.183 -75.615 24.487 -112.519 24.93 -134.789 M -91.612 24.17 C -72.764 14.223 -56.893 3.675 -43.589 -7.159 C -58.572 -8.87 -74.569 -9.947 -91.612 -10.232 Z M -91.612 113.913 L -91.612 113.913 C -57.083 112.044 22.84 104.029 89.996 69.501 L -91.612 69.279 Z M -91.612 371.738 L -32.438 142.898 C -57.02 146.636 -77.864 148.22 -91.612 148.885 Z M -126.457 148.885 C -140.205 148.251 -161.049 146.668 -185.631 142.898 L -126.457 371.738 Z M -126.457 69.311 L -308.002 69.533 C -240.94 103.966 -160.986 112.012 -126.457 113.913 Z M -126.457 -10.232 C -143.5 -9.947 -159.497 -8.87 -174.481 -7.159 C -161.144 3.675 -145.306 14.223 -126.457 24.17 Z M -126.457 -88.349 L -243 -134.789 C -242.556 -112.487 -236.252 -75.583 -205.652 -38.045 C -181.957 -42.068 -155.601 -44.666 -126.457 -45.109 Z M -312.12 34.687 L -176.666 34.529 C -192.98 23.346 -206.634 11.689 -218.069 0 C -259.218 8.965 -290.263 22.428 -312.12 34.687 M 158.959 65.478 C 114.008 103.713 55.974 124.525 5.385 135.866 L -109.035 578.308 L -223.454 135.834 C -274.075 124.493 -332.109 103.713 -377.028 65.446 L -390.776 53.725 L -378.58 40.389 C -376.236 37.823 -334.801 -6.24 -242.936 -30.094 C -254.625 -47.041 -262.26 -63.292 -267.265 -77.642 C -279.008 -111.367 -278.358 -153.842 -276.898 -174.126 C -276.483 -179.887 -276.003 -183.862 -275.723 -185.333 C -275.734 -185.332 -275.746 -185.32 -275.758 -185.318 L -275.751 -185.345 L -274.169 -184.714 L -176.31 -145.724 L -109.069 -118.919 L -109.069 -118.918 L -109.068 -118.918 L -109.066 -118.918 L -109.049 -118.925 L -109.032 -118.918 L -109.032 -118.931 L 16.631 -169 C 16.63 -169 16.63 -169 16.63 -169.001 L 57.626 -185.335 L 57.633 -185.33 C 58.87 -178.777 64.333 -121.028 49.195 -77.61 C 44.19 -63.292 36.556 -47.01 24.867 -30.062 C 116.732 -6.177 158.167 37.855 160.511 40.421 L 172.707 53.757 Z Z"/></g></g></g>
+<circle mask="url(#loader-center-white)" class="loader-mark-coin-paper" cx="539.117" cy="623.5197" r="130.475" fill="white"/>
+<path class="loader-mark-ring" pathLength="1" d="M539.117 493.0447 A130.475 130.475 0 1 1 539.116 493.0447"/>
+<g id="currency-layer" mask="url(#s-write)"><g transform="translate(0 1080) scale(1 -1)"><path fill="#ff94b5" transform="matrix(1 0 0 1 597.7083 427.0087)" d="M 0 0 C 0 -8.919 -2.298 -16.933 -6.89 -24.04 C -11.484 -31.148 -18.206 -36.714 -27.058 -40.737 C -35.909 -44.761 -46.405 -46.772 -58.541 -46.772 C -73.093 -46.772 -85.096 -44.023 -94.551 -38.524 C -101.257 -34.568 -106.706 -29.288 -110.896 -22.682 C -115.087 -16.078 -117.183 -9.656 -117.183 -3.42 C -117.183 0.201 -115.925 3.302 -113.411 5.884 C -110.896 8.465 -107.694 9.757 -103.805 9.757 C -100.653 9.757 -97.988 8.751 -95.808 6.739 C -93.63 4.728 -91.769 1.743 -90.226 -2.213 C -88.349 -6.907 -86.32 -10.83 -84.14 -13.981 C -81.962 -17.134 -78.894 -19.732 -74.937 -21.777 C -70.98 -23.823 -65.783 -24.845 -59.346 -24.845 C -50.494 -24.845 -43.302 -22.783 -37.77 -18.659 C -32.238 -14.535 -29.472 -9.389 -29.472 -3.219 C -29.472 1.675 -30.965 5.648 -33.948 8.701 C -36.932 11.751 -40.788 14.082 -45.515 15.691 C -50.243 17.301 -56.564 19.011 -64.476 20.821 C -75.072 23.301 -83.939 26.203 -91.081 29.522 C -98.222 32.841 -103.89 37.368 -108.08 43.101 C -112.271 48.834 -114.366 55.959 -114.366 64.476 C -114.366 72.588 -112.153 79.798 -107.728 86.102 C -103.302 92.404 -96.899 97.25 -88.516 100.636 C -80.134 104.021 -70.276 105.716 -58.943 105.716 C -49.891 105.716 -42.062 104.592 -35.457 102.346 C -28.853 100.099 -23.371 97.116 -19.011 93.394 C -14.652 89.672 -11.467 85.765 -9.455 81.676 C -7.443 77.585 -6.437 73.594 -6.437 69.706 C -6.437 66.151 -7.695 62.95 -10.209 60.1 C -12.724 57.249 -15.859 55.825 -19.614 55.825 C -23.034 55.825 -25.634 56.68 -27.41 58.39 C -29.187 60.1 -31.116 62.899 -33.193 66.789 C -35.876 72.354 -39.095 76.697 -42.85 79.815 C -46.606 82.933 -52.641 84.492 -60.955 84.492 C -68.667 84.492 -74.886 82.798 -79.614 79.413 C -84.341 76.026 -86.705 71.952 -86.705 67.191 C -86.705 64.24 -85.9 61.692 -84.291 59.547 C -82.682 57.4 -80.469 55.557 -77.652 54.015 C -74.836 52.471 -71.986 51.264 -69.103 50.394 C -66.22 49.521 -61.458 48.247 -54.819 46.571 C -46.505 44.625 -38.977 42.48 -32.238 40.134 C -25.499 37.786 -19.765 34.937 -15.038 31.584 C -10.31 28.23 -6.623 23.99 -3.973 18.86 C -1.325 13.73 0 7.443 0 0 Z"/></g></g>
+<g id="bar-layer" mask="url(#bar-write)"><g transform="translate(0 1080) scale(1 -1)"><path fill="#ff82a9" transform="matrix(1 0 0 1 539.1169 359.7428)" d="M 0 0 L 0 0 C -4.764 0 -8.626 3.862 -8.626 8.626 L -8.626 184.849 C -8.626 189.613 -4.764 193.475 0 193.475 C 4.764 193.475 8.626 189.613 8.626 184.849 L 8.626 8.626 C 8.626 3.862 4.764 0 0 0 Z"/></g></g>
+
+<g mask="url(#finished-ink)"><rect class="loader-mark-waiting-light" x="0" y="40" width="160" height="810" fill="url(#waiting-light-gradient)"/></g></g><g class="trial-dark"><g class="trial-outlines" transform="translate(0 1080) scale(1 -1)"><path class="trial-outline" pathLength="1" style="--trial-delay:0.0s" transform="matrix(1 0 0 1 648.1516 431.7433)" d="M 0 0 C -11.436 11.689 -25.089 23.315 -41.403 34.529 L 94.051 34.687 C 72.193 22.428 41.149 8.965 0 0 M 24.93 -134.789 L -91.612 -88.349 L -91.612 -45.109 L -91.612 -45.109 C -62.468 -44.666 -36.113 -42.068 -12.418 -38.045 C 18.183 -75.615 24.487 -112.519 24.93 -134.789 M -91.612 24.17 C -72.764 14.223 -56.893 3.675 -43.589 -7.159 C -58.572 -8.87 -74.569 -9.947 -91.612 -10.232 Z M -91.612 113.913 L -91.612 113.913 C -57.083 112.044 22.84 104.029 89.996 69.501 L -91.612 69.279 Z M -91.612 371.738 L -32.438 142.898 C -57.02 146.636 -77.864 148.22 -91.612 148.885 Z M -126.457 148.885 C -140.205 148.251 -161.049 146.668 -185.631 142.898 L -126.457 371.738 Z M -126.457 69.311 L -308.002 69.533 C -240.94 103.966 -160.986 112.012 -126.457 113.913 Z M -126.457 -10.232 C -143.5 -9.947 -159.497 -8.87 -174.481 -7.159 C -161.144 3.675 -145.306 14.223 -126.457 24.17 Z M -126.457 -88.349 L -243 -134.789 C -242.556 -112.487 -236.252 -75.583 -205.652 -38.045 C -181.957 -42.068 -155.601 -44.666 -126.457 -45.109 Z M -312.12 34.687 L -176.666 34.529 C -192.98 23.346 -206.634 11.689 -218.069 0 C -259.218 8.965 -290.263 22.428 -312.12 34.687 M 158.959 65.478 C 114.008 103.713 55.974 124.525 5.385 135.866 L -109.035 578.308 L -223.454 135.834 C -274.075 124.493 -332.109 103.713 -377.028 65.446 L -390.776 53.725 L -378.58 40.389 C -376.236 37.823 -334.801 -6.24 -242.936 -30.094 C -254.625 -47.041 -262.26 -63.292 -267.265 -77.642 C -279.008 -111.367 -278.358 -153.842 -276.898 -174.126 C -276.483 -179.887 -276.003 -183.862 -275.723 -185.333 C -275.734 -185.332 -275.746 -185.32 -275.758 -185.318 L -275.751 -185.345 L -274.169 -184.714 L -176.31 -145.724 L -109.069 -118.919 L -109.069 -118.918 L -109.068 -118.918 L -109.066 -118.918 L -109.049 -118.925 L -109.032 -118.918 L -109.032 -118.931 L 16.631 -169 C 16.63 -169 16.63 -169 16.63 -169.001 L 57.626 -185.335 L 57.633 -185.33 C 58.87 -178.777 64.333 -121.028 49.195 -77.61 C 44.19 -63.292 36.556 -47.01 24.867 -30.062 C 116.732 -6.177 158.167 37.855 160.511 40.421 L 172.707 53.757 Z Z"/><path class="trial-outline" pathLength="1" style="--trial-delay:0.22s" transform="matrix(1 0 0 1 678.2101 456.4803)" d="M 0 0 C 0 -76.819 -62.274 -139.093 -139.093 -139.093 C -215.912 -139.093 -278.186 -76.819 -278.186 0 C -278.186 76.819 -215.912 139.093 -139.093 139.093 C -62.274 139.093 0 76.819 0 0 Z"/><path class="trial-outline" pathLength="1" style="--trial-delay:0.44s" transform="matrix(1 0 0 1 597.7083 427.0087)" d="M 0 0 C 0 -8.919 -2.298 -16.933 -6.89 -24.04 C -11.484 -31.148 -18.206 -36.714 -27.058 -40.737 C -35.909 -44.761 -46.405 -46.772 -58.541 -46.772 C -73.093 -46.772 -85.096 -44.023 -94.551 -38.524 C -101.257 -34.568 -106.706 -29.288 -110.896 -22.682 C -115.087 -16.078 -117.183 -9.656 -117.183 -3.42 C -117.183 0.201 -115.925 3.302 -113.411 5.884 C -110.896 8.465 -107.694 9.757 -103.805 9.757 C -100.653 9.757 -97.988 8.751 -95.808 6.739 C -93.63 4.728 -91.769 1.743 -90.226 -2.213 C -88.349 -6.907 -86.32 -10.83 -84.14 -13.981 C -81.962 -17.134 -78.894 -19.732 -74.937 -21.777 C -70.98 -23.823 -65.783 -24.845 -59.346 -24.845 C -50.494 -24.845 -43.302 -22.783 -37.77 -18.659 C -32.238 -14.535 -29.472 -9.389 -29.472 -3.219 C -29.472 1.675 -30.965 5.648 -33.948 8.701 C -36.932 11.751 -40.788 14.082 -45.515 15.691 C -50.243 17.301 -56.564 19.011 -64.476 20.821 C -75.072 23.301 -83.939 26.203 -91.081 29.522 C -98.222 32.841 -103.89 37.368 -108.08 43.101 C -112.271 48.834 -114.366 55.959 -114.366 64.476 C -114.366 72.588 -112.153 79.798 -107.728 86.102 C -103.302 92.404 -96.899 97.25 -88.516 100.636 C -80.134 104.021 -70.276 105.716 -58.943 105.716 C -49.891 105.716 -42.062 104.592 -35.457 102.346 C -28.853 100.099 -23.371 97.116 -19.011 93.394 C -14.652 89.672 -11.467 85.765 -9.455 81.676 C -7.443 77.585 -6.437 73.594 -6.437 69.706 C -6.437 66.151 -7.695 62.95 -10.209 60.1 C -12.724 57.249 -15.859 55.825 -19.614 55.825 C -23.034 55.825 -25.634 56.68 -27.41 58.39 C -29.187 60.1 -31.116 62.899 -33.193 66.789 C -35.876 72.354 -39.095 76.697 -42.85 79.815 C -46.606 82.933 -52.641 84.492 -60.955 84.492 C -68.667 84.492 -74.886 82.798 -79.614 79.413 C -84.341 76.026 -86.705 71.952 -86.705 67.191 C -86.705 64.24 -85.9 61.692 -84.291 59.547 C -82.682 57.4 -80.469 55.557 -77.652 54.015 C -74.836 52.471 -71.986 51.264 -69.103 50.394 C -66.22 49.521 -61.458 48.247 -54.819 46.571 C -46.505 44.625 -38.977 42.48 -32.238 40.134 C -25.499 37.786 -19.765 34.937 -15.038 31.584 C -10.31 28.23 -6.623 23.99 -3.973 18.86 C -1.325 13.73 0 7.443 0 0 Z"/><path class="trial-outline" pathLength="1" style="--trial-delay:0.66s" transform="matrix(1 0 0 1 539.1169 359.7428)" d="M 0 0 L 0 0 C -4.764 0 -8.626 3.862 -8.626 8.626 L -8.626 184.849 C -8.626 189.613 -4.764 193.475 0 193.475 C 4.764 193.475 8.626 189.613 8.626 184.849 L 8.626 8.626 C 8.626 3.862 4.764 0 0 0 Z"/></g><g class="trial-dark-finished"><use href="#trial-final-art"/></g></g></g><g id="trial-settled"><use href="#trial-final-art"/></g></svg>
+        </div>
+        <div class="app-loader-title">Treasurer SGCU</div>
+        <div class="app-loader-version">V <span data-site-version>พรีวิว</span></div>
+        <div class="app-loader-status">
+          กำลังเชื่อมต่อข้อมูล <span id="appLoaderPercent" class="app-loader-percent">0</span>%
+        </div>
+        <div class="app-loader-progress" aria-hidden="true"><span id="appLoaderBar"></span></div>
+        <div id="appLoaderDetail" class="app-loader-detail">กำลังเตรียมระบบเว็บไซต์</div>
+        <div class="app-loader-steps" aria-hidden="true">
+          <span class="app-loader-step" data-loader-step="system">ระบบเว็บไซต์</span>
+          <span class="app-loader-step" data-loader-step="data">ข้อมูล</span>
+          <span class="app-loader-step" data-loader-step="auth">สิทธิ์การใช้งาน</span>
+        </div>
+        <div id="appLoaderError" class="app-loader-error" role="alert" hidden>
+          <div id="appLoaderErrorText" class="app-loader-error-text">
+            ไม่สามารถเชื่อมต่อข้อมูลได้ในขณะนี้
+          </div>
+          <button id="appLoaderRetry" class="app-loader-retry" type="button">ลองโหลดใหม่</button>
+        </div>
+      </div>
+    </div>
+
+<div class="preview-controls"><button id="pause" type="button" aria-pressed="false">หยุดชั่วคราว</button><button id="replay" type="button">เล่นอีกครั้ง ↻</button><button id="slow" type="button">จำลองรอนาน</button><button id="finish" type="button">จำลองข้อมูลพร้อมทันที</button><button id="theme" type="button" aria-pressed="false">ดาร์กโหมด</button></div>
+<script src="theme-trial-motion.js"></script>
+<script>
+let timer;
+let loader = document.querySelector('#appLoader');
+let paused = false;
+let finishing = false;
+let pausedAnimations = [];
+const pauseButton = document.querySelector('#pause');
+function syncPauseButton() {
+  pauseButton.textContent = paused ? 'เล่นต่อ ▶' : 'หยุดชั่วคราว';
+  pauseButton.setAttribute('aria-pressed', String(paused));
+  pauseButton.disabled = finishing || loader.classList.contains('is-hidden');
+}
+function setPaused(next) {
+  if (next === paused) return;
+  paused = next;
+  if (paused) {
+    pausedAnimations = loader.getAnimations({ subtree:true }).filter(animation => animation.playState === 'running');
+    pausedAnimations.forEach(animation => animation.pause());
+    loader.classList.add('preview-paused');
+  } else {
+    loader.classList.remove('preview-paused');
+    pausedAnimations.forEach(animation => {
+      if (animation.playState === 'paused') animation.play();
+    });
+    pausedAnimations = [];
+  }
+  syncPauseButton();
+}
+async function finish() {
+  if (finishing || loader.classList.contains('is-hidden')) return;
+  setPaused(false);
+  finishing = true;
+  syncPauseButton();
+  clearInterval(timer);
+  const activeLoader = loader;
+  document.querySelector('#appLoaderPercent').textContent = '100';
+  document.querySelector('#appLoaderBar').style.width = '100%';
+  document.querySelector('#appLoaderDetail').textContent = 'เตรียมข้อมูลเรียบร้อย';
+  await window.finishAppLoaderMotion(activeLoader);
+  if (loader !== activeLoader) return;
+  activeLoader.classList.add('is-hidden'); activeLoader.setAttribute('aria-busy', 'false');
+}
+function replay(waitMs = 1200) {
+  clearInterval(timer);
+  paused = false; finishing = false; pausedAnimations = [];
+  const fresh = loader.cloneNode(true);
+  loader.replaceWith(fresh); loader = fresh;
+  loader.classList.remove('is-hidden', 'is-finishing', 'preview-paused'); loader.setAttribute('aria-busy','true');
+  syncPauseButton();
+  loader.querySelectorAll('#trial-running,#trial-settled,.app-loader-title,.app-loader-version').forEach(el=>el.style.removeProperty('opacity'));
+  loader.querySelector('#appLoaderRetry').addEventListener('click',()=>replay());
+  document.querySelector('.preview-home p').textContent = `ทดลองปลายมน / ดาร์กวาดกรอบ · ข้อมูลพร้อมใน ${waitMs / 1000} วินาที`;
+  let progress=0;
+  const render=()=>{
+    document.querySelector('#appLoaderPercent').textContent=String(progress);
+    document.querySelector('#appLoaderBar').style.width=progress+'%';
+    const active=progress<33?0:progress<67?1:2;
+    document.querySelector('#appLoaderDetail').textContent=['กำลังเตรียมระบบเว็บไซต์','กำลังโหลดข้อมูล','กำลังตรวจสอบการเข้าสู่ระบบ'][active];
+    loader.querySelectorAll('[data-loader-step]').forEach((e,i)=>{e.classList.toggle('is-complete',i<active);e.classList.toggle('is-active',i===active)});
+  };
+  render(); timer=setInterval(()=>{if(paused)return;progress=Math.min(100,progress+5);render();if(progress===100)finish()},waitMs / 20);
+}
+pauseButton.addEventListener('click',()=>setPaused(!paused));
+document.querySelector('#replay').addEventListener('click',()=>replay());
+document.querySelector('#slow').addEventListener('click',()=>replay(18000));
+document.querySelector('#finish').addEventListener('click',finish);
+const themeButton = document.querySelector('#theme');
+themeButton.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+themeButton.addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  themeButton.setAttribute('aria-pressed', String(dark));
+});
+replay(new URLSearchParams(location.search).has('slow') ? 18000 : 1200);
+</script></body></html>

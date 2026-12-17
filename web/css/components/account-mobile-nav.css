@@ -122,4 +122,4 @@ html[data-theme="dark"] .login-access-role.login-access-role-admin {
   .page-view.has-account-mobile-nav .login-shell { overflow: clip; }
 }
 
-.account-mobile-subnav .mobile-project-action-icon svg { display: block; width: 21px; height: 21px; }
+.account-mobile-subnav .mobile-project-action-icon svg { display: block; width: 21px; height: 21px; stroke-width: 1.6; }
