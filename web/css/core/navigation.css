@@ -523,7 +523,7 @@
 
 .mobile-project-action-bar,
 .mobile-dashboard-action-bar,
-:is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar),
+:is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav),
 .mobile-budget-action-bar,
 .mobile-borrow-action-bar {
   display: none;
@@ -982,7 +982,7 @@
 
   :is(.mobile-project-action-bar, .account-mobile-subnav).is-visible,
   .mobile-dashboard-action-bar.is-visible,
-  :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar).is-visible,
+  :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav).is-visible,
   .mobile-budget-action-bar.is-visible,
   .mobile-borrow-action-bar.is-visible {
     position: fixed;
@@ -1010,7 +1010,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .mobile-meeting-action-bar.is-visible {
+  :is(.mobile-meeting-action-bar, .system-admin-mobile-nav).is-visible {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
@@ -1020,7 +1020,7 @@
 
   body.mobile-menu-open :is(.mobile-project-action-bar, .account-mobile-subnav).is-visible,
   body.mobile-menu-open .mobile-dashboard-action-bar.is-visible,
-  body.mobile-menu-open :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar).is-visible,
+  body.mobile-menu-open :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav).is-visible,
   body.mobile-menu-open .mobile-budget-action-bar.is-visible,
   body.mobile-menu-open .mobile-borrow-action-bar.is-visible {
     display: none;
@@ -1120,7 +1120,7 @@
 
   .mobile-project-action.is-active,
   .mobile-dashboard-action.is-active,
-  .mobile-meeting-action.is-active,
+  .mobile-meeting-action:is(.is-active, [aria-pressed="true"]),
   .mobile-budget-action.is-active,
   .mobile-borrow-action.is-active {
     background: linear-gradient(135deg, #fff7fb 0%, #ffe4f1 100%);
@@ -1358,7 +1358,7 @@
 
   :is(.mobile-project-action-bar, .account-mobile-subnav).is-visible,
   .mobile-dashboard-action-bar.is-visible,
-  :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar).is-visible,
+  :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav).is-visible,
   .mobile-budget-action-bar.is-visible,
   .mobile-borrow-action-bar.is-visible {
     bottom: calc(var(--mobile-bottom-nav-height) + var(--mobile-fixed-gap));
@@ -1500,7 +1500,7 @@
 
   html.sgcu-standalone :is(.mobile-project-action-bar, .account-mobile-subnav).is-visible,
   html.sgcu-standalone .mobile-dashboard-action-bar.is-visible,
-  html.sgcu-standalone :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar).is-visible,
+  html.sgcu-standalone :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav).is-visible,
   html.sgcu-standalone .mobile-budget-action-bar.is-visible,
   html.sgcu-standalone .mobile-borrow-action-bar.is-visible {
     position: fixed;
@@ -1528,7 +1528,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  html.sgcu-standalone .mobile-meeting-action-bar.is-visible {
+  html.sgcu-standalone :is(.mobile-meeting-action-bar, .system-admin-mobile-nav).is-visible {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
@@ -1655,7 +1655,7 @@
 
   html.sgcu-standalone :is(.mobile-project-action-bar, .account-mobile-subnav).is-visible,
   html.sgcu-standalone .mobile-dashboard-action-bar.is-visible,
-  html.sgcu-standalone :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar).is-visible,
+  html.sgcu-standalone :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav).is-visible,
   html.sgcu-standalone .mobile-budget-action-bar.is-visible,
   html.sgcu-standalone .mobile-borrow-action-bar.is-visible {
     bottom: calc(var(--mobile-bottom-nav-height) + var(--mobile-fixed-gap));
@@ -1663,7 +1663,7 @@
 
   html.sgcu-standalone body.mobile-menu-open :is(.mobile-project-action-bar, .account-mobile-subnav).is-visible,
   html.sgcu-standalone body.mobile-menu-open .mobile-dashboard-action-bar.is-visible,
-  html.sgcu-standalone body.mobile-menu-open :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar).is-visible,
+  html.sgcu-standalone body.mobile-menu-open :is(.mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav).is-visible,
   html.sgcu-standalone body.mobile-menu-open .mobile-budget-action-bar.is-visible,
   html.sgcu-standalone body.mobile-menu-open .mobile-borrow-action-bar.is-visible {
     display: none;

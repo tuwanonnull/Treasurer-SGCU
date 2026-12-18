@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เปรียบเทียบการวาดโลโก้ · Treasurer SGCU</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#faf7f8; color:#392c31; font:16px/1.55 system-ui,sans-serif; }
+  main { max-width:1040px; padding:clamp(20px,5vw,64px) 18px; margin:auto; }
+  header { display:flex; align-items:center; flex-wrap:wrap; gap:14px; justify-content:space-between; margin-bottom:20px; }
+  h1 { margin:0; font-size:clamp(22px,3vw,32px); }
+  section { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:14px; }
+  article { text-align:center; background:white; border:1px solid #e7dce1; border-radius:18px; padding:24px 12px; }
+  h2 { font-size:19px; margin:18px 0 10px; }
+  object { display:block; width:min(100%,150px); aspect-ratio:640/930; margin:auto; pointer-events:none; }
+  object[aria-label="วาดต่อเส้น"] { width:144px; height:182px; }
+  button { font:inherit; color:inherit; background:white; border:1px solid #d5c5cc; border-radius:24px; padding:6px 16px; cursor:pointer; }
+  header button { background:#48303c; color:white; }
+</style>
+</head>
+<body><main>
+<header><h1>เปรียบเทียบการวาดโลโก้</h1><button id="all">เล่นพร้อมกัน</button></header>
+<section aria-label="วิธีวาดโลโก้">
+  <article><object data="logo-reveal.svg" type="image/svg+xml" aria-label="วาดขอบ"></object><h2>วาดขอบ</h2><button aria-label="เล่นวาดขอบอีกครั้ง">เล่นอีกครั้ง</button></article>
+  <article><object data="logo-centerline.svg?rev=production-source" type="image/svg+xml" aria-label="วาดต่อเส้น"></object><h2>วาดต่อเส้น</h2><button aria-label="เล่นวาดต่อเส้นอีกครั้ง">เล่นอีกครั้ง</button></article>
+</section>
+</main>
+<script>
+  function replay(logo) {
+    for (const animation of logo.contentDocument?.getAnimations() || []) {
+      animation.currentTime = 0;
+      animation.play();
+    }
+  }
+  const logos = document.querySelectorAll('object');
+  for (const logo of logos) {
+    logo.parentElement.querySelector('button').onclick = () => replay(logo);
+  }
+  function replayAll() { logos.forEach(replay); }
+  document.querySelector('#all').onclick = replayAll;
+  window.addEventListener('load', replayAll);
+</script></body></html>

@@ -83,8 +83,11 @@
     color: var(--preview-text);
     background: var(--preview-bg);
   }
-  html[data-theme="dark"] body :is(.site-header, .site-footer, .mobile-menu, .mobile-bottom-nav, .nav-group-menu, .app-loader, .app-loader-panel) {
+  html[data-theme="dark"] body :is(.site-header, .site-footer, .mobile-menu, .mobile-bottom-nav, .nav-group-menu) {
     background: var(--preview-surface); color: var(--preview-text); border-color: var(--preview-border);
+  }
+  html[data-theme="dark"] body :is(.app-loader, .app-loader-panel) {
+    background: var(--preview-bg); color: var(--preview-text); border-color: var(--preview-border);
   }
   html[data-theme="dark"] body :is(.theme-picker, .logo-subtitle, .footer-inner, .footer-affiliation, .footer-address, .footer-contact, .footer-copyright, .app-loader-detail, .app-loader-status, .app-loader-version) {
     color: var(--preview-muted);
@@ -624,7 +627,7 @@
   }
   /* Match the visible state so standalone layout rules cannot restore a white surface. */
   html[data-theme="dark"] body .mobile-menu,
-  html[data-theme="dark"] body :is(.account-mobile-subnav, .mobile-project-action-bar, .mobile-dashboard-action-bar, .mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .mobile-budget-action-bar, .mobile-borrow-action-bar).is-visible {
+  html[data-theme="dark"] body :is(.account-mobile-subnav, .mobile-project-action-bar, .mobile-dashboard-action-bar, .mobile-meeting-action-bar, .mobile-directory-action-bar, .mobile-org-action-bar, .system-admin-mobile-nav, .mobile-budget-action-bar, .mobile-borrow-action-bar).is-visible {
     background: var(--preview-surface);
     border-color: var(--preview-border);
     box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
@@ -1190,7 +1193,7 @@
   html[data-theme="dark"] body .page-view[data-page="meeting-room-staff"] :is(.meeting-delete-confirm-btn, .meeting-room-delete-action) { background: #3c2529; color: #ffb4b4; border-color: #71444c; }
   html[data-theme="dark"] body .page-view[data-page="meeting-room-staff"] .meeting-delete-confirm-btn:hover:not(:disabled) { background: #542f35; color: #ffb4b4; border-color: #a6606a; }
   html[data-theme="dark"] body .mobile-meeting-action { background: transparent; color: var(--preview-muted); box-shadow: none; }
-  html[data-theme="dark"] body .mobile-meeting-action:is(:hover, :focus-visible, .is-active, [aria-expanded="true"]) { background: #382630; color: var(--preview-accent); box-shadow: none; }
+  html[data-theme="dark"] body .mobile-meeting-action:is(:hover, :focus-visible, .is-active, [aria-pressed="true"], [aria-expanded="true"]) { background: #382630; color: var(--preview-accent); box-shadow: none; }
   html[data-theme="dark"] body .mobile-meeting-action:focus-visible { outline: 2px solid var(--preview-accent); outline-offset: -2px; }
   html[data-theme="dark"] body .mobile-meeting-action.has-active-filters::after { background: #382630; color: var(--preview-accent); box-shadow: 0 0 0 2px var(--preview-surface); }
   html[data-theme="dark"] body #meetingRoomStaffCalendar .meeting-week-slot::before { color: var(--preview-muted); }

@@ -66,15 +66,6 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="220 40 640 930" role=
 <g id="bar-layer" mask="url(#bar-write)">{shape(3, '#ff82a9')}</g>
 <g clip-path="url(#word-region)"><use href="#art" mask="url(#word-write)"/></g>
 </svg>'''
-(out / 'logo-centerline.svg').write_text(svg)
-html = (out / 'index.html').read_text()
-html = re.sub(r'<svg\b.*?</svg>', lambda _: svg, html, flags=re.S)
-html = html.replace('Logo Reveal', 'Smooth Stroke Reveal').replace('MOTION STUDY', 'MOTION STUDY 04 · SHARP CONTOURS')
-html = html.replace('จากเส้น สู่โลโก้', 'วาดต่อเนื่อง เส้นต่อเส้น').replace('ค่อย ๆ วาดรูปทรง แล้วเผยสีชมพูของ Treasurer SGCU', 'แต่ละเส้นวาดได้เต็ม ก่อนเส้นถัดไปค่อย ๆ ซ้อนเข้ามา')
-html = html.replace('<p class="note">', '<p><a href="centerline-v4.html" style="color:#8b7380">เทียบกับเวอร์ชันก่อนหน้า</a> · <a href="index.html" style="color:#8b7380">แบบวาดกรอบ</a></p><p class="note">')
-(out / 'centerline.html').write_text(html)
-print('Rebuilt layered animation; earlier versions preserved.')
-
 # The startup screen already has its own title: ship only the vector emblem,
 # avoiding the large embedded raster wordmark in the standalone study.
 loader_svg = svg.replace('viewBox="220 40 640 930"', 'viewBox="220 40 640 810"')

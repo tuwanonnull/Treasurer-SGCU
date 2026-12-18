@@ -308,44 +308,16 @@ html[data-theme=dark] #systemAdminPanel :is(.system-admin-main-tabs,.system-admi
   #systemAdminPanel .system-admin-dialog .modal-close { width: 44px; height: 44px; flex-basis: 44px; }
 }
 
-#systemAdminPanel .system-admin-mobile-nav { display: none; }
-@media(max-width:640px) {
-  #systemAdminPanel :is(.system-admin-main-tabs,.system-admin-card-actions .system-admin-tabs) { display: none; }
-  #systemAdminPanel .system-admin-mobile-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; padding: 4px; border: 1px solid var(--theme-border); border-radius: 16px; background: var(--admin-tint); }
-  #systemAdminPanel .system-admin-mobile-nav button { min-width: 0; min-height: 44px; border: 0; border-radius: 12px; padding: 8px 6px; background: transparent; color: var(--admin-muted); font: 400 13px Kanit,sans-serif; cursor: pointer; }
-  #systemAdminPanel .system-admin-mobile-nav button[aria-pressed=true] { background: var(--theme-pink-100,#fce7f3); color: var(--admin-accent); font-weight: 500; }
-  #systemAdminPanel .system-admin-mobile-nav button:disabled { cursor: default; opacity: .6; }
-  html[data-theme=dark] #systemAdminPanel .system-admin-mobile-nav button[aria-pressed=true] { background: var(--preview-surface); }
+@media (width > 640px) {
+  #systemAdminPanel .system-admin-mobile-nav { display: none; }
 }
 
-/* Mobile submenu sits above the site's persistent bottom navigation. */
-@media(max-width:640px) {
+@media (max-width: 640px) {
   #systemAdminPanel { padding-bottom: 76px; }
-  #systemAdminPanel .system-admin-mobile-nav {
-    position: fixed;
-    left: max(8px,env(safe-area-inset-left,0px));
-    right: max(8px,env(safe-area-inset-right,0px));
-    bottom: calc(var(--mobile-bottom-nav-height,58px) + var(--mobile-fixed-gap,8px));
-    z-index: 76;
-    background: rgba(255,255,255,.96);
-    box-shadow: 0 16px 38px rgba(15,23,42,.14);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-  }
-  html[data-theme=dark] #systemAdminPanel .system-admin-mobile-nav { background: var(--preview-surface); }
-}
-
-/* Match the icon-and-label action bars used by borrowing and meeting pages. */
-@media(max-width:640px) {
+  #systemAdminPanel :is(.system-admin-main-tabs,.system-admin-card-actions .system-admin-tabs) { display: none; }
   #systemAdminPanel :is(#systemAdminInviteToggle,#systemAdminRefresh,#systemAdminHistoryRefresh) { display: none; }
   #systemAdminPanel .system-admin-page-header { grid-template-columns: minmax(0,1fr); }
   #systemAdminPanel .system-admin-people-heading .panel-title { padding-right: 0; min-height: 0; }
-  #systemAdminPanel .system-admin-mobile-nav { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; padding: 5px; }
-  #systemAdminPanel .system-admin-mobile-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; padding: 4px 2px; border-radius: 11px; font-family: inherit; font-size: 10px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
-  #systemAdminPanel .system-admin-mobile-nav button svg { width: 18px; height: 18px; flex-shrink: 0; }
-  #systemAdminPanel .system-admin-mobile-nav button[aria-pressed=true] { font-weight: 700; }
-  #systemAdminPanel #systemAdminMobileInvite { color: var(--admin-accent); }
-  body.mobile-menu-open #systemAdminPanel .system-admin-mobile-nav { display: none; }
 }
 
 /* Destructive-action confirmations use a phone bottom sheet. */

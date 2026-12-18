@@ -16,7 +16,7 @@ art += shape(0, '#ff94b5') + '<circle cx="539.117" cy="623.5197" r="130.475" fil
 styles = """
 html[data-theme="dark"] :is(#appLoaderLogo, .watermark-full-color) {
   --loader-ink:white;
-  --loader-coin:var(--preview-surface, #222);
+  --loader-coin:var(--preview-bg, #181818);
 }
 #trial-settled { opacity:0; }
 """
