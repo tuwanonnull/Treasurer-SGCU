@@ -14,8 +14,7 @@
   }
 
   async function zoomToWatermark(loader, watermark, logo, dark) {
-    const artwork = dark ? logo.querySelector('.trial-dark') : logo;
-    const reveal = artwork.getAnimations({subtree:true}).filter(animation =>
+    const reveal = logo.getAnimations({subtree:true}).filter(animation =>
       Number.isFinite(animation.effect.getComputedTiming().endTime));
     await waitForAnimations(reveal, 5500);
     if (!dark) await new Promise(resolve => window.setTimeout(resolve, 280));
@@ -55,9 +54,8 @@
         const roots = [loader.querySelector('#appLoaderLogo'), ...brands].filter(Boolean);
         const animations = roots.flatMap(el => el.getAnimations?.({subtree:true}) || []);
         const dark = document.documentElement.dataset.theme === 'dark';
-        const logoDone = dark
-          ? Number(getComputedStyle(loader.querySelector('.trial-dark-finished')).opacity) >= .999
-          : animations.filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).every(a => a.playState === 'finished');
+        const logoDone = animations.filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))
+          .every(a => a.playState === 'finished');
         const brandsDone = brands.every(el => Number(getComputedStyle(el).opacity) >= .999);
         if (document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
         const watermark = document.querySelector?.('.site-watermark svg');

@@ -30,7 +30,7 @@ The matching archived SVGs use the same version suffixes.
 
 ## Startup screen integration
 
-The main website and `theme-trial.html` use the same inline SVG (`web/partials/app-loader-logo.html`) and completion helper (`web/js/core/app.loader-motion.js`). Light mode draws rounded strokes; dark mode draws outlines before filling the artwork. When data and authentication are ready, the current drawing freezes and dissolves into the finished logo over 420 ms. A 600 ms fallback prevents stalled animations from blocking entry. Reduced motion, background tabs, and completed animations settle immediately.
+The main website and `theme-trial.html` use the same inline SVG (`web/partials/app-loader-logo.html`) and completion helper (`web/js/core/app.loader-motion.js`). Both themes draw the same rounded strokes. Dark mode uses a white emblem on charcoal with the standard loader title. When data and authentication are ready, the current drawing freezes and dissolves into the finished logo over 420 ms. A 600 ms fallback prevents stalled animations from blocking entry. Reduced motion, background tabs, and completed animations settle immediately.
 
 Run `python3 tools/preview/logo-reveal/build-theme-trial.py` to regenerate both the production partial and matching preview. Its source drawing is the legacy `loading.html` preview. `build-smooth.py` regenerates that legacy drawing and standalone assets; run `build-theme-trial.py` afterward to update production.
 

@@ -239,7 +239,6 @@ body { isolation: isolate; }
 .watermark-full-color { opacity: 0; --trial-paper: transparent; }
 html[data-theme="dark"] .site-watermark svg { opacity: .12; }
 html[data-theme="dark"] .site-watermark rect { fill: #b4b4b4; }
-html[data-theme="dark"] .watermark-full-color { --trial-paper: white; }
 #finished-ink { visibility: visible; }
 
 .app-loader.is-zooming {
