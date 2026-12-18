@@ -86,6 +86,12 @@
     <link rel="stylesheet" href="css/pages/account-work.css" />
   </head>
   <body>
+    <div class="site-watermark" aria-hidden="true">
+      <svg viewBox="220 40 640 810" focusable="false">
+        <rect x="220" y="40" width="640" height="810" fill="#ff94b5" mask="url(#finished-ink)"/>
+        <use class="watermark-full-color" href="#trial-final-art"/>
+      </svg>
+    </div>
     <div id="appLoader" class="app-loader" aria-live="polite" aria-busy="true">
       <div class="app-loader-panel">
         <div class="app-loader-logo" aria-hidden="true">
@@ -608,20 +614,20 @@
         <section class="footer-section footer-info" aria-label="ข้อมูลองค์กร">
           <span class="footer-brand">ฝ่ายเหรัญญิก องค์การบริหารสโมสรนิสิตจุฬาลงกรณ์มหาวิทยาลัย</span>
           <address class="footer-address">
-            ชั้น 3 อาคาร จุลจักรพงษ์ จุฬาลงกรณ์มหาวิทยาลัย ถนนพญาไท แขวงวังใหม่ เขตปทุมวัน กรุงเทพฯ 10330
+            ชั้น 3 อาคารจุลจักรพงษ์<span class="footer-desktop-only"> จุฬาลงกรณ์มหาวิทยาลัย ถนนพญาไท แขวงวังใหม่ เขตปทุมวัน กรุงเทพฯ 10330</span> ·
+            <a href="https://maps.app.goo.gl/isYzoCTpQiGNC7qE9" target="_blank" rel="noopener noreferrer" aria-label="ดูแผนที่ตั้ง อบจ. บน Google Maps (เปิดแท็บใหม่)">ดูแผนที่</a>
           </address>
         </section>
 
         <section class="footer-section footer-copyright" aria-label="ข้อมูลเว็บไซต์">
-          <span>© 2025 Tuwanon Kimchiang<span class="footer-desktop-only">. All rights reserved.</span></span>
-          <span class="footer-desktop-only">Platform architecture, design and development by Tuwanon Kimchiang.</span>
-          <span>Treasurer SGCU · <span class="footer-desktop-only">Version </span><span class="footer-mobile-only">v</span><span data-site-version>X.X.XX</span></span>
+          <span class="footer-credits">
+            <span>© 2025 Tuwanon Kimchiang<span class="footer-desktop-only">. All rights reserved.</span></span>
+            <span><span class="footer-desktop-only">Treasurer SGCU · Version </span><span class="footer-mobile-only">· v</span><span data-site-version>X.X.XX</span></span>
+          </span>
           <span class="footer-contact">
             <span class="footer-desktop-only">แจ้งปัญหาการใช้งานหรือข้อเสนอแนะ</span>
             <a
-              href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=tuwanon.kimchiang@gmail.com"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="mailto:tuwanon.kimchiang@gmail.com"
             ><span class="footer-desktop-only">tuwanon.kimchiang@gmail.com</span><span class="footer-mobile-only">ติดต่อผู้พัฒนา</span></a>
           </span>
         </section>

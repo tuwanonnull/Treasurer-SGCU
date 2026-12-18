@@ -51,7 +51,7 @@
   color: #94a3b8;
 }
 
-.footer-contact a {
+:is(.footer-contact, .footer-address) a {
   display: inline-flex;
   align-items: center;
   margin-left: 4px;
@@ -66,11 +66,15 @@
   transition: background-color 0.16s ease-out, border-color 0.16s ease-out, color 0.16s ease-out;
 }
 
-.footer-contact a:hover,
-.footer-contact a:focus-visible {
+:is(.footer-contact, .footer-address) a:hover,
+:is(.footer-contact, .footer-address) a:focus-visible {
   border-color: rgba(219, 39, 119, 0.34);
   background: #fce7f3;
   color: #9d174d;
+}
+
+.footer-credits {
+  display: contents;
 }
 
 .footer-copyright {

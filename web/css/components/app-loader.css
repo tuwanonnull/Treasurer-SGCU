@@ -212,6 +212,52 @@
   }
 }
 
+body { isolation: isolate; }
+
+.site-watermark {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* The dollar spans 193.475 units of the logo's 640-unit width. */
+.site-watermark svg {
+  position: absolute;
+  width: 264.63vh;
+  width: 264.63svh;
+  height: auto;
+  max-width: none;
+  top: 62%;
+  left: 5vw;
+  transform: translate(-49.86%, -72.04%);
+  transform-origin: top left;
+  opacity: .14;
+}
+
+.watermark-full-color { opacity: 0; --trial-paper: transparent; }
+html[data-theme="dark"] .site-watermark svg { opacity: .12; }
+html[data-theme="dark"] .site-watermark rect { fill: #b4b4b4; }
+html[data-theme="dark"] .watermark-full-color { --trial-paper: white; }
+#finished-ink { visibility: visible; }
+
+.app-loader.is-zooming {
+  opacity: 0;
+  z-index: -2;
+  pointer-events: none;
+  transition: opacity 620ms ease-in-out;
+}
+
+.app-loader.is-zooming .app-loader-logo { visibility: hidden; }
+html[data-theme="dark"] .app-loader.is-zooming { transition-duration: 400ms; }
+
+.app-loader.is-zooming:not(.is-hidden) ~ :is(.site-header, main, .site-footer, .mobile-bottom-nav) {
+  animation: loader-content-reveal 620ms ease-out both;
+}
+
+@keyframes loader-content-reveal { from { opacity: 0; } to { opacity: 1; } }
+
 @keyframes app-loader-panel-enter {
   from {
     opacity: 0;

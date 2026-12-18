@@ -141,7 +141,7 @@
   html[data-theme="dark"] body .home-page-view .home-news-skeleton-card > div {
     background: linear-gradient(90deg, var(--preview-surface), var(--preview-raised), var(--preview-surface));
   }
-  html[data-theme="dark"] body .footer-contact a {
+  html[data-theme="dark"] body :is(.footer-contact, .footer-address) a {
     background: var(--preview-raised); color: var(--preview-accent); border-color: var(--preview-border);
   }
   @media (max-width: 840px) {
@@ -150,8 +150,8 @@
       background: transparent;
       border-top-color: rgba(255, 255, 255, .06);
     }
-    html[data-theme="dark"] body .footer-contact a,
-    html[data-theme="dark"] body .footer-contact a:is(:hover, :focus-visible) {
+    html[data-theme="dark"] body :is(.footer-contact, .footer-address) a,
+    html[data-theme="dark"] body :is(.footer-contact, .footer-address) a:is(:hover, :focus-visible) {
       background: transparent;
       color: inherit;
     }

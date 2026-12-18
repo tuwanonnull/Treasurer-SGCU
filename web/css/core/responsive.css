@@ -147,7 +147,19 @@
     padding: 18px 16px 24px;
   }
 
-  .footer-address,
+  .footer-brand {
+    font-size: 14px;
+  }
+
+  .footer-credits {
+    display: inline;
+  }
+
+  .footer-address {
+    text-align: center;
+    color: #64748b;
+  }
+
   .footer-desktop-only {
     display: none;
   }
@@ -167,7 +179,7 @@
     align-items: center;
   }
 
-  .footer-contact a {
+  :is(.footer-contact, .footer-address) a {
     display: inline;
     margin-left: 0;
     min-height: 0;
@@ -182,8 +194,8 @@
     font-weight: 400;
   }
 
-  .footer-contact a:hover,
-  .footer-contact a:focus-visible {
+  :is(.footer-contact, .footer-address) a:hover,
+  :is(.footer-contact, .footer-address) a:focus-visible {
     background: transparent;
     color: inherit;
     text-decoration: underline;
