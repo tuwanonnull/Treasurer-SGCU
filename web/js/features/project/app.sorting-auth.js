@@ -1647,9 +1647,9 @@ function renderStaffModeFeedback(mode, available, animateMenu = false, snapshot 
   if (mobile) {
     items.filter(item => item.closest(".mobile-bottom-role") && item.getClientRects().length && item.animate)
       .forEach(item => item.animate([
-        { opacity: 0, transform: "translateY(6px)" },
+        { opacity: 0, transform: "translateY(14px)" },
         { opacity: 1, transform: getComputedStyle(item).transform }
-      ], { id: "staff-mode-item", duration: 320, easing: "cubic-bezier(.22,1,.36,1)" }));
+      ], { id: "staff-mode-item", duration: 440, easing: "ease-in-out" }));
     return;
   }
   if (!snapshot?.animate) return;
@@ -3522,7 +3522,7 @@ function initAuthUI() {
       exitAnimation?.cancel();
       if (!reduceMotion) {
         document.querySelector(".page-view.active .page")?.animate?.(
-          [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "translateY(0)" }],
+          [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0)" }],
           { duration: 220, easing: "ease-out" }
         );
       }

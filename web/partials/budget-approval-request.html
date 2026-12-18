@@ -2,11 +2,15 @@
       <section class="page-view" data-page="budget-approval-request">
         <div class="page">
           <div class="page-header-flex section-appear">
-            <div>
+            <div data-budget-request-view-panel="normal">
               <h2 class="page-title">ยื่นของบประมาณ</h2>
               <p class="page-subtitle">
                 กรอกข้อมูลเพื่อยื่นคำขออนุมัติงบประมาณสำหรับโครงการหรือกิจกรรม
               </p>
+            </div>
+            <div data-budget-request-view-panel="org-totals" hidden>
+              <h2 class="page-title">ยอดของบแยกตามองค์กร</h2>
+              <p class="page-subtitle">ยอดของบและยอดอนุมัติขององค์กรประเภทเดียวกับองค์กรที่คุณเป็นตัวแทน</p>
             </div>
             <div class="tabs budget-request-view-toggle" role="tablist" aria-label="เลือกมุมมองหน้ายื่นของบประมาณ">
               <button
@@ -37,7 +41,7 @@
           <div class="separator-gradient"></div>
 
           <div class="section-appear section-delay-1">
-            <div class="budget-org-overview-panel">
+            <div class="budget-org-overview-panel" data-budget-request-view-panel="normal">
               <div class="budget-org-overview">
                 <div class="cards budget-org-floating-cards" aria-label="สรุปการขออนุมัติงบประมาณขององค์กร">
                   <article class="card card-hover budget-org-floating-card budget-org-identity-card">
@@ -260,46 +264,50 @@
             </div>
 
             <div id="budgetRequestOrgTotalsView" data-budget-request-view-panel="org-totals" hidden data-view-transition>
-              <div class="panel panel-hover">
-                <div class="panel-header budget-org-totals-header">
+              <div class="budget-org-totals-toolbar">
+                <p class="panel-caption" id="budgetOrgTotalsCaption">กำลังโหลดข้อมูล...</p>
+                <div class="budget-org-totals-inline-filter">
+                  <label for="budgetOrgTotalsRoundSelect">รอบที่แสดง</label>
+                  <select id="budgetOrgTotalsRoundSelect" disabled>
+                    <option value="" selected disabled>กำลังโหลดรอบ...</option>
+                  </select>
+                </div>
+              </div>
+              <div class="cards budget-org-totals-summary" aria-label="สรุปยอดรวมตามประเภทองค์กร">
+                <article class="card">
+                  <div class="card-title">องค์กรในประเภท</div>
+                  <strong id="budgetOrgTotalsOrgCount" class="card-value">0</strong>
+                </article>
+                <article class="card">
+                  <div class="card-title">โครงการรวม</div>
+                  <strong id="budgetOrgTotalsProjectCount" class="card-value">0</strong>
+                </article>
+                <article class="card">
+                  <div class="card-title">ยอดขอรวม</div>
+                  <strong id="budgetOrgTotalsRequestedAmount" class="card-value">0.00 บาท</strong>
+                </article>
+                <article class="card">
+                  <div class="card-title">ยอดอนุมัติรวม</div>
+                  <strong id="budgetOrgTotalsApprovedAmount" class="card-value">0.00 บาท</strong>
+                </article>
+              </div>
+              <article class="chart-card budget-org-totals-chart-card">
+                <header class="chart-header">
+                  <h3 class="chart-title">เปรียบเทียบยอดขอและยอดอนุมัติรายองค์กร</h3>
+                </header>
+                <div class="chart-inner">
+                  <canvas id="budgetOrgTotalsChart"></canvas>
+                </div>
+              </article>
+              <section class="panel" aria-labelledby="budgetOrgTotalsTableTitle">
+                <header class="panel-header project-list-header">
                   <div>
-                    <div class="panel-title">ยอดของบแยกตามองค์กร</div>
-                    <div class="panel-caption budget-org-totals-note">แสดงยอดรวมขององค์กรในประเภทเดียวกับสิทธิ์ตัวแทน</div>
-                    <div class="panel-caption" id="budgetOrgTotalsCaption">กำลังโหลดข้อมูล...</div>
+                    <h3 class="panel-title" id="budgetOrgTotalsTableTitle">ยอดของบรายองค์กร</h3>
+                    <p class="project-list-description">จำนวนโครงการและยอดงบประมาณของแต่ละองค์กรในรอบที่เลือก (บาท)</p>
                   </div>
-                  <div class="budget-org-totals-actions">
-                    <div class="budget-org-totals-inline-filter" aria-label="ตัวเลือกรอบยอดของบแยกตามองค์กร">
-                      <label for="budgetOrgTotalsRoundSelect">รอบที่แสดง</label>
-                      <select id="budgetOrgTotalsRoundSelect">
-                        <option value="" selected disabled>กำลังโหลดรอบ...</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div class="budget-org-totals-summary" aria-label="สรุปยอดรวมตามประเภทองค์กร">
-                  <article class="budget-org-summary-card">
-                    <span class="budget-org-summary-label">องค์กรในประเภท</span>
-                    <strong id="budgetOrgTotalsOrgCount" class="budget-org-summary-value">0</strong>
-                  </article>
-                  <article class="budget-org-summary-card">
-                    <span class="budget-org-summary-label">โครงการรวม</span>
-                    <strong id="budgetOrgTotalsProjectCount" class="budget-org-summary-value">0</strong>
-                  </article>
-                  <article class="budget-org-summary-card">
-                    <span class="budget-org-summary-label">ยอดขอรวม</span>
-                    <strong id="budgetOrgTotalsRequestedAmount" class="budget-org-summary-value">0.00 บาท</strong>
-                  </article>
-                  <article class="budget-org-summary-card">
-                    <span class="budget-org-summary-label">ยอดอนุมัติรวม</span>
-                    <strong id="budgetOrgTotalsApprovedAmount" class="budget-org-summary-value">0.00 บาท</strong>
-                  </article>
-                </div>
-                <div class="chart-card budget-staff-chart-card budget-org-totals-chart-card">
-                  <div class="chart-inner">
-                    <canvas id="budgetOrgTotalsChart"></canvas>
-                  </div>
-                </div>
-                <div class="table-wrapper budget-org-totals-table-wrapper">
+                  <button id="budgetOrgTotalsExportCsv" class="btn-ghost csv-export-btn" type="button" disabled>Export CSV</button>
+                </header>
+                <div class="table-wrapper project-table-wrapper budget-org-totals-table-wrapper" role="region" aria-labelledby="budgetOrgTotalsTableTitle" tabindex="0">
                   <table id="budgetOrgTotalsTable" class="budget-org-totals-table">
                     <thead>
                       <tr>
@@ -317,7 +325,7 @@
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </section>
             </div>
           </div>
         </div>

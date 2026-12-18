@@ -13,6 +13,7 @@ function initBudgetApprovalRequestPage() {
   const exportCsvBtnEl = document.getElementById("budgetApprovalExportCsvBtn");
   const requestViewBtnEls = Array.from(document.querySelectorAll("[data-budget-request-view]"));
   const requestViewPanelEls = Array.from(document.querySelectorAll("[data-budget-request-view-panel]"));
+  const orgTotalsExportBtnEl = document.getElementById("budgetOrgTotalsExportCsv");
   const orgTotalsCaptionEl = document.getElementById("budgetOrgTotalsCaption");
   const orgTotalsOrgCountEl = document.getElementById("budgetOrgTotalsOrgCount");
   const orgTotalsProjectCountEl = document.getElementById("budgetOrgTotalsProjectCount");
@@ -1487,12 +1488,14 @@ function initBudgetApprovalRequestPage() {
     if (orgTotalsRequestedAmountEl) orgTotalsRequestedAmountEl.textContent = "0.00 บาท";
     if (orgTotalsApprovedAmountEl) orgTotalsApprovedAmountEl.textContent = "0.00 บาท";
     latestOrgBudgetSummaryRows = [];
+    orgTotalsExportBtnEl.disabled = true;
   };
 
   const populateOrgTotalsRoundOptions = () => {
     if (!orgTotalsRoundSelectEl) return;
     const previousValue = selectedOrgTotalsRoundId || orgTotalsRoundSelectEl.value;
     const rounds = getOrgTotalsClosedRoundOptions();
+    orgTotalsRoundSelectEl.closest(".budget-org-totals-inline-filter").hidden = rounds.length < 2;
     orgTotalsRoundSelectEl.innerHTML = "";
     if (!rounds.length) {
       const opt = document.createElement("option");
@@ -1535,7 +1538,7 @@ function initBudgetApprovalRequestPage() {
     const chartRows = summaryRows.slice();
 
     const isCompactChart = window.matchMedia?.("(max-width: 540px)")?.matches;
-    const yAxisLabelWidth = isCompactChart ? 150 : 190;
+    const yAxisLabelWidth = isCompactChart ? 100 : 190;
     const chartInnerEl = orgTotalsChartCanvasEl.parentElement;
     if (chartInnerEl) {
       const chartHeight = Math.max(isCompactChart ? 280 : 360, Math.min(720, chartRows.length * (isCompactChart ? 46 : 42) + 96));
@@ -1568,6 +1571,10 @@ function initBudgetApprovalRequestPage() {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
+          legend: {
+            position: "bottom",
+            labels: { usePointStyle: true, boxWidth: 10, boxHeight: 10, padding: 16 }
+          },
           tooltip: {
             callbacks: {
               afterBody: (items) => {
@@ -1587,6 +1594,7 @@ function initBudgetApprovalRequestPage() {
         scales: {
           x: {
             ticks: {
+              maxTicksLimit: isCompactChart ? 3 : 8,
               callback: (value) => Number(value || 0).toLocaleString("th-TH")
             }
           },
@@ -1626,6 +1634,7 @@ function initBudgetApprovalRequestPage() {
 
     const summaryRows = summarizeOrgBudgetRows(rows);
     latestOrgBudgetSummaryRows = summaryRows;
+    orgTotalsExportBtnEl.disabled = !summaryRows.length;
     const totalProjectCount = summaryRows.reduce((sum, item) => sum + item.projectCount, 0);
     const totalRequested = summaryRows.reduce((sum, item) => sum + item.requestedAmount, 0);
     const totalApproved = summaryRows.reduce((sum, item) => sum + item.approvedAmount, 0);
@@ -2614,6 +2623,21 @@ function initBudgetApprovalRequestPage() {
       if (!needsOther) representativeRoleOtherEl.value = "";
     }
     setRepresentativeApplicationMessage("");
+  });
+  orgTotalsExportBtnEl.addEventListener("click", () => {
+    if (!latestOrgBudgetSummaryRows.length) return;
+    const rows = latestOrgBudgetSummaryRows.map((item) => ({
+      "องค์กร": /^[=+@-]/.test(item.organizationName.trimStart()) ? "'" + item.organizationName : item.organizationName,
+      "จำนวนโครงการ": item.projectCount,
+      "ยอดขอ": item.requestedAmount,
+      "ยอดอนุมัติ": item.approvedAmount,
+      "รออนุมัติ": item.pendingAmount
+    }));
+    window.sgcuCsvExport.download({
+      fileName: "ยอดของบรายองค์กร-" + getBudgetRoundLabelById(selectedOrgTotalsRoundId),
+      headers: ["องค์กร", "จำนวนโครงการ", "ยอดขอ", "ยอดอนุมัติ", "รออนุมัติ"],
+      rows
+    });
   });
   exportCsvBtnEl?.addEventListener("click", exportMyBudgetRequestsCsv);
   orgTotalsRoundSelectEl?.addEventListener("change", () => {

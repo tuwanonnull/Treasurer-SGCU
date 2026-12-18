@@ -52,6 +52,7 @@
   function paintMode(nav, mode, allowed) {
     const button = nav.querySelector('[data-account-mobile-mode]');
     button.hidden = !allowed;
+    button.dataset.mode = mode;
     button.querySelector('[data-mobile-mode-label]').textContent = mode === 'staff' ? 'สตาฟ' : 'ทั่วไป';
     button.setAttribute('aria-label', `สลับโหมด ขณะนี้${mode === 'staff' ? 'สตาฟ เปลี่ยนเป็นทั่วไป' : 'ทั่วไป เปลี่ยนเป็นสตาฟ'}`);
   }

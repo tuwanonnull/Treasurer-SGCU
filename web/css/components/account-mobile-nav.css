@@ -74,6 +74,15 @@ html[data-theme="dark"] .login-access-role.login-access-role-admin {
   color: #fff;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .account-mobile-subnav [data-account-mobile-mode] .mobile-project-action-icon {
+    transition: transform 440ms ease-in-out;
+  }
+  .account-mobile-subnav [data-account-mobile-mode][data-mode="staff"] .mobile-project-action-icon {
+    transform: rotate(180deg);
+  }
+}
+
 .account-mobile-subnav [data-account-mobile-mode] > .staff-menu-count {
   position: absolute;
   top: 0;
