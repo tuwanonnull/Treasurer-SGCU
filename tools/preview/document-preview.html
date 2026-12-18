@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><!-- TITLE --></title>
+  <link rel="stylesheet" href="/css/components/table-preview-fonts.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/components/theme-preview.css">
+  <style>
+    .receipt-demo-tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    .receipt-demo-tools { align-items: center; }
+    .receipt-demo-tools select { width: auto; }
+    .receipt-demo-caption { margin: 0 0 12px; font-size: 13px; color: var(--color-text-muted); }
+  </style>
+</head>
+<body class="has-modal">
+  <div id="projectModal" class="modal show" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+    <main class="modal-dialog">
+      <div class="modal-header">
+        <div id="projectModalTitle" class="modal-title"><!-- TITLE --></div>
+        <button type="button" class="btn-ghost" id="demoTheme" aria-pressed="false">ธีมมืด</button>
+      </div>
+      <div id="projectModalBody" class="modal-body">
+        <p class="receipt-demo-caption">พื้นที่ทดสอบข้อมูลสมมติ · ไม่เชื่อมต่อฐานข้อมูลจริง ไม่ต้องเข้าสู่ระบบ และไม่บันทึกข้อมูล</p>
+        <div class="receipt-demo-tools"><!-- DOCUMENT_CONTROLS --><button type="button" class="btn-ghost" id="fillSample">เติมข้อมูลสมมติ</button><button type="button" class="btn-ghost" id="resetSample">เริ่มใหม่</button></div>
+        <div id="projectDocumentPanel" class="project-document-section"></div>
+      </div>
+    </main>
+  </div>
+  <!-- ADVANCE_TEMPLATE -->
+  <script src="/js/core/app.helpers.js"></script>
+  <script src="/js/features/project/app.advance-loan-pdf.js"></script>
+  <script src="/js/features/project/app.receipt-documents.js"></script>
+  <script>
+    const themeButton = document.getElementById('demoTheme');
+    themeButton.onclick = () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      themeButton.textContent = dark ? 'ธีมสว่าง' : 'ธีมมืด';
+      themeButton.setAttribute('aria-pressed', String(dark));
+    };
+  </script>
+  <script src="/preview-fixture.js?type=<!-- TYPE -->"></script>
+</body>
+</html>

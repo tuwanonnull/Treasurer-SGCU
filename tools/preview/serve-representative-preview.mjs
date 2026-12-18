@@ -9,7 +9,7 @@ const mime = { '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/wof
 async function version() {
   const cssFiles = (await readdir(path.join(root, 'css'), { recursive: true })).filter(f => f.endsWith('.css')).sort();
   const hash = createHash('sha256');
-  for (const file of [sourcePath, new URL('./representative-preview.html', import.meta.url), new URL('./representative-preview.js', import.meta.url), path.join(root, 'js/core/app.helpers.js'), path.join(root, 'js/core/app.student-id.js'), ...cssFiles.map(f => path.join(root, 'css', f))]) hash.update(await readFile(file));
+  for (const file of [sourcePath, path.join(root, 'partials/staff-approval.html'), new URL('./representative-preview.html', import.meta.url), new URL('./representative-preview.js', import.meta.url), path.join(root, 'js/core/app.helpers.js'), path.join(root, 'js/core/app.student-id.js'), ...cssFiles.map(f => path.join(root, 'css', f))]) hash.update(await readFile(file));
   return hash.digest('hex');
 }
 http.createServer(async (req, res) => {
@@ -41,4 +41,4 @@ http.createServer(async (req, res) => {
     res.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
     res.end(await readFile(file));
   } catch (error) { console.error(error.message); res.writeHead(500); res.end('Preview unavailable'); }
-}).listen(4187, '127.0.0.1', () => console.log('Representative preview: http://127.0.0.1:4187'));
+}).listen(Number(process.env.PORT || 4314), '127.0.0.1', () => console.log(`Representative preview: http://127.0.0.1:${process.env.PORT || 4314}`));

@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import vm from 'node:vm';
+import {readPositionPreviewData} from './read-staff-position-catalog-preview.mjs';
 
 const cssRoot = fileURLToPath(new URL('../../web/css/', import.meta.url));
 
@@ -16,16 +16,9 @@ http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   if (pathname === '/preview-data') {
     try {
-      const [source, json] = await Promise.all([
-        readScriptSource(new URL('../../web/js/features/staff/app.staff-access.js', import.meta.url)),
-        readFile(new URL('../../.local/staff-position-preview/catalog.json', import.meta.url), 'utf8')
-      ]);
-      const match = source.match(/const STAFF_PAGE_OPTIONS = (\[[\s\S]*?\n  \]);/);
-      if (!match) throw new Error('Missing page catalog');
-      const pages = vm.runInNewContext(match[1], {}, { timeout: 1000 });
-      const snapshot = JSON.parse(json);
+      const data = await readPositionPreviewData();
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ ...snapshot, pages }));
+      res.end(JSON.stringify(data));
     } catch {
       res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ error: 'ยังไม่มีชุดข้อมูลตำแหน่งจริงสำหรับทดสอบ ให้รัน npm run preview:staff-positions:refresh ก่อน' }));

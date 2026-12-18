@@ -11,8 +11,8 @@
     const switchIcon = '<path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/>';
     const icons = nav === workNav ? [
       '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
-      '<path d="M3 11a9 9 0 1 1 2.7 7.4M3 4v7h7M12 7v5l3 2"/>',
-      '<path d="M4 6h16M7 12h10m-7 6h4"/>',
+      '<path d="M3.5 9a9 9 0 1 1 2.2 9.4M3 4.5l.5 4.5L8 8M12 7v5l3 2"/>',
+      '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
       switchIcon
     ] : [
       '<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',

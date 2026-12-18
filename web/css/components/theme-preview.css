@@ -754,6 +754,19 @@
   html[data-theme="dark"] body :is(.mobile-filter-dialog, .mobile-filter-header, .mobile-filter-footer, .project-mobile-filter-summary) {
     background: var(--preview-surface); color: var(--preview-text); border-color: var(--preview-border);
   }
+  html[data-theme="dark"] body .mobile-filter-dialog { color-scheme: dark; }
+  html[data-theme="dark"] body .mobile-filter-dialog .search-box { background: transparent; }
+  html[data-theme="dark"] body .mobile-filter-dialog .btn-primary {
+    background: #382630; color: var(--preview-accent); border: 1px solid #895269; box-shadow: none;
+  }
+  html[data-theme="dark"] body .mobile-filter-dialog .btn-primary:active:not(:disabled) { background: #49313e; }
+  html[data-theme="dark"] body .mobile-filter-dialog :is(input, select, button):focus-visible {
+    outline: 2px solid var(--preview-accent); outline-offset: -2px;
+  }
+  html[data-theme="dark"] body :is(.mobile-filter-backdrop, .org-mobile-tools-sheet),
+  html[data-theme="dark"] body :is(dialog.mobile-filter-dialog, #account-filter-sheet)::backdrop {
+    background: rgb(0 0 0 / 60%);
+  }
   html[data-theme="dark"] body .mobile-filter-dialog::before { background: var(--preview-border); }
   html[data-theme="dark"] body .mobile-filter-title { color: var(--preview-text); }
   html[data-theme="dark"] body .mobile-filter-caption { color: var(--preview-muted); }
@@ -764,7 +777,10 @@
     background: var(--preview-raised); color: var(--preview-accent); border-color: var(--preview-border);
   }
   html[data-theme="dark"] body .mobile-project-action { color: var(--preview-muted); }
-  html[data-theme="dark"] body .mobile-project-action:is(:hover, :focus-visible, .is-active, .has-active-filters) { background: var(--preview-raised); color: var(--preview-accent); }
+  html[data-theme="dark"] body .mobile-project-action:is(:focus-visible, .is-active, .has-active-filters) { background: var(--preview-raised); color: var(--preview-accent); }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-theme="dark"] body .mobile-project-action:hover { background: var(--preview-raised); color: var(--preview-accent); }
+  }
   html[data-theme="dark"] body .mobile-project-action.has-active-filters::after { background: #382630; color: var(--preview-accent); box-shadow: 0 0 0 2px var(--preview-surface); }
 }
 @media screen and (max-width: 640px) {

@@ -7,7 +7,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(process.env.REPRESENTATIVE_PREVIEW_URL || 'http://127.0.0.1:4187');
+    await page.goto(process.env.REPRESENTATIVE_PREVIEW_URL || 'http://127.0.0.1:4314');
     for (const theme of ['light', 'dark']) {
       await page.locator('#previewTheme').selectOption(theme);
       await page.locator('#previewScenario').selectOption('populated');

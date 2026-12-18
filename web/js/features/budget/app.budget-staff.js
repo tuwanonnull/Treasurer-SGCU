@@ -1339,6 +1339,7 @@
     if (nextTab === "overview") {
       window.setTimeout(() => { void renderOrgSummaryChart(); }, 0);
     }
+    window.syncBudgetMobileActionBar?.();
     if (nextTab === "meeting") document.dispatchEvent(new Event("sgcu:budget-meeting-open"));
   };
 
@@ -1376,7 +1377,6 @@
     const doneBtn = sheet.querySelector(".mobile-filter-done");
     let activeFilterPlaceholder = null;
     let activeFilterTarget = null;
-    let activeAction = "overview";
     let syncQueued = false;
 
     const scrollToBudgetTarget = (target) => {
@@ -1408,9 +1408,9 @@
 
       mobileActionBtnEls.forEach((btn) => {
         const action = btn.dataset.budgetMobileAction;
-        const isActive =
-          (action === "overview" && currentBudgetStaffTab === "overview") ||
-          (action === "review" && currentBudgetStaffTab === "review");
+        const isActive = action === currentBudgetStaffTab;
+        if (isActive) btn.setAttribute("aria-current", "true");
+        else btn.removeAttribute("aria-current");
         btn.classList.toggle("is-active", isActive);
         btn.classList.remove("has-active-filters");
         btn.dataset.filterCount = "";
@@ -1467,7 +1467,6 @@
 
     const openBudgetFilterSheet = () => {
       const filterTarget = getCurrentFilterTarget();
-      activeAction = currentBudgetStaffTab;
       setBudgetFilterSheetCopy();
       scrollToBudgetTarget(
         currentBudgetStaffTab === "review"
@@ -1526,12 +1525,7 @@
           return;
         }
         closeBudgetFilterSheet();
-        activeAction = action;
-        if (action === "review") {
-          setActiveTab("review");
-        } else {
-          setActiveTab("overview");
-        }
+        setActiveTab(action);
         scrollToBudgetTarget(pageRootEl.querySelector(".page-header-flex"));
         window.setTimeout(queueSync, 0);
       });

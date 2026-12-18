@@ -1003,7 +1003,7 @@
   }
 
   .mobile-budget-action-bar.is-visible {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .mobile-borrow-action-bar.is-visible {
@@ -1103,7 +1103,10 @@
     stroke-linejoin: round;
   }
 
-  .mobile-project-action:hover,
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-project-action:hover { background: rgba(255, 241, 242, 0.72); color: #be185d; }
+  }
+
   .mobile-project-action:focus-visible,
   .mobile-dashboard-action:hover,
   .mobile-dashboard-action:focus-visible,
@@ -1117,6 +1120,8 @@
     color: #be185d;
     outline: none;
   }
+
+  .mobile-project-action:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
   .mobile-project-action.is-active,
   .mobile-dashboard-action.is-active,
@@ -1521,7 +1526,7 @@
   }
 
   html.sgcu-standalone .mobile-budget-action-bar.is-visible {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   html.sgcu-standalone .mobile-borrow-action-bar.is-visible {

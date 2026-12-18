@@ -1,10 +1,9 @@
 (() => {
   function updateNavigation() {
     const filename=location.pathname.split('/').pop();
-    const part=new URLSearchParams(location.hash.slice(1)).get('part') || 'all';
     for(const link of document.querySelectorAll('.ds-test-nav a')) {
       const target=new URL(link.href);
-      const matches=target.pathname.split('/').pop()===filename && (filename!=='design-system-table.html' || (new URLSearchParams(target.hash.slice(1)).get('part') || 'all')===part);
+      const matches=target.pathname.split('/').pop()===filename;
       if(matches) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
     }
     const nav=document.querySelector('.ds-test-nav');

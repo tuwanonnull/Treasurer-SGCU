@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true});
 try {
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(process.env.PROJECT_DESIGN_URL||'http://127.0.0.1:4176');
+ await page.goto(process.env.PROJECT_DESIGN_URL||'http://127.0.0.1:4313');
  await page.locator('#projectTableBody .project-row').first().waitFor();
  await page.evaluate(()=>document.fonts.ready);
  assert.ok(await page.evaluate(()=>document.fonts.check('400 14px Kanit') && [...document.fonts].some(font=>font.family==='Kanit' && font.status==='loaded')), 'Preview loads Kanit rather than a fallback');

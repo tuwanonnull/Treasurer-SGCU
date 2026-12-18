@@ -67,7 +67,8 @@ npm run serve:dist
 - `npm run cleanup:dry-run` แสดงชุด Preview เก่าที่ลบได้ใน `.local/site-previews/` และ `npm run cleanup` ลบตามเกณฑ์เดียวกัน โดยเก็บ 3 ชุดล่าสุดและชุดที่ยังเปิดใช้งาน ดู [วิธีจัดเก็บ Preview](docs/maintainer-guide.md#site-preview)
   พรีวิวใช้ชุดไฟล์ release แยกจาก `dist` เพื่อไม่ให้การรันทดสอบเขียนทับการตั้งค่าฐานข้อมูล หากแก้โค้ดให้หยุดแล้วรันคำสั่งนี้ใหม่
 - `npm run preview:work-requests`: ตัวอย่างหน้า “งานและคำขอ” ที่ http://127.0.0.1:4189 ใช้โครงหน้า เมนู ฟอนต์ และ CSS จากเว็บจริงที่ build แล้ว พร้อมข้อมูลจำลอง ไม่เชื่อม Firebase; สลับทั่วไป/สตาฟ กรองรายการ เปิดรายละเอียด และลองบทบาทสตาฟเฉพาะห้องประชุมได้ ทดสอบด้วย `npm run test:work-requests`
-- `npm run preview:documents`: พรีวิวเอกสารที่ http://127.0.0.1:4174
+- `npm run preview:documents` เปิด [ใบรับเงินและใบรับรอง](http://127.0.0.1:4174/documents) หรือ [เอกสารยืมรองจ่าย](http://127.0.0.1:4174/advance) ใช้แบบฟอร์มปัจจุบันกับข้อมูลสมมติ
+- `npm run preview:representatives` เปิด [รายละเอียดตัวแทนองค์กร](http://127.0.0.1:4314/) เพื่อทดสอบรายชื่อ สิทธิ์ และสถานะไม่มีข้อมูล
 - `npm run preview:staff-positions`: ทดลองหน้าจัดการตำแหน่งสตาฟที่ http://127.0.0.1:4177 (ชุดตำแหน่งและสิทธิ์ที่อ่านจากระบบจริง แก้ไขเฉพาะในเบราว์เซอร์); รหัสและสิทธิ์ที่จำลองอาจต่างจากระบบจริง
 - `npm run preview:staff-positions:refresh`: อ่าน legacy `staffPositionCatalog` แบบ read-only ผ่านบัญชี Firebase CLI ที่ลงชื่อเข้าใช้ (เครื่องมือนี้ยังอ่าน root เดิม จึงไม่ใช่ snapshot ตำแหน่งล่าสุดหลัง grouped cutover) เก็บ snapshot ใน `.local/staff-position-preview/catalog.json` ไม่เขียนฐานข้อมูลจริง; หน้าทดลองใช้รายการหน้าจาก `STAFF_PAGE_OPTIONS` ในโค้ดโดยตรง แต่ละ snapshot มี draft ในเบราว์เซอร์แยกกัน
 - `npm run preview:projects`: พรีวิวโครงการด้วยข้อมูลจำลองที่ http://127.0.0.1:4175

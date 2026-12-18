@@ -58,8 +58,11 @@ try {
   assert.equal(await mobileWork.count(), 1);
   assert.equal(await page.locator('#mobileMenu [data-mobile-nav="general"]').first().evaluate(el => el.style.display), 'none');
   assert.equal(await page.locator('[data-mobile-bottom-nav="staff"] a[data-page="staff-approval"]').count(), 0);
-  assert.equal(await page.locator('[data-mobile-bottom-nav="staff"] a[data-page="staff-manage"] > span:last-child').textContent(), 'จัดการ');
-  assert.equal(await page.locator('[data-mobile-bottom-nav="staff"] a[data-page="budget-approval-staff"] > span:last-child').textContent(), 'งบประมาณ');
+  const staffShortcuts = page.locator('[data-mobile-bottom-nav="staff"] a');
+  assert.deepEqual(await staffShortcuts.evaluateAll(links => links.map(link => [link.dataset.page, link.textContent.trim()])), [
+    ['dashboard-staff', 'ภาพรวม'], ['budget-approval-staff', 'งบประมาณ'],
+    ['borrow-assets-staff', 'ยืม–คืน'], ['meeting-room-staff', 'ห้องประชุม']
+  ]);
   const init = await readFile('web/js/core/app.init.js', 'utf8');
   const breadcrumbSource = init.slice(init.indexOf('  const staffBreadcrumbs ='), init.indexOf('  const initHandoverDirectory ='));
   await page.addScriptTag({ content: breadcrumbSource });

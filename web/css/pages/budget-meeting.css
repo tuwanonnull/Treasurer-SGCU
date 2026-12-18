@@ -344,7 +344,7 @@
 .bm-import-footer .bm-check { margin: 0; font-size: 11px; }
 .bm-import-list strong,.bm-ranked-project strong { font-size: 14px; line-height: 1.6; color: var(--bm-text, #1e293b); }
 .bm-import-list small { font-size: 12px; line-height: 1.65; }
-.page-view[data-page="budget-approval-staff"] .budget-staff-tabs { display: flex; flex-wrap: wrap; }
+.page-view[data-page="budget-approval-staff"] .budget-staff-tabs { flex-wrap: wrap; }
 @media(max-width:1000px) {
   .bm-shell { grid-template-columns: minmax(0,1fr) 210px; }
   .bm-sidebar { padding: 14px 0; }

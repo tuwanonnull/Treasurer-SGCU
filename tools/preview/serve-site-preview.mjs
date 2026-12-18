@@ -1,9 +1,8 @@
-import { readScriptSource } from "../lib/source-includes.mjs";
+import {readPositionPreviewData} from './read-staff-position-catalog-preview.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import vm from 'node:vm';
 import {buildSitePreview} from './build-site-preview.mjs';
 // Each server keeps its own verified stage even when another build rewrites dist.
 const root = await buildSitePreview();
@@ -17,9 +16,9 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end('Preview server accepts reads only');}
  if(pathname==='/preview-data'){
- const [source,json]=await Promise.all([readScriptSource(new URL('../../web/js/features/staff/app.staff-access.js',import.meta.url)),fs.readFile(new URL('../../.local/staff-position-preview/catalog.json',import.meta.url),'utf8')]);
- const match=source.match(/const STAFF_PAGE_OPTIONS = (\[[\s\S]*?\n  \]);/);
- const pages=vm.runInNewContext(match[1],{},{timeout:1000});res.setHeader('Content-Type','application/json; charset=utf-8');return res.end(JSON.stringify({...JSON.parse(json),pages}));
+ res.setHeader('Content-Type','application/json; charset=utf-8');
+ try { return res.end(JSON.stringify(await readPositionPreviewData())); }
+ catch { res.statusCode=503;return res.end(JSON.stringify({error:'โหลดชุดข้อมูลตำแหน่งไม่สำเร็จ กรุณาตรวจ snapshot จาก preview:staff-positions:refresh'})); }
  }
  if(pathname==='/sw.js'){res.setHeader('Content-Type','text/javascript');return res.end("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',()=>self.registration.unregister());");}
  const files={'/preview/staff-requests':'staff-requests-preview.html','/preview/positions':'staff-position-preview.html','/staff-position-preview.js':'staff-position-preview.js'};

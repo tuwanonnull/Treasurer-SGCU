@@ -43,10 +43,12 @@ try {
  assert.equal(await page.locator('#list-title').innerText(),'งานที่ต้องจัดการ');
  await page.evaluate(()=>{
   window.dispatchEvent(new CustomEvent('sgcu:staff-auth-updated',{detail:{isAuthenticated:true,email:'user@example.com',hasStaff:true,allowedPages:['budget-approval-staff']}}));
+  const profile = window.testSubscriptions.find(sub => !sub.stopped && sub.ref.collection === 'staffProfiles');
+  profile.success({exists: () => true, data: () => ({budgetAcademicYears:['2569']})});
   for(const sub of window.testSubscriptions.filter(s=>!s.stopped && s.ref.collection==='budgetApprovalRequests')) {
    const personal=sub.ref.constraints.some(c=>c.field==='requester.accountEmail');
    const statuses=personal?['approved','pending','reviewing']:['pending','reviewing'];
-   sub.success({size:statuses.length,docs:statuses.map((status,i)=>({id:String(i),data:()=>({status,budgetRoundYear:2569,projectName:'ทดสอบยอดงาน'})}))});
+   sub.success({size:statuses.length,docs:statuses.map((status,i)=>({id:String(i),data:()=>({status,budgetRoundYear:'2569',projectName:'ทดสอบยอดงาน'})}))});
   }
  });
  for(const mode of ['normal','staff','normal']) {

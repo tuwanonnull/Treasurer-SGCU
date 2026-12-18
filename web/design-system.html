@@ -1,5 +1,39 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>รวมหน้าทดสอบ · SGCU Design System</title><link rel="stylesheet" href="css/core/base.css"><link rel="stylesheet" href="css/components/table-preview-fonts.css"><link rel="stylesheet" href="css/components/design-system-navigation.css"></head>
-<body class="ds-hub"><header class="ds-hub-header"><p>SGCU / Design System</p><h1>รวมหน้าทดสอบ</h1><p>เลือกตรวจทีละส่วนตามลำดับ แล้วดูการทำงานร่วมกันในตัวอย่างโครงการ</p></header>
-<main id="test-pages"><section aria-labelledby="components-title"><h2 id="components-title">คอมโพเนนต์</h2><p>รูปแบบที่ตกลงร่วมกัน · ปรับค่าตัวอย่างและธีมได้ภายในแต่ละหน้า</p><ol class="ds-test-grid"><li><a class="ds-test-card" href="design-system-foundations.html"><strong>1. พื้นฐาน</strong><span>สี ตัวอักษร ปุ่ม ช่องกรอก ตัวเลือก และสถานะ</span></a></li><li><a class="ds-test-card" href="design-system-layouts.html#layout=table"><strong>2. การ์ดและตาราง</strong><span>รายการ รายละเอียด แบ่งหน้า แสดงทั้งหมด Skeleton และ Empty</span></a></li><li><a class="ds-test-card" href="design-system-forms.html"><strong>3. ฟอร์ม</strong><span>กลุ่มข้อมูล ช่องกรอก เงื่อนไข และข้อความใต้ช่อง</span></a></li><li><a class="ds-test-card" href="design-system-table.html#part=filters"><strong>4. ตัวกรอง</strong><span>ค้นหา เลือกเงื่อนไข ล้างทั้งหมด และลบเงื่อนไขรายตัว</span></a></li><li><a class="ds-test-card" href="design-system-table.html#part=summary"><strong>5. การ์ดสรุป</strong><span>ตัวเลข วงเงิน และสัดส่วนตามผลกรอง</span></a></li><li><a class="ds-test-card" href="design-system-feedback.html"><strong>6. ข้อความตอบกลับ</strong><span>ระหว่างทำงาน ผลสำเร็จ ข้อผิดพลาด และยืนยัน</span></a></li></ol></section>
-<section class="ds-hub-integration" aria-labelledby="integration-title"><h2 id="integration-title">ทดสอบร่วมกัน</h2><a class="ds-test-card" href="design-system-table.html#part=all"><strong>ตัวอย่างหน้าสถานะโครงการ</strong><span>รวมตัวกรอง การ์ดสรุป ตาราง รายละเอียด และ CSV ไว้ในหน้าเดียว</span></a></section><p class="ds-hub-note">ใช้ข้อมูลจำลอง · ยังไม่ได้นำร่างชุดนี้ไปแทนหน้าจริง</p></main></body></html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>รวมหน้าทดสอบ · SGCU Design System</title>
+  <link rel="stylesheet" href="css/core/base.css">
+  <link rel="stylesheet" href="css/components/table-preview-fonts.css">
+  <link rel="stylesheet" href="css/components/design-system-navigation.css">
+</head>
+<body class="ds-hub">
+  <header class="ds-hub-header">
+    <div class="ds-hub-brand"><img src="img/icons/treasurer-icon-512.png" alt="" width="34" height="34">Treasurer SGCU</div>
+    <h1>รวมหน้าทดสอบ</h1>
+    <p>ทดลองคอมโพเนนต์และหน้าสถานะโครงการด้วยข้อมูลจำลอง</p>
+  </header>
+  <main id="test-pages">
+    <section aria-labelledby="components-title">
+      <h2 id="components-title">คอมโพเนนต์</h2>
+      <ul class="ds-test-grid">
+        <li><a class="ds-test-card" href="design-system-foundations.html"><strong>พื้นฐาน</strong><span>สี ตัวอักษร ปุ่ม ช่องกรอก และสถานะ</span></a></li>
+        <li><a class="ds-test-card" href="design-system-layouts.html#layout=table"><strong>การ์ดและตาราง</strong><span>สลับรูปแบบรายการ ลองแบ่งหน้า และดูหน้าจอเมื่อยังไม่มีข้อมูล</span></a></li>
+        <li><a class="ds-test-card" href="design-system-forms.html"><strong>ฟอร์ม</strong><span>กลุ่มข้อมูล ช่องกรอกตามเงื่อนไข และข้อความใต้ช่อง</span></a></li>
+        <li><a class="ds-test-card" href="design-system-feedback.html"><strong>ข้อความตอบกลับ</strong><span>สถานะระหว่างทำงาน ผลสำเร็จ ข้อผิดพลาด และการยืนยัน</span></a></li>
+      </ul>
+    </section>
+    <section class="ds-hub-integration" aria-labelledby="integration-title">
+      <h2 id="integration-title">ตัวอย่างหน้าสถานะโครงการ</h2>
+      <p>ลองกรองโครงการ ดูยอดสรุป เปิดรายละเอียด และส่งออก CSV</p>
+      <nav aria-label="เลือกมุมมองสถานะโครงการ">
+        <a href="design-system-table.html#part=all">เปิดทั้งหน้า</a>
+        <a href="design-system-table.html#part=filters">เฉพาะตัวกรอง</a>
+        <a href="design-system-table.html#part=summary">เฉพาะการ์ดสรุป</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

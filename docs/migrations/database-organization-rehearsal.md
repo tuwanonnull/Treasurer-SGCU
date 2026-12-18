@@ -47,7 +47,7 @@ Client adapters เพิ่มแล้วใน workspace: `web/js/core/app.or
 | หน้างบและสิทธิ์ใน client | app.budget-request.js, app.budget-staff.js, app.sorting-auth.js | ย้ายการอ่านตัวแทนทั้ง path จาก config และ path ที่เขียนตรงในโค้ด |
 | เมนู งานของฉัน และ health check | app.staff-menu-counts.js, app.account-work-data.js, app.health-check.js | เปลี่ยน query/count ให้ตรง layout |
 | Retention | functions/retention-policy.js, functions/retention-service.js | [ปรับและซ้อมแล้ว](database-retention-rehearsal.md): คงชื่อ policy เดิม อ่าน active path, แยก cursor, ตรวจ hold path และ audit classification; ไม่ประมวลผลสองฝั่ง ยังไม่ deploy |
-| งานตรวจระบบและ preview | tools/release/annual-access-audit.mjs, audit-production-annual-access.mjs, tools/preview/work-requests/live.js | ตรวจ path เดิมก่อนใช้หลัง cutover |
+| งานตรวจระบบและ preview | tools/release/annual-access-audit.mjs, audit-production-annual-access.mjs, web/js/features/account-work/app.account-work-data.js | ตรวจ path เดิมก่อนใช้หลัง cutover |
 
 คำขอตัวแทนเป็นหลักฐานสิทธิ์ของการยื่นงบ จึงไม่สามารถย้ายเฉพาะ UI แล้วปล่อย backend อ่าน collection เดิมได้ แม้หมวดบริการงบยังไม่ย้าย ก็ต้องอัปเดตจุดอ่านตัวแทนใน release เดียวกัน ส่วนงาน retention ต้องตรวจสถานะ deploy ใหม่ก่อน cutover ไม่ถือว่าโค้ดบน main ทำงานใน production แล้ว
 

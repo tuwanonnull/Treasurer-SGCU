@@ -4,7 +4,6 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const dist = path.resolve(fileURLToPath(new URL('../../dist', import.meta.url)));
-const preview = fileURLToPath(new URL('./work-requests/', import.meta.url));
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
 export function createLiveWorkServer() {
  return http.createServer(async (req,res) => {
@@ -16,11 +15,8 @@ export function createLiveWorkServer() {
     body = await readFile(path.join(dist,'index.html')); ext='.html';
    } else if (pathname === '/sw.js') {body="self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',()=>self.registration.unregister());"; ext='.js';}
    else {
-    const isPreview = pathname.startsWith('/work-preview/');
-    const base = isPreview ? preview : dist;
-    const relative = isPreview ? pathname.slice('/work-preview/'.length) : '.'+pathname;
-    const target = path.resolve(base,relative);
-    if (!target.startsWith(path.resolve(base)+path.sep) || (isPreview && !['preview.css','preview.js','live.js','live-data.js'].includes(relative))) throw Error('Not found');
+    const target = path.resolve(dist, '.' + pathname);
+    if (!target.startsWith(dist + path.sep)) throw Error('Not found');
     body = await readFile(target);
 
    }

@@ -27,4 +27,4 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(html);
 });
-server.listen(Number(process.env.PORT || 4187), '127.0.0.1', () => console.log('Staff menu preview: http://127.0.0.1:4187/'));
+server.listen(Number(process.env.PORT || 4311), '127.0.0.1', () => console.log(`Staff menu preview: http://127.0.0.1:${process.env.PORT || 4311}/`));

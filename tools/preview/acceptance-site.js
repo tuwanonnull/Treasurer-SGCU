@@ -108,6 +108,8 @@ $('themePreference').onclick=()=>{document.documentElement.dataset.theme=documen
 const supported='#systemAdminPanel,#adminInvitePanel,[data-project-hub-navigation],.document-signer-settings-panel';
 document.querySelectorAll('.page-view form').forEach(form=>{if(!form.closest(supported))form.addEventListener('submit',e=>{e.preventDefault();$('previewSiteNotice').textContent='ส่วนนี้ใช้ดูการจัดวาง ยังไม่มีการบันทึกในหน้าทดสอบทั้งเว็บ'})});
 document.querySelectorAll('.page-view button').forEach(button=>{if(!button.closest(supported)&&!button.onclick&&!button.matches('#adminInviteOpen,[data-staff-mode],#themePreference'))button.addEventListener('click',()=>{$('previewSiteNotice').textContent='ส่วนนี้ยังเป็นตัวอย่างการจัดวาง ใช้ชุดทดสอบ 5 หมวดเพื่อทดสอบโฟลที่เกี่ยวข้อง'})});
+window.dispatchEvent(new CustomEvent('sgcu:auth-state',{detail:{isAuthenticated:Boolean(auth.currentUser)}}));
+initDirectoryMobileActionBar();
 renderMode();navigate(location.hash.slice(1)||'system-admin-staff');
 
 for(const [id,current] of [['staffApprovalShowPendingBtn',false],['staffApprovalShowHistoryBtn',true]])$(id).onclick=()=>{
