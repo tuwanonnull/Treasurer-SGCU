@@ -84,6 +84,32 @@
   font-weight: 600;
 }
 
+.directory-load-error, :is(.home-news-grid, .news-list) > .load-error-text {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(20px, 4vw, 36px) 16px;
+  background-color: #fdf2f8;
+  border: 1px solid #f4cddd;
+  border-radius: 16px;
+  text-align: center;
+  font-size: .9375rem;
+  line-height: 1.6;
+}
+
+html[data-theme="dark"] .directory-load-error,
+html[data-theme="dark"] :is(.home-news-grid, .news-list) > .load-error-text {
+  background-color: var(--preview-surface);
+  border-color: var(--preview-border);
+}
+
+.directory-load-error .btn-ghost,
+:is(.home-news-grid, .news-list) > .load-error-text .btn-ghost {
+  min-height: 44px;
+  padding-inline: 18px;
+}
+
 .load-state {
   display: flex;
   align-items: center;

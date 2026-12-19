@@ -42,6 +42,7 @@ test('empty grouped chart cache never loads staff-profile fallback',async()=>{
  const c=context();let rendered;
  c.window.sgcuFirestore={db:{},doc:()=>({}),getDoc:async()=>({exists:()=>true,data:()=>({rows:[]})})};
  c.document={getElementById:()=>null};c.orgStructureSkeletonEl=null;
+ c.clearLoadError=(key)=>assert.equal(key,'orgStructure');
  c.renderOrgStructure=(rows,staff)=>{rendered={rows,staff};};
  c.loadOrgStaffProfilesFromFirestore=()=>{throw Error('unexpected legacy profile fallback');};
  await vm.runInContext('loadOrgStructure()',c);assert.equal(rendered.rows.length,1);assert.equal(rendered.staff,null);

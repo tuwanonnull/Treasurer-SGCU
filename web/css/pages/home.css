@@ -2708,7 +2708,7 @@
   }
 
   .home-hero-title {
-    font-size: clamp(28px, 8.5vw, 40px);
+    font-size: clamp(1.125rem, calc(9vw - 10px), 2rem);
   }
 
   .home-hero-highlight .home-hero-badge-img {
@@ -3002,6 +3002,18 @@
   .home-page-view .home-support-panel {
     min-height: var(--home-screen-height);
     scroll-margin-top: var(--home-header-height);
+  }
+
+  .home-workflow-panel .home-snap-scroll {
+    padding-block: 20px;
+  }
+
+  .home-workflow-panel .home-snap-content {
+    margin-block: auto;
+  }
+
+  .home-workflow-panel .project-approval-workflow {
+    padding-block: 0;
   }
 
   .home-page-view .home-support-panel {

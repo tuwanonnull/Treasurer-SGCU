@@ -230,7 +230,7 @@
     color: var(--preview-muted);
   }
   html[data-theme="dark"] body :is(.login-input, .filter-group select, .filter-group input, .staff-status-select,
-    .staff-access-textarea, .readonly-field, .search-box, .modal-dialog input:not([type="checkbox"]):not([type="radio"]),
+    .staff-access-textarea, .readonly-field, .modal-dialog input:not([type="checkbox"]):not([type="radio"]),
     .modal-dialog select, .modal-dialog textarea) {
     background: var(--preview-bg); color: var(--preview-text); border-color: var(--preview-border); color-scheme: dark;
   }

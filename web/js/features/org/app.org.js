@@ -21,11 +21,16 @@ async function loadOrgStructure() {
       const firestoreRows = await loadOrgStructureFromFirestore();
       renderOrgStructure(firestoreRows, staffProfiles);
     }
+    clearLoadError("orgStructure");
   } catch (err) {
     console.error("ERROR: โหลดข้อมูลโครงสร้างองค์กรไม่ได้  app.js:3688 - app.org.js:32", err);
     renderHomeTreasurerContact(null);
     recordLoadError("orgStructure", "โหลดโครงสร้างองค์กรไม่สำเร็จ", { showRetry: true });
-    setInlineError(el, "ไม่สามารถโหลดข้อมูลทำเนียบจาก Firestore ได้");
+    setInlineError(el, "ไม่สามารถโหลดข้อมูลทำเนียบได้ในขณะนี้", {
+      className: "load-error-text directory-load-error",
+      retryLabel: "ลองโหลดทำเนียบใหม่",
+      onRetry: loadOrgStructure
+    });
   } finally {
     toggleOrgStructureLoading(false);
     if (el) {

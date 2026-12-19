@@ -333,6 +333,12 @@ function initProjectMobileActionBar() {
   };
 
   actionBtns.forEach((btn) => {
+    btn.addEventListener("pointerdown", (event) => {
+      if (event.isPrimary && event.button === 0 && !btn.disabled) btn.classList.add("is-pressed");
+    });
+    for (const event of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) {
+      btn.addEventListener(event, () => btn.classList.remove("is-pressed"));
+    }
     btn.addEventListener("click", () => {
       const action = btn.dataset.projectMobileEffectiveAction || btn.dataset.projectMobileAction;
       if (action === "filters") {
