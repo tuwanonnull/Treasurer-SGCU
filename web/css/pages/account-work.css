@@ -292,6 +292,11 @@ html[data-theme="dark"] body .work-preview .work-history-tabs .tab-btn[aria-sele
   .work-preview .work-history-filters > .filter-group:first-child { grid-column: 1 / -1; }
   .work-preview .work-history-filters > button { justify-self: end; }
 }
+@media (max-width: 600px) {
+  #account-filter-sheet .work-history-filters > .filter-group {
+    grid-column: 1 / -1;
+  }
+}
 
 /* Keep the card bounded while its header and pager remain outside the scrolling rows. */
 .work-preview .work-list { display: flex; flex-direction: column; max-height: min(760px, 85dvh); overflow: hidden; }

@@ -805,13 +805,13 @@ function filterClosureMailMergeProjects(sourceProjects, ctxKey = "staff") {
 function formatClosureExportMonthCaption(projects, ctxKey = "staff") {
   const monthFilter = parseClosureExportUntilMonth(ctxKey);
   const count = filterClosureMailMergeProjects(projects, ctxKey).length.toLocaleString("th-TH");
-  if (!monthFilter) return `พร้อม export ${count} รายการจากทุกเดือน โดยอ้างอิงกำหนดปิดโครงการ`;
+  if (!monthFilter) return `พร้อมส่งออก ${count} รายการจากทุกเดือน โดยอ้างอิงกำหนดปิดโครงการ`;
   const [year, month] = monthFilter.value.split("-");
   const monthText = new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("th-TH", {
     month: "long",
     year: "numeric"
   });
-  return `พร้อม export ${count} รายการที่มีกำหนดปิดโครงการถึง ${monthText}`;
+  return `พร้อมส่งออก ${count} รายการที่มีกำหนดปิดโครงการถึง ${monthText}`;
 }
 
 function resolveClosureMailMergeOrgName(project) {

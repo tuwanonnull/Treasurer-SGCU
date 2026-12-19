@@ -1283,11 +1283,28 @@
     min-width: 0;
   }
 
-  .mobile-filter-body :is(input[type="date"], input[type="time"], input[type="datetime-local"]) {
+  .mobile-filter-body input:is([type="date"], [type="time"], [type="month"], [type="datetime-local"]) {
+    /* The iOS picker can paint its native bezel beyond the input's CSS box. */
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
     max-width: 100%;
+    text-align: start;
+  }
+
+  .mobile-filter-body input:is([type="date"], [type="time"], [type="month"], [type="datetime-local"])::-webkit-date-and-time-value {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    text-align: start;
+  }
+
+  .mobile-filter-body input:is([type="date"], [type="time"], [type="month"], [type="datetime-local"])::-webkit-datetime-edit {
+    min-inline-size: 0;
+    padding: 0;
   }
 
   .mobile-filter-body .filter-bar,

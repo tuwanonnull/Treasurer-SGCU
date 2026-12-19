@@ -395,11 +395,11 @@
                   <h2 id="budgetGuideTitle">บริหารและพัฒนางบประมาณ</h2>
                   <p>
                     ระบบพิจารณางบประมาณของ อบจ. ตั้งแต่ประเภทและเพดานงบ กระบวนการของบ
-                    การพิจารณาแต่ละขั้น จนถึงการ export ส่งสภานิสิต
+                    การพิจารณาแต่ละขั้น จนถึงการ ส่งออกส่งสภานิสิต
                   </p>
                 </div>
                 <div class="handover-department-tags" aria-label="ขอบเขตงานงบประมาณ">
-                  <span>พิจารณางบ</span><span>เพดานงบ</span><span>Export</span>
+                  <span>พิจารณางบ</span><span>เพดานงบ</span><span>ส่งออก</span>
                 </div>
               </header>
 
@@ -467,7 +467,7 @@
                     <li><span>2</span><div><h3>เลือก “รอบรับคำขอ”</h3><p>หน้าแบบฟอร์มดึงรอบจากการตั้งค่าของ staff เช่น รอบทั่วไปหรือรอบครุภัณฑ์ พร้อมแสดงกำหนดส่งคำของบและสถานะว่ารอบยังเปิดรับอยู่หรือปิดรับแล้ว</p></div></li>
                     <li><span>3</span><div><h3>กรอกข้อมูลโครงการ</h3><p>ข้อมูลที่ระบบบังคับใช้ประกอบด้วยชื่อโครงการ สถานที่ วันเริ่มเตรียมงาน วันสุดท้ายปฏิบัติงาน จำนวนนิสิตผู้ปฏิบัติงาน จำนวนนิสิตผู้เข้าร่วม ประมาณการรายจ่าย และคำอธิบายประกอบคำขอ</p></div></li>
                     <li><span>4</span><div><h3>ตรวจรายการที่ยื่นแล้ว</h3><p>องค์กรเห็นตารางรายการของตนเองพร้อมรหัสโครงการ ยอดขอ ยอดอนุมัติ และสถานะ หากรายการยังอยู่ในสถานะรออนุมัติและรอบยังเปิดอยู่ จึงแก้ไขหรือลดรายการได้</p></div></li>
-                    <li><span>5</span><div><h3>Export CSV ฝั่งองค์กร</h3><p>ปุ่ม Export CSV ในหน้ายื่นของบประมาณส่งออกคอลัมน์ รหัสโครงการ รอบรับคำขอ ประเภทองค์กร ฝ่าย/ชมรม ชื่อโครงการ สถานที่ วันที่ จำนวนคน ยอดขอ ยอดอนุมัติ สถานะ และคำอธิบาย</p></div></li>
+                    <li><span>5</span><div><h3>ส่งออก CSV ฝั่งองค์กร</h3><p>ปุ่มส่งออก CSV ในหน้ายื่นของบประมาณส่งออกคอลัมน์ รหัสโครงการ รอบรับคำขอ ประเภทองค์กร ฝ่าย/ชมรม ชื่อโครงการ สถานที่ วันที่ จำนวนคน ยอดขอ ยอดอนุมัติ สถานะ และคำอธิบาย</p></div></li>
                   </ol>
                   <div class="budget-callout budget-callout-info">
                     ในเชิงถ่ายงาน ให้ย้ำรุ่นถัดไปว่า “ยื่นของบประมาณ” ไม่ใช่แค่แบบฟอร์มรับข้อมูล แต่เป็นระบบผูกสิทธิ์ตัวแทนองค์กรกับรอบรับคำขอ และเป็นแหล่งข้อมูลต้นทางก่อน staff นำไปตั้งเพดาน รันรหัส และพิจารณายอดอนุมัติ
@@ -505,13 +505,13 @@
                       <p>tab review ใช้เพิ่มรายการแทนผู้ยื่นหรือแก้ไขรายการเดิม โดยแก้ประเภทธุรกิจ/องค์กร ชื่อโครงการ วันที่ จำนวนคน ยอดขอ ยอดอนุมัติ สถานะ และคำอธิบาย</p>
                     </article>
                     <article>
-                      <span>Export</span>
-                      <h3>Export CSV สำหรับส่งต่อ</h3>
-                      <p>ปุ่ม Export CSV ในหน้า staff ส่งออกข้อมูลรูปแบบเดียวกับฝั่งองค์กร แต่ใช้รายการที่กรองในหน้า review และตั้งชื่อไฟล์เป็น budget-staff-requests</p>
+                      <span>ส่งออก</span>
+                      <h3>ส่งออก CSV สำหรับส่งต่อ</h3>
+                      <p>ปุ่มส่งออก CSV ในหน้า staff ส่งออกข้อมูลรูปแบบเดียวกับฝั่งองค์กร แต่ใช้รายการที่กรองในหน้า review และตั้งชื่อไฟล์เป็น budget-staff-requests</p>
                     </article>
                   </div>
                   <div class="budget-callout budget-callout-warning">
-                    ก่อนลบรอบรับคำขอ ระบบมี modal เตือนให้ Export CSV ของข้อมูลรอบนั้นก่อน เพราะเมื่อลบรอบ รายการคำขอในรอบนั้นจะถูกลบตามไปด้วย จุดนี้ควรถ่ายงานเป็นข้อควรระวังหลัก
+                    ก่อนลบรอบรับคำขอ ระบบมี modal เตือนให้ส่งออก CSV ของข้อมูลรอบนั้นก่อน เพราะเมื่อลบรอบ รายการคำขอในรอบนั้นจะถูกลบตามไปด้วย จุดนี้ควรถ่ายงานเป็นข้อควรระวังหลัก
                   </div>
                 </div>
               </details>
@@ -595,7 +595,7 @@
               </details>
 
               <details id="budget-export" class="budget-collapsible" open>
-                <summary>Export CSV และการต่อข้อมูลเข้า Project Status</summary>
+                <summary>ส่งออก CSV และการต่อข้อมูลเข้า Project Status</summary>
                 <div class="budget-collapsible-body">
                   <ol class="budget-export-flow">
                     <li><span>องค์กร</span></li>
@@ -605,10 +605,10 @@
                     <li><span>Project Status</span></li>
                   </ol>
                   <div class="budget-data-flow">
-                    <article><strong>1. Export จากหน้า staff</strong><p>ใช้ข้อมูลหลังรันรหัสและแก้ยอดอนุมัติแล้ว ส่งออกคอลัมน์รหัสโครงการ รอบรับคำขอ องค์กร วันที่ จำนวนคน ยอดขอ ยอดอนุมัติ สถานะ และคำอธิบาย</p></article>
+                    <article><strong>1. ส่งออกจากหน้า staff</strong><p>ใช้ข้อมูลหลังรันรหัสและแก้ยอดอนุมัติแล้ว ส่งออกคอลัมน์รหัสโครงการ รอบรับคำขอ องค์กร วันที่ จำนวนคน ยอดขอ ยอดอนุมัติ สถานะ และคำอธิบาย</p></article>
                     <article><strong>2. ส่งให้สภาพิจารณา</strong><p>สภาใช้ CSV และเอกสารประกอบเพื่อพิจารณาหลักการและงบประมาณ พร้อมระบุผลการพิจารณากลับมา</p></article>
                     <article><strong>3. รับข้อมูลผลสภา</strong><p>ข้อมูลที่ต้องรับกลับคือผ่านสมัยใด ครั้งที่เท่าใด ยอดอนุมัติสุดท้าย และสถานะที่ต้องใช้ต่อใน Project Status</p></article>
-                    <article><strong>4. Update Project Status</strong><p>ย้ายข้อมูลเข้า Project Status เพื่อให้หน้า dashboard ตารางโครงการ export CSV และงานปิดโครงการใช้ข้อมูลชุดเดียวกัน</p></article>
+                    <article><strong>4. Update Project Status</strong><p>ย้ายข้อมูลเข้า Project Status เพื่อให้หน้า dashboard ตารางโครงการ ส่งออก CSV และงานปิดโครงการใช้ข้อมูลชุดเดียวกัน</p></article>
                   </div>
                   <section class="budget-project-status-bridge" aria-label="Project Status หลังพิจารณางบประมาณ">
                     <div>
@@ -633,7 +633,7 @@
                     </div>
                   </section>
                   <div class="budget-callout budget-callout-info">
-                    ในหน้า Project Status เดิม ปุ่ม Export CSV ใช้ข้อมูลที่กรองอยู่และส่งออกหัวคอลัมน์หลักเหล่านี้:
+                    ในหน้า Project Status เดิม ปุ่มส่งออก CSV ใช้ข้อมูลที่กรองอยู่และส่งออกหัวคอลัมน์หลักเหล่านี้:
                     รหัสโครงการ, ชื่อโครงการ, ประเภทองค์กร, ฝ่าย/ชมรม, สถานะ, งบประมาณ, แหล่งเงิน, วันสิ้นสุดการปฏิบัติงาน และกำหนดปิดโครงการ
                     ดังนั้นหลังการพิจารณางบประมาณควรกรอกข้อมูลให้ครบก่อนใช้ข้อมูลชุดนี้ต่อในงาน dashboard หรือการส่งต่อเอกสารอื่น
                   </div>
@@ -922,7 +922,7 @@
                     <ol class="project-status-routine-list">
                       <li><strong>ทุกวัน</strong><span>ดูโครงการที่สถานะเปลี่ยน งานรอตรวจ งานใกล้ครบกำหนด และข้อความจากฝ่าย/ชมรม</span></li>
                       <li><strong>ทุกสัปดาห์</strong><span>ตรวจยอดงบใช้จริง งานยืมรองจ่าย งานรอส่งกิจการนิสิต และงานปิดโครงการค้าง</span></li>
-                      <li><strong>ทุกเดือน</strong><span>export รายการปิดโครงการ ตรวจเลขฎีกา เทียบเลขรันกับ Project Status และสำรองไฟล์</span></li>
+                      <li><strong>ทุกเดือน</strong><span>ส่งออกรายการปิดโครงการ ตรวจเลขฎีกา เทียบเลขรันกับ Project Status และสำรองไฟล์</span></li>
                     </ol>
                   </article>
                 </div>
@@ -1010,7 +1010,7 @@
                   <li><span>2</span><div><h3>ตามสถานะอนุมัติ</h3><p>อัปเดตสถานะในคอลัมน์อนุมัติและโอนงบให้ตรงกับเอกสารจริง ทุกครั้งที่มีมติหรือส่งกิจการนิสิต</p></div></li>
                   <li><span>3</span><div><h3>จัดการยืมรองจ่าย</h3><p>ถ้าโครงการยืมเงิน ให้เปิดเลขรันใน Template แล้วตรวจว่าเลขและยอดยืมกลับมาแสดงใน Project Status</p></div></li>
                   <li><span>4</span><div><h3>ตามเอกสารปิดโครงการ</h3><p>เมื่อจบงาน ให้กรอกงบใช้จริง วันที่ส่งปิด และสถานะปิดโครงการ เพื่อให้ dashboard รู้ว่าค้างหรือเสร็จแล้ว</p></div></li>
-                  <li><span>5</span><div><h3>ออกฎีกา/สรุปเบิกคืน</h3><p>ตรวจยอดเบิกเพิ่มหรือคืนเงิน เทียบเลขฎีกา แล้ว export CSV ไปทำเอกสารปิดโครงการถ้าต้องส่งเป็นชุด</p></div></li>
+                  <li><span>5</span><div><h3>ออกฎีกา/สรุปเบิกคืน</h3><p>ตรวจยอดเบิกเพิ่มหรือคืนเงิน เทียบเลขฎีกา แล้ว ส่งออก CSV ไปทำเอกสารปิดโครงการถ้าต้องส่งเป็นชุด</p></div></li>
                 </ol>
               </div>
             </details>
@@ -1392,11 +1392,11 @@
                 <div>
                   <span class="handover-section-kicker">Project closeout</span>
                   <h2>ปิดโครงการ</h2>
-                  <p>คู่มือสรุปโครงการ ตรวจยอดเบิก/คืน ออกฎีกา Export CSV และทำ Mail Merge</p>
+                  <p>คู่มือสรุปโครงการ ตรวจยอดเบิก/คืน ออกฎีกา ส่งออก CSV และทำ Mail Merge</p>
                 </div>
                 <div class="project-status-metrics" aria-label="เงื่อนไขหลักก่อนปิดโครงการ">
                   <span class="operation-status-badge is-critical">Project Status เป็นข้อมูลหลัก</span>
-                  <span class="operation-status-badge is-daily">ตรวจเลขฎีกาก่อน Export</span>
+                  <span class="operation-status-badge is-daily">ตรวจเลขฎีกาก่อนส่งออก</span>
                   <span class="operation-status-badge is-weekly">CSV → XLSX → Mail Merge</span>
                 </div>
               </div>
@@ -1415,7 +1415,7 @@
                     </article>
                     <ul class="project-closeout-principles">
                       <li>ข้อมูลทุกอย่างต้องอ้างอิงจาก Project Status</li>
-                      <li>ต้องกรอกงบใช้จริง วันที่ส่งปิด และสถานะปิดก่อน export</li>
+                      <li>ต้องกรอกงบใช้จริง วันที่ส่งปิด และสถานะปิดก่อนส่งออก</li>
                       <li>ต้องตรวจยอดเบิกเพิ่ม/คืนเงินก่อนออกเอกสาร</li>
                       <li>ต้องตรวจจำนวนแถวก่อนทำ Mail Merge ทุกครั้ง</li>
                     </ul>
@@ -1444,17 +1444,17 @@
                     <article>
                       <span class="project-closeout-file-type">Source</span>
                       <strong>Project Status</strong>
-                      <span>ต้องกรอกงบใช้จริง วันที่ส่งปิด สถานะปิด และเลขฎีกาให้เรียบร้อยก่อน export</span>
+                      <span>ต้องกรอกงบใช้จริง วันที่ส่งปิด สถานะปิด และเลขฎีกาให้เรียบร้อยก่อนส่งออก</span>
                     </article>
                     <article>
-                      <span class="project-closeout-file-type">Export</span>
+                      <span class="project-closeout-file-type">ส่งออก</span>
                       <strong>CSV/XLSX</strong>
                       <span>CSV จากเว็บใช้เป็นฐานข้อมูล และต้องแปลงเป็น XLSX ก่อนเชื่อมกับ Word</span>
                     </article>
                     <article>
                       <span class="project-closeout-file-type">Template</span>
                       <strong>Word Template</strong>
-                      <span>ใช้สร้างเอกสารปิดโครงการแบบ Mail Merge และ export เป็น PDF ก่อนส่ง</span>
+                      <span>ใช้สร้างเอกสารปิดโครงการแบบ Mail Merge และ ส่งออกเป็น PDF ก่อนส่ง</span>
                     </article>
                   </div>
                 </div>
@@ -1463,7 +1463,7 @@
               <details class="budget-collapsible project-closeout-block" open>
                 <summary>Closeout workflow</summary>
                 <div class="budget-collapsible-body">
-                  <ol class="budget-flow project-closeout-steps" aria-label="วิธีปิดโครงการและ Export CSV">
+                  <ol class="budget-flow project-closeout-steps" aria-label="วิธีปิดโครงการและส่งออก CSV">
                     <li>
                       <span class="project-closeout-step-no">1</span>
                       <div>
@@ -1488,8 +1488,8 @@
                     <li>
                       <span class="project-closeout-step-no">4</span>
                       <div>
-                        <h3>Export CSV</h3>
-                        <p>เลือกเดือนสุดท้ายที่ต้องการ export หรือปล่อยเป็นทั้งหมด กด <b>Export CSV ปิดโครงการ</b> แล้วเปิดไฟล์เพื่อตรวจหัวคอลัมน์และจำนวนแถว</p>
+                        <h3>ส่งออก CSV</h3>
+                        <p>เลือกเดือนสุดท้ายที่ต้องการส่งออกหรือปล่อยเป็นทั้งหมด กด <b>ส่งออก CSV ปิดโครงการ</b> แล้วเปิดไฟล์เพื่อตรวจหัวคอลัมน์และจำนวนแถว</p>
                       </div>
                     </li>
                     <li>
@@ -1525,7 +1525,7 @@
                     <article><span>2</span><h3>Select Recipients</h3><p>เลือก <b>Select Recipients &gt; Use an Existing List</b> แล้วเลือกไฟล์ XLSX ที่แปลงจาก CSV</p></article>
                     <article><span>3</span><h3>Insert Merge Field</h3><p>ตรวจ merge field ให้ตรงกับหัวคอลัมน์ในไฟล์ XLSX และอย่าให้ชื่อคอลัมน์เพี้ยน</p></article>
                     <article><span>4</span><h3>Preview Results</h3><p>Preview ทีละรายการ โดยเฉพาะเลขฎีกา ชื่อโครงการ ยอดเงิน และข้อมูลบัญชี</p></article>
-                    <article><span>5</span><h3>Finish &amp; Merge</h3><p>เมื่อข้อมูลถูกต้องแล้วจึง Finish &amp; Merge และ export เป็น PDF</p></article>
+                    <article><span>5</span><h3>Finish &amp; Merge</h3><p>เมื่อข้อมูลถูกต้องแล้วจึง Finish &amp; Merge และ ส่งออกเป็น PDF</p></article>
                   </div>
                   <div class="project-closeout-command-box" aria-label="คำสั่งหลักใน Microsoft Word">
                     <strong>คำสั่งหลักใน Word</strong>
@@ -1543,7 +1543,7 @@
                 <div class="project-closeout-action-title">
                   <span class="project-staff-ops-kicker">Tools</span>
                   <strong>Action Panel</strong>
-                  <span>ทำข้อมูลใน Project Status ให้ครบก่อน แล้วค่อยดาวน์โหลด template และ export CSV</span>
+                  <span>ทำข้อมูลใน Project Status ให้ครบก่อน แล้วค่อยดาวน์โหลด template และ ส่งออก CSV</span>
                 </div>
                 <div class="project-closeout-tool-block">
                   <strong>1. ดาวน์โหลด Word Template</strong>
@@ -1558,17 +1558,17 @@
                   <span>ได้ไฟล์ .docx สำหรับใช้เป็น Word Template ของเอกสารปิดโครงการ</span>
                 </div>
                 <div class="project-closeout-tool-block">
-                  <strong>2. Export CSV จากระบบ</strong>
+                  <strong>2. ส่งออก CSV จากระบบ</strong>
                   <div class="project-closeout-month-filter">
-                    <label for="projectClosureExportUntilMonthStaff">Export ถึงเดือน</label>
+                    <label for="projectClosureExportUntilMonthStaff">ส่งออกถึงเดือน</label>
                     <div class="project-closeout-month-row">
                       <input id="projectClosureExportUntilMonthStaff" type="month" />
                       <button id="projectClosureExportClearMonthStaff" class="btn-ghost" type="button">ทั้งหมด</button>
                     </div>
-                    <span id="projectClosureExportMonthCaptionStaff">ค่าเริ่มต้น export ทุกเดือน โดยอ้างอิงกำหนดปิดโครงการ</span>
+                    <span id="projectClosureExportMonthCaptionStaff">ค่าเริ่มต้นคือส่งออกทุกเดือน โดยอ้างอิงกำหนดปิดโครงการ</span>
                   </div>
                   <button id="projectClosureMailMergeExportCsvStaff" class="btn-primary csv-export-btn" type="button" disabled>
-                    Export CSV ปิดโครงการ
+                    ส่งออก CSV ปิดโครงการ
                   </button>
                   <span>ได้ไฟล์ .csv ที่มีข้อมูลโครงการ ผู้ตรวจ สถานะปิด งบใช้จริง และข้อมูลบัญชีสำหรับ Mail Merge</span>
                 </div>
@@ -1579,13 +1579,13 @@
                 <div class="budget-collapsible-body">
                   <div class="budget-callout budget-callout-warning project-closeout-warning" role="note">
                     <strong>ข้อห้ามก่อนส่งไฟล์ปิดโครงการ</strong>
-                    <span>ห้าม export ก่อนกรอกเลขฎีกาและตรวจว่าเลขกลับมาแสดงใน Project Status แล้ว</span>
+                    <span>ห้าม ส่งออกก่อนกรอกเลขฎีกาและตรวจว่าเลขกลับมาแสดงใน Project Status แล้ว</span>
                     <span>ห้ามใช้ CSV ตรง ๆ กับ Word หาก encoding หรือ merge field เพี้ยน ให้แปลงเป็น XLSX ก่อน</span>
                     <span>ห้ามย้ายไฟล์ XLSX หลังเชื่อมกับ Word แล้ว เพราะ Word จะจำ path ของไฟล์ไว้</span>
                     <span>ต้องตรวจจำนวนแถวก่อน Merge และต้องตรวจยอดเบิกเพิ่ม/คืนเงินกับ Project Status</span>
                   </div>
                   <div class="project-closeout-tool-block project-closeout-tool-check">
-                    <strong>หลัง export ต้องตรวจ</strong>
+                    <strong>หลังส่งออกต้องตรวจ</strong>
                     <span>จำนวนแถวใน CSV เท่ากับจำนวนโครงการที่จะออกเอกสาร</span>
                     <span>ไม่มีช่องเลขฎีกา ยอดเงิน หรือบัญชีว่างในรายการที่ต้องส่งจริง</span>
                     <span>ชื่อโครงการ หน่วยงาน เลขฎีกา ยอดเงิน และบัญชีต้องตรงกับ Project Status</span>
@@ -1694,7 +1694,7 @@
                           <div><dt>ใช้เมื่อใด</dt><dd>ปิดโครงการและต้องออกเลขฎีกา/เรียกเงินคืน/เบิกเพิ่ม</dd></div>
                           <div><dt>กรอกเอง</dt><dd>D รหัสโครงการ และตรวจสถานะใน C/H ตามข้อมูล Project Status</dd></div>
                           <div><dt>อัตโนมัติ</dt><dd>A ลำดับ, B เลขรันเอกสาร, E ชื่อโครงการ, F หน่วยงาน, G ฝ่าย และคอลัมน์ซ่อน I:S</dd></div>
-                          <div><dt>ข้อควรระวัง</dt><dd>ตรวจว่าเลขฎีกากลับไปขึ้นใน Project Status ก่อน export เอกสารปิด</dd></div>
+                          <div><dt>ข้อควรระวัง</dt><dd>ตรวจว่าเลขฎีกากลับไปขึ้นใน Project Status ก่อนส่งออกเอกสารปิด</dd></div>
                         </dl>
                       </article>
                     </div>

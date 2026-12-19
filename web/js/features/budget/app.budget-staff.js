@@ -3335,17 +3335,17 @@
     const rows = roundDeleteContext?.rows || [];
     const round = roundDeleteContext?.round || {};
     if (!rows.length) {
-      setMessage(roundDeleteMessageEl, "รอบนี้ไม่มีรายการคำขอให้ Export", "#6b7280");
+      setMessage(roundDeleteMessageEl, "รอบนี้ไม่มีรายการคำขอให้ส่งออก", "#6b7280");
       return;
     }
     if (typeof window.sgcuCsvExport?.download !== "function") {
-      setMessage(roundDeleteMessageEl, "ระบบ Export CSV ยังไม่พร้อมใช้งาน กรุณาลองใหม่อีกครั้ง", "#b91c1c");
+      setMessage(roundDeleteMessageEl, "ระบบส่งออก CSV ยังไม่พร้อมใช้งาน กรุณาลองใหม่อีกครั้ง", "#b91c1c");
       return;
     }
     exportBudgetStaffCsv(rows, round.label || round.id || "round");
     roundDeleteConfirmCheckEl.checked = true;
     setRoundDeleteModalBusy(false);
-    setMessage(roundDeleteMessageEl, "Export CSV ของรอบนี้แล้ว ตรวจไฟล์ดาวน์โหลดก่อนยืนยันลบ", "#047857");
+    setMessage(roundDeleteMessageEl, "ส่งออก CSV ของรอบนี้แล้ว ตรวจไฟล์ดาวน์โหลดก่อนยืนยันลบ", "#047857");
   });
   roundDeleteModalEl.addEventListener("click", (event) => {
     if (event.target === roundDeleteModalEl) closeRoundDeleteModal(false);

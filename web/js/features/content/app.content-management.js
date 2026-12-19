@@ -462,7 +462,7 @@ function initContentManagementStaffPage() {
 
   const exportNewsCsv = () => {
     if (!window.sgcuCsvExport?.download) {
-      setMessage("ไม่พบตัวช่วย Export CSV", "error");
+      setMessage("ไม่พบตัวช่วย ส่งออก CSV", "error");
       return;
     }
     const headers = [
@@ -483,7 +483,7 @@ function initContentManagementStaffPage() {
       rows: toExportRows(getFilteredItems()),
       fileName: "sgcu-news-firestore"
     });
-    if (ok) setMessage("Export CSV ข่าวแล้ว", "success");
+    if (ok) setMessage("ส่งออก CSV ข่าวแล้ว", "success");
   };
 
   const getCsvCell = (row, keys, fallbackIndex = -1) => {
@@ -1498,7 +1498,7 @@ function initContentDocumentsStaffPage() {
 
   const exportDocumentsCsv = () => {
     if (!window.sgcuCsvExport?.download) {
-      setMessage("ไม่พบตัวช่วย Export CSV", "error");
+      setMessage("ไม่พบตัวช่วย ส่งออก CSV", "error");
       return;
     }
     const rows = getFilteredItems().map((item) => ({
@@ -1518,7 +1518,7 @@ function initContentDocumentsStaffPage() {
       rows,
       fileName: "sgcu-financial-documents"
     });
-    if (ok) setMessage("Export CSV เอกสารการเงินแล้ว", "success");
+    if (ok) setMessage("ส่งออก CSV เอกสารการเงินแล้ว", "success");
   };
 
   const saveDocumentItem = async (event) => {

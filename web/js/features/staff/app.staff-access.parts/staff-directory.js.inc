@@ -582,6 +582,6 @@
       status: item.status
     }));
     const ok = window.sgcuCsvExport?.download?.("org-structure-members.csv", rows);
-    if (!ok) setMessage(orgStructureFormMessageEl, "ไม่พบตัวช่วย Export CSV", "#b91c1c");
+    if (!ok) setMessage(orgStructureFormMessageEl, "ไม่พบตัวช่วย ส่งออก CSV", "#b91c1c");
   };
 

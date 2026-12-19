@@ -7,14 +7,14 @@
     bar.setAttribute("aria-label", "เมนูตัวแทนและทะเบียนองค์กร");
     bar.innerHTML = `
       <button type="button" class="mobile-meeting-action" data-org-mobile-tab="overview" aria-controls="orgRepresentativeOverviewPanel" aria-pressed="true">
-        <span class="mobile-meeting-action-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v3"/></svg></span><span>ตัวแทนองค์กร</span>
+        <span class="mobile-meeting-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#mobile-icon-people"/></svg></span><span>ตัวแทนองค์กร</span>
       </button>
       <button type="button" class="mobile-meeting-action" data-org-mobile-tab="filter" aria-controls="orgRepresentativeFilterPanel" aria-pressed="false">
-        <span class="mobile-meeting-action-icon" aria-hidden="true">▤</span><span>ทะเบียนองค์กร</span>
+        <span class="mobile-meeting-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#mobile-icon-register"/></svg></span><span>ทะเบียนองค์กร</span>
       </button>
-      <button type="button" class="mobile-meeting-action" data-org-mobile-tool="filters" aria-haspopup="dialog"><span class="mobile-meeting-action-icon" aria-hidden="true">⌕</span><span>ตัวกรอง</span></button>
-      <button type="button" class="mobile-meeting-action" data-org-mobile-direct="primary"><span class="mobile-meeting-action-icon" aria-hidden="true"></span><span data-org-action-label></span></button>
-      <button type="button" class="mobile-meeting-action" data-org-mobile-direct="secondary"><span class="mobile-meeting-action-icon" aria-hidden="true"></span><span data-org-action-label></span></button>`;
+      <button type="button" class="mobile-meeting-action" data-org-mobile-tool="filters" aria-haspopup="dialog"><span class="mobile-meeting-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#mobile-icon-filter"/></svg></span><span>ตัวกรอง</span></button>
+      <button type="button" class="mobile-meeting-action" data-org-mobile-direct="primary"><span class="mobile-meeting-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use/></svg></span><span data-org-action-label></span></button>
+      <button type="button" class="mobile-meeting-action" data-org-mobile-direct="secondary"><span class="mobile-meeting-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use/></svg></span><span data-org-action-label></span></button>`;
     document.body.appendChild(bar);
     const mobile = window.matchMedia("(max-width: 840px)");
     const sheet = document.createElement("div");
@@ -67,14 +67,14 @@
       document.body.classList.toggle("has-mobile-org-actions", active);
       const selected = orgRepresentativeMainFilterTabEl?.getAttribute("aria-selected") === "true" ? "filter" : "overview";
       const actions = selected === "filter"
-        ? [["organizationCatalogAddBtn", "เพิ่มองค์กร", "＋"], ["organizationCatalogCopyYearBtn", "ทำสำเนา", "▣"]]
-        : [["orgRepresentativeExportCsvBtn", "ส่งออก CSV", "↓"], ["orgRepresentativeDeleteYearBtn", "ลบทั้งปี", "×"]];
+        ? [["organizationCatalogAddBtn", "เพิ่มองค์กร", "add"], ["organizationCatalogCopyYearBtn", "ทำสำเนา", "copy"]]
+        : [["orgRepresentativeExportCsvBtn", "ส่งออก", "export"], ["orgRepresentativeDeleteYearBtn", "ลบทั้งปี", "delete"]];
       bar.querySelectorAll("[data-org-mobile-direct]").forEach((button, index) => {
         const [id, label, icon] = actions[index];
         const target = document.getElementById(id);
         button.dataset.orgMobileTarget = id;
         button.querySelector("[data-org-action-label]").textContent = label;
-        button.querySelector(".mobile-meeting-action-icon").textContent = icon;
+        button.querySelector("use").setAttribute("href", `#mobile-icon-${icon}`);
         button.disabled = !target || target.disabled;
         button.setAttribute("aria-label", target?.textContent?.trim() || label);
       });

@@ -851,14 +851,14 @@
 
   const exportCsv = async (buttonEl = null) => {
     if (!window.sgcuCsvExport?.download) {
-      setStatus("ไม่พบตัวช่วย Export CSV", "error");
+      setStatus("ไม่พบตัวช่วย ส่งออก CSV", "error");
       return;
     }
     const shouldQueryFirestore = hasExportDateRange() || !!state.entityId;
     const previousText = buttonEl?.textContent || "";
     if (buttonEl) {
       buttonEl.disabled = true;
-      buttonEl.textContent = shouldQueryFirestore ? "กำลังดึงข้อมูล..." : "กำลัง Export...";
+      buttonEl.textContent = shouldQueryFirestore ? "กำลังดึงข้อมูล..." : "กำลังส่งออก...";
     }
     try {
       let sourceRows = state.rows;
@@ -877,10 +877,10 @@
         rows,
         fileName: buildExportFileName()
       });
-      setStatus(`Export Activity Log แล้ว ${rows.length.toLocaleString("th-TH")} รายการ`, "success");
+      setStatus(`ส่งออก Activity Log แล้ว ${rows.length.toLocaleString("th-TH")} รายการ`, "success");
     } catch (error) {
       console.error("export audit log failed - app.audit-log.js:741", error);
-      setStatus("Export Activity Log ไม่สำเร็จ ตรวจสิทธิ์ Staff หรือช่วงวันที่ที่เลือก", "error");
+      setStatus("ส่งออก Activity Log ไม่สำเร็จ ตรวจสิทธิ์ Staff หรือช่วงวันที่ที่เลือก", "error");
     } finally {
       if (buttonEl) {
         buttonEl.disabled = getFilteredRows().length === 0 && !hasExportDateRange();
