@@ -234,6 +234,7 @@
     const key = normalizeText(status).toLowerCase();
     const labels = {
       pending: "รออนุมัติ",
+      reviewing: "กำลังพิจารณา",
       approved: "อนุมัติแล้ว",
       rejected: "ปฏิเสธ/ยกเลิก",
       cancel_requested: "ขอยกเลิก",
@@ -259,7 +260,8 @@
   };
 
   const formatMoney = (value) => {
-    const number = Number(String(value ?? "").replace(/,/g, ""));
+    if (value == null || String(value).trim() === "") return "";
+    const number = Number(String(value).replace(/,/g, ""));
     if (!Number.isFinite(number)) return "";
     return `${number.toLocaleString("th-TH", { maximumFractionDigits: 2 })} บาท`;
   };
@@ -390,7 +392,7 @@
           labeled("แหล่งข้อมูล", metadata.sourceCollection)
         ].filter(Boolean).join(" | ");
       }
-      const requestedAmount = formatMoney(data.estimatedExpense || data.requestedAmount);
+      const requestedAmount = formatMoney(data.estimatedExpense === 0 ? 0 : data.estimatedExpense || data.requestedAmount);
       const approvedAmount = formatMoney(data.approvedAmount);
       const changes = getFieldChangeText(before, after, [
         { key: "projectName", label: "โครงการ" },
@@ -547,13 +549,59 @@
     return action ? entityLabel(entityType, item.entityId) : "";
   };
 
-  const renderDetailHtml = (item = {}) => {
+  const renderStatusChange = (item) => {
+    const previous = statusLabel(item.before?.status);
+    const next = statusLabel(item.after?.status);
+    if (!previous || !next || previous === next) return "";
+    const tones = {
+      pending: "pending", reviewing: "reviewing", approved: "approved", rejected: "rejected",
+      received: "approved", returned: "approved", published: "approved", cancelled: "warning",
+      cancel_requested: "warning", reschedule_requested: "warning", no_show: "warning"
+    };
+    const status = normalizeText(item.after.status).toLowerCase();
+    const tone = Object.hasOwn(tones, status) ? tones[status] : "draft";
+    return `<div class="meeting-row-meta dashboard-audit-status-change">
+      <span>${escapeHtml(previous)}</span><span>→</span>
+      <span class="badge badge-${tone}">${escapeHtml(next)}</span>
+    </div>`;
+  };
+
+  const renderDetailHtml = (item, hasStatusChange) => {
     const text = detailText(item) || entityLabel(item.entityType, item.entityId);
     const parts = normalizeText(text).split(" | ").map(normalizeText).filter(Boolean);
-    if (!parts.length) return escapeHtml("-");
-    return `<div class="dashboard-audit-detail-list">${parts.map((part) => (
-      `<span class="dashboard-audit-detail-item">${escapeHtml(part)}</span>`
-    )).join("")}</div>`;
+    const transition = hasStatusChange ? labeled("สถานะ", getStatusChangeText(item)) : "";
+    const [subject, ...fields] = parts.filter(part => part !== transition);
+    const status = fields.find(field => field.startsWith("สถานะ:"));
+    const extra = fields.filter(field => field !== status);
+    const reason = item.metadata?.reason;
+    if (reason) {
+      const label = reason === "pending_24_hours" ? "รออนุมัติครบ 24 ชั่วโมง"
+        : reason === "start_time_reached" ? "ถึงเวลาใช้ห้อง" : reason;
+      extra.push(`เหตุผล: ${label}`);
+    }
+    if (item.entityId) extra.push(`รหัส: ${item.entityId}`);
+    const line = value => `<span class="dashboard-audit-detail-item">${escapeHtml(value)}</span>`;
+    if (getTypeGroup(item) === "budget") {
+      const isAmount = field => /^(ยอดขอ|ยอดอนุมัติ|เพดานงบ):/.test(field);
+      const amounts = [subject, ...extra].filter(isAmount);
+      const context = extra.filter(field => !isAmount(field));
+      const amountRows = amounts.map(field => {
+        const [label, value] = field.split(": ");
+        const amount = escapeHtml(value);
+        return `<dt>${escapeHtml(label)}</dt><dd>${label === "ยอดอนุมัติ" ? `<strong>${amount}</strong>` : amount}</dd>`;
+      }).join("");
+      return `<div class="dashboard-audit-detail-list">
+        ${line(subject && !isAmount(subject) ? subject : entityLabel(item.entityType))}
+        ${amountRows ? `<dl class="dashboard-audit-amounts">${amountRows}</dl>` : ""}
+        ${status ? line(status) : ""}
+        ${context.length ? line(context.join(" · ")) : ""}
+      </div>`;
+    }
+    return `<div class="dashboard-audit-detail-list">
+      ${line(subject || entityLabel(item.entityType) || "ไม่ระบุรายการ")}
+      ${status ? line(status) : ""}
+      ${extra.map(line).join("")}
+    </div>`;
   };
 
   // Only business fields belong in the audit trail. Never copy contact profiles or tokens.
@@ -905,14 +953,20 @@
       return;
     }
     hydrateActorNames(rows);
-    body.innerHTML = rows.map((item) => `
-      <tr class="dashboard-audit-row">
-        <td data-label="เวลา">${escapeHtml(toDisplayDateTime(item.timestamp))}</td>
-        <td data-label="การกระทำ">${escapeHtml(actionLabel(item.action))}</td>
-        <td class="dashboard-audit-detail-cell" data-label="รายละเอียด"><div class="dashboard-audit-cell-content">${renderDetailHtml(item)}<div class="meeting-row-meta">รหัส: ${escapeHtml(item.entityId || "-")}${item.metadata?.reason ? ` • ${escapeHtml(item.metadata.reason === "pending_24_hours" ? "รออนุมัติครบ 24 ชั่วโมง" : item.metadata.reason === "start_time_reached" ? "ถึงเวลาใช้ห้อง" : item.metadata.reason)}` : ""}</div></div></td>
-        <td data-label="ผู้ทำรายการ"><div class="dashboard-audit-cell-content">${escapeHtml(getActorDisplayName(item))}<div class="meeting-row-meta">${escapeHtml(item.actorEmail || item.actorUid || "ไม่พบข้อมูลบัญชี")}</div></div></td>
-      </tr>
-    `).join("");
+    body.innerHTML = rows.map((item) => {
+      const account = normalizeText(item.actorEmail || item.actorUid);
+      const name = getActorDisplayName(item);
+      const actor = name === "-" ? account || "ไม่ระบุผู้ทำรายการ" : name;
+      const change = renderStatusChange(item);
+      return `<tr class="dashboard-audit-row">
+        <td data-label="การกระทำ"><div class="dashboard-audit-action"><strong>${escapeHtml(actionLabel(item.action))}</strong>${change}</div></td>
+        <td data-label="วันและเวลา">${escapeHtml(toDisplayDateTime(item.timestamp))}</td>
+        <td class="dashboard-audit-detail-cell" data-label="รายการ">${renderDetailHtml(item, Boolean(change))}</td>
+        <td data-label="ผู้ทำรายการ"><div class="dashboard-audit-cell-content">${escapeHtml(actor)}
+          ${account && account !== actor ? `<div class="meeting-row-meta">${escapeHtml(account)}</div>` : ""}
+        </div></td>
+      </tr>`;
+    }).join("");
   };
 
   const renderPagination = (visibleCount = getFilteredRows().length) => {

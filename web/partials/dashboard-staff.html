@@ -657,7 +657,7 @@
               <header class="panel-header">
                 <div>
                   <div class="panel-title">ประวัติการทำรายการ</div>
-                  <div class="panel-caption">รายการเปลี่ยนแปลงล่าสุด พร้อมรายละเอียดและผู้ทำรายการ</div>
+                  <div class="panel-caption">เรียงจากล่าสุดไปเก่าสุด</div>
                 </div>
                 <button id="dashboardAuditLogExportCsvBtn" class="btn-ghost csv-export-btn" type="button" disabled>ส่งออก CSV</button>
               </header>
@@ -668,9 +668,9 @@
                     <caption id="dashboardAuditLogCaption" hidden></caption>
                     <thead>
                       <tr>
-                        <th>เวลา</th>
-                        <th>การกระทำ</th>
-                        <th>รายละเอียด</th>
+                        <th scope="col">การกระทำ</th>
+                        <th scope="col">วันและเวลา</th>
+                        <th scope="col">รายการ</th>
                         <th>ผู้ทำรายการ</th>
                       </tr>
                     </thead>

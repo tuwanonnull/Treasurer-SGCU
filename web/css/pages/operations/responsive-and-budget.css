@@ -168,7 +168,11 @@
     box-shadow: none;
   }
 
-  .table-wrapper.dashboard-audit-table-wrapper,
+  .table-wrapper.dashboard-audit-table-wrapper {
+    max-height: none;
+    overflow: visible;
+  }
+
   .table-wrapper.system-health-table-wrapper {
     max-height: min(68vh, 620px);
     overflow-x: hidden;
@@ -190,7 +194,7 @@
     border-collapse: separate;
   }
 
-  #dashboardAuditLogTable caption {
+  #dashboardAuditLogTable caption:not([hidden]) {
     display: block;
     margin-bottom: 10px;
   }
@@ -308,7 +312,16 @@
     line-height: 1.35;
   }
 
+  #dashboardAuditLogTable .dashboard-audit-row td:first-child::before {
+    display: none;
+  }
+
+  #dashboardAuditLogTable .dashboard-audit-action {
+    overflow-x: auto;
+  }
+
   #dashboardAuditLogTable .dashboard-audit-row td:first-child {
+    grid-template-columns: minmax(0, 1fr);
     padding-bottom: 8px;
     border-bottom: 1px solid rgba(226, 232, 240, 0.9);
     color: #9f1239;

@@ -8,7 +8,7 @@
 #filterBarStaff .project-filter-fields-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #filterBarStaff .project-filter-fields > .filter-group { grid-column: auto; min-width: 0; }
 #filterBarStaff .filter-group label { color: #4b5563; font-size: 12px; margin-bottom: 7px; }
-#filterBarStaff select, #filterBarStaff input[type="search"], #filterBarStaff input[type="month"] { min-height: 44px; width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; font: inherit; font-size: 12px; padding: 10px 12px; }
+#filterBarStaff select, #filterBarStaff input[type="search"], #filterBarStaff input[type="month"] { height: 36px; min-height: 36px; width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; font: inherit; font-size: 12px; padding: 0 12px; }
 #filterBarStaff .search-box input { padding-right: 48px; background: #fff; }
 #filterBarStaff .search-clear { min-width: 32px; min-height: 32px; }
 #filterBarStaff :is(input, select, button, summary):focus-visible { outline: 2px solid var(--theme-pink-300); outline-offset: 2px; }
@@ -162,7 +162,6 @@
   }
   #filterBarStaff input[type="month"] {
     font-size: 16px;
-    min-height: 46px;
   }
 }
 
