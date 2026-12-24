@@ -517,8 +517,8 @@
   };
 
   const syncGroupCeilingVisibility = () => {
-    groupCeilingListEl.hidden = !isGroupCeilingOpen;
-    groupCeilingToggleBtnEl.textContent = isGroupCeilingOpen ? "ซ่อน" : "แสดง";
+    groupCeilingListEl.inert = !isGroupCeilingOpen;
+    groupCeilingToggleBtnEl.setAttribute("aria-label", isGroupCeilingOpen ? "ซ่อนเพดานย่อยตามฝ่ายใหญ่" : "แสดงเพดานย่อยตามฝ่ายใหญ่");
     groupCeilingToggleBtnEl.setAttribute("aria-expanded", isGroupCeilingOpen ? "true" : "false");
   };
 

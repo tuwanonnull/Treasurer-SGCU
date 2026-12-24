@@ -351,6 +351,7 @@ function initCharts(ctxKey = activeProjectStatusContext) {
   }
 
   if (trendCtx) {
+    const monthlyAxes = createDashboardMonthlyAxes({ precision: 0 });
     trendLineChart = new Chart(trendCtx, {
       type: "line",
       data: {
@@ -376,30 +377,9 @@ function initCharts(ctxKey = activeProjectStatusContext) {
         plugins: {
           legend: { display: false },
           tooltip: { enabled: true },
-          externalAxisLabels: {
-            x: {
-              enabled: true,
-              height: 46,
-              gap: 6,
-              alignEdges: true,
-              className: "chart-external-axis-month",
-              compactMonths: true,
-              formatter: (label) => formatMonthAxisLabel(label)
-            }
-          }
+          externalAxisLabels: monthlyAxes.externalAxisLabels
         },
-        scales: {
-          x: {
-            afterFit(scale) {
-              scale.height = 54;
-            },
-            ticks: { display: false, font: { size: 11 } }
-          },
-          y: {
-            beginAtZero: true,
-            ticks: { precision: 0, padding: 8, font: { size: 11 } }
-          }
-        }
+        scales: monthlyAxes.scales
       }
     });
   }
@@ -478,7 +458,6 @@ function initCharts(ctxKey = activeProjectStatusContext) {
           externalAxisLabels: {
             y: {
               enabled: true,
-              width: isMobileChart ? 110 : 145,
               gap: 8,
               formatter: (label) => getProjectBudgetAxisWrappedLabel(label)
             }
@@ -487,16 +466,19 @@ function initCharts(ctxKey = activeProjectStatusContext) {
         scales: {
           x: {
             beginAtZero: true,
+            grid: { drawTicks: false },
+            border: { display: false },
             ticks: {
               display: false,
-              maxTicksLimit: isMobileChart ? 3 : 6,
+              ...(ctxKey === "staff" ? { count: isMobileChart ? 3 : 5, autoSkip: false } : { maxTicksLimit: isMobileChart ? 3 : 6 }),
               font: { size: isMobileChart ? 11 : 12 },
               callback(value) { return formatProjectMoneyAxisTick(value, this); }
             }
           },
           y: {
             afterFit(scale) {
-              scale.width = window.matchMedia("(max-width: 720px)").matches ? 110 : 145;
+              const dashboardWidth = getComputedStyle(scale.chart.canvas).getPropertyValue("--dashboard-org-label-width");
+              scale.width = parseFloat(dashboardWidth) || (window.matchMedia("(max-width: 720px)").matches ? 110 : 145);
             },
             ticks: {
               display: false,
@@ -594,7 +576,9 @@ function resizeProjectBudgetComparisonChart(numLabels) {
 
   if (projectBudgetComparisonChart) {
     projectBudgetComparisonChart.options.layout.padding.right = isMobile ? 62 : 110;
-    projectBudgetComparisonChart.options.scales.x.ticks.maxTicksLimit = isMobile ? 3 : 6;
+    const ticks = projectBudgetComparisonChart.options.scales.x.ticks;
+    if (activeProjectStatusContext === "staff") ticks.count = isMobile ? 3 : 5;
+    else ticks.maxTicksLimit = isMobile ? 3 : 6;
     if (activeProjectStatusContext === "staff") syncDashboardComparisonHeights();
     projectBudgetComparisonChart.resize();
   }

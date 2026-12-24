@@ -17,11 +17,21 @@ try{
  const old=db.doc('meetingRoomBookings/scheduler'),active=db.doc('services/rooms/bookings/scheduler');
  const data={requesterProfileType:'personnel',requesterEmail:'fixture@example.invalid',status:'pending',createdAt:new Date(Date.now()-2*86400000),startAt:new Date(Date.now()+55*60000).toISOString(),roomName:'จำลอง'};
  await old.set(data);await active.set(data);
+ await db.doc('system/migrations/layout/audit').set({activeLayout:'grouped-v1',writesPaused:false});
  await marker.set({activeLayout:'grouped-v1',writesPaused:true});
  await assert.rejects(sendMeetingReminders.run({}),{status:503});
  assert.equal((await active.get()).data().status,'pending');
  await marker.set({activeLayout:'grouped-v1',writesPaused:false});await sendMeetingReminders.run({});
  assert.equal((await active.get()).data().status,'approved');assert.equal((await old.get()).data().status,'pending');
+ const approval=(await active.get()).data();
+ const auditEvents=db.collection('system/audit/generalEvents');
+ const event=(await auditEvents.doc(approval.lastAuditEventId).get()).data();
+ assert.equal(event.action,'booking.auto_approved');
+ assert.equal(event.entityId,active.id);
+ assert.equal(event.metadata.reason,'pending_24_hours');
+ assert.equal(event.before.status,'pending');
+ assert.equal(event.after.status,'approved');
+ assert.equal((await db.collection('auditLogs').get()).size,0);
  const events=(await db.collection('pushNotificationEvents').get()).size;assert.equal(events,2);
  await sendMeetingReminders.run({});assert.equal((await db.collection('pushNotificationEvents').get()).size,events);
  // Exercise multiple pages and change two due bookings after the query, before revalidation.

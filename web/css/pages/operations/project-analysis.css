@@ -31,7 +31,11 @@
 .project-filter-chip { border: 1px solid var(--theme-pink-200); background: var(--theme-pink-50); color: var(--theme-pink-700); border-radius: 20px; padding: 7px 11px; font: inherit; font-size: 12px; cursor: pointer; }
 #filterBarStaff .dashboard-filter-results { position: sticky; bottom: -24px; background: #fff; border-top: 1px solid #eee9ed; padding: 14px 0 4px; margin-top: 2px; z-index: 1; font-size: 12px; color: #6b7280; }
 .project-filter-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.project-filter-actions button { min-height: 42px; }
+#filterBarStaff .project-filter-actions button {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding-block: 4px;
+}
 @media (max-width: 840px) {
   #filterBarStaff .project-filter-fields-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #filterBarStaff .project-filter-fields-three > .filter-year { grid-column: 1 / -1; }

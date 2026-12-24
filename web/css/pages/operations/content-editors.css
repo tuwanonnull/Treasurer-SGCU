@@ -627,6 +627,7 @@ html[data-theme="dark"] #contentNewsForm .content-documents-form-heading { borde
   color: var(--documents-category-label, #9d174d);
   font-weight: 700;
 }
+.budget-staff-section-toggle,
 .content-documents-page .content-documents-category-toggle {
   display: inline-grid;
   place-items: center;
@@ -639,6 +640,7 @@ html[data-theme="dark"] #contentNewsForm .content-documents-form-heading { borde
   box-shadow: none;
   color: var(--documents-category-label, #9d174d);
 }
+.budget-staff-section-toggle:focus-visible,
 .content-documents-page .content-documents-category-toggle:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;
@@ -653,7 +655,7 @@ html[data-theme="dark"] #contentNewsForm .content-documents-form-heading { borde
 @media (prefers-reduced-motion: no-preference) {
   .content-documents-category-chevron { transition: transform 160ms ease-out; }
 }
-.content-documents-category-toggle[aria-expanded="true"] .content-documents-category-chevron {
+:is(.budget-staff-section-toggle, .content-documents-category-toggle)[aria-expanded="true"] .content-documents-category-chevron {
   transform: rotate(315deg);
 }
 .content-documents-page .content-documents-reorder-name { min-width: 0; }

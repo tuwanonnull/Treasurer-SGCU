@@ -76,3 +76,20 @@ context.render([]);
 assert.match(panel.innerHTML, /ว่าง/);
 assert.equal(context.calendarLoadStatus.hidden, true);
 console.log('Staff calendar loading: desktop/mobile skeleton, refresh preservation, error and recovery passed.');
+
+const dayModalSource = source.slice(source.indexOf('  const getStaffDayBookings ='), source.indexOf('  const openStaffBookingDayModal ='));
+const title = {};
+const body = {};
+Object.assign(context, {
+  bookingDayModalTitleEl: title, bookingDayModalBodyEl: body,
+  formatDate: String, statusBadgeClass: String, statusText: String
+});
+vm.runInContext(dayModalSource, context);
+context.dayRows = [
+  { ...rows[0], id: 'later', roomName: 'A' },
+  { ...rows[0], id: 'earlier', startTime: '08:00', roomId: 'r2', roomName: 'B' },
+  { ...rows[0], id: 'tomorrow', date: '2026-12-13' }
+];
+vm.runInContext("setStaffBookingDayBody('2026-12-12', dayRows)", context);
+assert.match(title.textContent, /\(2 รายการ\)/);
+assert.deepEqual([...body.innerHTML.matchAll(/data-booking-id="([^"]+)"/g)].map(match => match[1]), ['earlier', 'later']);

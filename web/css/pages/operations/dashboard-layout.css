@@ -81,6 +81,7 @@
 
 /* Pair project progress and budget before the follow-up work. */
 .dashboard-progress-grid {
+  --dashboard-org-label-width: 108px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
@@ -296,17 +297,25 @@
 }
 .dashboard-progress-grid > .chart-card > .chart-header .chart-caption[hidden] { display: none; }
 
-/* Match Chart.js grid colors and centered category lines. */
-.project-closure-chart-plot {
-  border-left: 1px solid rgba(0, 0, 0, .1);
-  border-right: 1px solid rgba(0, 0, 0, .1);
-  border-bottom: 0;
-  background-image:
-    linear-gradient(to bottom, transparent calc(50% - .5px), rgba(0, 0, 0, .1) calc(50% - .5px), rgba(0, 0, 0, .1) calc(50% + .5px), transparent calc(50% + .5px)),
-    repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), rgba(0, 0, 0, .1) calc(25% - 1px), rgba(0, 0, 0, .1) 25%);
+/* Organization plots share row boundaries and evenly spaced value ticks. */
+.dashboard-progress-grid .project-comparison-chart {
+  --closure-label-width: var(--dashboard-org-label-width);
+  --closure-value-space: 110px;
+  --org-grid-color: rgba(0, 0, 0, .1);
+  --org-grid-step: 25%;
 }
-.project-closure-chart-row:first-child .project-closure-chart-plot { border-top: 1px solid rgba(0, 0, 0, .1); }
-.project-closure-chart-row:last-child .project-closure-chart-plot { border-bottom: 1px solid rgba(0, 0, 0, .1); }
+.project-closure-chart-plot {
+  border: 0;
+  border-left: 1px solid var(--org-grid-color);
+  border-bottom: 1px solid var(--org-grid-color);
+  background: repeating-linear-gradient(to right, transparent 0, transparent calc(var(--org-grid-step) - 1px), var(--org-grid-color) calc(var(--org-grid-step) - 1px), var(--org-grid-color) var(--org-grid-step));
+}
+.project-closure-chart-row:first-child .project-closure-chart-plot { border-top: 1px solid var(--org-grid-color); }
+@media (max-width: 720px) {
+  .dashboard-progress-grid { --dashboard-org-label-width: 84px; }
+  .dashboard-progress-grid .project-comparison-chart { --closure-value-space: 62px; --org-grid-step: 50%; }
+  .project-closure-fixed-axis span:nth-child(even) { display: none; }
+}
 
 /* Debt charts use the same soft bars, typography and donut proportions. */
 #dashboardFollowupSectionStaff .dashboard-debt-content { grid-template-columns: minmax(0, 1fr); gap: 16px; }

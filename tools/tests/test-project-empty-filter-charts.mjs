@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const read = name => fs.readFileSync(new URL(`../../web/js/${name}`, import.meta.url), 'utf8');
 const ui = read('features/project/app.project-ui.js');
-const kpis = ui.slice(ui.indexOf('function renderHomeKpis('), ui.indexOf('function statusMainToBadgeClass('));
+const kpis = ui.slice(ui.indexOf('function createDashboardMonthlyAxes('), ui.indexOf('function statusMainToBadgeClass('));
 const helpers = read('core/app.helpers.js');
 class Chart {
   constructor(canvas, config) { this.data = config.data; this.options = config.options; }

@@ -2160,6 +2160,44 @@ function renderHomeHeatmap(sourceProjects = projects, container = homeHeatmapEl,
   }
 }
 
+function createDashboardMonthlyAxes(valueTicks) {
+  return {
+    scales: {
+      x: {
+        offset: true,
+        grid: { offset: false, drawTicks: false },
+        border: { display: false },
+        afterFit(scale) {
+          scale.height = 54;
+        },
+        ticks: { display: false }
+      },
+      y: {
+        beginAtZero: true,
+        afterFit(scale) { scale.width = Math.max(40, Math.ceil(scale.width)); },
+        border: { display: false },
+        grid: { color: "#f1f5f9", drawTicks: false },
+        ticks: {
+          maxTicksLimit: 5,
+          padding: 8,
+          font: { size: 11 },
+          ...valueTicks
+        }
+      }
+    },
+    externalAxisLabels: {
+      x: {
+        enabled: true,
+        height: 38,
+        gap: 6,
+        className: "chart-external-axis-month chart-external-axis-month-compact",
+        compactMonths: true,
+        formatter: (label) => formatMonthAxisLabel(label)
+      }
+    }
+  };
+}
+
 function renderHomeKpis(sourceProjects = projects) {
   initDashboardBudgetComparisonToggle();
   const data = Array.isArray(sourceProjects) ? sourceProjects : (projects || []);
@@ -2364,43 +2402,18 @@ function renderHomeKpis(sourceProjects = projects) {
     ]
   };
 
+  const monthlyAxes = createDashboardMonthlyAxes({
+    callback(value) { return formatProjectMoneyAxisTick(value, this); }
+  });
   const options = {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
     layout: { autoPadding: false, padding: { top: 8 } },
-    scales: {
-      x: {
-        afterFit(scale) {
-          scale.height = 54;
-        },
-        ticks: { display: false }
-      },
-      y: {
-        beginAtZero: true,
-        afterFit(scale) { scale.width = 76; },
-        border: { display: false },
-        grid: { color: "#f1f5f9", drawTicks: false },
-        ticks: {
-          maxTicksLimit: 5,
-          padding: 8,
-          font: { size: 11 },
-          callback(value) { return formatProjectMoneyAxisTick(value, this); }
-        }
-      }
-    },
+    scales: monthlyAxes.scales,
     plugins: {
       legend: { display: false },
-      externalAxisLabels: {
-        x: {
-          enabled: true,
-          height: 38,
-          gap: 6,
-          className: "chart-external-axis-month chart-external-axis-month-compact",
-          compactMonths: true,
-              formatter: (label) => formatMonthAxisLabel(label)
-        }
-      },
+      externalAxisLabels: monthlyAxes.externalAxisLabels,
       tooltip: {
         displayColors: false,
         yAlign: "bottom",

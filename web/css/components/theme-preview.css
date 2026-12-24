@@ -958,9 +958,8 @@
   html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-table tbody tr:hover td { background: var(--preview-raised); }
 
   html[data-theme="dark"] body #dashboardProgressSectionStaff :is(.chart-caption, .project-closure-chart-name strong, .project-closure-chart-name small, .project-closure-fixed-axis, .project-comparison-legend button) { color: var(--preview-muted); }
-  html[data-theme="dark"] body #dashboardProgressSectionStaff .project-closure-chart-plot {
-    border-color: var(--preview-border);
-    background: repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), rgba(255,255,255,.06) calc(25% - 1px), rgba(255,255,255,.06) 25%);
+  html[data-theme="dark"] body #dashboardProgressSectionStaff .project-comparison-chart {
+    --org-grid-color: rgba(255,255,255,.06);
   }
   html[data-theme="dark"] body #dashboardProgressSectionStaff .project-closure-chart-bar span { color: #91e3b5; }
   html[data-theme="dark"] body #dashboardProgressSectionStaff .project-closure-chart-bar.is-pending span { color: var(--preview-accent); }

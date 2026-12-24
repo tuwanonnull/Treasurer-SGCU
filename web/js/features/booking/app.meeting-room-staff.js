@@ -477,7 +477,7 @@ function initMeetingRoomStaffApproval() {
 
   const setStaffBookingDayBody = (dateText = "", sourceRows = []) => {
     if (!bookingDayModalTitleEl || !bookingDayModalBodyEl) return;
-    const items = getStaffDayBookings(dateText, sourceRows).filter((item) => !activeStaffDayModalRoomId || item.roomId === activeStaffDayModalRoomId);
+    const items = getStaffDayBookings(dateText, sourceRows);
     bookingDayModalTitleEl.textContent = `รายการคำขอ${formatLongDate(dateText)} (${items.length} รายการ)`;
     if (!items.length) {
       bookingDayModalBodyEl.innerHTML = renderListEmptyState("ไม่มีรายการคำขอในวันที่เลือก", "เลือกวันอื่นเพื่อดูรายการคำขอ", "calendar");
@@ -533,7 +533,6 @@ function initMeetingRoomStaffApproval() {
 
   const closeStaffBookingDayModal = () => {
     activeStaffDayModalDate = "";
-    activeStaffDayModalRoomId = "";
     if (bookingDayModalEl && typeof closeDialog === "function") {
       closeDialog(bookingDayModalEl);
     }
@@ -644,7 +643,6 @@ function initMeetingRoomStaffApproval() {
   let holidayCalendarCursor = new Date();
   let selectedHolidayDate = toDateKey(new Date());
   let activeStaffDayModalDate = "";
-  let activeStaffDayModalRoomId = "";
   let historyStartDateFilter = "";
   let historyEndDateFilter = "";
   let historyHasLoaded = false;
@@ -2753,7 +2751,6 @@ function initMeetingRoomStaffApproval() {
         const dayTarget = clickedElement.closest(".calendar-day[data-date]");
         if (!dayTarget || !dayTarget.dataset.date) return;
         const calendarRows = getCalendarRows(bookings);
-        activeStaffDayModalRoomId = dayTarget.dataset.roomId || "";
         openStaffBookingDayModal(dayTarget.dataset.date, calendarRows);
       });
     }
