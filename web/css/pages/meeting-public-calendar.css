@@ -114,7 +114,6 @@
   padding: 10px;
   overflow: visible;
   border: 0;
-  border-radius: 0;
 }
 
 @media (max-width: 840px) {
@@ -133,12 +132,28 @@
   }
 
   .meeting-public-header {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title back" "subtitle subtitle";
+    align-items: center;
+    gap: 2px 8px;
+  }
+
+  .meeting-public-header > div {
+    display: contents;
+  }
+
+  .meeting-public-header .page-title {
+    grid-area: title;
+  }
+
+  .meeting-public-header .page-subtitle {
+    grid-area: subtitle;
   }
 
   .meeting-public-home-link {
-    width: fit-content;
+    grid-area: back;
+    min-height: 44px;
   }
 
   .meeting-public-calendar-page .panel-header {
@@ -197,16 +212,6 @@
   .meeting-public-calendar-page .meeting-public-legend-pill {
     font-size: 10px;
     padding: 3px 8px;
-  }
-
-  #meetingPublicBookingDayModal .modal-dialog {
-    width: calc(100vw - 16px);
-    max-width: calc(100vw - 16px) !important;
-    margin: 0 auto;
-  }
-
-  #meetingPublicBookingDayModal .modal-body {
-    padding: 12px;
   }
 
   #meetingPublicBookingDayModal .modal-table:not(.meeting-day-modal-table) {

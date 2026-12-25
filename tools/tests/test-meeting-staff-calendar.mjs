@@ -15,6 +15,7 @@ const context = vm.createContext({
   normalizeStatus: status => status, normalizeRoomDisplay: (id, name) => name, escapeText: String, formatLongDate: String,
   renderListEmptyState: () => 'empty', MONTH_NAMES_TH: Array(12).fill("เดือน"), calendarStatusClass: () => "approved", formatRequesterDisplay: () => "ผู้ขอ"
 });
+vm.runInContext(fs.readFileSync('web/js/core/app.helpers.js', 'utf8'), context);
 vm.runInContext(`${renderSource} globalThis.render = renderStaffCalendar;`, context);
 const rows = [
  { status: 'approved', roomId: 'r1', date: '2026-12-12', startTime: '09:00', endTime: '11:30' },
@@ -72,6 +73,7 @@ context.render([]);
 assert.equal(panel.innerHTML, '');
 context.calendarLoadError = '';
 context.calendarHasLoaded = true;
+context.calendarCursor = new Date();
 context.render([]);
 assert.match(panel.innerHTML, /ว่าง/);
 assert.equal(context.calendarLoadStatus.hidden, true);

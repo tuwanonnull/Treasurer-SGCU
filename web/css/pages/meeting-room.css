@@ -777,7 +777,7 @@
   border-radius: 10px;
 }
 
-.meeting-calendar-period-title:hover {
+.meeting-calendar-period-title:is(a[href], button):hover {
   color: #be185d;
   background: rgba(236, 72, 153, 0.05);
 }
@@ -843,6 +843,7 @@
 }
 
 .meeting-week-corner { font-weight: 800; color: #475569; }
+#meetingRoomCalendar .meeting-week-corner { align-items: center; text-align: center; }
 .meeting-week-date { align-items: center; color: #64748b; }
 .meeting-week-date strong { color: #1f2937; font-size: 13px; }
 .meeting-week-date small { color: #be185d; font-weight: 800; }
@@ -2548,4 +2549,223 @@
 .meeting-calendar-skeleton {
   pointer-events: none;
   min-height: 100px;
+}
+
+#meetingRoomCalendar .meeting-pick-day {
+  appearance: none;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#meetingRoomCalendar .meeting-week-slot:has(.meeting-pick-day) { cursor: pointer; }
+:is(#meetingRoomCalendar, #meetingRoomStaffCalendar, #meetingPublicCalendar).meeting-week-matrix > .meeting-week-slot:last-child {
+  border-bottom-right-radius: inherit;
+}
+:is(#meetingRoomCalendar, #meetingRoomStaffCalendar, #meetingPublicCalendar) .is-available :is(.meeting-pick-day, .meeting-room-cell-action) { align-self: center; }
+@media (max-width: 720px) {
+  :is(#meetingRoomCalendar, #meetingRoomStaffCalendar, #meetingPublicCalendar) .is-available :is(.meeting-pick-day, .meeting-room-cell-action) { align-self: flex-start; }
+}
+@media (hover: hover) {
+  .meeting-week-matrix .meeting-week-slot:has(:is(.meeting-pick-day, .meeting-room-cell-action)):hover {
+    box-shadow: inset 0 0 0 1px var(--theme-pink-300);
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .meeting-week-matrix .meeting-week-slot:has(:is(.meeting-pick-day, .meeting-room-cell-action)):active {
+    box-shadow: inset 0 0 0 2px var(--theme-pink-400);
+  }
+}
+
+#meetingRoomCalendar .meeting-pick-day:focus-visible,
+.meeting-slot-times button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.meeting-slot-picker:not([hidden]) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--color-text-muted);
+  font-size: .85rem;
+}
+
+.meeting-slot-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.meeting-slot-times button {
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.meeting-slot-times button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--color-accent);
+  border-color: currentColor;
+}
+
+.meeting-slot-times:empty, #meetingSlotNotice:empty { display: none; }
+#meetingFormTitle { scroll-margin-top: 6rem; }
+
+.meeting-slot-times button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.meeting-time-check {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  box-sizing: border-box;
+  flex: none;
+}
+.meeting-time-check svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+.meeting-slot-times [aria-pressed="true"] .meeting-time-check svg { visibility: visible; }
+.meeting-slot-times [aria-pressed="true"] .meeting-time-check {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: white;
+}
+@media (max-width: 720px) {
+  .meeting-slot-picker:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-block: 4px 16px;
+  }
+  .meeting-slot-times:not(:empty) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .meeting-slot-times button {
+    justify-content: flex-start;
+    gap: clamp(4px, 1.5vw, 7px);
+    min-height: 44px;
+    /* Center the 14px indicator in the pill’s 22px end radius. */
+    padding-inline: 14px 6px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 360px) {
+  .meeting-slot-times button { font-size: .75rem; gap: 4px; }
+}
+@media (pointer: coarse) {
+  .meeting-slot-times button { min-height: 44px; }
+}
+
+.meeting-week-matrix button.meeting-week-date {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+.meeting-week-matrix button.meeting-week-date:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+}
+#meetingCalendarDayTitle {
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+#meetingCalendarDayTitle[hidden], #meetingCalendarTitle[hidden] { display: none; }
+
+.meeting-public-entry {
+  color: inherit;
+  text-decoration: none;
+}
+.meeting-public-entry:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.meeting-room-cell-action {
+  font-family: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.meeting-day-title-action { background: transparent; border: 0; font-family: inherit; cursor: pointer; }
+.meeting-calendar-period-title:has(> .meeting-day-title-action) { padding: 0; }
+.meeting-day-title-action.meeting-calendar-period-title { margin: 0 auto; }
+.meeting-calendar-panel button.calendar-event {
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+:is(#meetingPublicCalendar, #meetingRoomStaffCalendar) .meeting-week-corner {
+  align-items: center;
+}
+.meeting-calendar-panel button.calendar-event {
+  appearance: none;
+  border: 0;
+  font-variant-numeric: tabular-nums;
+}
+.meeting-week-slot:not(.is-available) .meeting-room-cell-action.meeting-week-slot-status {
+  align-self: flex-start;
+  text-align: start;
+}
+@media (hover: hover) {
+  .meeting-calendar-panel button.calendar-event:hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .meeting-calendar-panel button.calendar-event {
+    transition: transform 120ms ease-out;
+  }
+  .meeting-calendar-panel button.calendar-event:hover {
+    transform: translateY(-1px);
+  }
+  .meeting-calendar-panel button.calendar-event:active {
+    transform: translateY(0);
+  }
+}
+@media (max-width: 720px) {
+  .meeting-week-matrix .meeting-week-slot::before {
+    display: none;
+  }
+  :is(#meetingPublicCalendar, #meetingRoomStaffCalendar, #meetingRoomCalendar) .meeting-week-slot .calendar-event[data-booking-id] {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+}
+
+:is(#meetingBookingDayBody, #meetingPublicBookingDayBody) > .list-empty-state {
+  height: auto;
+  min-height: 172px;
+  gap: 8px;
+  padding: 24px 16px;
 }

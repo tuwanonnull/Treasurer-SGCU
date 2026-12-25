@@ -179,7 +179,7 @@
     grid-row: span 1;
     min-height: 0;
     padding: 10px 8px;
-    justify-content: flex-start;
+    justify-content: center;
     box-shadow: none;
     background: #fff8fb;
   }

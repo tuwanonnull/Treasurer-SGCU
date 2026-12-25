@@ -1054,78 +1054,7 @@
       </div>
     </div>
 
-    <div
-      id="meetingBookingDetailModal"
-      class="modal"
-      role="dialog"
-      aria-modal="true"
-      aria-hidden="true"
-      aria-labelledby="meetingBookingDetailTitle"
-    >
-      <div class="modal-dialog" style="max-width: 560px;">
-        <div class="modal-header">
-          <div>
-            <div id="meetingBookingDetailTitle" class="modal-title">รายละเอียดการจองห้องประชุม</div>
-          </div>
-          <button id="meetingBookingDetailClose" type="button" class="modal-close" aria-label="ปิด">✕</button>
-        </div>
-        <div id="meetingBookingDetailBody" class="modal-body"></div>
-      </div>
-    </div>
-
-    <div
-      id="meetingRejectReasonModal"
-      class="modal"
-      role="dialog"
-      aria-modal="true"
-      aria-hidden="true"
-      aria-labelledby="meetingRejectReasonTitle"
-    >
-      <div class="modal-dialog" style="max-width: 560px;">
-        <div class="modal-header">
-          <div>
-            <div id="meetingRejectReasonTitle" class="modal-title">ระบุเหตุผลที่ไม่อนุมัติ</div>
-            <div class="modal-subtitle">เหตุผลนี้จะแสดงให้ผู้ยื่นคำขอเห็นเพื่อใช้ประกอบการแก้ไข</div>
-          </div>
-          <button id="meetingRejectReasonClose" type="button" class="modal-close" aria-label="ปิด">✕</button>
-        </div>
-        <div class="modal-body">
-          <div class="borrow-form-field">
-            <label class="login-label" for="meetingRejectReasonInput">เหตุผล</label>
-            <textarea
-              id="meetingRejectReasonInput"
-              class="login-input meeting-reject-reason-input"
-              placeholder="กรุณาระบุเหตุผลที่ไม่อนุมัติ"
-              maxlength="500"
-            ></textarea>
-            <div id="meetingRejectReasonError" class="section-text-sm meeting-reject-reason-error" aria-live="polite"></div>
-          </div>
-          <div class="modal-actions">
-            <button id="meetingRejectReasonCancel" type="button" class="btn-ghost">ยกเลิก</button>
-            <button id="meetingRejectReasonSubmit" type="button" class="btn-primary">ยืนยัน</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div
-      id="meetingBookingDayModal"
-      class="modal"
-      role="dialog"
-      aria-modal="true"
-      aria-hidden="true"
-      aria-labelledby="meetingBookingDayTitle"
-    >
-      <div class="modal-dialog meeting-booking-day-dialog">
-        <div class="modal-header">
-          <div>
-            <div id="meetingBookingDayTitle" class="modal-title">รายการจองตามวันที่</div>
-          </div>
-          <button id="meetingBookingDayClose" type="button" class="modal-close" aria-label="ปิด">✕</button>
-        </div>
-        <div id="meetingBookingDayBody" class="modal-body"></div>
-      </div>
-    </div>
+    <!-- @include partials/meeting-booking-dialogs.html -->
 
     <!-- STAFF APPLICATION MODAL -->
     <div

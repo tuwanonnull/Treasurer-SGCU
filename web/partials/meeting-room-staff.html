@@ -109,8 +109,8 @@
           <div id="meetingRoomStaffCalendarPanel" class="panel panel-hover section-appear section-delay-2 meeting-calendar-panel">
             <div class="panel-header meeting-calendar-header">
               <div class="meeting-calendar-heading">
-                <div class="panel-title">ปฏิทินคำขอจองห้องประชุม</div>
-                <div class="section-text-sm">ดูช่วงเวลาที่มีการใช้งานของแต่ละห้องประชุม</div>
+                <div class="panel-title"><a class="meeting-public-entry" href="meeting-room-calendar.html" target="_blank" rel="noopener noreferrer" aria-label="ปฏิทินการจอง — เปิดปฏิทินสาธารณะในแท็บใหม่">ปฏิทินการจอง</a></div>
+                <div class="panel-caption">แตะวันที่เพื่อดูคิวทุกห้อง แตะช่องห้องเพื่อดูคิวของห้องนั้น หรือแตะเวลาเพื่อเปิดคำขอ</div>
               </div>
             <div class="meeting-calendar-navigation-controls"><div class="meeting-calendar-period-nav" role="group" aria-label="เลื่อนช่วงเวลาปฏิทิน"><label class="meeting-calendar-date-jump" for="meetingStaffCalendarDateJump" title="เลือกวันที่">
                     <span class="sr-only">เลือกวันที่</span>
@@ -123,13 +123,7 @@
                   </div></div>
             </div>
             <div class="panel-body">
-              <a
-                id="meetingStaffCalendarTitle"
-                class="meeting-calendar-period-title"
-                href="meeting-room-calendar.html"
-                target="_blank"
-                rel="noopener noreferrer"
-              >สัปดาห์ปัจจุบัน</a>
+              <div id="meetingStaffCalendarTitle" class="meeting-calendar-period-title">สัปดาห์ปัจจุบัน</div>
               <p id="meetingStaffCalendarLoadStatus" class="meeting-calendar-load-status" role="status" aria-live="polite">กำลังโหลดปฏิทิน…</p>
               <div class="calendar-grid-scroll">
                 <div class="calendar-weekday-row" aria-hidden="true">

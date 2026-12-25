@@ -98,7 +98,7 @@ for (const file of ['app.meeting-room-staff.js','app.meeting-room-calendar-publi
   } else {
     const start = source.indexOf('    const handleSnapshot =');
     const end = source.indexOf('    const loadFallback =',start);
-    vm.runInContext('let bookings=[];\n'+source.slice(start,end)+'\nhandleSnapshot({docs:[doc]});globalThis.item=bookings[0];',ctx);
+    vm.runInContext('let bookings=[], bookingsReady=false; const version=1, bookingRequestVersion=1;\n'+source.slice(start,end)+'\nhandleSnapshot({docs:[doc]});globalThis.item=bookings[0];',ctx);
   }
   assert.equal(vm.runInContext('formatRequesterDisplay(item)',ctx),'Original Name (แอดมิน)');
   assert.equal(vm.runInContext('deriveRequesterProfileType({requesterEmail:"user@chula.ac.th"})',ctx),'');

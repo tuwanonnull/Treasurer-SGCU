@@ -733,7 +733,7 @@
     overflow-x: hidden;
   }
 
-  .page-view[data-page="meeting-room-staff"] .panel-header {
+  .page-view[data-page="meeting-room-staff"] .panel-header:not(.meeting-calendar-header) {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto !important;
     align-items: start;

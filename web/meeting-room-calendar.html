@@ -103,9 +103,9 @@
 
       <section class="panel panel-hover meeting-calendar-panel">
         <div class="panel-header meeting-calendar-header">
-          <div>
-            <div class="panel-title">ปฏิทินจองห้องประชุม</div>
-            <div id="meetingPublicCalendarState" class="panel-caption">กำลังโหลดข้อมูล...</div>
+          <div class="meeting-calendar-heading">
+            <div class="panel-title">ปฏิทินการจอง</div>
+            <div class="panel-caption">แตะวันที่เพื่อดูคิวทุกห้อง แตะช่องห้องเพื่อดูคิวของห้องนั้น หรือแตะเวลาเพื่อดูรายการจอง</div>
           </div>
         <div class="meeting-calendar-navigation-controls"><div class="meeting-calendar-period-nav" role="group" aria-label="เลื่อนช่วงเวลาปฏิทิน"><label class="meeting-calendar-date-jump" for="meetingPublicCalendarDateJump" title="เลือกวันที่"><span class="sr-only">เลือกวันที่</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3v3M17 3v3M4.5 9h15M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 13h2v2H8zM14 13h2v2h-2zM8 17h2v2H8zM14 17h2v2h-2z" fill="currentColor"/></svg><input id="meetingPublicCalendarDateJump" class="login-input" type="date" aria-label="เลือกวันที่" /></label><button id="meetingPublicCalendarPrevMonth" class="btn-ghost meeting-calendar-nav-btn" type="button"><span aria-hidden="true">‹</span><span class="meeting-calendar-nav-text">สัปดาห์ก่อน</span></button><button id="meetingPublicCalendarToday" class="btn-ghost meeting-calendar-today-btn" type="button">วันนี้</button><button id="meetingPublicCalendarNextMonth" class="btn-ghost meeting-calendar-nav-btn" type="button"><span class="meeting-calendar-nav-text">สัปดาห์ถัดไป</span><span aria-hidden="true">›</span></button></div></div>
             </div>
@@ -130,6 +130,7 @@
             </div>
             <div id="meetingPublicCalendar" class="calendar-grid"></div>
           </div>
+          <div id="meetingPublicCalendarState" class="panel-caption" role="status">กำลังโหลดปฏิทิน…</div>
         </div>
       </section>
     </main>

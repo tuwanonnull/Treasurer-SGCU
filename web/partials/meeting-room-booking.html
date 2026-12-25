@@ -46,6 +46,12 @@
                   </div>
                 </div>
 
+                <div id="meetingSlotPicker" class="meeting-slot-picker" role="group" aria-labelledby="meetingSlotLabel" tabindex="-1" hidden>
+                  <span id="meetingSlotLabel">ช่วงว่าง</span>
+                  <div id="meetingFreeSlot" class="meeting-slot-times"></div>
+                  <span id="meetingSlotNotice" role="status"></span>
+                </div>
+
                 <div class="borrow-form-row">
                   <div class="borrow-form-field">
                     <label class="login-label" for="meetingPurpose">วัตถุประสงค์การใช้ห้อง</label>
@@ -161,8 +167,8 @@
           <div id="meetingRoomCalendarPanel" class="panel panel-hover section-appear section-delay-2 meeting-calendar-panel">
             <div class="panel-header meeting-calendar-header">
               <div class="meeting-calendar-heading">
-                <div class="panel-title">ปฏิทินการจอง</div>
-                <div class="section-text-sm">ดูช่วงเวลาที่มีการใช้งานของแต่ละห้องประชุม</div>
+                <div class="panel-title"><a href="meeting-room-calendar.html" class="meeting-public-entry" aria-label="ปฏิทินการจอง — เปิดปฏิทินสาธารณะ">ปฏิทินการจอง</a></div>
+                <div class="panel-caption">แตะวันที่เพื่อดูคิวทุกห้อง หรือแตะช่องห้องเพื่อเลือกเวลา</div>
               </div>
             <div class="meeting-calendar-navigation-controls"><div class="meeting-calendar-period-nav" role="group" aria-label="เลื่อนช่วงเวลาปฏิทิน"><label class="meeting-calendar-date-jump" for="meetingCalendarDateJump" title="เลือกวันที่">
                     <span class="sr-only">เลือกวันที่</span>
@@ -175,13 +181,8 @@
                   </div></div>
             </div>
             <div class="panel-body">
-              <a
-                id="meetingCalendarTitle"
-                class="meeting-calendar-period-title"
-                href="meeting-room-calendar.html"
-                target="_blank"
-                rel="noopener noreferrer"
-              >สัปดาห์ปัจจุบัน</a>
+              <div id="meetingCalendarTitle" class="meeting-calendar-period-title">สัปดาห์ปัจจุบัน</div>
+              <button id="meetingCalendarDayTitle" class="meeting-calendar-period-title" type="button" aria-haspopup="dialog" hidden></button>
               <div class="calendar-grid-scroll">
                 <div class="calendar-weekday-row" aria-hidden="true">
                   <div class="calendar-weekday">อา</div>

@@ -71,6 +71,12 @@
   let meetingRooms = [...DEFAULT_MEETING_ROOMS];
   let holidayLookup = new Map();
   let activeDayDate = "";
+  let activeRoomId = "";
+  let activeBookingId = "";
+  let bookingsReady = false;
+  let bookingsLoadFailed = false;
+  let holidaysReady = false;
+  let bookingRequestVersion = 0;
   let calendarCursor = new Date();
   const calendarDisplayMode = "week";
   const isMobilePublicCalendar = () => !!window.matchMedia?.("(max-width: 720px)").matches;
@@ -297,17 +303,44 @@
     document.body.classList.remove("has-modal");
   };
 
+  const renderRoomAvailability = (date, items) => {
+    if (!bookingsReady || !holidaysReady) return "ยังตรวจสอบช่วงว่างไม่ได้";
+    if (getHolidayName(new Date(date + "T00:00:00"), date)) return "ปิดบริการ";
+    let hasGap = false;
+    let cursor = "00:00";
+    for (const item of items) {
+      if (item.status === "no_show") continue;
+      const start = item.startTime.padStart(5, "0");
+      const end = item.endTime.padStart(5, "0");
+      const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+      if (!validTime.test(start) || !validTime.test(end) || end <= start) return "ยังตรวจสอบช่วงว่างไม่ได้";
+      if (start > cursor) hasGap = true;
+      if (end > cursor) cursor = end;
+    }
+    return hasGap || cursor < "23:59" ? "" : "ไม่มีช่วงว่าง";
+  };
+
   const setDayModalBody = (dateText = "") => {
     if (!dayModalBodyEl || !dayModalTitleEl) return;
-    const items = sortBookings(bookings.filter((item) => item.date === dateText && item.status !== "rejected"));
-    dayModalTitleEl.textContent = `รายการจอง${formatLongDate(dateText)} (${items.length} รายการ)`;
-
-    if (!items.length) {
-      dayModalBodyEl.innerHTML = renderListEmptyState("ไม่มีรายการจองในวันที่เลือก", "เลือกวันอื่นเพื่อดูรายการจอง", "calendar");
+    const items = sortBookings(bookings.filter((item) => item.date === dateText && item.status !== "rejected" &&
+      meetingRooms.some(room => room.id === item.roomId) && (!activeRoomId || (item.roomId === activeRoomId &&
+        (dateText >= toDateKey(new Date()) || normalizeStatus(item.status) === "approved"))) &&
+      (!activeBookingId || item.id === activeBookingId)));
+    const heading = activeBookingId ? "รายละเอียดการจอง" : activeRoomId ? normalizeRoomDisplay(activeRoomId, "") : "รายการจองทุกห้อง";
+    dayModalTitleEl.textContent = heading + " · " + formatLongDate(dateText);
+    const availability = activeRoomId && !activeBookingId
+      ? renderRoomAvailability(dateText, items) : "";
+    if (!bookingsReady) {
+      dayModalBodyEl.textContent = bookingsLoadFailed ? "โหลดรายการจองไม่สำเร็จ กรุณาลองอีกครั้ง" : "กำลังโหลดรายการจอง…";
       return;
     }
 
-    dayModalBodyEl.innerHTML = `
+    if (!items.length) {
+      dayModalBodyEl.innerHTML = renderListEmptyState(activeRoomId ? "ไม่มีรายการจองของห้องนี้ในวันที่เลือก" : "ไม่มีรายการจองในวันที่เลือก", availability || "เลือกวันอื่นในปฏิทินเพื่อดูรายการจอง", "calendar");
+      return;
+    }
+
+    dayModalBodyEl.innerHTML = `${availability ? `<p class="section-text-sm">${escapeText(availability)}</p>` : ""}
       <div class="modal-table-wrap meeting-day-modal-table-wrap">
         <table class="modal-table meeting-day-modal-table">
           <thead>
@@ -339,11 +372,14 @@
     `;
   };
 
-  const openDayModal = (dateText = "") => {
+  const openDayModal = (dateText, roomId = "", bookingId = "") => {
     if (!dateText) return;
     activeDayDate = dateText;
+    activeRoomId = roomId;
+    activeBookingId = bookingId;
     setDayModalBody(dateText);
     openModal(dayModalEl);
+    dayModalCloseEl?.focus();
   };
 
   const renderCalendar = () => {
@@ -384,6 +420,7 @@
         : `สัปดาห์ ${weekStart.toLocaleDateString("th-TH", { day: "numeric", month: "short" })} – ${weekEnd.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}`)
       : `${MONTH_NAMES_TH[selectedMonthStart.month]} ${selectedMonthStart.year}`;
 
+    if (isMobileDayView) calendarTitle.innerHTML = `<button type="button" class="meeting-day-title-action meeting-calendar-period-title" aria-haspopup="dialog" data-day-list="${toDateKey(selectedDay)}">${escapeText(calendarTitle.textContent)}</button>`;
     const cells = [];
     if (calendarDisplayMode === "week") {
       const comparisonDates = Array.from({ length: isMobileDayView ? 1 : 7 }, (_, offset) => {
@@ -396,7 +433,7 @@
       comparisonDates.forEach((date) => {
         const dateKey = toDateKey(date);
         const holidayName = getHolidayName(date, dateKey);
-        cells.push(`<div class="meeting-week-date${dateKey === todayKey ? " is-today" : ""}${holidayName ? " is-holiday" : ""}"><span>${date.toLocaleDateString("th-TH", { weekday: "short" })}</span><strong>${date.toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</strong>${dateKey === todayKey ? '<small>วันนี้</small>' : ""}${holidayName ? `<small class="meeting-week-holiday" title="${escapeText(holidayName)}">วันหยุด</small>` : ""}</div>`);
+        cells.push(`<button type="button" data-day-list="${dateKey}" aria-label="ดูรายการจองทุกห้อง ${escapeText(formatLongDate(dateKey))}" class="meeting-week-date${dateKey === todayKey ? " is-today" : ""}${holidayName ? " is-holiday" : ""}"><span>${date.toLocaleDateString("th-TH", { weekday: "short" })}</span><strong>${date.toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</strong>${dateKey === todayKey ? '<small>วันนี้</small>' : ""}${holidayName ? `<small class="meeting-week-holiday" title="${escapeText(holidayName)}">วันหยุด</small>` : ""}</button>`);
       });
       visibleRooms.forEach((room) => {
         cells.push(`<div class="meeting-week-room"><strong>${escapeText(room.name)}</strong></div>`);
@@ -404,8 +441,11 @@
           const dateKey = toDateKey(date);
           const holidayName = getHolidayName(date, dateKey);
           const items = (periodBookings[dateKey] || []).filter((item) => item.roomId === room.id);
-          const events = items.map((item) => `<div class="calendar-event ${calendarStatusClass(item.status)}" title="${escapeText(`${room.name} · ${item.startTime || "-"}-${item.endTime || "-"} · ${formatRequesterDisplay(item)}`)}">${escapeText(`${item.startTime || "-"}–${item.endTime || "-"}`)}</div>`).join("");
-          cells.push(`<div class="meeting-week-slot calendar-day${dateKey === todayKey ? " calendar-day-today" : ""}${holidayName ? " calendar-day-holiday" : ""}${items.length ? " calendar-day-has-events" : " is-available"}" data-date="${dateKey}" data-day-label="${escapeText(date.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" }))}" data-room-id="${escapeText(room.id)}">${holidayName ? `<span class="meeting-week-holiday-label">${escapeText(holidayName)}</span>` : ""}${items.length ? `<span class="meeting-week-slot-status">จองแล้ว ${items.length} ช่วง</span>${events}` : '<span class="meeting-week-available"><i aria-hidden="true"></i>ว่าง</span>'}</div>`);
+          const slotStatus = meetingRoomSlotStatus(holidayName, items.length, dateKey < todayKey);
+          const visibleItems = isMobileDayView ? items : items.slice(0, 3);
+          const overflow = renderMeetingRoomOverflow(items.length - visibleItems.length);
+          const events = visibleItems.map((item) => `<button type="button" class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id)}" title="${escapeText(`${room.name} · ${item.startTime || "-"}-${item.endTime || "-"} · ${formatRequesterDisplay(item)}`)}">${escapeText(`${item.startTime || "-"}–${item.endTime || "-"}`)}</button>`).join("");
+          cells.push(`<div class="meeting-week-slot calendar-day${dateKey === todayKey ? " calendar-day-today" : ""}${holidayName ? " calendar-day-holiday" : ""}${items.length ? " calendar-day-has-events" : " is-available"}" data-date="${dateKey}" data-day-label="${escapeText(date.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" }))}" data-room-id="${escapeText(room.id)}">${holidayName ? `<span class="meeting-week-holiday-label">${escapeText(holidayName)}</span>` : ""}<button type="button" class="meeting-room-cell-action ${slotStatus.className}" aria-label="ดูตาราง ${escapeText(room.name)}">${slotStatus.content}</button>${events}${overflow}</div>`);
         });
       });
       calendarPanel.classList.add("is-week-view", "meeting-week-matrix");
@@ -522,11 +562,14 @@
           };
         })
         .filter(Boolean);
+      holidaysReady = true;
       refreshHolidayLookup(custom);
     } catch (_) {
+      holidaysReady = false;
       refreshHolidayLookup([]);
     }
     renderCalendar();
+    if (activeDayDate) setDayModalBody(activeDayDate);
   };
 
   const subscribeBookings = async () => {
@@ -539,7 +582,19 @@
       unsubscribeBookings = null;
     }
     const colRef = firestore.collection(firestore.db, BOOKING_COLLECTION_NAME);
+    const version = ++bookingRequestVersion;
+    bookingsReady = false;
+    bookingsLoadFailed = false;
+    const showLoadError = (message) => {
+      if (version !== bookingRequestVersion) return;
+      bookingsLoadFailed = true;
+      setState(message, "#b91c1c");
+      if (activeDayDate) setDayModalBody(activeDayDate);
+    };
+    if (activeDayDate) setDayModalBody(activeDayDate);
     const handleSnapshot = (snapshot) => {
+      if (version !== bookingRequestVersion) return;
+      bookingsReady = true;
       bookings = snapshot.docs.map((docItem) => {
         const data = requesterSnapshots.bookingData(docItem.data() || {});
         const normalizedStatus = normalizeStatus(data.status);
@@ -569,7 +624,7 @@
       try {
         await loadFallback();
       } catch (_) {
-        setState("โหลดข้อมูลการจองไม่สำเร็จในขณะนี้", "#b91c1c");
+        showLoadError("โหลดข้อมูลการจองไม่สำเร็จในขณะนี้");
       }
       return;
     }
@@ -586,13 +641,13 @@
     } catch (err) {
       const code = (err?.code || "").toString().trim();
       if (code === "permission-denied") {
-        setState("ไม่สามารถอ่านข้อมูลได้: โปรดเปิดสิทธิ์อ่านปฏิทินใน Firestore Rules", "#b91c1c");
+        showLoadError("ไม่สามารถอ่านข้อมูลได้: โปรดเปิดสิทธิ์อ่านปฏิทินใน Firestore Rules");
         return;
       }
       try {
         await loadFallback();
       } catch (_) {
-        setState("โหลดข้อมูลการจองไม่สำเร็จในขณะนี้", "#b91c1c");
+        showLoadError("โหลดข้อมูลการจองไม่สำเร็จในขณะนี้");
       }
     }
   };
@@ -654,12 +709,18 @@
     renderCalendar();
   });
 
+  calendarTitle.addEventListener("click", event => {
+    const day = event.target.closest("[data-day-list]");
+    if (day) openDayModal(day.dataset.dayList);
+  });
   calendarPanel.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    const header = target.closest("[data-day-list]");
+    if (header) { openDayModal(header.dataset.dayList); return; }
     const dayCard = target.closest(".calendar-day[data-date]");
     if (!dayCard || !dayCard.dataset.date) return;
-    openDayModal(dayCard.dataset.date);
+    openDayModal(dayCard.dataset.date, dayCard.dataset.roomId, target.closest("[data-booking-id]")?.dataset.bookingId);
   });
 
   if (dayModalCloseEl) {

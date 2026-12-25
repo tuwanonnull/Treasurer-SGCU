@@ -54,6 +54,7 @@ function initMeetingRoomBookingApp() {
   const messageEl = document.getElementById("meetingBookingMessage");
   let tableBody = document.getElementById("meetingRoomTableBody");
   const calendarPanel = document.getElementById("meetingRoomCalendar");
+  const calendarDayTitle = document.getElementById("meetingCalendarDayTitle");
   const calendarTitle = document.getElementById("meetingCalendarTitle");
   const calendarPanelWrap = document.getElementById("meetingRoomCalendarPanel");
   let listPanel = document.getElementById("meetingRoomListPanel");
@@ -1029,6 +1030,7 @@ function initMeetingRoomBookingApp() {
   let bookingsLoadFailed = false;
   let meetingStateEl = null;
   let activeDayModalDate = "";
+  let activeDayModalRoomId = "";
   let autoRetryTimer = null;
   let autoRetryAttempt = 0;
   let activeMeetingProfile = null;
@@ -2201,10 +2203,14 @@ function initMeetingRoomBookingApp() {
 
   const setBookingDayBody = (dateText = "") => {
     if (!bookingDayModalBodyEl || !bookingDayModalTitleEl) return;
-    const items = getDayBookings(dateText);
-    bookingDayModalTitleEl.textContent = `รายการจอง${formatLongDate(dateText)} (${items.length} รายการ)`;
+    const items = getDayBookings(dateText).filter(item => !activeDayModalRoomId || (
+      item.roomId === activeDayModalRoomId && item.status !== "rejected" &&
+      (dateText >= toDateKey(new Date()) || normalizeStatus(item.status) === "approved")
+    ));
+    const roomLabel = activeDayModalRoomId ? normalizeRoomDisplay(activeDayModalRoomId, "") + " · " : "";
+    bookingDayModalTitleEl.textContent = `รายการจอง${roomLabel}${formatLongDate(dateText)} (${items.length} รายการ)`;
     if (!items.length) {
-      bookingDayModalBodyEl.innerHTML = '<div class="section-text-sm">ไม่มีรายการจองในวันที่เลือก</div>';
+      bookingDayModalBodyEl.innerHTML = renderListEmptyState("ไม่มีรายการจองในวันที่เลือก", "เลือกวันอื่นในปฏิทินเพื่อดูรายการจอง", "calendar");
       return;
     }
     bookingDayModalBodyEl.innerHTML = `
@@ -2251,15 +2257,17 @@ function initMeetingRoomBookingApp() {
     `;
   };
 
-  const openBookingDayModal = (dateText = "") => {
+  const openBookingDayModal = (dateText = "", roomId = "") => {
     if (!dateText || !bookingDayModalEl || typeof openDialog !== "function") return;
     activeDayModalDate = dateText;
+    activeDayModalRoomId = roomId;
     setBookingDayBody(dateText);
     openDialog(bookingDayModalEl, { focusSelector: "#meetingBookingDayClose" });
   };
 
   const closeBookingDayModal = () => {
     activeDayModalDate = "";
+    activeDayModalRoomId = "";
     if (bookingDayModalEl && typeof closeDialog === "function") {
       closeDialog(bookingDayModalEl);
     }
@@ -2295,6 +2303,83 @@ function initMeetingRoomBookingApp() {
       .replaceAll("'", "&#39;");
   };
 
+  const slotPicker = document.getElementById("meetingSlotPicker");
+  const freeSlot = document.getElementById("meetingFreeSlot");
+  const slotNotice = document.getElementById("meetingSlotNotice");
+  let loadedBookingWindow = null;
+  let holidayDatesReady = false;
+
+  const freeRanges = (room, date, now) => {
+    const midnight = toDateTime(date, "00:00");
+    if (getHolidayName(midnight, date) || date < toDateKey(now)) return [];
+    const latestStart = new Date(now);
+    latestStart.setMonth(latestStart.getMonth() + 1);
+    const firstMinute = Math.max(0, Math.ceil((now - midnight) / 60000));
+    const lastMinute = 23 * 60 + 59;
+    if (firstMinute >= lastMinute) return [];
+    const boundaries = new Set([firstMinute, lastMinute]);
+    const dayBookings = bookings.filter(item => item.date === date);
+    for (const item of dayBookings) {
+      for (const [time, stamp] of [[item.startTime, item.startAt], [item.endTime, item.endAt]]) {
+        const point = time ? toDateTime(date, time.padStart(5, "0")) : new Date(stamp);
+        const minute = point.getHours() * 60 + point.getMinutes();
+        if (minute > firstMinute && minute < lastMinute) boundaries.add(minute);
+      }
+    }
+    const clock = minute => String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
+    const points = [...boundaries].sort((a, b) => a - b);
+    const ranges = [];
+    for (let i = 1; i < points.length; i++) {
+      const start = clock(points[i - 1]);
+      const end = clock(points[i]);
+      if (hasOverlap({roomId: room.id, roomName: room.name, date, startTime: start, endTime: end}, dayBookings)) continue;
+      const previous = ranges[ranges.length - 1];
+      if (previous?.end === start) previous.end = end;
+      else if (isStaffUser() || toDateTime(date, start) <= latestStart) ranges.push({start, end});
+    }
+    return ranges;
+  };
+
+  const refreshSlotPicker = () => {
+    if (!slotPicker) return;
+    const roomId = roomSelect.value;
+    const date = dateInput.value;
+    slotPicker.hidden = !roomId || !date;
+    if (slotPicker.hidden) return;
+    const room = meetingRooms.find(item => item.id === roomId);
+    const ready = room && !form.hidden && roomsLoaded && !roomsLoadFailed && !bookingsLoadFailed &&
+      holidayDatesReady && loadedBookingWindow && date >= loadedBookingWindow.start && date <= loadedBookingWindow.end &&
+      Array.from(roomSelect.options).some(option => option.value === roomId);
+    const ranges = ready ? freeRanges(room, date, new Date()) : [];
+    document.getElementById("meetingSlotLabel").textContent = ranges.length ? "เลือกช่วงว่างเพื่อเติมเวลา" : "ช่วงว่าง";
+    const buttons = ranges.map(({start, end}) =>
+      `<button type="button" data-start="${start}" data-end="${end}" aria-pressed="${start === startTimeInput.value && end === endTimeInput.value}"><span class="meeting-time-check" aria-hidden="true"><svg viewBox="0 0 12 12" focusable="false"><path d="M2 6l2.6 2.6L10 3.4"></path></svg></span><span class="meeting-slot-label">${start}–${end}</span></button>`
+    ).join("");
+    if (freeSlot.innerHTML !== buttons) freeSlot.innerHTML = buttons;
+    slotNotice.textContent = !ready ? "ยังตรวจสอบช่วงว่างไม่ได้" : ranges.length ? "" : "ไม่มีช่วงว่างที่จองได้ในวันนี้";
+  };
+
+  roomSelect.addEventListener("change", () => renderCalendarOverview());
+  for (const field of [startTimeInput, endTimeInput]) {
+    field.addEventListener("input", refreshSlotPicker);
+  }
+  form.addEventListener("reset", () => queueMicrotask(renderCalendarOverview));
+
+  freeSlot?.addEventListener("click", event => {
+    const choice = event.target.closest("button[data-start]");
+    if (!choice || slotPicker.hidden) return;
+    const {start, end} = choice.dataset;
+    refreshSlotPicker();
+    if (![...freeSlot.children].some(button => button.dataset.start === start && button.dataset.end === end)) {
+      slotNotice.textContent = "ช่วงเวลามีการเปลี่ยนแปลง กรุณาเลือกอีกครั้ง";
+      return;
+    }
+    startTimeInput.value = start;
+    endTimeInput.value = end;
+    refreshSlotPicker();
+    freeSlot.querySelector('[aria-pressed="true"]')?.focus({preventScroll: true});
+  });
+
   const renderCalendarOverview = () => {
     if (!calendarPanel) return;
 
@@ -2308,10 +2393,15 @@ function initMeetingRoomBookingApp() {
     const selectedDay = new Date(calendarCursor);
     selectedDay.setHours(0, 0, 0, 0);
     if (calendarDateJumpEl) calendarDateJumpEl.value = toDateKey(selectedDay);
+    if (calendarDayTitle) {
+      calendarDayTitle.hidden = !isMobileDayView;
+      if (isMobileDayView) calendarDayTitle.textContent = formatLongDate(toDateKey(selectedDay));
+    }
     const periodStart = calendarDisplayMode === "week" ? (isMobileDayView ? selectedDay : weekStart) : selectedMonthStart.firstDay;
     const periodEnd = calendarDisplayMode === "week"
       ? (isMobileDayView ? selectedDay : weekEnd)
       : new Date(selectedMonthStart.year, selectedMonthStart.month + 1, 0);
+    refreshSlotPicker();
     const periodBookings = bookings
       .filter((item) => {
         if (!item.date || item.status === "rejected") return false;
@@ -2335,10 +2425,9 @@ function initMeetingRoomBookingApp() {
     });
 
     if (calendarTitle) {
+      calendarTitle.hidden = isMobileDayView;
       calendarTitle.textContent = calendarDisplayMode === "week"
-        ? (isMobileDayView
-          ? selectedDay.toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-          : `สัปดาห์ ${weekStart.toLocaleDateString("th-TH", { day: "numeric", month: "short" })}  –  ${weekEnd.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}`)
+        ? `สัปดาห์ ${weekStart.toLocaleDateString("th-TH", { day: "numeric", month: "short" })}  –  ${weekEnd.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}`
         : formatCalendarTitle(selectedMonthStart.firstDay);
     }
     const todayKey = toDateKey(new Date());
@@ -2362,12 +2451,12 @@ function initMeetingRoomBookingApp() {
         const isToday = dateKey === todayKey;
         const holidayName = getHolidayName(date, dateKey);
         cells.push(`
-          <div class="meeting-week-date${isToday ? " is-today" : ""}${holidayName ? " is-holiday" : ""}">
+          <button type="button" data-day-list="${dateKey}" aria-label="ดูรายการจองทุกห้อง ${escapeText(formatLongDate(dateKey))}" class="meeting-week-date${isToday ? " is-today" : ""}${holidayName ? " is-holiday" : ""}">
             <span>${date.toLocaleDateString("th-TH", { weekday: "short" })}</span>
             <strong>${date.toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</strong>
             ${isToday ? '<small>วันนี้</small>' : ""}
             ${holidayName ? `<small class="meeting-week-holiday" title="${escapeText(holidayName)}">วันหยุด</small>` : ""}
-          </div>
+          </button>
         `);
       });
 
@@ -2377,15 +2466,21 @@ function initMeetingRoomBookingApp() {
           const dateKey = toDateKey(date);
           const holidayName = getHolidayName(date, dateKey);
           const items = (periodBookings[dateKey] || []).filter((item) => item.roomId === room.id);
-          const events = items.map((item) => `
-            <div class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id || "")}" title="${escapeText(
+          const slotStatus = meetingRoomSlotStatus(holidayName, items.length, dateKey < todayKey);
+          const visibleItems = isMobileDayView ? items : items.slice(0, 3);
+          const overflow = renderMeetingRoomOverflow(items.length - visibleItems.length);
+          const events = visibleItems.map((item) => `
+            <button type="button" class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id || "")}" title="${escapeText(
               `${room.name} · ${item.startTime || "-"}-${item.endTime || "-"} · ${formatRequesterDisplay(item)}`
-            )}">${escapeText(`${item.startTime || "-"}–${item.endTime || "-"}`)}</div>
+            )}">${escapeText(`${item.startTime || "-"}–${item.endTime || "-"}`)}</button>
           `).join("");
           cells.push(`
             <div class="meeting-week-slot calendar-day${dateKey === todayKey ? " calendar-day-today" : ""}${holidayName ? " calendar-day-holiday" : ""}${items.length ? " calendar-day-has-events" : " is-available"}" data-date="${dateKey}" data-day-label="${escapeText(date.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" }))}" data-room-id="${escapeText(room.id)}">
               ${holidayName ? `<span class="meeting-week-holiday-label">${escapeText(holidayName)}</span>` : ""}
-              ${items.length ? `<span class="meeting-week-slot-status">จองแล้ว ${items.length} ช่วง</span>${events}` : '<span class="meeting-week-available"><i aria-hidden="true"></i>ว่าง</span>'}
+              ${!holidayName && dateKey >= todayKey
+                ? `<button type="button" class="meeting-pick-day ${slotStatus.className}" aria-controls="meetingSlotPicker" aria-pressed="${roomSelect.value === room.id && dateInput.value === dateKey}" aria-label="เลือกเวลาจอง ${escapeText(room.name)} ${escapeText(formatDate(dateKey))}">${slotStatus.content}</button>`
+                : `<span class="meeting-week-slot-status">${slotStatus.content}</span>`}
+              ${events}${overflow}
             </div>
           `);
         });
@@ -2442,17 +2537,15 @@ function initMeetingRoomBookingApp() {
       const eventRows = visibleItems
         .map((item) => {
           const roomName = normalizeRoomDisplay(item.roomId, item.roomName);
-          return `<div class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id || "")}" title="${escapeText(
+          return `<button type="button" class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id || "")}" title="${escapeText(
             `${roomName} · ${item.startTime || "-"}-${item.endTime || "-"} · ${formatRequesterDisplay(item)}`
           )}">
             ${escapeText(`${item.startTime || "-"}-${item.endTime || "-"} ${roomName}`)}
-          </div>`;
+          </button>`;
         })
         .join("");
 
-      const moreText = remainingCount > 0
-        ? `<div class="calendar-event calendar-more">และอีก ${remainingCount} คำขอ</div>`
-        : "";
+      const moreText = renderMeetingRoomOverflow(remainingCount);
 
       const className = ["calendar-day"];
       if (isToday) className.push("calendar-day-today");
@@ -2718,6 +2811,7 @@ function initMeetingRoomBookingApp() {
   const subscribeBookings = () => {
     if (typeof unsubscribe === "function") unsubscribe();
     unsubscribe = null;
+    loadedBookingWindow = null;
     if (!hasFirestore) {
       bookingsLoaded = true;
       bookingsLoadFailed = true;
@@ -2736,6 +2830,7 @@ function initMeetingRoomBookingApp() {
       unsubscribe = firestore.onSnapshot(
         bookingQuery,
         (snapshot) => {
+          loadedBookingWindow = windowRange;
           bookings = snapshot.docs.map(mapSnapshotDoc);
           syncApprovalNotifications(bookings);
           bookingsLoaded = true;
@@ -2777,6 +2872,7 @@ function initMeetingRoomBookingApp() {
   };
 
   const subscribeHolidays = () => {
+    holidayDatesReady = false;
     if (!hasFirestore) return;
     try {
       const colRef = firestore.collection(firestore.db, HOLIDAY_COLLECTION_NAME);
@@ -2795,10 +2891,12 @@ function initMeetingRoomBookingApp() {
               };
             })
             .filter(Boolean);
+          holidayDatesReady = true;
           refreshHolidayLookup(custom);
           renderCalendarOverview();
         },
         () => {
+          holidayDatesReady = false;
           refreshHolidayLookup([]);
           renderCalendarOverview();
         }
@@ -3417,6 +3515,7 @@ function initMeetingRoomBookingApp() {
   if (dateInput) {
     dateInput.addEventListener("change", () => {
       setCalendarCursorFromDate(dateInput.value);
+      if (hasFirestore && dateInput.value && (!loadedBookingWindow || dateInput.value < loadedBookingWindow.start || dateInput.value > loadedBookingWindow.end)) subscribeBookings();
       renderCalendarOverview();
     });
   }
@@ -3433,10 +3532,17 @@ function initMeetingRoomBookingApp() {
     void verifyMeetingRoomStaffAccess();
   });
 
+  calendarDayTitle?.addEventListener("click", () => openBookingDayModal(toDateKey(calendarCursor)));
+
   if (calendarPanel && dateInput) {
     calendarPanel.addEventListener("click", (event) => {
       const clickedElement = event.target;
       if (!(clickedElement instanceof Element)) return;
+      const dayHeader = clickedElement.closest("[data-day-list]");
+      if (dayHeader) {
+        openBookingDayModal(dayHeader.dataset.dayList);
+        return;
+      }
       const eventTarget = clickedElement.closest(".calendar-event[data-booking-id]");
       if (eventTarget && eventTarget.dataset.bookingId) {
         openBookingDetailModal(eventTarget.dataset.bookingId);
@@ -3444,6 +3550,23 @@ function initMeetingRoomBookingApp() {
       }
       const target = clickedElement.closest(".calendar-day");
       if (!target || !target.dataset?.date) return;
+      if (target.dataset.roomId && clickedElement.closest("button.calendar-more")) {
+        openBookingDayModal(target.dataset.date, target.dataset.roomId);
+        return;
+      }
+      if (!form.hidden && target.querySelector(".meeting-pick-day")) {
+        roomSelect.value = target.dataset.roomId;
+        dateInput.value = target.dataset.date;
+        renderCalendarOverview();
+        const focusTarget = freeSlot.querySelector("button") || slotPicker;
+        focusTarget.focus({preventScroll: true});
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        (meetingFormTitle || roomSelect).scrollIntoView({
+          block: "start",
+          behavior: reduceMotion ? "instant" : "smooth"
+        });
+        return;
+      }
       const nextValue = target.dataset.date;
       dateInput.value = nextValue;
       if (target.dataset.roomId && Array.from(roomSelect.options).some((option) => option.value === target.dataset.roomId)) {
@@ -3580,16 +3703,9 @@ function initMeetingRoomBookingApp() {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const row = target.closest("tr[data-booking-id]");
-      if (!row || !row.dataset.bookingId) return;
-      const detailOptions = {};
-      if (row.dataset.includeContact === "true") {
-        detailOptions.includeContact = true;
-      }
-      if (row.dataset.allowStatusEdit === "true") {
-        detailOptions.allowStatusEdit = true;
-      }
+      if (!row || !activeDayModalDate || !row.dataset.bookingId) return;
       closeBookingDayModal();
-      openBookingDetailModal(row.dataset.bookingId, detailOptions);
+      openBookingDetailModal(row.dataset.bookingId);
     });
   }
 

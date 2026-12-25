@@ -19,6 +19,20 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
+function renderMeetingRoomOverflow(remaining) {
+  return remaining > 0
+    ? `<button type="button" class="calendar-event calendar-more" aria-haspopup="dialog">ดูอีก ${remaining} รายการ</button>`
+    : "";
+}
+
+function meetingRoomSlotStatus(holidayName, bookingCount, isPast) {
+  if (!holidayName && !bookingCount && !isPast) {
+    return { className: "meeting-week-available", content: '<i aria-hidden="true"></i>ว่าง' };
+  }
+  const content = holidayName ? "ปิดบริการ" : bookingCount ? `จองแล้ว ${bookingCount} ช่วง` : "—";
+  return { className: "meeting-week-slot-status", content };
+}
+
 // Shared presentation only: rendering an empty list never fetches data.
 function renderListEmptyState(title, description = "", icon = "document") {
   const paths = {

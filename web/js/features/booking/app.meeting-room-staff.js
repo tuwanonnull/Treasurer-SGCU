@@ -475,12 +475,13 @@ function initMeetingRoomStaffApproval() {
     return `<div class="meeting-staff-purpose-cell"><span class="meeting-staff-purpose-text">${escapeText(booking.purpose || "-")}</span>${noteRows}</div>`;
   };
 
-  const setStaffBookingDayBody = (dateText = "", sourceRows = []) => {
+  const setStaffBookingDayBody = (dateText = "", sourceRows = [], roomId = "") => {
     if (!bookingDayModalTitleEl || !bookingDayModalBodyEl) return;
-    const items = getStaffDayBookings(dateText, sourceRows);
-    bookingDayModalTitleEl.textContent = `รายการคำขอ${formatLongDate(dateText)} (${items.length} รายการ)`;
+    const items = getStaffDayBookings(dateText, roomId ? sourceRows.filter(item => item.roomId === roomId) : sourceRows);
+    const heading = roomId ? normalizeRoomDisplay(roomId, "") + " · " : "รายการคำขอ";
+    bookingDayModalTitleEl.textContent = `${heading}${formatLongDate(dateText)} (${items.length} รายการ)`;
     if (!items.length) {
-      bookingDayModalBodyEl.innerHTML = renderListEmptyState("ไม่มีรายการคำขอในวันที่เลือก", "เลือกวันอื่นเพื่อดูรายการคำขอ", "calendar");
+      bookingDayModalBodyEl.innerHTML = renderListEmptyState(roomId ? "ไม่มีรายการจองของห้องนี้ในวันที่เลือก" : "ไม่มีรายการจองในวันที่เลือก", "เลือกวันอื่นในปฏิทินเพื่อดูรายการจอง", "calendar");
       return;
     }
     bookingDayModalBodyEl.innerHTML = `
@@ -524,10 +525,11 @@ function initMeetingRoomStaffApproval() {
     `;
   };
 
-  const openStaffBookingDayModal = (dateText = "", sourceRows = []) => {
+  const openStaffBookingDayModal = (dateText, roomId = "") => {
     if (!dateText || !bookingDayModalEl || typeof openDialog !== "function") return;
     activeStaffDayModalDate = dateText;
-    setStaffBookingDayBody(dateText, sourceRows);
+    activeStaffRoomId = roomId;
+    setStaffBookingDayBody(dateText, bookings, roomId);
     openDialog(bookingDayModalEl, { focusSelector: "#meetingBookingDayClose" });
   };
 
@@ -643,6 +645,7 @@ function initMeetingRoomStaffApproval() {
   let holidayCalendarCursor = new Date();
   let selectedHolidayDate = toDateKey(new Date());
   let activeStaffDayModalDate = "";
+  let activeStaffRoomId = "";
   let historyStartDateFilter = "";
   let historyEndDateFilter = "";
   let historyHasLoaded = false;
@@ -1969,6 +1972,7 @@ function initMeetingRoomStaffApproval() {
           ? selectedDay.toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
           : `สัปดาห์ ${weekStart.toLocaleDateString("th-TH", { day: "numeric", month: "short" })} – ${weekEnd.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}`)
         : `${MONTH_NAMES_TH[monthState.month]} ${monthState.year + 543}`;
+      if (isMobileDayView) staffCalendarTitle.innerHTML = `<button type="button" class="meeting-day-title-action meeting-calendar-period-title" aria-haspopup="dialog" data-day-list="${toDateKey(selectedDay)}">${escapeText(staffCalendarTitle.textContent)}</button>`;
     }
 
     const todayKey = toDateKey(new Date());
@@ -1989,12 +1993,12 @@ function initMeetingRoomStaffApproval() {
         const dateKey = toDateKey(date);
         const holidayName = getHolidayName(date, dateKey);
         cells.push(`
-          <div class="meeting-week-date${dateKey === todayKey ? " is-today" : ""}${holidayName ? " is-holiday" : ""}">
+          <button type="button" data-day-list="${dateKey}" aria-label="ดูรายการจองทุกห้อง ${escapeText(formatLongDate(dateKey))}" class="meeting-week-date${dateKey === todayKey ? " is-today" : ""}${holidayName ? " is-holiday" : ""}">
             <span>${date.toLocaleDateString("th-TH", { weekday: "short" })}</span>
             <strong>${date.toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</strong>
             ${dateKey === todayKey ? '<small>วันนี้</small>' : ""}
             ${holidayName ? `<small class="meeting-week-holiday" title="${escapeText(holidayName)}">วันหยุด</small>` : ""}
-          </div>
+          </button>
         `);
       });
 
@@ -2008,20 +2012,19 @@ function initMeetingRoomStaffApproval() {
           }
           const holidayName = getHolidayName(date, dateKey);
           const items = (periodBookings[dateKey] || []).filter((item) => item.roomId === room.id);
+          const slotStatus = meetingRoomSlotStatus(holidayName, items.length, dateKey < todayKey);
           const visibleItems = isMobileDayView ? items : items.slice(0, 3);
           const remainingCount = items.length - visibleItems.length;
           const events = visibleItems.map((item) => `
-            <div class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id || "")}" title="${escapeText(
+            <button type="button" class="calendar-event ${calendarStatusClass(item.status)}" data-booking-id="${escapeText(item.id || "")}" title="${escapeText(
               `${room.name} · ${item.startTime || "-"}-${item.endTime || "-"} · ${formatRequesterDisplay(item)}`
-            )}">${escapeText(`${item.startTime || "-"}–${item.endTime || "-"}`)}</div>
+            )}">${escapeText(`${item.startTime || "-"}–${item.endTime || "-"}`)}</button>
           `).join("");
-          const moreText = remainingCount > 0
-            ? `<div class="calendar-event calendar-more">และอีก ${remainingCount} คำขอ</div>`
-            : "";
+          const moreText = renderMeetingRoomOverflow(remainingCount);
           cells.push(`
             <div class="meeting-week-slot calendar-day${dateKey === todayKey ? " calendar-day-today" : ""}${holidayName ? " calendar-day-holiday" : ""}${items.length ? " calendar-day-has-events" : " is-available"}" data-date="${dateKey}" data-day-label="${escapeText(date.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" }))}" data-room-id="${escapeText(room.id)}">
               ${holidayName ? `<span class="meeting-week-holiday-label">${escapeText(holidayName)}</span>` : ""}
-              ${items.length ? `<span class="meeting-week-slot-status">จองแล้ว ${items.length} ช่วง</span>${events}${moreText}` : '<span class="meeting-week-available"><i aria-hidden="true"></i>ว่าง</span>'}
+              <button type="button" class="meeting-room-cell-action ${slotStatus.className}" aria-label="ดูตาราง ${escapeText(room.name)}">${slotStatus.content}</button>${events}${moreText}
             </div>
           `);
         });
@@ -2162,7 +2165,7 @@ function initMeetingRoomStaffApproval() {
     }
     renderStaffCalendar(calendarRows);
     if (activeStaffDayModalDate) {
-      setStaffBookingDayBody(activeStaffDayModalDate, calendarRows);
+      setStaffBookingDayBody(activeStaffDayModalDate, bookings, activeStaffRoomId);
     }
   };
 
@@ -2731,11 +2734,17 @@ function initMeetingRoomStaffApproval() {
       void renameRoom(roomId, target.value);
     });
 
+    staffCalendarTitle?.addEventListener("click", event => {
+      const day = event.target.closest("[data-day-list]");
+      if (day && !calendarLoading && !calendarLoadError) openStaffBookingDayModal(day.dataset.dayList);
+    });
     if (staffCalendarPanel) {
       staffCalendarPanel.addEventListener("click", (event) => {
         if (calendarLoading || calendarLoadError) return;
         const clickedElement = event.target;
         if (!(clickedElement instanceof Element)) return;
+        const header = clickedElement.closest("[data-day-list]");
+        if (header) { openStaffBookingDayModal(header.dataset.dayList); return; }
         const eventTarget = clickedElement.closest(".calendar-event[data-booking-id]");
         if (eventTarget && eventTarget.dataset.bookingId) {
           const booking = bookings.find((item) => item.id === eventTarget.dataset.bookingId);
@@ -2745,13 +2754,14 @@ function initMeetingRoomStaffApproval() {
               includeContact: true,
               allowStatusEdit: true
             });
+          } else {
+            openStaffBookingDetailFallback(booking.id);
           }
           return;
         }
         const dayTarget = clickedElement.closest(".calendar-day[data-date]");
         if (!dayTarget || !dayTarget.dataset.date) return;
-        const calendarRows = getCalendarRows(bookings);
-        openStaffBookingDayModal(dayTarget.dataset.date, calendarRows);
+        openStaffBookingDayModal(dayTarget.dataset.date, dayTarget.dataset.roomId);
       });
     }
 
@@ -2765,14 +2775,20 @@ function initMeetingRoomStaffApproval() {
         }
       });
     }
-    if (bookingDayModalBodyEl && typeof window.openMeetingBookingDetailModal !== "function") {
+    if (bookingDayModalBodyEl) {
       bookingDayModalBodyEl.addEventListener("click", (event) => {
         const target = event.target;
         if (!(target instanceof Element)) return;
         const row = target.closest("tr[data-booking-id]");
-        if (!row || !row.dataset.bookingId) return;
+        if (!row || !activeStaffDayModalDate || !row.dataset.bookingId) return;
+        const booking = bookings.find(item => item.id === row.dataset.bookingId);
+        if (!booking) return;
         closeStaffBookingDayModal();
-        openStaffBookingDetailFallback(row.dataset.bookingId);
+        if (typeof window.openMeetingBookingDetailModal === "function") {
+          window.openMeetingBookingDetailModal(booking, {includeContact: true, allowStatusEdit: true});
+        } else {
+          openStaffBookingDetailFallback(booking.id);
+        }
       });
     }
     if (bookingDetailCloseEl && bookingDetailModalEl) {
