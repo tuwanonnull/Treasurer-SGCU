@@ -1,6 +1,6 @@
 # เอกสาร Treasurer SGCU
 
-จัดระเบียบวันที่ 11 ธันวาคม 2569 เอกสารแบ่งเป็นคู่มือปัจจุบัน เอกสารย้ายฐานข้อมูล และประวัติที่เก็บไว้อ้างอิง
+เอกสารแบ่งเป็นคู่มือปัจจุบัน รายงานผลตรวจ เอกสารย้ายฐานข้อมูล และประวัติที่เก็บไว้อ้างอิง
 
 ## เริ่มอ่าน
 
@@ -16,13 +16,18 @@
 | [design-system.md](design-system.md) | รูปแบบ UI และธีม |
 | [numbering-template-guide.md](numbering-template-guide.md) | เลขเอกสารและ template |
 | [monitoring-and-incidents.md](monitoring-and-incidents.md) | Monitoring และ budget alerts |
-| [performance-audit-2026-12-12.md](performance-audit-2026-12-12.md) | Phase 1.1 ผลตรวจ Firestore และ Functions พร้อมลำดับแก้และเกณฑ์ทดสอบ |
 | [project-management-guide.md](project-management-guide.md) | ระบบจัดการโครงการจริง |
 | [project-status-manual.md](project-status-manual.md) | สถานะโครงการจากชีต |
-| [project-workbook-column-audit.md](project-workbook-column-audit.md) | ผลตรวจคอลัมน์ workbook โครงการ |
 | [web-push-setup.md](web-push-setup.md) | ตั้งค่า Push notifications |
 
 คู่มือเฉพาะเรื่องบางไฟล์ใช้ชื่อ collection เดิมเพื่ออธิบายฟีเจอร์ ให้เทียบเส้นทางกับ [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](data-sources-and-schema.md) ก่อนใช้งานฐานข้อมูลจริง
+
+## รายงานผลตรวจ
+
+- [ความครบถ้วนของบันทึกการทำรายการ](audits/audit-integrity-2026-12-16.md)
+- [สิทธิ์การเข้าถึง Firebase](audits/firebase-permission-review-2026-12-17.md)
+- [ประสิทธิภาพของ Firestore และ Functions](audits/performance-audit-2026-12-12.md)
+- [คอลัมน์ในไฟล์ Excel จัดการโครงการ](audits/project-workbook-column-audit.md)
 
 ## การย้ายฐานข้อมูลและประวัติ
 

@@ -16,7 +16,7 @@ def col(n):
  return s
 def clean(s):return str(s or '').replace('|','／').replace('\n',' ').strip()
 def main():
- parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);parser.add_argument('--output',type=Path,default=ROOT/'docs/project-workbook-column-audit.md');args=parser.parse_args()
+ parser=argparse.ArgumentParser();parser.add_argument('source',type=Path);parser.add_argument('--output',type=Path,default=ROOT/'docs/audits/project-workbook-column-audit.md');args=parser.parse_args()
  before=module.sha256(args.source);book=module.read_workbook(args.source);sheet=next(s for s in book['sheets'] if s['name'].strip()=='ตารางสถานะ');cells=sheet['cells']
  rows=sorted({int(re.search(r'\d+$',ref)[0]) for ref in cells if re.fullmatch(r'B\d+',ref) and int(ref[1:])>2 and cells[ref].get('value')})
  inventory=[];counts={'ข้อมูลโครงการ':0,'ตารางอ้างอิง':0,'ช่องคั่น':0}
