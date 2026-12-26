@@ -575,7 +575,7 @@
       <!-- ============ SYSTEM DATA (STAFF) ============ -->
       <section class="page-view" data-page="system-data-staff">
         <div class="page">
-          <div class="page-header-flex"><div><h1 class="page-title">Health Check</h1><p class="page-subtitle">ภาพรวมความพร้อมของระบบและการเชื่อมต่อ</p></div></div>
+          <div class="page-header-flex"><div><h1 class="page-title">ตรวจความพร้อมของระบบ</h1><p class="page-subtitle">ภาพรวมความพร้อมของระบบและการเชื่อมต่อ</p></div></div>
 
           <div id="systemHealthSummary" class="system-health-summary system-data-main-panel" data-system-data-panel="health" aria-live="polite" data-view-transition>
             <div class="system-health-summary-card is-error">
@@ -617,11 +617,22 @@
       </section>
       <section class="page-view" data-page="activity-log-staff">
         <div class="page">
-          <div class="page-header-flex"><div><h1 class="page-title">Activity Log</h1><p class="page-subtitle">ตรวจสอบประวัติการเปลี่ยนแปลงและการทำรายการในระบบ</p></div></div>
+          <div class="page-header-flex">
+            <div>
+              <h1 class="page-title">ดูประวัติการทำรายการ</h1>
+              <p class="page-subtitle">ตรวจสอบประวัติการเปลี่ยนแปลงและการทำรายการในระบบ</p>
+              <p class="page-meta project-last-updated-meta">
+                อัปเดตล่าสุด : <span id="dashboardAuditLogUpdatedAt">—</span>
+                <button id="dashboardAuditLogReloadBtn" class="project-refresh-data-btn" type="button" aria-label="ดึงข้อมูลใหม่" title="ดึงข้อมูลใหม่">
+                  <span aria-hidden="true">↻</span>
+                </button>
+              </p>
+            </div>
+          </div>
           <div class="separator-gradient"></div>
 
           <div id="dashboardStaffAuditPanel" class="dashboard-staff-main-panel system-data-main-panel" data-system-data-panel="activity" data-view-transition>
-            <div class="filter-bar system-page-filters activity-log-filters" aria-label="ตัวกรอง Activity Log">
+            <div class="filter-bar system-page-filters activity-log-filters" aria-label="ตัวกรอง ประวัติการทำรายการ">
               <div class="filter-group">
                 <label for="dashboardAuditLogStartDate">ตั้งแต่วันที่</label>
                 <input id="dashboardAuditLogStartDate" type="date" />
@@ -675,7 +686,7 @@
                       </tr>
                     </thead>
                     <tbody id="dashboardAuditLogBody">
-                      <tr><td colspan="4">กำลังโหลด Activity Log...</td></tr>
+                      <tr><td colspan="4">กำลังโหลด ประวัติการทำรายการ...</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -696,7 +707,7 @@
         <div class="page">
           <div class="page-header-flex">
             <div>
-              <h1 class="page-title">สถิติการเข้าใช้งาน</h1>
+              <h1 class="page-title">ดูสถิติการเข้าใช้งาน</h1>
               <div class="visitor-heading-meta">
               <p id="visitorUsersDescription" class="page-subtitle" style="visibility: hidden;">ดูบัญชีผู้ใช้งาน วันที่สร้างบัญชี และการเข้าสู่ระบบล่าสุด</p>
               <p id="visitorUpdateMeta" class="page-meta project-last-updated-meta" data-system-data-panel="visitors">

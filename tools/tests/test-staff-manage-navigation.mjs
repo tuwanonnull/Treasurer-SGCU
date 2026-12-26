@@ -68,7 +68,13 @@ try {
   await page.addScriptTag({ content: breadcrumbSource });
   assert.equal(await page.locator('[data-page="content-news-staff"].page-view .staff-breadcrumb a').getAttribute('href'), '#staff-manage');
   assert.equal(await page.locator('[data-page="account-work"].page-view .staff-breadcrumb a').getAttribute('href'), '#login');
-  assert.equal(await page.locator('[data-page="content-news-staff"].page-view .staff-breadcrumb [aria-current="page"]').textContent(), 'ข่าวสาร');
+  for (const link of await page.locator('.staff-manage-link').all()) {
+    const destination = await link.getAttribute('data-page');
+    const label = await link.locator('strong').textContent();
+    const view = page.locator('.page-view[data-page="' + destination + '"]');
+    assert.equal(await view.locator('h1.page-title').textContent(), label, destination);
+    assert.equal(await view.locator('.staff-breadcrumb [aria-current="page"]').textContent(), label, destination);
+  }
   await page.evaluate(() => {
     const link = document.querySelector('#desktopNavStaff > a[data-page="staff-manage"]');
     link.classList.add('has-staff-menu-count');

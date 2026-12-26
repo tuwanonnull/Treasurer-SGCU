@@ -405,21 +405,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     "dashboard-staff": ["โครงการ", "ภาพรวมโครงการ"],
     "project-live-staff": ["โครงการ", "จัดการโครงการ"],
     "treasurer-handover-staff": ["บัญชีของฉัน", "คู่มือ เหรัญญิก อบจ."],
-    "system-data-staff": ["จัดการ", "ดูแลระบบ", "Health Check"],
-    "activity-log-staff": ["จัดการ", "ดูแลระบบ", "Activity Log"],
-    "visitor-stats-staff": ["จัดการ", "ดูแลระบบ", "สถิติการเข้าใช้งาน"],
+    "system-data-staff": ["จัดการ", "ดูแลระบบ", "ตรวจความพร้อมของระบบ"],
+    "activity-log-staff": ["จัดการ", "ดูแลระบบ", "ดูประวัติการทำรายการ"],
+    "visitor-stats-staff": ["จัดการ", "ดูแลระบบ", "ดูสถิติการเข้าใช้งาน"],
     "budget-approval-staff": ["คำขอ", "คำของบประมาณ"],
     "borrow-assets-staff": ["คำขอ", "ยืม-คืนพัสดุ"],
     "meeting-room-staff": ["คำขอ", "ห้องประชุม"],
-    "staff-approval": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "สตาฟและคำขอ"],
-    "system-admin-staff": ["จัดการ", "ดูแลระบบ", "แอดมินระบบ"],
-    "retention-admin-staff": ["จัดการ", "ดูแลระบบ", "การเก็บข้อมูล"],
-    "staff-directory-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "ทำเนียบรุ่น"],
-    "staff-temporary-access-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "สิทธิ์ชั่วคราว"],
-    "org-representative-approval-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "ตัวแทนองค์กร"],
+    "staff-approval": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "จัดการสตาฟและคำขอ"],
+    "system-admin-staff": ["จัดการ", "ดูแลระบบ", "จัดการผู้ดูแลระบบ"],
+    "retention-admin-staff": ["จัดการ", "ดูแลระบบ", "จัดการระยะเก็บข้อมูล"],
+    "staff-directory-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "จัดการทำเนียบรุ่น"],
+    "staff-temporary-access-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "อนุมัติสิทธิ์ชั่วคราว"],
+    "org-representative-approval-staff": ["จัดการ", "ผู้ใช้งานและสิทธิ์", "จัดการตัวแทนและทะเบียนองค์กร"],
     "content-management-staff": ["จัดการ", "เนื้อหาเว็บไซต์"],
-    "content-news-staff": ["จัดการ", "เนื้อหาเว็บไซต์", "ข่าวสาร"],
-    "content-documents-staff": ["จัดการ", "เนื้อหาเว็บไซต์", "เอกสารการเงิน"]
+    "content-news-staff": ["จัดการ", "เนื้อหาเว็บไซต์", "จัดการประกาศ"],
+    "content-documents-staff": ["จัดการ", "เนื้อหาเว็บไซต์", "จัดการเอกสารการเงิน"]
   };
   const initStaffBreadcrumbs = () => {
     Object.entries(staffBreadcrumbs).forEach(([pageName, labels]) => {

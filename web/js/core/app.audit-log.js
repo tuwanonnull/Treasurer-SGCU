@@ -549,30 +549,37 @@
     return action ? entityLabel(entityType, item.entityId) : "";
   };
 
-  const renderStatusChange = (item) => {
-    const previous = statusLabel(item.before?.status);
-    const next = statusLabel(item.after?.status);
-    if (!previous || !next || previous === next) return "";
+  const renderActionStatus = (item) => {
+    const statusOf = (snapshot) => {
+      if (item.entityType === "authEmailAccess" && typeof snapshot?.active === "boolean") {
+        return snapshot.active ? "เปิดใช้งาน" : "ปิดใช้งาน";
+      }
+      return statusLabel(snapshot?.status);
+    };
+    const previous = statusOf(item.before);
+    const next = statusOf(item.after);
+    if ((!previous && !next) || previous === next) return "";
     const tones = {
       pending: "pending", reviewing: "reviewing", approved: "approved", rejected: "rejected",
       received: "approved", returned: "approved", published: "approved", cancelled: "warning",
       cancel_requested: "warning", reschedule_requested: "warning", no_show: "warning"
     };
-    const status = normalizeText(item.after.status).toLowerCase();
+    const status = normalizeText(item.after?.status || item.before?.status).toLowerCase();
     const tone = Object.hasOwn(tones, status) ? tones[status] : "draft";
+    let prefix = "สถานะ";
+    if (previous && next) prefix = `${previous} →`;
+    else if (!previous && /\.create(?:d)?$/.test(item.action)) prefix = "สถานะเริ่มต้น";
+    else if (!next) prefix = "สถานะก่อนทำรายการ";
     return `<div class="meeting-row-meta dashboard-audit-status-change">
-      <span>${escapeHtml(previous)}</span><span>→</span>
-      <span class="badge badge-${tone}">${escapeHtml(next)}</span>
+      <span>${escapeHtml(prefix)}</span>
+      <span class="badge badge-${tone}">${escapeHtml(next || previous)}</span>
     </div>`;
   };
 
-  const renderDetailHtml = (item, hasStatusChange) => {
+  const renderDetailHtml = (item) => {
     const text = detailText(item) || entityLabel(item.entityType, item.entityId);
     const parts = normalizeText(text).split(" | ").map(normalizeText).filter(Boolean);
-    const transition = hasStatusChange ? labeled("สถานะ", getStatusChangeText(item)) : "";
-    const [subject, ...fields] = parts.filter(part => part !== transition);
-    const status = fields.find(field => field.startsWith("สถานะ:"));
-    const extra = fields.filter(field => field !== status);
+    const [subject, ...extra] = parts.filter(part => !part.startsWith("สถานะ:"));
     const reason = item.metadata?.reason;
     if (reason) {
       const label = reason === "pending_24_hours" ? "รออนุมัติครบ 24 ชั่วโมง"
@@ -593,13 +600,11 @@
       return `<div class="dashboard-audit-detail-list">
         ${line(subject && !isAmount(subject) ? subject : entityLabel(item.entityType))}
         ${amountRows ? `<dl class="dashboard-audit-amounts">${amountRows}</dl>` : ""}
-        ${status ? line(status) : ""}
         ${context.length ? line(context.join(" · ")) : ""}
       </div>`;
     }
     return `<div class="dashboard-audit-detail-list">
       ${line(subject || entityLabel(item.entityType) || "ไม่ระบุรายการ")}
-      ${status ? line(status) : ""}
       ${extra.map(line).join("")}
     </div>`;
   };
@@ -911,13 +916,13 @@
     try {
       let sourceRows = state.rows;
       if (shouldQueryFirestore) {
-        setStatus("กำลังดึง Activity Log จาก Firestore ตามช่วงวันที่...", "");
+        setStatus("กำลังดึง ประวัติการทำรายการ จาก Firestore ตามช่วงวันที่...", "");
         sourceRows = await fetchRowsForExportFromFirestore();
       }
       const filteredRows = shouldQueryFirestore ? getFilteredRows(sourceRows) : getFilteredRows();
       const rows = mapRowsForExport(filteredRows);
       if (!rows.length) {
-        setStatus("ไม่พบ Activity Log ตามตัวกรองที่เลือก", "error");
+        setStatus("ไม่พบ ประวัติการทำรายการ ตามตัวกรองที่เลือก", "error");
         return;
       }
       window.sgcuCsvExport.download({
@@ -925,10 +930,10 @@
         rows,
         fileName: buildExportFileName()
       });
-      setStatus(`ส่งออก Activity Log แล้ว ${rows.length.toLocaleString("th-TH")} รายการ`, "success");
+      setStatus(`ส่งออก ประวัติการทำรายการ แล้ว ${rows.length.toLocaleString("th-TH")} รายการ`, "success");
     } catch (error) {
       console.error("export audit log failed - app.audit-log.js:741", error);
-      setStatus("ส่งออก Activity Log ไม่สำเร็จ ตรวจสิทธิ์ Staff หรือช่วงวันที่ที่เลือก", "error");
+      setStatus("ส่งออก ประวัติการทำรายการ ไม่สำเร็จ ตรวจสิทธิ์ Staff หรือช่วงวันที่ที่เลือก", "error");
     } finally {
       if (buttonEl) {
         buttonEl.disabled = getFilteredRows().length === 0 && !hasExportDateRange();
@@ -949,7 +954,7 @@
     if (exportBtn) exportBtn.disabled = rows.length === 0 && !hasExportDateRange();
     renderPagination(rows.length);
     if (!rows.length) {
-      body.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState(state.rows.length ? "ไม่พบ Activity Log ตามตัวกรอง" : "ยังไม่มี Activity Log", state.rows.length ? "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น" : "ประวัติกิจกรรมจะแสดงที่นี่เมื่อมีรายการ", state.rows.length ? "search" : "document")}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="4" class="list-empty-cell">${renderListEmptyState(state.rows.length ? "ไม่พบ ประวัติการทำรายการ ตามตัวกรอง" : "ยังไม่มี ประวัติการทำรายการ", state.rows.length ? "ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูรายการอื่น" : "ประวัติกิจกรรมจะแสดงที่นี่เมื่อมีรายการ", state.rows.length ? "search" : "document")}</td></tr>`;
       return;
     }
     hydrateActorNames(rows);
@@ -957,11 +962,11 @@
       const account = normalizeText(item.actorEmail || item.actorUid);
       const name = getActorDisplayName(item);
       const actor = name === "-" ? account || "ไม่ระบุผู้ทำรายการ" : name;
-      const change = renderStatusChange(item);
+      const actionStatus = renderActionStatus(item);
       return `<tr class="dashboard-audit-row">
-        <td data-label="การกระทำ"><div class="dashboard-audit-action"><strong>${escapeHtml(actionLabel(item.action))}</strong>${change}</div></td>
+        <td data-label="การกระทำ"><div class="dashboard-audit-action"><strong>${escapeHtml(actionLabel(item.action))}</strong>${actionStatus}</div></td>
         <td data-label="วันและเวลา">${escapeHtml(toDisplayDateTime(item.timestamp))}</td>
-        <td class="dashboard-audit-detail-cell" data-label="รายการ">${renderDetailHtml(item, Boolean(change))}</td>
+        <td class="dashboard-audit-detail-cell" data-label="รายการ">${renderDetailHtml(item)}</td>
         <td data-label="ผู้ทำรายการ"><div class="dashboard-audit-cell-content">${escapeHtml(actor)}
           ${account && account !== actor ? `<div class="meeting-row-meta">${escapeHtml(account)}</div>` : ""}
         </div></td>
@@ -975,6 +980,10 @@
     const pageLabel = document.getElementById("dashboardAuditLogPageLabel");
     const prevBtn = document.getElementById("dashboardAuditLogPrevPageBtn");
     const nextBtn = document.getElementById("dashboardAuditLogNextPageBtn");
+    const reloadBtn = document.getElementById("dashboardAuditLogReloadBtn");
+    const updatedAt = document.getElementById("dashboardAuditLogUpdatedAt");
+    if (updatedAt) updatedAt.textContent = state.pages[state.pageIndex]?.updatedAt || "—";
+    if (reloadBtn) reloadBtn.disabled = state.isLoadingPage;
     if (!wrap) return;
     wrap.hidden = false;
     const actions = document.getElementById("dashboardAuditLogPageActions");
@@ -989,11 +998,16 @@
     if (nextBtn) nextBtn.disabled = state.isLoadingPage || !state.hasNextPage;
   };
 
-  const loadAuditPage = async (pageIndex = 0) => {
+  const canAutoRefresh = () =>
+    !document.hidden && state.pageIndex === 0 && !state.query && !state.entityId &&
+    Boolean(document.querySelector('.page-view.active[data-page="activity-log-staff"]')) &&
+    !document.activeElement?.matches(".activity-log-filters input[type=search]");
+
+  const loadAuditPage = async (pageIndex = 0, { refresh = false, automatic = false } = {}) => {
     const targetPage = Math.max(0, Number(pageIndex) || 0);
     if (state.isLoadingPage) return;
     const cachedPage = state.pages[targetPage];
-    if (cachedPage) {
+    if (cachedPage && !refresh) {
       state.pageIndex = targetPage;
       state.rows = cachedPage.rows || [];
       state.hasNextPage = !!cachedPage.hasNextPage || targetPage < state.pages.length - 1;
@@ -1006,11 +1020,13 @@
     const generation = state.generation;
     state.isLoadingPage = true;
     renderPagination();
-    setStatus("กำลังโหลด Activity Log...", "");
+    if (!automatic) setStatus("กำลังโหลด ประวัติการทำรายการ...", "");
     try {
       const page = await fetchAuditLogPageFromFirestore(previousPage?.cursor || null);
       if (generation !== state.generation) return;
-      state.pages[targetPage] = page;
+      if (automatic && !canAutoRefresh()) return;
+      state.pages.length = targetPage + 1;
+      state.pages[targetPage] = { ...page, updatedAt: toDisplayDateTime(new Date()) };
       state.pageIndex = targetPage;
       state.rows = page.rows || [];
       state.hasNextPage = !!page.hasNextPage;
@@ -1019,10 +1035,15 @@
     } catch (error) {
       if (generation !== state.generation) return;
       console.error("load audit log page failed - app.audit-log.js:821", error);
-      state.rows = [];
-      state.hasNextPage = false;
-      renderRows([]);
-      setStatus(error?.code === "permission-denied" ? "บัญชีนี้ยังไม่มีสิทธิ์อ่าน Activity Log" : "โหลด Activity Log ไม่สำเร็จ", "error");
+      if (!refresh || error?.code === "permission-denied") {
+        if (error?.code === "permission-denied") {
+          state.pages = [];
+          state.pageIndex = 0;
+        }
+        state.hasNextPage = false;
+        renderRows([]);
+      }
+      setStatus(error?.code === "permission-denied" ? "บัญชีนี้ยังไม่มีสิทธิ์อ่าน ประวัติการทำรายการ" : "โหลด ประวัติการทำรายการ ไม่สำเร็จ", "error");
     } finally {
       if (generation !== state.generation) return;
       state.isLoadingPage = false;
@@ -1048,11 +1069,18 @@
     const firestore = getFirestore();
     if (!firestore.db || !firestore.collection || !firestore.query || !firestore.orderBy || !firestore.getDocs || !firestore.limit) {
       renderRows([]);
-      setStatus("ระบบ Activity Log ยังไม่พร้อมใช้งาน", "error");
+      setStatus("ระบบ ประวัติการทำรายการ ยังไม่พร้อมใช้งาน", "error");
       return;
     }
 
     resetAuditPages();
+    const reloadBtn = document.getElementById("dashboardAuditLogReloadBtn");
+    reloadBtn?.addEventListener("click", () => {
+      void loadAuditPage(state.pageIndex, { refresh: true });
+    });
+    window.setInterval(() => {
+      if (canAutoRefresh()) void loadAuditPage(0, { refresh: true, automatic: true });
+    }, 30_000);
 
     const exportBtn = document.getElementById("dashboardAuditLogExportCsvBtn");
     exportBtn?.addEventListener("click", () => {

@@ -343,7 +343,7 @@ function initContentManagementStaffPage() {
     if (!editor || editor.open || editorClosePromise) return;
     editorReturnFocus = document.activeElement;
     editorSnapshot = readEditorSnapshot();
-    if (editorTitle) editorTitle.textContent = fields.id.value ? "แก้ไขข่าวสาร" : "เพิ่มข่าวสาร";
+    if (editorTitle) editorTitle.textContent = fields.id.value ? "แก้ไขประกาศ" : "เพิ่มประกาศ";
     if (buttons.archive) buttons.archive.hidden = !fields.id.value;
     editor.showModal();
     document.body.classList.add("has-content-news-modal");
@@ -401,7 +401,7 @@ function initContentManagementStaffPage() {
     form.reset();
     if (fields.id) fields.id.value = "";
     if (fields.status) fields.status.value = "published";
-    if (editorTitle) editorTitle.textContent = "เพิ่มข่าวสาร";
+    if (editorTitle) editorTitle.textContent = "เพิ่มประกาศ";
     if (buttons.archive) buttons.archive.hidden = true;
     if (fields.date && !fields.date.value) fields.date.value = toDatetimeLocalValue(new Date());
     setMessage("");

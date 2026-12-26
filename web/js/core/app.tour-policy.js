@@ -24,13 +24,13 @@
     ['account-guide', 'เปิดคู่มือจากบัญชีของฉัน', ['treasurer-handover-staff']]
   ];
   const labels = {
-    'system-admin-staff': 'แอดมินระบบ', 'retention-admin-staff': 'การเก็บข้อมูล', 'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
-    'treasurer-handover-staff': 'คู่มือ เหรัญญิก อบจ.', 'system-data-staff': 'Health Check', 'activity-log-staff': 'Activity Log', 'visitor-stats-staff': 'สถิติการเข้าใช้งาน',
+    'system-admin-staff': 'จัดการผู้ดูแลระบบ', 'retention-admin-staff': 'จัดการระยะเก็บข้อมูล', 'dashboard-staff': 'ภาพรวมโครงการ', 'project-live-staff': 'จัดการโครงการ',
+    'treasurer-handover-staff': 'คู่มือ เหรัญญิก อบจ.', 'system-data-staff': 'ตรวจความพร้อมของระบบ', 'activity-log-staff': 'ดูประวัติการทำรายการ', 'visitor-stats-staff': 'ดูสถิติการเข้าใช้งาน',
     'budget-approval-staff': 'คำของบประมาณ', 'borrow-assets-staff': 'ยืม-คืนพัสดุ',
-    'meeting-room-staff': 'ห้องประชุม', 'staff-approval': 'สตาฟและคำขอ',
-    'staff-directory-staff': 'ทำเนียบรุ่น', 'staff-temporary-access-staff': 'สิทธิ์ชั่วคราว',
-    'org-representative-approval-staff': 'ตัวแทนองค์กร', 'content-news-staff': 'ข่าวสาร',
-    'content-documents-staff': 'เอกสารการเงิน'
+    'meeting-room-staff': 'ห้องประชุม', 'staff-approval': 'จัดการสตาฟและคำขอ',
+    'staff-directory-staff': 'จัดการทำเนียบรุ่น', 'staff-temporary-access-staff': 'อนุมัติสิทธิ์ชั่วคราว',
+    'org-representative-approval-staff': 'จัดการตัวแทนและทะเบียนองค์กร', 'content-news-staff': 'จัดการประกาศ',
+    'content-documents-staff': 'จัดการเอกสารการเงิน'
   };
   const groupPaths = { overview: 'โครงการ', requests: 'คำขอ', users: 'จัดการ → ผู้ใช้งานและสิทธิ์', system: 'จัดการ → ดูแลระบบ', content: 'จัดการ → เนื้อหาเว็บไซต์', 'account-guide': 'บัญชีของฉัน' };
   const managementGroups = new Set(['users', 'content', 'system']);
