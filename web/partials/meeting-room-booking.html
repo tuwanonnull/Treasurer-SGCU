@@ -18,120 +18,128 @@
               </div>
             </div>
             <div class="panel-body">
-              <form id="meetingRoomBookingForm" class="meeting-booking-form meeting-booking-form-main">
-                <div class="borrow-form-row">
-                  <div class="borrow-form-field">
-                    <label class="login-label" for="meetingRoomName">ห้องประชุม</label>
-                    <select id="meetingRoomName" class="login-input" required>
-                      <option value="" disabled selected>เลือกห้องประชุม</option>
-                    </select>
-                  </div>
-                  <div class="borrow-form-field">
-                    <div class="meeting-date-heading">
-                      <label class="login-label" for="meetingDate">วันที่</label>
-                      <span id="meetingDateHint" class="section-text-sm">กรุณากรอกปีเป็น ค.ศ. (เช่น 2026)</span>
+              <form id="meetingRoomBookingForm">
+                <div class="meeting-booking-form borrow-detail-layout">
+                  <div class="borrow-form-row">
+                    <div class="borrow-form-field">
+                      <label class="login-label" for="meetingRoomName">ห้องประชุม</label>
+                      <select id="meetingRoomName" class="login-input" required>
+                        <option value="" disabled selected>เลือกห้องประชุม</option>
+                      </select>
+                      <div id="meetingRoomAlternatives" class="meeting-field-hint" hidden>
+                        <span id="meetingOtherRoomsLabel">ห้องที่ว่างในเวลาเดิม</span>
+                        <span id="meetingOtherRooms"></span>
+                      </div>
                     </div>
-                    <input id="meetingDate" class="login-input" type="date" aria-describedby="meetingDateHint" required />
+                    <div class="borrow-form-field">
+                      <div class="meeting-date-heading">
+                        <label class="login-label" for="meetingDate">วันที่</label>
+                        <span id="meetingDateHint" class="section-text-sm">ปี ค.ศ.</span>
+                      </div>
+                      <input id="meetingDate" class="login-input" type="date" aria-describedby="meetingDateHint" required />
+                    </div>
                   </div>
-                </div>
 
-                <div class="borrow-form-row">
-                  <div class="borrow-form-field">
-                    <label class="login-label" for="meetingStartTime">เวลาเริ่ม</label>
-                    <input id="meetingStartTime" class="login-input" type="time" required />
+                  <div class="borrow-form-row meeting-time-fields">
+                    <div class="borrow-form-field">
+                      <label class="login-label" for="meetingStartTime">เวลาเริ่ม</label>
+                      <input id="meetingStartTime" class="login-input" type="time" required />
+                    </div>
+                    <div class="borrow-form-field">
+                      <label class="login-label" for="meetingEndTime">เวลาสิ้นสุด</label>
+                      <input id="meetingEndTime" class="login-input" type="time" required />
+                    </div>
                   </div>
-                  <div class="borrow-form-field">
-                    <label class="login-label" for="meetingEndTime">เวลาสิ้นสุด</label>
-                    <input id="meetingEndTime" class="login-input" type="time" required />
+
+                  <div id="meetingSlotPicker" class="meeting-slot-picker" role="group" aria-labelledby="meetingSlotLabel" tabindex="-1" hidden>
+                    <span id="meetingConflictSummary" class="meeting-field-hint" role="status" aria-atomic="true" hidden><span id="meetingConflictRoom"></span> มีคิวจองช่วง <strong id="meetingConflictTimes"></strong></span>
+                    <span id="meetingSlotLabel">ช่วงว่าง</span>
+                    <div id="meetingFreeSlot" class="meeting-slot-times"></div>
+                    <span id="meetingSlotNotice" role="status"></span>
                   </div>
-                </div>
 
-                <div id="meetingSlotPicker" class="meeting-slot-picker" role="group" aria-labelledby="meetingSlotLabel" tabindex="-1" hidden>
-                  <span id="meetingSlotLabel">ช่วงว่าง</span>
-                  <div id="meetingFreeSlot" class="meeting-slot-times"></div>
-                  <span id="meetingSlotNotice" role="status"></span>
-                </div>
-
-                <div class="borrow-form-row">
                   <div class="borrow-form-field">
-                    <label class="login-label" for="meetingPurpose">วัตถุประสงค์การใช้ห้อง</label>
+                    <label class="login-label" for="meetingPurpose">วัตถุประสงค์</label>
                     <textarea id="meetingPurpose" class="login-input" rows="3" placeholder="ระบุหัวข้อประชุมหรือกิจกรรม" required></textarea>
                   </div>
                 </div>
-
                 <div class="meeting-form-actions">
+                  <button id="meetingClearBooking" class="btn-ghost" type="button">ล้างฟอร์ม</button>
                   <button class="btn-primary" type="submit">ส่งคำขอจอง</button>
                   <span id="meetingBookingMessage" class="section-text-sm" aria-live="polite"></span>
                 </div>
               </form>
 
               <section id="meetingCancelSection" class="meeting-secondary-section" hidden>
-                <div id="meetingManageHelper" class="section-text-sm meeting-manage-helper" hidden></div>
-                <form id="meetingCancelForm" class="meeting-booking-form meeting-booking-form-main">
-                  <div class="borrow-form-row" hidden>
-                    <div class="borrow-form-field">
-                      <label class="login-label" for="meetingManageAction">รายการที่ต้องการ</label>
-                      <select id="meetingManageAction" class="login-input" required>
-                        <option value="detail">ดูข้อมูลคำขอ</option>
-                        <option value="cancel">ขอยกเลิกคำขอ</option>
-                        <option value="reschedule">ขอเปลี่ยนห้อง/เวลา</option>
-                      </select>
-                    </div>
-                    <div class="borrow-form-field" hidden>
-                      <label class="login-label" for="meetingCancelBookingSelect">คำขอที่ต้องการจัดการ</label>
-                      <select id="meetingCancelBookingSelect" class="login-input">
-                        <option value="">เลือกคำขอที่ต้องการจัดการ</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div id="meetingManageRescheduleFields" hidden>
-                    <div class="borrow-form-row">
+                <form id="meetingCancelForm">
+                  <div class="meeting-booking-form meeting-booking-form-main">
+                    <div class="borrow-form-row" hidden>
                       <div class="borrow-form-field">
-                        <label class="login-label" for="meetingRescheduleRoom">ห้องประชุม</label>
-                        <select id="meetingRescheduleRoom" class="login-input"></select>
+                        <label class="login-label" for="meetingManageAction">รายการที่ต้องการ</label>
+                        <select id="meetingManageAction" class="login-input" required>
+                          <option value="detail">ดูข้อมูลคำขอ</option>
+                          <option value="reschedule">ขอเปลี่ยนห้อง/เวลา</option>
+                        </select>
                       </div>
-                      <div class="borrow-form-field">
-                        <div class="meeting-date-heading">
-                          <label class="login-label" for="meetingRescheduleDate">วันที่</label>
-                          <span id="meetingRescheduleDateHint" class="section-text-sm">กรุณากรอกปีเป็น ค.ศ. (เช่น 2026)</span>
+                      <div class="borrow-form-field" hidden>
+                        <label class="login-label" for="meetingCancelBookingSelect">คำขอที่ต้องการจัดการ</label>
+                        <select id="meetingCancelBookingSelect" class="login-input">
+                          <option value="">เลือกคำขอที่ต้องการจัดการ</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div id="meetingManageRescheduleFields" hidden>
+                      <div class="borrow-form-row">
+                        <div class="borrow-form-field">
+                          <label class="login-label" for="meetingRescheduleRoom">ห้องประชุม</label>
+                          <select id="meetingRescheduleRoom" class="login-input" aria-describedby="meetingRescheduleRoomOriginal"></select>
+                          <span id="meetingRescheduleRoomOriginal" class="meeting-original-value" aria-live="polite"></span>
                         </div>
-                        <input id="meetingRescheduleDate" class="login-input" type="date" aria-describedby="meetingRescheduleDateHint" />
+                        <div class="borrow-form-field">
+                          <div class="meeting-date-heading">
+                            <label class="login-label" for="meetingRescheduleDate">วันที่</label>
+                            <span id="meetingRescheduleDateHint" class="section-text-sm">กรุณากรอกปีเป็น ค.ศ. (เช่น 2026)</span>
+                          </div>
+                          <input id="meetingRescheduleDate" class="login-input" type="date" aria-describedby="meetingRescheduleDateHint meetingRescheduleDateOriginal" />
+                          <span id="meetingRescheduleDateOriginal" class="meeting-original-value" aria-live="polite"></span>
+                        </div>
+                      </div>
+                      <div class="borrow-form-row">
+                        <div class="borrow-form-field">
+                          <label class="login-label" for="meetingRescheduleStartTime">เวลาเริ่ม</label>
+                          <input id="meetingRescheduleStartTime" class="login-input" aria-describedby="meetingRescheduleStartTimeOriginal" type="time" />
+                          <span id="meetingRescheduleStartTimeOriginal" class="meeting-original-value" aria-live="polite"></span>
+                        </div>
+                        <div class="borrow-form-field">
+                          <label class="login-label" for="meetingRescheduleEndTime">เวลาสิ้นสุด</label>
+                          <input id="meetingRescheduleEndTime" class="login-input" aria-describedby="meetingRescheduleEndTimeOriginal" type="time" />
+                          <span id="meetingRescheduleEndTimeOriginal" class="meeting-original-value" aria-live="polite"></span>
+                        </div>
                       </div>
                     </div>
-                    <div class="borrow-form-row">
-                      <div class="borrow-form-field">
-                        <label class="login-label" for="meetingRescheduleStartTime">เวลาเริ่ม</label>
-                        <input id="meetingRescheduleStartTime" class="login-input" type="time" />
+                    <div class="meeting-manage-notes">
+                      <div id="meetingManagePurposeRow" class="borrow-form-row" hidden>
+                        <div class="borrow-form-field">
+                          <label class="login-label" for="meetingManagePurpose">วัตถุประสงค์การใช้ห้อง</label>
+                          <textarea id="meetingManagePurpose" class="login-input" rows="3" readonly></textarea>
+                        </div>
                       </div>
-                      <div class="borrow-form-field">
-                        <label class="login-label" for="meetingRescheduleEndTime">เวลาสิ้นสุด</label>
-                        <input id="meetingRescheduleEndTime" class="login-input" type="time" />
-                      </div>
-                    </div>
-                  </div>
-                  <div class="meeting-manage-notes">
-                    <div id="meetingManagePurposeRow" class="borrow-form-row" hidden>
-                      <div class="borrow-form-field">
-                        <label class="login-label" for="meetingManagePurpose">วัตถุประสงค์การใช้ห้อง</label>
-                        <textarea id="meetingManagePurpose" class="login-input" rows="3" readonly></textarea>
-                      </div>
-                    </div>
-                    <div id="meetingManageReasonRow" class="borrow-form-row" hidden>
-                      <div class="borrow-form-field">
-                        <label class="login-label" for="meetingCancelReason">เหตุผล</label>
-                        <textarea
-                          id="meetingCancelReason"
-                          class="login-input"
-                          rows="2"
-                          placeholder="ระบุเหตุผลที่ต้องการจัดการคำขอ"
-                          required
-                        ></textarea>
+                      <div id="meetingManageReasonRow" class="borrow-form-row" hidden>
+                        <div class="borrow-form-field">
+                          <label id="meetingManageReasonLabel" class="login-label" for="meetingCancelReason">เหตุผลที่ขอแก้ไข</label>
+                          <textarea
+                            id="meetingCancelReason"
+                            class="login-input"
+                            rows="2"
+                            placeholder="ระบุเหตุผลที่ต้องการจัดการคำขอ"
+                            required
+                          ></textarea>
+                        </div>
                       </div>
                     </div>
                   </div>
                   <div class="meeting-form-actions">
-                    <button id="meetingRequestCancel" class="btn-ghost meeting-request-cancel" type="button" hidden>ขอยกเลิกการจอง</button>
-                    <button id="meetingReturnToEdit" class="btn-ghost" type="button" hidden>กลับไปแก้ไข</button>
+                    <button id="meetingRequestCancel" aria-haspopup="dialog" aria-controls="meetingCancelDialog" class="btn-ghost meeting-request-cancel" type="button" hidden>ขอยกเลิกการจอง</button>
                     <button id="meetingBackToBooking" class="btn-ghost" type="button" hidden>ละทิ้งการแก้ไข</button>
                     <button id="meetingManageSubmit" class="btn-primary" type="submit" disabled>ส่งคำขอ</button>
                     <span id="meetingCancelMessage" class="section-text-sm" aria-live="polite"></span>

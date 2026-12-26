@@ -38,7 +38,7 @@
 }
 
 .meeting-form-panel .panel-body {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 249, 252, 0.9));
+  background: var(--color-surface);
   border-radius: 14px;
   padding: 14px;
 }
@@ -265,17 +265,18 @@
 @media (min-width: 841px) {
   #meetingRoomBookingForm,
   #meetingCancelForm,
+  #meetingCancelForm > .meeting-booking-form,
   #meetingManageRescheduleFields {
     display: grid;
     gap: 16px;
   }
 
-  #meetingRoomBookingForm > .borrow-form-row,
+  #meetingRoomBookingForm .borrow-form-row,
   #meetingCancelForm .borrow-form-row {
     margin-bottom: 0;
   }
 
-  #meetingRoomBookingForm > .borrow-form-row > .borrow-form-field:only-child {
+  #meetingRoomBookingForm .borrow-form-row > .borrow-form-field:only-child {
     grid-column: 1 / -1;
   }
 
@@ -2769,3 +2770,214 @@
   gap: 8px;
   padding: 24px 16px;
 }
+
+.meeting-field-hint {
+  color: var(--color-text-muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+
+#meetingConflictSummary:not([hidden]) {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+}
+
+#meetingRoomBookingForm .meeting-time-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.meeting-time-fields .borrow-form-field,
+.meeting-time-fields .login-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.meeting-time-fields input[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-surface));
+}
+
+#meetingConflictTimes {
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+#meetingRoomAlternatives:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+#meetingOtherRooms button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-accent);
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+#meetingOtherRooms button::after {
+  content: "";
+  display: inline-block;
+  width: .4em;
+  height: .4em;
+  margin-inline: .3em .4em;
+  border-block-start: 1.5px solid;
+  border-inline-end: 1.5px solid;
+  transform: rotate(45deg);
+  vertical-align: .12em;
+}
+
+#meetingOtherRooms button:is(:hover, :focus-visible) { text-decoration: underline; }
+
+@media (pointer: coarse), (max-width: 720px) {
+  #meetingOtherRooms button { min-height: 44px; }
+}
+
+@media (max-width: 840px) {
+  #meetingRoomBookingForm .meeting-form-actions button {
+    width: auto;
+    min-height: 44px;
+  }
+  #meetingRoomBookingForm .meeting-form-actions .btn-primary { flex: 1; }
+  #meetingBookingMessage:not(:empty) { flex-basis: 100%; }
+  #meetingBookingMessage:empty { display: none; }
+}
+
+#meetingRoomBookingForm > .borrow-detail-layout {
+  gap: var(--space-3);
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--radius-md);
+}
+
+:is(#meetingRoomBookingForm, #meetingCancelForm) > .meeting-booking-form {
+  background: linear-gradient(180deg, var(--color-surface), color-mix(in srgb, var(--color-accent) 5%, var(--color-surface))) padding-box;
+}
+
+#meetingRoomBookingForm[hidden] { display: none; }
+
+#meetingRoomBookingForm .borrow-form-row {
+  margin: 0;
+  align-items: start;
+}
+
+#meetingRoomBookingForm .login-input:is(:focus, [aria-invalid="true"]) {
+  border-color: var(--color-accent);
+}
+
+#meetingRoomBookingForm #meetingSlotPicker:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+#meetingRoomBookingForm .meeting-slot-times button {
+  border-color: var(--theme-border);
+}
+
+#meetingRoomBookingForm .meeting-slot-times button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--color-accent);
+}
+
+@media (max-width: 720px) {
+  #meetingRoomBookingForm .meeting-time-fields input {
+    padding-inline: 9px;
+  }
+}
+
+/* Native dialog uses the same surface and controls as other booking modals. */
+dialog.meeting-booking-confirmation {
+  max-width: 560px;
+  box-sizing: border-box;
+  margin: auto;
+  transform: none;
+}
+dialog.meeting-booking-confirmation:not([open]) { display: none; }
+dialog.meeting-booking-confirmation::backdrop {
+  background: rgba(15, 23, 42, .45);
+  backdrop-filter: blur(6px);
+}
+dialog.meeting-booking-confirmation .modal-title { margin: 0; }
+#meetingCancelDialogError:empty { display: none; }
+
+dialog.meeting-booking-confirmation { height: fit-content; }
+html[data-theme="dark"] dialog.meeting-booking-confirmation .modal-header {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+@media (max-width: 768px) {
+  dialog.meeting-booking-confirmation { inset: auto 0 0; }
+}
+
+#meetingCancelDialogForm {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-2);
+  scroll-padding: var(--space-2);
+}
+
+#meetingCancelDialogReason {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+dialog.meeting-booking-confirmation .modal-actions button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.meeting-booking-confirmation {
+    --cancel-dialog-shift: 12px;
+    opacity: 0;
+    transform: translateY(var(--cancel-dialog-shift));
+    transition: opacity var(--motion-fast) ease-out,
+      transform var(--motion-fast) var(--motion-ease),
+      display var(--motion-fast) allow-discrete,
+      overlay var(--motion-fast) allow-discrete;
+  }
+
+  dialog.meeting-booking-confirmation[open] { opacity: 1; transform: translateY(0); }
+
+  dialog.meeting-booking-confirmation::backdrop {
+    opacity: 0;
+    transition: opacity var(--motion-fast) ease-out,
+      display var(--motion-fast) allow-discrete,
+      overlay var(--motion-fast) allow-discrete;
+  }
+
+  dialog.meeting-booking-confirmation[open]::backdrop { opacity: 1; }
+
+  @starting-style {
+    dialog.meeting-booking-confirmation[open] { opacity: 0; transform: translateY(var(--cancel-dialog-shift)); }
+    dialog.meeting-booking-confirmation[open]::backdrop { opacity: 0; }
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+  dialog.meeting-booking-confirmation { --cancel-dialog-shift: 24px; }
+}
+
+dialog.meeting-booking-confirmation .delete-confirm-warning {
+  padding: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.65;
+}
+
+.meeting-original-value {
+  color: var(--color-text-muted);
+  font-size: .8rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.meeting-original-value:empty { display: none; }

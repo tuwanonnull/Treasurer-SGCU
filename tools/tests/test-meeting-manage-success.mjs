@@ -24,8 +24,9 @@ for(const action of ['cancelOwnBooking','submitRescheduleRequest'])for(const fai
   document:{getElementById:()=>({scrollIntoView:()=>scrolled++})},
   myRequestsBody:{querySelectorAll:()=>[{dataset:{myBookingId:'one'},scrollIntoView:()=>scrolled++}]}
  });
- vm.runInContext([extract('clearManageDraft'),extract('completeManageRequest'),extract(action),`globalThis.submit=${action};`].join('\n'),context);
- await context.submit();
+ vm.runInContext([extract('pendingRescheduleGuidance'),extract('clearManageDraft'),extract('completeManageRequest'),extract(action),`globalThis.submit=${action};`].join('\n'),context);
+ if(action==='cancelOwnBooking') await context.submit('one','reason',()=>{});
+ else await context.submit();
  assert.equal(writes,fail?0:1);
  assert.equal(context.selectedOwnBookingId,fail?'one':'');
  assert.equal(context.highlightedOwnBookingId,fail?'':'one');
@@ -59,7 +60,7 @@ const rowsContext=vm.createContext({
  normalizeRoomDisplay:()=> 'Room',formatDate:value=>value??'',statusText:value=>value,statusBadgeClass:()=>'',
  deriveRequesterProfileType:()=> 'student',getRequesterProfileTypeLabel:()=> 'Student'
 });
-vm.runInContext(`${extract('renderMyRequests')}\nrenderMyRequests();`,rowsContext);
+vm.runInContext(`${extract('describeBookingChanges')}\n${extract('pendingRescheduleGuidance')}\n${extract('renderMyRequests')}\nrenderMyRequests();`,rowsContext);
 const renderedRows=rowsContext.myRequestsBody.innerHTML;
 assert.equal((renderedRows.match(/<button/g)||[]).length,1);
 assert.ok(!renderedRows.includes('aria-haspopup'));

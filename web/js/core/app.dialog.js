@@ -127,12 +127,13 @@ const SGCU_DIALOG = (() => {
   }
 
   // Native top-layer dialog keeps a confirmation above an existing editor.
-  function confirmDeletion({ title = "ยืนยันการลบรายการ", message, confirmLabel = "ลบรายการ", cancelLabel = "ยกเลิก" } = {}) {
+  function confirmDeletion({ title = "ยืนยันการลบรายการ", message, subtitle, dialogClass, confirmLabel = "ลบรายการ", cancelLabel = "ยกเลิก" } = {}) {
     if (deleteConfirmationOpen) return Promise.resolve(false);
     deleteConfirmationOpen = true;
     const previousFocus = document.activeElement;
     const dialog = document.createElement("dialog");
     dialog.id = "sharedDeleteConfirmDialog";
+    if (dialogClass) dialog.className = dialogClass;
     dialog.setAttribute("aria-labelledby", "sharedDeleteConfirmTitle");
     dialog.setAttribute("aria-describedby", "sharedDeleteConfirmMessage");
     dialog.innerHTML = `
@@ -146,6 +147,15 @@ const SGCU_DIALOG = (() => {
         <button class="btn-primary" type="button" data-confirm></button>
       </div>`;
     dialog.querySelector(".modal-title").textContent = title;
+    if (subtitle) {
+      const heading = dialog.querySelector(".modal-title");
+      const group = document.createElement("div");
+      const detail = document.createElement("div");
+      detail.className = "modal-subtitle";
+      detail.textContent = subtitle;
+      heading.replaceWith(group);
+      group.append(heading, detail);
+    }
     dialog.querySelector(".delete-confirm-warning").textContent = message || "ต้องการลบรายการนี้ใช่หรือไม่";
     dialog.querySelector("[data-confirm]").textContent = confirmLabel;
     dialog.querySelector("[autofocus]").textContent = cancelLabel;
@@ -193,11 +203,12 @@ const SGCU_DIALOG = (() => {
 
   return {
     confirmDeletion,
-    confirmDiscardChanges: () => confirmDeletion({
+    confirmDiscardChanges: (options = {}) => confirmDeletion({
       title: "มีข้อมูลที่ยังไม่ได้บันทึก",
       message: "หากออกจากหน้าต่างนี้ การแก้ไขที่ยังไม่ได้บันทึกจะหายไป",
       confirmLabel: "ออกโดยไม่บันทึก",
-      cancelLabel: "แก้ไขต่อ"
+      cancelLabel: "แก้ไขต่อ",
+      ...options
     }),
     closeDialog,
     getActiveDialog,

@@ -172,11 +172,23 @@ function initCharts(ctxKey = activeProjectStatusContext) {
     ? projectBudgetComparisonCanvas.getContext("2d")
     : null;
   const isMobileChart = window.matchMedia("(max-width: 720px)").matches;
-  const closureYAxisWidth = isMobileChart ? 118 : 170;
-  const makeStackDataset = (label, backgroundColor, datasetIndex) => ({
+  const makeStackDataset = (label, backgroundColor, datasetIndex, legendLabel = label) => ({
     label,
+    legendLabel,
     data: [],
     backgroundColor,
+    borderColor: "#939393",
+    borderWidth({chart, dataIndex}) {
+      if (document.documentElement.dataset.theme !== "dark" || dataIndex == null) return 0;
+      const visible = chart.data.datasets.map((dataset, index) =>
+        chart.isDatasetVisible(index) && dataset.data[dataIndex] > 0);
+      return {
+        top: 1,
+        bottom: 1,
+        left: datasetIndex === visible.indexOf(true) ? 1 : 0,
+        right: datasetIndex === visible.lastIndexOf(true) ? 1 : 0
+      };
+    },
     stack: "status",
     borderSkipped: false,
     pointStyle: "rectRounded",
@@ -204,15 +216,15 @@ function initCharts(ctxKey = activeProjectStatusContext) {
         labels: [],
         datasets: [
           makeStackDataset(PROJECT_PENDING_APPROVAL_STATUS, "#d1d5db", 0),
-          makeStackDataset("เลยวันจัดกิจกรรม ยังไม่อนุมัติ", "#b91c1c", 1),
+          makeStackDataset("เลยวันจัดกิจกรรม ยังไม่อนุมัติ", "#b91c1c", 1, "เลยวันจัด (รออนุมัติ)"),
           makeStackDataset("ไม่อนุมัติ / ไม่ผ่าน", "#be123c", 2),
-          makeStackDataset("โครงการที่อนุมัติแล้ว", "#fbbf24", 3),
-          makeStackDataset("โครงการที่วันเลยจัดแล้ว", "#f97316", 4),
-          makeStackDataset("โครงการที่เลยกำหนดส่งปิดแล้ว", "#ef4444", 5),
-          makeStackDataset("ปิดโครงการแล้ว (ส่วน อบจ.)", "#86efac", 6),
-          makeStackDataset("ปิดโครงการสมบูรณ์", "#22c55e", 7),
-          makeStackDataset("ยกเลิกโครงการ", "#6b7280", 8),
-          makeStackDataset("ไม่ส่งปิดโครงการ", "#111827", 9)
+          makeStackDataset("โครงการที่อนุมัติแล้ว", "#fbbf24", 3, "อนุมัติแล้ว"),
+          makeStackDataset("โครงการที่วันเลยจัดแล้ว", "#f97316", 4, "เลยวันจัดแล้ว"),
+          makeStackDataset("โครงการที่เลยกำหนดส่งปิดแล้ว", "#ef4444", 5, "เลยกำหนดส่งปิด"),
+          makeStackDataset("ปิดโครงการแล้ว (ส่วน อบจ.)", "#86efac", 6, "ปิดแล้ว (ส่วน อบจ.)"),
+          makeStackDataset("ปิดโครงการสมบูรณ์", "#22c55e", 7, "ปิดสมบูรณ์"),
+          makeStackDataset("ยกเลิกโครงการ", "#6b7280", 8, "ยกเลิก"),
+          makeStackDataset("ไม่ส่งปิดโครงการ", "#111827", 9, "ไม่ส่งปิด")
         ]
       },
       options: {
@@ -223,12 +235,19 @@ function initCharts(ctxKey = activeProjectStatusContext) {
         plugins: {
           legend: {
             position: "bottom",
+            align: "center",
             onClick(e, legendItem, legend) {
               Chart.defaults.plugins.legend.onClick.call(this, e, legendItem, legend);
               updateClosureXAxisMax(legend.chart);
               legend.chart.update();
             },
             labels: {
+              generateLabels(chart) {
+                return Chart.defaults.plugins.legend.labels.generateLabels(chart).map(item => ({
+                  ...item,
+                  text: chart.data.datasets[item.datasetIndex].legendLabel
+                }));
+              },
               filter(legendItem, chartData) {
                 const dataset = chartData.datasets?.[legendItem.datasetIndex];
                 return (dataset?.data || []).some((value) => Number(value) > 0);
@@ -243,9 +262,10 @@ function initCharts(ctxKey = activeProjectStatusContext) {
           externalAxisLabels: {
             y: {
               enabled: true,
-              width: closureYAxisWidth,
-              gap: 8,
-              formatter: (label) => getClosureAxisWrappedLabel(label)
+              gap: 6,
+              formatter: (label) => window.matchMedia("(max-width: 720px)").matches
+                ? label
+                : getClosureAxisWrappedLabel(label)
             }
           }
         },
@@ -257,7 +277,8 @@ function initCharts(ctxKey = activeProjectStatusContext) {
           y: {
             stacked: true,
             afterFit(scale) {
-              scale.width = closureYAxisWidth;
+              const mobile = window.matchMedia("(max-width: 720px)").matches;
+              scale.width = mobile ? Math.min(100, Math.max(76, scale.chart.width * 0.26)) : 170;
             },
             ticks: {
               display: false,
@@ -512,7 +533,8 @@ function resizeClosureChart(numLabels) {
   const perLabel = isMobile
     ? Math.max(34, 20 + maxWrappedLines * 14)
     : Math.max(26, 14 + maxWrappedLines * 13);
-  const newHeight = Math.max(baseHeight, numLabels * perLabel);
+  const legendSpace = isMobile ? (budgetByMonthChart?.legend?.height || 0) + 26 : 0;
+  const newHeight = Math.max(baseHeight, numLabels * perLabel + legendSpace);
   container.style.height = newHeight + "px";
 
   if (budgetByMonthChart) budgetByMonthChart.resize();
@@ -724,20 +746,6 @@ function updateProjectBudgetComparisonChart(filtered) {
   chart.update("none");
 }
 
-function getNiceProjectCountAxisMax(maxTotal) {
-  if (!Number.isFinite(maxTotal) || maxTotal <= 0) return 4;
-  if (maxTotal <= 4) return 4;
-  const padded = maxTotal * 1.1;
-  let step = 1;
-  if (padded > 500) step = 100;
-  else if (padded > 250) step = 50;
-  else if (padded > 100) step = 25;
-  else if (padded > 50) step = 10;
-  else if (padded > 20) step = 5;
-  else if (padded > 10) step = 2;
-  return Math.max(4, Math.ceil(padded / step) * step);
-}
-
 function updateClosureXAxisMax(chart = budgetByMonthChart) {
   if (!chart) return;
   const labelCount = chart.data.labels?.length || 0;
@@ -748,13 +756,9 @@ function updateClosureXAxisMax(chart = budgetByMonthChart) {
     }, 0)
   );
   const maxTotal = totals.length ? Math.max(...totals) : 0;
-  const axisMax = getNiceProjectCountAxisMax(maxTotal);
-  const targetStep = axisMax / 4;
-  const magnitude = 10 ** Math.floor(Math.log10(targetStep));
-  const step = Math.max(1, [1, 2, 2.5, 5, 10].map(value => value * magnitude)
-    .find(value => value >= targetStep));
-  chart.options.scales.x.max = Math.ceil(axisMax / step) * step;
-  chart.options.scales.x.ticks.stepSize = step;
+  // Round the endpoint to two significant digits, independently of the tick spacing.
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(maxTotal || 1)) - 1);
+  chart.options.scales.x.max = maxTotal > 0 ? Math.ceil(maxTotal / unit) * unit : 4;
 }
 
 function getProjectStatusOrgComparator(level = "orgGroup") {

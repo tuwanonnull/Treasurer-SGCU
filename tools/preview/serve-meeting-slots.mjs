@@ -3,7 +3,9 @@ import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../../' + path, import.meta.url));
 const assets = new Map([
+  ['/theme.css', ['dist/css/components/theme-preview.css', 'text/css']],
   ['/style.css', ['dist/css/style.css', 'text/css']],
+  ['/confirmation.css', ['dist/css/components/delete-confirmation.css', 'text/css']],
   ['/dialog.js', ['dist/js/core/app.dialog.js', 'text/javascript']],
   ['/helpers.js', ['dist/js/core/app.helpers.js', 'text/javascript']],
   ['/public-calendar.js', ['dist/js/features/booking/app.meeting-room-calendar-public.js', 'text/javascript']],
@@ -36,7 +38,7 @@ const server = http.createServer(async (request, response) => {
         .replace('ลิงก์สำหรับดูคิวห้องประชุมแบบเรียลไทม์ (เฉพาะการแสดงผล ไม่สามารถแก้ไขข้อมูล)', 'พรีวิวปฏิทินสาธารณะ · ข้อมูลจำลอง');
       response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(`<!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ปฏิทินสาธารณะ · ข้อมูลจำลอง</title><link rel="stylesheet" href="/style.css"></head>
+<title>ปฏิทินสาธารณะ · ข้อมูลจำลอง</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css"></head>
 ${body}<script src="/helpers.js"></script><script src="/fixture.js"></script><script src="/public-calendar.js"></script></body></html>`);
       return;
     }
@@ -47,7 +49,7 @@ ${body}<script src="/helpers.js"></script><script src="/fixture.js"></script><sc
         .replace('จัดการคำขอจองและตั้งค่าห้องประชุมในที่เดียว', 'พรีวิวสำหรับสตาฟ · ข้อมูลจำลอง');
       response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(`<!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ปฏิทินสตาฟ · ข้อมูลจำลอง</title><link rel="stylesheet" href="/style.css"></head>
+<title>ปฏิทินสตาฟ · ข้อมูลจำลอง</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css"></head>
 <body><main class="main">${staff}</main>${await read('web/partials/meeting-booking-dialogs.html')}
 <script src="/helpers.js"></script><script src="/dialog.js"></script><script src="/fixture.js"></script><script src="/staff.js"></script></body></html>`);
       return;
@@ -59,10 +61,9 @@ ${body}<script src="/helpers.js"></script><script src="/fixture.js"></script><sc
       .replace('กรอกคำขอเพื่อจองห้องประชุม และติดตามสถานะอนุมัติจากทีม Staff', 'พรีวิวข้อมูลจำลอง · ทดลองเลือกห้องและเวลาได้');
     response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(`<!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ทดลองเลือกเวลาจองห้อง</title><link rel="stylesheet" href="/style.css">
+<title>ทดลองเลือกเวลาจองห้อง</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/confirmation.css">
 <style>
 main { max-width: 1180px; margin: auto; padding: clamp(14px, 3vw, 40px); }
-#meetingMyRequestsPanel, .separator-gradient { display: none; }
 #meetingRoomBookingForm .meeting-slot-picker { margin-block: 2px 16px; }
 @media (min-width: 841px) {
   #meetingRoomCalendar.meeting-week-matrix { min-width: 0; grid-template-columns: minmax(102px, 1.15fr) repeat(7, minmax(0, 1fr)); }

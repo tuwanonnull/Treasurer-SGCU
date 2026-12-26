@@ -1,7 +1,10 @@
 // Local preview only. All subscriptions receive in-memory records.
 (() => {
+  const scenario = new URLSearchParams(location.search).get('scenario');
+  const multipleRooms = scenario === 'multiple-rooms';
+  const manage = scenario === 'manage' && location.pathname === '/';
   const day = new Date();
-  day.setDate(day.getDate() + 1);
+  day.setDate(day.getDate() + (manage ? 3 : 1));
   if (day.getDay() === 0) day.setDate(day.getDate() + 1);
   const date = [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
   const records = {
@@ -15,20 +18,64 @@
     id: 'b-morning', roomId: 'b', roomName: 'ห้องประชุม B', date, startTime: '10:00', endTime: '11:00',
     status: 'approved', purpose: 'เตรียมกิจกรรม'
   });
-  const snapshot = key => ({docs: (records[key] || []).map(item => ({id: item.id, data: () => item}))});
+  if (multipleRooms) {
+    records.meetingRooms.push({id: 'c', name: 'ห้องประชุม C'}, {id: 'd', name: 'ห้องประชุม D'});
+    for (const [roomId, startTime] of [['a', '13:00'], ['d', '13:30']]) {
+      records.meetingRoomBookings.push({
+        id: roomId + '-afternoon', roomId, roomName: 'ห้องประชุม ' + roomId.toUpperCase(),
+        date, startTime, endTime: '14:00', status: 'approved', purpose: 'ประชุมตัวอย่าง'
+      });
+    }
+  }
+  const owner = 'requester@example.test';
+  if (manage) {
+    window.sgcuAuth = {auth: {currentUser: {email: owner, uid: 'preview-requester'}}};
+    for (const [id, roomId, startTime, endTime, purpose] of [
+      ['edit', 'a', '13:00', '14:00', 'ทดลองแก้ไขคำขอ'],
+      ['cancel', 'b', '15:00', '16:00', 'ทดลองขอยกเลิก']
+    ]) {
+      records.meetingRoomBookings.push({
+        id, roomId, roomName: 'ห้องประชุม ' + roomId.toUpperCase(), date, startTime, endTime,
+        startAt: new Date(date + 'T' + startTime).toISOString(), endAt: new Date(date + 'T' + endTime).toISOString(),
+        requester: 'ผู้จองตัวอย่าง', requesterEmail: owner, purpose, status: 'approved'
+      });
+    }
+  }
+
+  const subscriptions = new Set();
+  const snapshot = target => {
+    const {key, filters = []} = typeof target === 'string' ? {key: target} : target;
+    const items = (records[key] || []).filter(item => filters.every(({field, op, value}) => {
+      if (op === '==') return item[field] === value;
+      if (op === '>=') return item[field] >= value;
+      if (op === '<=') return item[field] <= value;
+      return false;
+    }));
+    return {docs: items.map(item => ({id: item.id, data: () => ({...item})}))};
+  };
   const unsupportedWrite = () => { throw new Error('Preview uses in-memory sample data'); };
   window.sgcuFirestore = {
-    db: {}, collection: (_, key) => key, query: key => key, where() {}, orderBy() {},
-    getDocs: async key => snapshot(key),
-    doc() {}, serverTimestamp() {}, addDoc: unsupportedWrite, deleteDoc: unsupportedWrite, updateDoc: unsupportedWrite,
-    onSnapshot(key, receive) {
-      let subscribed = true;
-      queueMicrotask(() => {
-        if (subscribed) receive(snapshot(key));
-      });
-      return () => { subscribed = false; };
+    db: {}, collection: (_, key) => key, query: (key, ...args) => ({key, filters: args.filter(Boolean)}),
+    where: (field, op, value) => ({field, op, value}), orderBy() {},
+    getDocs: async target => snapshot(target),
+    doc: (_, key, id) => ({key, id}), serverTimestamp: () => new Date(),
+    addDoc: unsupportedWrite, deleteDoc: unsupportedWrite, updateDoc: unsupportedWrite,
+    onSnapshot(target, receive) {
+      const notify = () => receive(snapshot(target));
+      subscriptions.add(notify);
+      queueMicrotask(() => { if (subscriptions.has(notify)) notify(); });
+      return () => subscriptions.delete(notify);
     }
   };
+  if (manage) {
+    window.sgcuAuditLog = {async mutate({ref, action, data}) {
+      const item = records.meetingRoomBookings.find(row => row.id === ref.id && row.requesterEmail === owner);
+      if (ref.key !== 'meetingRoomBookings' || !item ||
+          !['booking.reschedule_requested', 'booking.cancelled_by_requester'].includes(action)) unsupportedWrite();
+      Object.assign(item, data);
+      subscriptions.forEach(notify => notify());
+    }};
+  }
   addEventListener('load', () => {
     const formPanel = document.querySelector('.meeting-form-panel');
     if (!formPanel) {
@@ -37,10 +84,14 @@
       jump.dispatchEvent(new Event('change'));
       return;
     }
-    formPanel.before(document.getElementById('meetingRoomCalendarPanel'));
     document.getElementById('meetingRoomName').value = 'a';
     const field = document.getElementById('meetingDate');
     field.value = date;
+    if (multipleRooms) {
+      document.getElementById('meetingStartTime').value = '13:00';
+      document.getElementById('meetingEndTime').value = '14:00';
+      document.getElementById('meetingPurpose').value = 'ประชุมเตรียมกิจกรรม';
+    }
     field.dispatchEvent(new Event('change'));
     document.getElementById('meetingRoomBookingForm').addEventListener('submit', event => {
       event.preventDefault();

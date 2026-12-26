@@ -1,3 +1,26 @@
+    <dialog id="meetingCancelDialog" class="modal-dialog meeting-booking-confirmation" aria-labelledby="meetingCancelDialogTitle" aria-describedby="meetingCancelAppointment">
+      <div class="modal-header">
+        <div>
+          <h3 id="meetingCancelDialogTitle" class="modal-title">ขอยกเลิกการจอง</h3>
+          <div id="meetingCancelAppointment" class="modal-subtitle">
+            <span id="meetingCancelRoomName"></span> · <span id="meetingCancelSchedule"></span>
+          </div>
+        </div>
+        <button type="button" id="meetingCancelDialogClose" class="modal-close" aria-label="ปิด">✕</button>
+      </div>
+      <form id="meetingCancelDialogForm" class="modal-body">
+        <div class="borrow-form-field">
+          <label class="login-label" for="meetingCancelDialogReason">เหตุผลที่ขอยกเลิก</label>
+          <textarea class="login-input meeting-reject-reason-input" id="meetingCancelDialogReason" rows="3" placeholder="เช่น กิจกรรมเลื่อนวันจัด" required autofocus></textarea>
+          <div id="meetingCancelDialogError" class="section-text-sm meeting-reject-reason-error" role="alert"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="meetingCancelDialogBack">กลับไปแก้ไข</button>
+          <button type="submit" class="btn-primary">ส่งคำขอยกเลิก</button>
+        </div>
+      </form>
+    </dialog>
+
     <div
       id="meetingBookingDetailModal"
       class="modal"

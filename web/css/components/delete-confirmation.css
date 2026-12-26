@@ -1,7 +1,7 @@
 /* Shared presentation for destructive confirmations, including native dialogs.
    Loaded after theme overrides so each feature uses the same danger palette. */
 html body :is(
-  #sharedDeleteConfirmDialog,
+  #sharedDeleteConfirmDialog:not(.modal-dialog),
   #budgetRequestDeleteModal,
   #budgetRequestDeleteConfirmModal,
   #budgetRoundDeleteModal,

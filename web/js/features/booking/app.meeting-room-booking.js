@@ -16,7 +16,6 @@ function initMeetingRoomBookingApp() {
   const meetingFormCaption = document.getElementById("meetingFormCaption");
   const backToBookingBtn = document.getElementById("meetingBackToBooking");
   const requestCancelBtn = document.getElementById("meetingRequestCancel");
-  const returnToEditBtn = document.getElementById("meetingReturnToEdit");
   const managePurposeRow = document.getElementById("meetingManagePurposeRow");
   const managePurposeInput = document.getElementById("meetingManagePurpose");
   const manageReasonRow = document.getElementById("meetingManageReasonRow");
@@ -35,7 +34,6 @@ function initMeetingRoomBookingApp() {
   const cancelReasonInput = document.getElementById("meetingCancelReason");
   const cancelMessageEl = document.getElementById("meetingCancelMessage");
   const manageActionSelect = document.getElementById("meetingManageAction");
-  const manageHelperEl = document.getElementById("meetingManageHelper");
   const manageRescheduleFields = document.getElementById("meetingManageRescheduleFields");
   const manageSubmitBtn = document.getElementById("meetingManageSubmit");
   const rescheduleSection = document.getElementById("meetingRescheduleSection");
@@ -1430,6 +1428,24 @@ function initMeetingRoomBookingApp() {
     });
   };
 
+  const describeBookingChanges = (booking, roomId, roomName, date, start, end) => {
+    const changes = [];
+    if (roomId && roomId !== booking.roomId) {
+      changes.push({ label: "ห้อง", before: normalizeRoomDisplay(booking.roomId, booking.roomName), after: normalizeRoomDisplay(roomId, roomName) });
+    }
+    if (date && date !== booking.date) changes.push({ label: "วันที่", before: formatDate(booking.date), after: formatDate(date) });
+    if (start && end && (start !== booking.startTime || end !== booking.endTime)) {
+      changes.push({ label: "เวลา", before: `${booking.startTime}–${booking.endTime}`, after: `${start}–${end}` });
+    }
+    return changes;
+  };
+
+  const pendingRescheduleGuidance = status => {
+    return status === "approved"
+      ? "ระหว่างรอ ให้ยึดห้องและเวลาเดิมที่อนุมัติไว้จนกว่าสตาฟจะอนุมัติการเปลี่ยน"
+      : "คำขอเดิมยังไม่ได้รับอนุมัติ กรุณารอสตาฟยืนยันก่อนแจ้งนัด";
+  };
+
   const renderMyRequests = () => {
     if (!myRequestsBody || !myRequestsState || !myRequestsWrapper) return;
     const own = currentUserEmail
@@ -1464,7 +1480,10 @@ function initMeetingRoomBookingApp() {
       if (item.rejectionReason) notes.push(`หมายเหตุจาก Staff: ${formatBookingReason(item.rejectionReason)}`);
       if (item.status === "cancel_requested" && item.cancelRequestReason) notes.push(`เหตุผลขอยกเลิก: ${item.cancelRequestReason}`);
       if (item.status === "reschedule_requested") {
-        notes.push(`เวลาเดิม: ${formatDate(item.date)} ${item.startTime || "-"}–${item.endTime || "-"} → ขอเปลี่ยนเป็น: ${normalizeRoomDisplay(item.rescheduleRequestedRoomId, item.rescheduleRequestedRoomName)} · ${formatDate(item.rescheduleRequestedDate)} ${item.rescheduleRequestedStartTime || "-"}–${item.rescheduleRequestedEndTime || "-"}`);
+        notes.push(...describeBookingChanges(item, item.rescheduleRequestedRoomId, item.rescheduleRequestedRoomName,
+          item.rescheduleRequestedDate, item.rescheduleRequestedStartTime, item.rescheduleRequestedEndTime)
+          .map(({label, before, after}) => `${label}: ${before} → ${after}`));
+        notes.push(pendingRescheduleGuidance(item.rescheduleBaseStatus));
         if (item.rescheduleRequestReason) notes.push(`เหตุผล: ${item.rescheduleRequestReason}`);
       }
       const label = item.status === "rejected" ? (item.cancelledByRequester ? "ยกเลิกแล้ว" : "ไม่อนุมัติ") : statusText(item.status);
@@ -1526,12 +1545,40 @@ function initMeetingRoomBookingApp() {
     rescheduleBookingSelect.disabled = !currentUserEmail || !rescheduleList.length;
   };
 
+  const animateBookingForm = (element) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    element?.animate([
+      { opacity: 0.45, transform: "translateY(6px)" },
+      { opacity: 1, transform: "translateY(0)" }
+    ], { duration: 180, easing: "ease-out" });
+  };
+
+  const updateRescheduleReview = () => {
+    const booking = findBooking(item => item.id === selectedOwnBookingId);
+    if (!booking || manageActionSelect?.value !== "reschedule") return;
+    for (const [input, original, display] of [
+      [rescheduleRoomSelect, booking.roomId, normalizeRoomDisplay(booking.roomId, booking.roomName)],
+      [rescheduleDateInput, booking.date, formatDate(booking.date)],
+      [rescheduleStartTimeInput, booking.startTime, booking.startTime + " น."],
+      [rescheduleEndTimeInput, booking.endTime, booking.endTime + " น."]
+    ]) {
+      if (!input) continue;
+      const hint = document.getElementById(input.id + "Original");
+      const text = input.value && input.value !== original ? "เดิม " + display : "";
+      if (hint && hint.textContent !== text) hint.textContent = text;
+    }
+  };
+  manageRescheduleFields?.addEventListener("input", updateRescheduleReview);
+  manageRescheduleFields?.addEventListener("change", updateRescheduleReview);
+
   const updateManageActionUI = () => {
     const booking = findBooking((item) => item.id === selectedOwnBookingId && currentUserEmail && (item.requesterEmail || "").toString().trim().toLowerCase() === currentUserEmail);
     if (!booking) selectedOwnBookingId = "";
     const hasBooking = Boolean(booking);
+    const modeChanged = form.hidden !== hasBooking;
     form.hidden = hasBooking;
     if (cancelSection) cancelSection.hidden = !hasBooking;
+    if (modeChanged) animateBookingForm(hasBooking ? cancelSection : form);
     if (backToBookingBtn) backToBookingBtn.hidden = !hasBooking;
     const canCancel = hasBooking && ownCancelableBookings().some((item) => item.id === booking.id);
     const canReschedule = hasBooking && ownReschedulableBookings().some((item) => item.id === booking.id);
@@ -1544,10 +1591,9 @@ function initMeetingRoomBookingApp() {
     }
     const action = manageActionSelect?.value || "detail";
     const isReschedule = hasBooking && action === "reschedule" && canReschedule;
-    const isCancel = hasBooking && action === "cancel" && canCancel;
-    const isEditing = isReschedule || isCancel;
+    const isEditing = isReschedule;
     if (cancelBookingSelect) cancelBookingSelect.value = isEditing ? booking.id : "";
-    if (meetingFormTitle) meetingFormTitle.textContent = !hasBooking ? "แบบฟอร์มขอจองห้องประชุม" : isReschedule ? "แก้ไขคำขอจองห้องประชุม" : isCancel ? "ขอยกเลิกการจอง" : "รายละเอียดคำขอจองห้องประชุม";
+    if (meetingFormTitle) meetingFormTitle.textContent = !hasBooking ? "แบบฟอร์มขอจองห้องประชุม" : isReschedule ? "แก้ไขคำขอจองห้องประชุม" : "รายละเอียดคำขอจองห้องประชุม";
     if (meetingFormCaption) {
       meetingFormCaption.hidden = hasBooking && !isReschedule;
       meetingFormCaption.textContent = isReschedule
@@ -1558,13 +1604,9 @@ function initMeetingRoomBookingApp() {
     if (manageReasonRow) manageReasonRow.hidden = !isEditing;
     if (managePurposeRow) managePurposeRow.hidden = !isReschedule;
     if (managePurposeInput) managePurposeInput.value = booking?.purpose || "";
-    if (manageHelperEl) {
-      manageHelperEl.hidden = !hasBooking || !isCancel;
-      manageHelperEl.textContent = isCancel ? "ระบุเหตุผลการยกเลิกเพื่อส่งให้ Staff พิจารณา" : "";
-    }
     if (manageSubmitBtn) {
       manageSubmitBtn.hidden = !isEditing;
-      manageSubmitBtn.textContent = manageRequestSubmitting ? "กำลังส่งคำขอ..." : isReschedule ? "บันทึกการแก้ไข" : "ยืนยันส่งคำขอยกเลิก";
+      manageSubmitBtn.textContent = manageRequestSubmitting ? "กำลังส่งคำขอ..." : "บันทึกการแก้ไข";
       manageSubmitBtn.disabled = !isEditing || manageRequestSubmitting;
     }
     if (backToBookingBtn) {
@@ -1572,12 +1614,8 @@ function initMeetingRoomBookingApp() {
       backToBookingBtn.disabled = manageRequestSubmitting;
     }
     if (requestCancelBtn) {
-      requestCancelBtn.hidden = !canCancel || isCancel;
+      requestCancelBtn.hidden = !canCancel;
       requestCancelBtn.disabled = manageRequestSubmitting;
-    }
-    if (returnToEditBtn) {
-      returnToEditBtn.hidden = !isCancel || !canReschedule;
-      returnToEditBtn.disabled = manageRequestSubmitting;
     }
     if (cancelReasonInput) {
       cancelReasonInput.placeholder = isReschedule ? "ระบุเหตุผลที่ต้องการเปลี่ยนห้องหรือเวลา" : "ระบุเหตุผลที่ต้องการยกเลิก";
@@ -1589,13 +1627,13 @@ function initMeetingRoomBookingApp() {
       el.required = isReschedule;
       el.disabled = !isReschedule;
     });
-    if (!isReschedule) return;
-    if (booking) {
+    if (isReschedule) {
       if (rescheduleRoomSelect && !rescheduleRoomSelect.value) rescheduleRoomSelect.value = booking.roomId || "";
       if (rescheduleDateInput && !rescheduleDateInput.value) rescheduleDateInput.value = booking.date || "";
       if (rescheduleStartTimeInput && !rescheduleStartTimeInput.value) rescheduleStartTimeInput.value = booking.startTime || "";
       if (rescheduleEndTimeInput && !rescheduleEndTimeInput.value) rescheduleEndTimeInput.value = booking.endTime || "";
     }
+    updateRescheduleReview();
   };
 
   const getCalendarMonthState = (dateLike = new Date()) => {
@@ -2309,6 +2347,9 @@ function initMeetingRoomBookingApp() {
   let loadedBookingWindow = null;
   let holidayDatesReady = false;
 
+  const clock = minute => String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
+  const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
   const freeRanges = (room, date, now) => {
     const midnight = toDateTime(date, "00:00");
     if (getHolidayName(midnight, date) || date < toDateKey(now)) return [];
@@ -2326,7 +2367,6 @@ function initMeetingRoomBookingApp() {
         if (minute > firstMinute && minute < lastMinute) boundaries.add(minute);
       }
     }
-    const clock = minute => String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
     const points = [...boundaries].sort((a, b) => a - b);
     const ranges = [];
     for (let i = 1; i < points.length; i++) {
@@ -2340,23 +2380,103 @@ function initMeetingRoomBookingApp() {
     return ranges;
   };
 
+  const conflictSummary = document.getElementById("meetingConflictSummary");
+  const roomAlternatives = document.getElementById("meetingRoomAlternatives");
+  const renderConflict = (room, date, ranges, now) => {
+    if (!conflictSummary || !roomAlternatives) return null;
+    const start = startTimeInput.value;
+    const end = endTimeInput.value;
+    const conflicts = room && start && end && start < end
+      ? bookings.filter(item => hasOverlap({roomId: room.id, roomName: room.name, date, startTime: start, endTime: end}, [item]))
+      : [];
+    conflictSummary.hidden = roomAlternatives.hidden = !conflicts.length;
+    for (const input of [startTimeInput, endTimeInput]) {
+      if (conflicts.length) {
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", "meetingConflictSummary");
+      } else {
+        input.removeAttribute("aria-invalid");
+        input.removeAttribute("aria-describedby");
+      }
+    }
+    if (!conflicts.length) return null;
+
+    const displayTime = (time, stamp) => time || new Date(stamp).toLocaleTimeString("th-TH", {hour: "2-digit", minute: "2-digit"});
+    const occupied = conflicts.map(item => displayTime(item.startTime, item.startAt) + "–" + displayTime(item.endTime, item.endAt));
+    const roomLabel = document.getElementById("meetingConflictRoom");
+    const timeLabel = document.getElementById("meetingConflictTimes");
+    const timesText = [...new Set(occupied)].sort().join(", ") + " น.";
+    if (roomLabel.textContent !== room.name) roomLabel.textContent = room.name;
+    if (timeLabel.textContent !== timesText) timeLabel.textContent = timesText;
+
+    const duration = minutes(end) - minutes(start);
+    const latest = new Date(now);
+    latest.setMonth(latest.getMonth() + 1);
+    const allowedStart = time => isStaffUser() || toDateTime(date, time) <= latest;
+    const button = (id, from, to, label) =>
+      `<button type="button" data-room="${escapeText(id)}" data-start="${from}" data-end="${to}">${escapeText(label)}</button>`;
+    const times = [];
+    for (const range of ranges) {
+      const earliest = minutes(range.start);
+      const last = minutes(range.end) - duration;
+      if (last < earliest) continue;
+      const from = Math.max(earliest, Math.min(minutes(start), last));
+      const time = clock(from);
+      if (allowedStart(time)) times.push({start: time, end: clock(from + duration)});
+    }
+    const rooms = [];
+    for (const option of roomSelect.options) {
+      if (!option.value || option.value === room.id || !allowedStart(start)) continue;
+      const other = meetingRooms.find(item => item.id === option.value);
+      if (other && freeRanges(other, date, now).some(range => range.start <= start && range.end >= end)) {
+        rooms.push(button(other.id, start, end, other.name));
+      }
+    }
+    const group = document.getElementById("meetingOtherRooms");
+    document.getElementById("meetingOtherRoomsLabel").hidden = !rooms.length;
+    const content = rooms.join(" ") || "ไม่มีห้องอื่นว่างในเวลาเดิม";
+    if (group.innerHTML !== content) group.innerHTML = content;
+    return times;
+  };
+
   const refreshSlotPicker = () => {
     if (!slotPicker) return;
     const roomId = roomSelect.value;
     const date = dateInput.value;
     slotPicker.hidden = !roomId || !date;
-    if (slotPicker.hidden) return;
+    if (slotPicker.hidden) {
+      renderConflict(null, date, [], new Date());
+      return;
+    }
     const room = meetingRooms.find(item => item.id === roomId);
     const ready = room && !form.hidden && roomsLoaded && !roomsLoadFailed && !bookingsLoadFailed &&
       holidayDatesReady && loadedBookingWindow && date >= loadedBookingWindow.start && date <= loadedBookingWindow.end &&
       Array.from(roomSelect.options).some(option => option.value === roomId);
-    const ranges = ready ? freeRanges(room, date, new Date()) : [];
-    document.getElementById("meetingSlotLabel").textContent = ranges.length ? "เลือกช่วงว่างเพื่อเติมเวลา" : "ช่วงว่าง";
-    const buttons = ranges.map(({start, end}) =>
+    const now = new Date();
+    const ranges = ready ? freeRanges(room, date, now) : [];
+    const alternatives = renderConflict(ready ? room : null, date, ranges, now);
+    const label = document.getElementById("meetingSlotLabel");
+    const noAlternative = alternatives?.length === 0;
+    label.hidden = noAlternative;
+    label.textContent = alternatives ? "เลือกเวลาอื่นในห้องเดิม" : ranges.length ? "เลือกช่วงว่างเพื่อเติมเวลา" : "ช่วงว่าง";
+    slotPicker.setAttribute("aria-labelledby", noAlternative ? "meetingSlotNotice" : "meetingSlotLabel");
+    const buttons = (alternatives || ranges).map(({start, end}) =>
       `<button type="button" data-start="${start}" data-end="${end}" aria-pressed="${start === startTimeInput.value && end === endTimeInput.value}"><span class="meeting-time-check" aria-hidden="true"><svg viewBox="0 0 12 12" focusable="false"><path d="M2 6l2.6 2.6L10 3.4"></path></svg></span><span class="meeting-slot-label">${start}–${end}</span></button>`
     ).join("");
     if (freeSlot.innerHTML !== buttons) freeSlot.innerHTML = buttons;
-    slotNotice.textContent = !ready ? "ยังตรวจสอบช่วงว่างไม่ได้" : ranges.length ? "" : "ไม่มีช่วงว่างที่จองได้ในวันนี้";
+    let notice = "";
+    if (noAlternative) {
+      const duration = minutes(endTimeInput.value) - minutes(startTimeInput.value);
+      const hours = Math.floor(duration / 60);
+      const remainder = duration % 60;
+      const length = [hours && hours + " ชั่วโมง", remainder && remainder + " นาที"].filter(Boolean).join(" ");
+      notice = `วันที่เลือก ห้องนี้ไม่มีช่วงว่างต่อเนื่อง ${length}`;
+    } else if (!ready) {
+      notice = "ยังตรวจสอบช่วงว่างไม่ได้";
+    } else if (!ranges.length) {
+      notice = "ไม่มีช่วงว่างที่จองได้ในวันที่เลือก";
+    }
+    if (slotNotice.textContent !== notice) slotNotice.textContent = notice;
   };
 
   roomSelect.addEventListener("change", () => renderCalendarOverview());
@@ -2364,6 +2484,30 @@ function initMeetingRoomBookingApp() {
     field.addEventListener("input", refreshSlotPicker);
   }
   form.addEventListener("reset", () => queueMicrotask(renderCalendarOverview));
+  document.getElementById("meetingClearBooking")?.addEventListener("click", () => {
+    form.reset();
+    roomSelect.value = "";
+    clearProjectFeedback();
+    setMessage("");
+    animateBookingForm(form);
+    roomSelect.focus();
+  });
+
+  roomAlternatives?.addEventListener("click", event => {
+    const choice = event.target.closest("button[data-room]");
+    if (!choice) return;
+    const {room, start, end} = choice.dataset;
+    refreshSlotPicker();
+    if (roomAlternatives.hidden || !Array.from(roomAlternatives.querySelectorAll("button")).some(
+      item => item.dataset.room === room && item.dataset.start === start && item.dataset.end === end
+    )) return;
+    roomSelect.value = room;
+    startTimeInput.value = start;
+    endTimeInput.value = end;
+    renderCalendarOverview();
+    setMessage("เลือก " + normalizeRoomDisplay(room, "") + " เวลา " + start + "–" + end + " น. แล้ว");
+    startTimeInput.focus({preventScroll: true});
+  });
 
   freeSlot?.addEventListener("click", event => {
     const choice = event.target.closest("button[data-start]");
@@ -2374,10 +2518,11 @@ function initMeetingRoomBookingApp() {
       slotNotice.textContent = "ช่วงเวลามีการเปลี่ยนแปลง กรุณาเลือกอีกครั้ง";
       return;
     }
+    if (conflictSummary && !conflictSummary.hidden) setMessage("เลือกเวลา " + start + "–" + end + " น. แล้ว");
     startTimeInput.value = start;
     endTimeInput.value = end;
     refreshSlotPicker();
-    freeSlot.querySelector('[aria-pressed="true"]')?.focus({preventScroll: true});
+    (freeSlot.querySelector('[aria-pressed="true"]') || startTimeInput).focus({preventScroll: true});
   });
 
   const renderCalendarOverview = () => {
@@ -2812,6 +2957,7 @@ function initMeetingRoomBookingApp() {
     if (typeof unsubscribe === "function") unsubscribe();
     unsubscribe = null;
     loadedBookingWindow = null;
+    refreshSlotPicker();
     if (!hasFirestore) {
       bookingsLoaded = true;
       bookingsLoadFailed = true;
@@ -2845,6 +2991,8 @@ function initMeetingRoomBookingApp() {
           }
         },
         (err) => {
+          loadedBookingWindow = null;
+          refreshSlotPicker();
           const code = (err?.code || "").toString().trim();
           const currentUserEmail = readCurrentUserEmail();
           if (code === "permission-denied" && !currentUserEmail) {
@@ -3022,7 +3170,9 @@ function initMeetingRoomBookingApp() {
     };
 
     if (hasOverlap(candidate, bookings)) {
-      setMessage("ช่วงเวลานี้ของห้องที่เลือกมีการจองทับซ้อน", "#b91c1c");
+      refreshSlotPicker();
+      setMessage("ช่วงเวลานี้มีการจองทับซ้อน กรุณาเลือกห้องหรือเวลาใหม่", "#b91c1c");
+      if (conflictSummary && !conflictSummary.hidden) startTimeInput.focus();
       return;
     }
 
@@ -3073,64 +3223,50 @@ function initMeetingRoomBookingApp() {
     }
   };
 
-  const cancelOwnBooking = async () => {
-    const bookingId = (cancelBookingSelect?.value || "").trim();
-    const cancelReason = (cancelReasonInput?.value || "").trim();
+  const cancelOwnBooking = async (bookingId, cancelReason, closeDialogOnSuccess) => {
     if (!bookingId) {
-      setCancelMessage("กรุณาเลือกรายการที่ต้องการยกเลิก", "#b91c1c");
-      return;
+      return "กรุณาเลือกรายการที่ต้องการยกเลิก";
     }
     if (!cancelReason) {
-      setCancelMessage("กรุณาระบุเหตุผลการขอยกเลิก", "#b91c1c");
-      return;
+      return "กรุณาระบุเหตุผลการขอยกเลิก";
     }
     currentUserEmail = readCurrentUserEmail();
     if (!currentUserEmail) {
-      setCancelMessage("กรุณาเข้าสู่ระบบก่อนยกเลิกคำขอ", "#b91c1c");
-      return;
+      return "กรุณาเข้าสู่ระบบก่อนยกเลิกคำขอ";
     }
     if (!hasFirestore) {
-      setCancelMessage("ระบบยังไม่พร้อมใช้งาน", "#b91c1c");
-      return;
+      return "ระบบยังไม่พร้อมใช้งาน";
     }
 
     const booking = findBooking((item) => item.id === bookingId);
     if (!booking) {
-      setCancelMessage("ไม่พบคำขอที่เลือก", "#b91c1c");
-      return;
+      return "ไม่พบคำขอที่เลือก";
     }
     if ((booking.requesterEmail || "").toLowerCase() !== currentUserEmail) {
-      setCancelMessage("อีเมลที่ใช้งานไม่ตรงกับผู้จองรายการนี้", "#b91c1c");
-      return;
+      return "อีเมลที่ใช้งานไม่ตรงกับผู้จองรายการนี้";
     }
     if (booking.status === "rejected") {
-      setCancelMessage("คำขอนี้ถูกยกเลิก/ปฏิเสธไปแล้ว", "#6b7280");
-      return;
+      return "คำขอนี้ถูกยกเลิก/ปฏิเสธไปแล้ว";
     }
     if (booking.status === "no_show") {
-      setCancelMessage("คำขอนี้ถูกบันทึกว่าไม่ได้เข้าใช้ห้อง แล้ว", "#6b7280");
-      return;
+      return "คำขอนี้ถูกบันทึกว่าไม่ได้เข้าใช้ห้อง แล้ว";
     }
     if (booking.status === "cancel_requested") {
-      setCancelMessage("คำขอนี้ถูกส่งขอยกเลิกไว้แล้ว", "#6b7280");
-      return;
+      return "คำขอนี้ถูกส่งขอยกเลิกไว้แล้ว";
     }
     if (booking.status === "reschedule_requested") {
-      setCancelMessage("คำขอนี้อยู่ระหว่างรออนุมัติการเปลี่ยนห้อง/เวลา", "#6b7280");
-      return;
+      return "คำขอนี้อยู่ระหว่างรออนุมัติการเปลี่ยนห้อง/เวลา";
     }
     const bookingStartAt = parseBookingStartDateTime(booking);
     if (!isUpcomingBooking(booking)) {
-      setCancelMessage("ยกเลิกได้เฉพาะคำขอที่ยังไม่ถึงเวลาใช้งาน", "#b91c1c");
-      return;
+      return "ยกเลิกได้เฉพาะคำขอที่ยังไม่ถึงเวลาใช้งาน";
     }
     if (
       !isStaffUser() &&
       bookingStartAt &&
       (bookingStartAt.getTime() - Date.now()) < (MIN_CANCEL_BEFORE_HOURS * 60 * 60 * 1000)
     ) {
-      setCancelMessage(`ต้องยกเลิกการจองล่วงหน้าไม่น้อยกว่า ${MIN_CANCEL_BEFORE_HOURS} ชั่วโมง`, "#b91c1c");
-      return;
+      return `ต้องยกเลิกการจองล่วงหน้าไม่น้อยกว่า ${MIN_CANCEL_BEFORE_HOURS} ชั่วโมง`;
     }
 
     try {
@@ -3146,6 +3282,7 @@ function initMeetingRoomBookingApp() {
         }
       });
       await window.sgcuWebPush?.dispatchMeetingNotification(bookingId, booking.status).catch(() => null);
+      closeDialogOnSuccess();
       completeManageRequest(bookingId, {
         status: "cancel_requested",
         cancelBaseStatus: normalizeStatus(booking.status),
@@ -3154,7 +3291,7 @@ function initMeetingRoomBookingApp() {
       if (cancelBookingSelect) cancelBookingSelect.value = "";
       if (cancelReasonInput) cancelReasonInput.value = "";
     } catch (err) {
-      setCancelMessage("ไม่สามารถยกเลิกคำขอได้ในขณะนี้", "#b91c1c");
+      return "ไม่สามารถยกเลิกคำขอได้ในขณะนี้";
     }
   };
 
@@ -3315,7 +3452,7 @@ function initMeetingRoomBookingApp() {
         rescheduleRequestedStartTime: nextStartTime,
         rescheduleRequestedEndTime: nextEndTime,
         rescheduleRequestReason: reason
-      }, "ส่งคำขอเปลี่ยนห้อง/เวลาแล้ว รอสตาฟอนุมัติ");
+      }, `ส่งคำขอเปลี่ยนห้อง/เวลาแล้ว รอสตาฟอนุมัติ · ${pendingRescheduleGuidance(booking.status)}`);
       if (rescheduleBookingSelect) rescheduleBookingSelect.value = "";
       if (cancelBookingSelect) cancelBookingSelect.value = "";
       if (rescheduleRoomSelect) rescheduleRoomSelect.value = "";
@@ -3340,12 +3477,11 @@ function initMeetingRoomBookingApp() {
       if (manageRequestSubmitting) return;
       updateManageActionUI();
       const action = manageActionSelect?.value;
-      if (action !== "cancel" && action !== "reschedule") return;
+      if (action !== "reschedule") return;
       manageRequestSubmitting = true;
       updateManageActionUI();
       try {
-        if (action === "reschedule") await submitRescheduleRequest();
-        else await cancelOwnBooking();
+        await submitRescheduleRequest();
       } finally {
         manageRequestSubmitting = false;
         updateManageActionUI();
@@ -3410,22 +3546,64 @@ function initMeetingRoomBookingApp() {
     roomSelect.focus();
   });
 
+  const cancellationDialog = document.getElementById("meetingCancelDialog");
+  const cancellationForm = document.getElementById("meetingCancelDialogForm");
+  const cancellationReason = document.getElementById("meetingCancelDialogReason");
+  const cancellationError = document.getElementById("meetingCancelDialogError");
+  const cancellationBack = document.getElementById("meetingCancelDialogBack");
+
   requestCancelBtn?.addEventListener("click", () => {
-    if (manageRequestSubmitting) return;
-    manageActionSelect.value = "cancel";
-    if (cancelReasonInput) cancelReasonInput.value = "";
-    setCancelMessage("");
-    updateManageActionUI();
-    cancelReasonInput?.focus();
+    const booking = ownCancelableBookings().find(item => item.id === selectedOwnBookingId);
+    if (!booking || manageRequestSubmitting || cancellationDialog.open) return;
+    cancellationForm.reset();
+    cancellationDialog.dataset.bookingId = booking.id;
+    cancellationError.textContent = "";
+    document.getElementById("meetingCancelRoomName").textContent = normalizeRoomDisplay(booking.roomId, booking.roomName);
+    document.getElementById("meetingCancelSchedule").textContent = `${formatDate(booking.date)} · ${booking.startTime}–${booking.endTime} น.`;
+    cancellationDialog.showModal();
   });
 
-  returnToEditBtn?.addEventListener("click", () => {
-    if (manageRequestSubmitting) return;
-    manageActionSelect.value = "reschedule";
-    if (cancelReasonInput) cancelReasonInput.value = "";
-    setCancelMessage("");
-    updateManageActionUI();
-    rescheduleRoomSelect?.focus();
+  const cancellationClose = document.getElementById("meetingCancelDialogClose");
+  for (const button of [cancellationBack, cancellationClose]) {
+    button?.addEventListener("click", () => cancellationDialog.close());
+  }
+  const onCancellationBackdrop = event => {
+    if (event.target !== cancellationDialog) return false;
+    const {left, right, top, bottom} = cancellationDialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  };
+  let pressedCancellationBackdrop = false;
+  cancellationDialog?.addEventListener("pointerdown", event => {
+    pressedCancellationBackdrop = event.isPrimary && event.button === 0 && onCancellationBackdrop(event);
+  });
+  cancellationDialog?.addEventListener("pointercancel", () => { pressedCancellationBackdrop = false; });
+  cancellationDialog?.addEventListener("click", event => {
+    if (pressedCancellationBackdrop && !manageRequestSubmitting && onCancellationBackdrop(event)) cancellationDialog.close();
+    pressedCancellationBackdrop = false;
+  });
+  cancellationDialog?.addEventListener("keydown", event => {
+    if (event.key === "Escape") event.stopPropagation();
+  });
+  cancellationDialog?.addEventListener("cancel", event => {
+    if (manageRequestSubmitting) event.preventDefault();
+  });
+  cancellationForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (manageRequestSubmitting || !cancellationDialog.open) return;
+    const submit = cancellationForm.querySelector('[type="submit"]');
+    manageRequestSubmitting = true;
+    cancellationClose.disabled = cancellationBack.disabled = submit.disabled = true;
+    cancellationReason.readOnly = true;
+    cancellationError.textContent = "";
+    try {
+      const error = await cancelOwnBooking(cancellationDialog.dataset.bookingId, cancellationReason.value.trim(), () => cancellationDialog.close());
+      if (error) cancellationError.textContent = error;
+    } finally {
+      cancellationClose.disabled = cancellationBack.disabled = submit.disabled = false;
+      cancellationReason.readOnly = false;
+      manageRequestSubmitting = false;
+      updateManageActionUI();
+    }
   });
 
   if (manageActionSelect) {
@@ -3535,7 +3713,7 @@ function initMeetingRoomBookingApp() {
   calendarDayTitle?.addEventListener("click", () => openBookingDayModal(toDateKey(calendarCursor)));
 
   if (calendarPanel && dateInput) {
-    calendarPanel.addEventListener("click", (event) => {
+    calendarPanel.addEventListener("click", async (event) => {
       const clickedElement = event.target;
       if (!(clickedElement instanceof Element)) return;
       const dayHeader = clickedElement.closest("[data-day-list]");
@@ -3554,7 +3732,45 @@ function initMeetingRoomBookingApp() {
         openBookingDayModal(target.dataset.date, target.dataset.roomId);
         return;
       }
-      if (!form.hidden && target.querySelector(".meeting-pick-day")) {
+      if (target.querySelector(".meeting-pick-day")) {
+        if (manageRequestSubmitting) return;
+        if (form.hidden) {
+          const original = findBooking(item => item.id === selectedOwnBookingId);
+          if (!original) return;
+          const {roomId, date} = target.dataset;
+          const room = meetingRooms.find(item => item.id === roomId);
+          const canStartBooking = () => room && roomsLoaded && !roomsLoadFailed && !bookingsLoadFailed &&
+            holidayDatesReady && loadedBookingWindow && date >= loadedBookingWindow.start && date <= loadedBookingWindow.end &&
+            Array.from(roomSelect.options).some(option => option.value === roomId) &&
+            freeRanges(room, date, new Date()).length > 0;
+          if (!canStartBooking()) {
+            openBookingDayModal(date, roomId);
+            return;
+          }
+          const hasEdits = rescheduleRoomSelect.value !== original.roomId ||
+            rescheduleDateInput.value !== original.date || rescheduleStartTimeInput.value !== original.startTime ||
+            rescheduleEndTimeInput.value !== original.endTime || Boolean(cancelReasonInput.value.trim());
+          if (hasEdits) {
+            const discard = await SGCU_DIALOG.confirmDiscardChanges({
+              dialogClass: "modal-dialog meeting-booking-confirmation",
+              title: "ละทิ้งการแก้ไขเพื่อจองห้องใหม่ไหม?",
+              subtitle: `${room.name} · ${formatDate(date)}`,
+              message: "หากเริ่มคำขอใหม่ การแก้ไขที่ยังไม่ได้บันทึกจะหายไป",
+              confirmLabel: "ละทิ้งและเริ่มจอง"
+            });
+            if (!discard || selectedOwnBookingId !== original.id) return;
+            if (!canStartBooking()) {
+              setRescheduleMessage("ช่วงว่างมีการเปลี่ยนแปลง กรุณาเลือกใหม่", "#b91c1c");
+              return;
+            }
+          }
+          selectedOwnBookingId = "";
+          clearManageDraft();
+          updateManageActionUI();
+          renderMyRequests();
+          startTimeInput.value = "";
+          endTimeInput.value = "";
+        }
         roomSelect.value = target.dataset.roomId;
         dateInput.value = target.dataset.date;
         renderCalendarOverview();
