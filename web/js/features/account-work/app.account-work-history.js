@@ -104,7 +104,7 @@
     const refreshRows = force && session?.key === nextKey && session.ctx.state.email === ctx.state.email
       ? [...(session.refreshRows || session.rows)] : null;
     version++; key=nextKey;
-    session={key,mode,filters:next,ctx,version,streams:[],rows:[],refreshRows,seen:new Set(),loading:false,error:'',pending:[]};
+    session={key,mode,server:force,filters:next,ctx,version,streams:[],rows:[],refreshRows,seen:new Set(),loading:false,error:'',pending:[]};
     try {session.streams=makeStreams(mode,next,ctx);} catch {session.error='กรุณาตรวจสอบปีและช่วงวันที่ที่เลือก';emit();return;}
     if (ctx.state.isAuthenticated) await loadMore();
     else emit();
@@ -117,12 +117,12 @@
       let docs;
       try {
         if (stream.ownerDocument) {
-          const doc=await f.getDoc(f.doc(f.db,stream.collection,s.ctx.state.email));
+          const doc=await (s.server && f.getDocFromServer || f.getDoc)(f.doc(f.db,stream.collection,s.ctx.state.email));
           if (s!==session || s.version!==version) return false;
           docs=doc.exists()?[doc]:[];stream.done=true;
         } else {
           const cursor=stream.cursor?[f.startAfter(stream.cursor)]:[];
-          const snap=await f.getDocs(f.query(f.collection(f.db,stream.collection),...stream.constraints,...cursor,f.limit(PAGE_SIZE)));
+          const snap=await (s.server && f.getDocsFromServer || f.getDocs)(f.query(f.collection(f.db,stream.collection),...stream.constraints,...cursor,f.limit(PAGE_SIZE)));
           if (s!==session || s.version!==version) return false;
           docs=snap.docs;stream.done=docs.length<PAGE_SIZE;
           if (docs.length) stream.cursor=docs.at(-1);

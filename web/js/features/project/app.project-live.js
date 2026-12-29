@@ -376,6 +376,8 @@ $('search').onsubmit=e=>{e.preventDefault();applyFilters();};
 $('list-more').addEventListener('click',event=>{if(event.target.closest('button'))$('list-more').open=false;});
 document.addEventListener('click',event=>{if(!$('list-more').contains(event.target))$('list-more').open=false;});
 $('list-more').addEventListener('keydown',event=>{if(event.key==='Escape'){$('list-more').open=false;$('list-more').querySelector('summary').focus();}});
+window.sgcuPullRefresh?.register('project-live-staff', refresh, () =>
+ !busy && !$('data').hidden && Boolean($('list-refresh').getClientRects().length));
 $('list-refresh').onclick=()=>operation(refresh,'');
 async function changeListMode(pending){
  if(busy||(pendingOnly===pending&&!workFilter))return;

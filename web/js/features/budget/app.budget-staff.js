@@ -1343,7 +1343,7 @@
     if (nextTab === "meeting") document.dispatchEvent(new Event("sgcu:budget-meeting-open"));
   };
 
-  const getFirestore = () => window.sgcuFirestore || {};
+  const getFirestore = () => window.sgcuPullRefresh?.store("budget-approval-staff", window.sgcuFirestore) || window.sgcuFirestore || {};
 
   const initBudgetMobileActionBar = () => {
     if (!pageRootEl || !mobileActionBarEl || !mobileActionBtnEls.length) return;

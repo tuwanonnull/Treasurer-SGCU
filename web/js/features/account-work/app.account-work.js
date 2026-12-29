@@ -107,7 +107,14 @@
     $('request-list').innerHTML = Array.from({length: 4}, () => `<div class="request-row work-skeleton-row" aria-hidden="true"><span class="request-icon staff-request-skeleton-action"></span><span class="request-main"><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="request-state"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span></div>`).join('');
   }
   function renderRows(displayed) {
+    const previous = new Map(Array.from($('request-list').querySelectorAll('[data-detail]'),
+      el => [el.dataset.detail, el.querySelector('.request-state')?.textContent]));
     $('request-list').innerHTML = displayed.map(row => `<button type="button" class="request-row service-${row.service}" data-detail="${escape(row.id)}" aria-haspopup="dialog" aria-label="${escape('เปิดรายละเอียด ' + row.title + (requestNumber(row) ? ' ' + requestNumber(row) : ''))}"><span class="request-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icons[row.service]}</svg></span><span class="request-main"><span class="request-meta">${services[row.service]}${requestNumber(row) ? ' · ' + escape(requestNumber(row)) : ''}</span><span class="request-title">${escape(row.title)}</span>${rowSummary(row) ? `<span class="request-next">${escape(rowSummary(row))}</span>` : ''}</span><span class="request-state">${badge(row)}<span class="request-deadline ${row.due !== null && row.due < 0 && row.bucket !== 'done' ? 'overdue' : ''}">${escape(row.deadline)}</span></span></button>`).join('');
+    for (const el of $('request-list').querySelectorAll('[data-detail]')) {
+      if (previous.has(el.dataset.detail) && previous.get(el.dataset.detail) !== el.querySelector('.request-state')?.textContent) {
+        el.classList.add('work-status-changed');
+      }
+    }
   }
   function renderHistory() {
     const filter = historyFilters[mode];
@@ -322,6 +329,10 @@
   $('work-history-form').addEventListener('submit', event => { event.preventDefault(); submitHistory(); });
   for (const field of ['from','to']) $('work-history-' + field).addEventListener('input', event => { historyDates[mode][field] = event.target.value; });
   $('work-history-year').onchange = event => { historyFilters[mode].year = event.target.value; historyFilters[mode].from = ''; historyFilters[mode].to = ''; historyDates[mode] = {from:'',to:''}; render(); };
+  window.sgcuPullRefresh?.register('account-work', async () => {
+    await window.sgcuWorkHistory.configure(mode, historyFilters[mode], true);
+    if (historyState.error) throw Error(historyState.error);
+  }, () => inHistory() && !historyState.loading);
   $('work-history-refresh').onclick = () => { void window.sgcuWorkHistory.configure(mode, historyFilters[mode], true); };
   const year = window.sgcuWorkHistory.currentYear();
   $('work-history-year').innerHTML = Array.from({length:Math.max(6,year-2560)},(_,index)=>`<option value="${year-index}">${year-index}</option>`).join('') + '<option value="all">ทุกปี</option>';

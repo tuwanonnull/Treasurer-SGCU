@@ -10,7 +10,7 @@ for (const [kind, loader, next] of [
 ]) {
   const shell = html.match(new RegExp(`<tbody id="content${kind}TableBody"[^>]*>([\\s\\S]*?)</tbody>`))[1];
   assert.equal((shell.match(/content-list-skeleton-row/g) || []).length, 3);
-  const begin = source.indexOf(`  const ${loader} = async () => {`);
+  const begin = source.indexOf(`  const ${loader} = async (`);
   const code = source.slice(begin, source.indexOf(`  const ${next} =`, begin));
   for (const outcome of ['success', 'empty', 'error']) {
     let resolve, reject, calls = 0;

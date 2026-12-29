@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="js/core/app.theme.js"></script>
     <title>ปฏิทินจองห้องประชุม | Treasurer SGCU68</title>
     <meta
       name="description"
@@ -44,6 +45,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/components/theme-preview.css" />
     <script src="js/core/app.helpers.js" defer></script>
     <script src="js/core/app.config.js"></script>
     <script src="js/core/app.service-layout.js"></script>
@@ -57,6 +59,7 @@
         getFirestore,
         collection,
         getDocs,
+        getDocsFromServer,
         onSnapshot,
         query,
         where,
@@ -80,14 +83,16 @@
         db,
         collection,
         getDocs,
+        getDocsFromServer,
         onSnapshot,
         query,
         where,
         orderBy
       };
     </script>
+    <link rel="stylesheet" href="css/components/pull-refresh.css">
   </head>
-  <body>
+  <body data-refresh-page="meeting-room-calendar">
     <main class="page meeting-public-calendar-page">
       <div class="meeting-public-header">
         <div>
@@ -128,7 +133,12 @@
               <div class="calendar-weekday">ศ</div>
               <div class="calendar-weekday">ส</div>
             </div>
-            <div id="meetingPublicCalendar" class="calendar-grid"></div>
+            <div id="meetingPublicCalendar" class="calendar-grid" aria-busy="true">
+              <div class="meeting-calendar-skeleton" aria-hidden="true">
+                <span class="staff-request-skeleton-line"></span>
+                <span class="staff-request-skeleton-line is-short"></span>
+              </div>
+            </div>
           </div>
           <div id="meetingPublicCalendarState" class="panel-caption" role="status">กำลังโหลดปฏิทิน…</div>
         </div>
@@ -154,6 +164,7 @@
       </div>
     </div>
 
+    <script src="js/core/mobile/app.pull-refresh.js" defer></script>
     <script src="js/features/booking/app.meeting-room-calendar-public.js" defer></script>
   </body>
 </html>

@@ -116,6 +116,7 @@
     const sorted = Array.from(new Set(types)).sort((a, b) => a.localeCompare(b, "th"));
     const populateSelect = (selectEl) => {
       if (!selectEl) return;
+      const selected = selectEl.value;
       while (selectEl.options.length > 1) {
         selectEl.remove(1);
       }
@@ -125,12 +126,13 @@
         option.textContent = type;
         selectEl.appendChild(option);
       });
+      if (sorted.includes(selected)) selectEl.value = selected;
     };
     populateSelect(borrowAssetsTypeFilter);
     populateSelect(borrowAssetsTypeFilterStaff);
   };
 
-  const loadBorrowAssets = async () => {
+  const loadBorrowAssets = async (manual = false) => {
     if (!USE_CSV_ASSET_CATALOG) {
       borrowAssetsRows = [];
       assetMap.clear();
@@ -154,15 +156,24 @@
       return;
     }
     await window.sgcuVendorLoader?.ensurePapa?.();
-    if (!window.Papa || !window.fetch || !BORROW_ASSETS_CSV_URL) return;
-    fetch(BORROW_ASSETS_CSV_URL)
-      .then((res) => res.text())
+    if (!window.Papa || !window.fetch || !BORROW_ASSETS_CSV_URL) {
+      if (manual) throw Error("catalog unavailable");
+      return;
+    }
+    return fetch(BORROW_ASSETS_CSV_URL, manual ? { cache: "no-store" } : {})
+      .then((res) => {
+        if (!res.ok) throw Error("catalog unavailable");
+        return res.text();
+      })
       .then((csvText) => {
         const result = window.Papa.parse(csvText, {
           header: true,
           skipEmptyLines: true
         });
-        if (result.errors && result.errors.length) return;
+        if (result.errors?.length) {
+          if (manual) throw Error("invalid catalog");
+          return;
+        }
         const rows = result.data
           .map((item) => {
             const type = (item["ประเภท"] || "").trim();
@@ -212,7 +223,8 @@
           });
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        if (manual) throw error;
         if (borrowAssetsTableBody) {
           borrowAssetsTableBody.innerHTML = `
             <tr>
@@ -298,7 +310,10 @@
       if (name) {
         nameInput.value = name;
         setNameManualMode(false);
-        setWarningState(false);
+        const stock = assetRowMap.get(code);
+        const quantity = Number(row.querySelector('[data-asset-field="qty"]')?.value);
+        const insufficient = stock?.remaining != null && quantity > stock.remaining;
+        setWarningState(insufficient, insufficient ? `พัสดุ ${code} คงเหลือ ${stock.remaining} ${stock.unit}`.trim() : "");
         return;
       }
       setNameManualMode(true);
@@ -309,6 +324,7 @@
       );
     };
 
+    row.querySelector('[data-asset-field="qty"]')?.addEventListener("input", updateName);
     codeInput.addEventListener("input", updateName);
     codeInput.addEventListener("blur", updateName);
     codeInput.required = false;

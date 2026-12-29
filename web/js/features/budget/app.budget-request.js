@@ -1739,7 +1739,7 @@ function initBudgetApprovalRequestPage() {
       return;
     }
 
-    const firestore = window.sgcuFirestore || {};
+    const firestore = window.sgcuPullRefresh?.store("budget-approval-request", window.sgcuFirestore) || window.sgcuFirestore || {};
     const canRead = !!(
       firestore.db &&
       firestore.collection &&
@@ -1811,7 +1811,7 @@ function initBudgetApprovalRequestPage() {
       unsubscribeBudgetSettings = null;
     }
 
-    const firestore = window.sgcuFirestore || {};
+    const firestore = window.sgcuPullRefresh?.store("budget-approval-request", window.sgcuFirestore) || window.sgcuFirestore || {};
     if (!readCurrentUserEmail()) {
       setBudgetRequestCloseState("");
       return;
@@ -1869,7 +1869,7 @@ function initBudgetApprovalRequestPage() {
       return;
     }
 
-    const firestore = window.sgcuFirestore || {};
+    const firestore = window.sgcuPullRefresh?.store("budget-approval-request", window.sgcuFirestore) || window.sgcuFirestore || {};
     const canRead = !!(
       firestore.db &&
       firestore.collection &&

@@ -192,7 +192,7 @@ function initBorrowAssetsApp() {
       .replaceAll("\"", "&quot;")
       .replaceAll("'", "&#39;");
 
-  let firestore = window.sgcuFirestore || {};
+  let firestore = window.sgcuPullRefresh?.store("borrow-assets", window.sgcuFirestore) || window.sgcuFirestore || {};
   let hasFirestore = false;
   let unsubscribeBorrowRequests = [];
   let borrowRequests = [];
@@ -222,7 +222,7 @@ function initBorrowAssetsApp() {
   let staffAssetsPage = 1;
 
   const resolveFirestoreBridge = () => {
-    firestore = window.sgcuFirestore || {};
+    firestore = window.sgcuPullRefresh?.store("borrow-assets", window.sgcuFirestore) || window.sgcuFirestore || {};
     hasFirestore = !!(
       firestore.db &&
       firestore.collection &&

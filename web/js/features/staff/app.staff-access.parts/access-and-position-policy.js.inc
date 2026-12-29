@@ -1,5 +1,5 @@
   const resolveStore = () => {
-    const base = window.sgcuFirestore || {};
+    const base = window.sgcuPullRefresh?.store("staff-approval", window.sgcuFirestore) || window.sgcuFirestore || {};
     firestore = window.sgcuStaffYearStore ? window.sgcuStaffYearStore(base) : base;
     hasStore = !!(
       firestore.db &&

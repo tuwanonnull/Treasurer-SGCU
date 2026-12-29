@@ -169,13 +169,14 @@
       const data = await response.json();
       if (version !== generation || current.uid !== user()?.uid || !allowed()) return;
       if (!response.ok) throw Error(data.error || 'ทำรายการไม่สำเร็จ');
-      if (action === 'history') { renderHistory(data, !!cursor); return; }
+      if (action === 'history') { renderHistory(data, !!cursor); return true; }
       if (['revoke','cancelInvite'].includes(action)) { pendingAction = null; closeDialog(confirmModal); }
       resetHistory();
       refreshHistory = data.initialized && activeTab === 'history';
       render(data); loadedIdentity = current.uid;
       if (action === 'invite') { input.value = ''; inviteOpen = false; activeTab = lastPeopleTab = 'invitations'; }
       message.textContent = action === 'list' ? (data.initialized ? '' : 'ยังไม่ได้ตั้งค่าแอดมินระบบเริ่มต้น') : 'บันทึกเรียบร้อย';
+      return true;
     } catch (error) {
       if (version === generation && current.uid === user()?.uid) output.textContent = error.name === 'AbortError' ? 'ยังยืนยันผลไม่ได้ กรุณารีเฟรชรายชื่อก่อนทำรายการซ้ำ' : error.message;
     } finally {
@@ -251,6 +252,9 @@
     const uid = user()?.uid;
     if (window.confirm('ตั้งค่าบัญชีนี้เป็นแอดมินระบบเริ่มต้น และเปลี่ยนไปใช้ทะเบียนแอดมินกลาง?') && uid === user()?.uid) await run('initialize');
   });
+  window.sgcuPullRefresh?.register('system-admin-staff', async () => {
+    if (!await run(activeTab === 'history' ? 'history' : 'list')) throw Error('admin list unavailable');
+  }, () => allowed() && !busy && !inviteOpen);
   refresh.addEventListener('click', () => { void run('list'); });
   const sync = () => {
     if (!allowed()) return clear();

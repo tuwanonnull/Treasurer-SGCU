@@ -137,10 +137,10 @@ function initMeetingRoomBookingApp() {
   let projectLookupReady = false;
   let projectByCode = new Map();
   let meetingRooms = [...DEFAULT_MEETING_ROOMS];
-  let firestore = window.sgcuFirestore || {};
+  let firestore = window.sgcuPullRefresh?.store("meeting-room-booking", window.sgcuFirestore) || window.sgcuFirestore || {};
   let hasFirestore = false;
   const resolveFirestoreBridge = () => {
-    firestore = window.sgcuFirestore || {};
+    firestore = window.sgcuPullRefresh?.store("meeting-room-booking", window.sgcuFirestore) || window.sgcuFirestore || {};
     hasFirestore = !!(
       firestore.db &&
       firestore.collection &&
@@ -1137,6 +1137,7 @@ function initMeetingRoomBookingApp() {
     meetingStateEl = document.createElement("div");
     meetingStateEl.id = "meetingRoomBookingState";
     meetingStateEl.className = "section-text-sm";
+    meetingStateEl.setAttribute("role", "status");
     meetingStateEl.hidden = true;
     meetingStateEl.style.marginBottom = "10px";
     panelBody.prepend(meetingStateEl);
@@ -1192,16 +1193,17 @@ function initMeetingRoomBookingApp() {
   };
 
   const renderMeetingLoadState = () => {
+    renderCalendarOverview();
     renderMyRequests();
     const stateEl = ensureMeetingStateEl();
     if (!stateEl) return;
-    if (!hasFirestore) {
+    if (!hasFirestore && bookingsLoadFailed) {
       stateEl.hidden = false;
       stateEl.style.color = "var(--meeting-load-error, #b91c1c)";
       stateEl.innerHTML = "ระบบยังไม่เชื่อมต่อ Firestore โปรดตรวจสอบการตั้งค่า";
       return;
     }
-    if (!roomsLoaded || !bookingsLoaded) {
+    if ((!roomsLoaded || !bookingsLoaded) && !roomsLoadFailed && !bookingsLoadFailed) {
       stateEl.hidden = false;
       stateEl.style.color = "var(--meeting-load-muted, #6b7280)";
       stateEl.innerHTML = "กำลังโหลดข้อมูลการจองห้องประชุม...";
@@ -1274,7 +1276,6 @@ function initMeetingRoomBookingApp() {
       }
     }
 
-    renderCalendarOverview();
     renderOwnBookingOptions();
     updateManageActionUI();
     renderMeetingLoadState();
@@ -2576,6 +2577,14 @@ function initMeetingRoomBookingApp() {
         : formatCalendarTitle(selectedMonthStart.firstDay);
     }
     const todayKey = toDateKey(new Date());
+    const loadFailed = roomsLoadFailed || bookingsLoadFailed;
+    const loading = !loadFailed && (!roomsLoaded || !bookingsLoaded || !loadedBookingWindow);
+    calendarPanel.setAttribute("aria-busy", String(loading));
+    if (calendarDayTitle) calendarDayTitle.disabled = loading || loadFailed;
+    if (loadFailed) {
+      calendarPanel.replaceChildren();
+      return;
+    }
     const maxEvents = getMeetingCalendarMaxEvents();
     const cells = [];
 
@@ -2596,7 +2605,7 @@ function initMeetingRoomBookingApp() {
         const isToday = dateKey === todayKey;
         const holidayName = getHolidayName(date, dateKey);
         cells.push(`
-          <button type="button" data-day-list="${dateKey}" aria-label="ดูรายการจองทุกห้อง ${escapeText(formatLongDate(dateKey))}" class="meeting-week-date${isToday ? " is-today" : ""}${holidayName ? " is-holiday" : ""}">
+          <button type="button" ${loading ? "disabled" : ""} data-day-list="${dateKey}" aria-label="ดูรายการจองทุกห้อง ${escapeText(formatLongDate(dateKey))}" class="meeting-week-date${isToday ? " is-today" : ""}${holidayName ? " is-holiday" : ""}">
             <span>${date.toLocaleDateString("th-TH", { weekday: "short" })}</span>
             <strong>${date.toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</strong>
             ${isToday ? '<small>วันนี้</small>' : ""}
@@ -2608,6 +2617,10 @@ function initMeetingRoomBookingApp() {
       visibleRooms.forEach((room) => {
         cells.push(`<div class="meeting-week-room"><strong>${escapeText(room.name)}</strong></div>`);
         weekDates.forEach((date) => {
+          if (loading) {
+            cells.push('<div class="meeting-week-slot meeting-calendar-skeleton" aria-hidden="true"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>');
+            return;
+          }
           const dateKey = toDateKey(date);
           const holidayName = getHolidayName(date, dateKey);
           const items = (periodBookings[dateKey] || []).filter((item) => item.roomId === room.id);
@@ -2957,7 +2970,9 @@ function initMeetingRoomBookingApp() {
     if (typeof unsubscribe === "function") unsubscribe();
     unsubscribe = null;
     loadedBookingWindow = null;
-    refreshSlotPicker();
+    bookingsLoaded = false;
+    bookingsLoadFailed = false;
+    renderMeetingLoadState();
     if (!hasFirestore) {
       bookingsLoaded = true;
       bookingsLoadFailed = true;
@@ -3859,6 +3874,7 @@ function initMeetingRoomBookingApp() {
       }
       if (Date.now() - startedAt >= 15000) {
         window.clearInterval(waitTimer);
+        bookingsLoadFailed = true;
         setMessage("ระบบยังไม่เชื่อมต่อ Firestore โปรดตรวจสอบการตั้งค่า", "#b91c1c");
         renderMeetingLoadState();
       }

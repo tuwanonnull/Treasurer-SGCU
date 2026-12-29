@@ -180,13 +180,13 @@ function renderDownloadDocuments(listEl, documents) {
   return categoryNames;
 }
 
-async function loadDownloadDocumentsFromPublicCache() {
+async function loadDownloadDocumentsFromPublicCache(server = false) {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
   const collectionName = window.sgcuContentLayout?.collection("publicCache") || appConfig.firestore?.collections?.publicCache || "publicCache";
   if (!store.db || !store.doc || !store.getDoc) return null;
 
-  const snap = await store.getDoc(store.doc(store.db, collectionName, "downloads"));
+  const snap = await (server ? store.getDocFromServer : store.getDoc)(store.doc(store.db, collectionName, "downloads"));
   const data = snap?.exists?.() ? snap.data() || {} : {};
   if (!Array.isArray(data.items)) return null;
   if (!data.items.length) return window.sgcuContentLayout?.grouped() ? [] : null;
@@ -195,7 +195,7 @@ async function loadDownloadDocumentsFromPublicCache() {
   return items.length || window.sgcuContentLayout?.grouped() ? items.sort(compareDownloadDocuments) : null;
 }
 
-async function loadDownloadDocumentsFromFirestore() {
+async function loadDownloadDocumentsFromFirestore(server = false) {
   const store = window.sgcuFirestore || {};
   const appConfig = typeof SGCU_APP_CONFIG === "object" && SGCU_APP_CONFIG ? SGCU_APP_CONFIG : {};
   const collectionName = window.sgcuContentLayout?.collection("downloadDocuments") || appConfig.firestore?.collections?.downloadDocuments || "downloadDocuments";
@@ -209,7 +209,7 @@ async function loadDownloadDocumentsFromFirestore() {
   if (store.where) constraints.push(store.where("status", "==", "published"));
   if (store.limit) constraints.push(store.limit(DOWNLOADS_PUBLIC_FIRESTORE_LIMIT));
   const listQuery = store.query && constraints.length ? store.query(collectionRef, ...constraints) : collectionRef;
-  const snapshot = await store.getDocs(listQuery);
+  const snapshot = await (server ? store.getDocsFromServer : store.getDocs)(listQuery);
   const items = [];
   snapshot.forEach((docSnap) => {
     const item = normalizeDownloadFirestoreItem(docSnap);
@@ -446,6 +446,16 @@ function setDownloadListState(listEl, type, message, options = {}) {
     onRetry: options.showRetry ? () => void loadDownloadDocuments() : null
   });
 }
+
+window.sgcuPullRefresh?.register("financial-docs", async () => {
+  const items = await loadDownloadDocumentsFromPublicCache(true) || await loadDownloadDocumentsFromFirestore(true);
+  if (!Array.isArray(items)) throw Error("downloads unavailable");
+  const list = document.getElementById("downloadList");
+  renderDownloadDocuments(list, items);
+  if (!items.length) setDownloadListState(list, "empty", "ยังไม่มีเอกสารดาวน์โหลด");
+  initDownloadCategoryFilter(list);
+  clearLoadError("downloads");
+});
 
 async function loadDownloadDocuments() {
   const listEl = document.getElementById("downloadList");

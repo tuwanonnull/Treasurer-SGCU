@@ -796,9 +796,16 @@
     --meeting-load-error: #ffb4b4;
     --meeting-load-muted: #b8b8b8;
   }
-  html[data-theme="dark"] body :is(#meetingRoomCalendar, #meetingRoomStaffCalendar).meeting-week-matrix { background: var(--preview-border); border-color: var(--preview-border); }
-  html[data-theme="dark"] body :is(#meetingRoomCalendar, #meetingRoomStaffCalendar).meeting-week-matrix .meeting-week-slot.calendar-day-today { background: #2d2328; }
+  html[data-theme="dark"] body :is(#meetingRoomCalendar, #meetingRoomStaffCalendar, #meetingPublicCalendar).meeting-week-matrix { background: var(--preview-border); border-color: var(--preview-border); }
+  html[data-theme="dark"] body :is(#meetingRoomCalendar, #meetingRoomStaffCalendar, #meetingPublicCalendar).meeting-week-matrix .meeting-week-slot.calendar-day-today { background: #2d2328; }
   html[data-theme="dark"] body :is(.meeting-week-corner, .meeting-week-date, .meeting-week-empty) { background: var(--preview-surface); color: var(--preview-muted); }
+  html[data-theme="dark"] body .meeting-week-matrix .meeting-calendar-skeleton { background: var(--preview-surface); }
+  html[data-theme="dark"] body :is(#meetingRoomCalendar, #meetingRoomStaffCalendar) {
+    --theme-pink-300: #895269;
+    --theme-pink-400: #a66080;
+  }
+  html[data-theme="dark"] body :where(#meetingRoomCalendar, #meetingRoomStaffCalendar) .calendar-day-today { box-shadow: none; }
+  html[data-theme="dark"] body .meeting-public-legend-pill { color: var(--preview-muted) !important; }
   html[data-theme="dark"] body .meeting-week-date strong { color: var(--preview-text); }
   html[data-theme="dark"] body .meeting-week-date:is(.is-today, .is-holiday) { background: #382630; }
   html[data-theme="dark"] body .meeting-week-date small { color: var(--preview-accent); }

@@ -74,7 +74,7 @@
   let activeRoomId = "";
   let activeBookingId = "";
   let bookingsReady = false;
-  let bookingsLoadFailed = false;
+  let bookingLoadError = "";
   let holidaysReady = false;
   let bookingRequestVersion = 0;
   let calendarCursor = new Date();
@@ -284,7 +284,7 @@
       return aTime - bTime;
     });
 
-  const setState = (text = "", color = "#6b7280") => {
+  const setState = (text = "", color = "var(--meeting-load-muted, #6b7280)") => {
     stateEl.textContent = text;
     stateEl.style.color = color;
   };
@@ -330,8 +330,8 @@
     dayModalTitleEl.textContent = heading + " · " + formatLongDate(dateText);
     const availability = activeRoomId && !activeBookingId
       ? renderRoomAvailability(dateText, items) : "";
-    if (!bookingsReady) {
-      dayModalBodyEl.textContent = bookingsLoadFailed ? "โหลดรายการจองไม่สำเร็จ กรุณาลองอีกครั้ง" : "กำลังโหลดรายการจอง…";
+    if (!bookingsReady || bookingLoadError) {
+      dayModalBodyEl.textContent = bookingLoadError ? "โหลดรายการจองไม่สำเร็จ กรุณาลองอีกครั้ง" : "กำลังโหลดรายการจอง…";
       return;
     }
 
@@ -421,6 +421,12 @@
       : `${MONTH_NAMES_TH[selectedMonthStart.month]} ${selectedMonthStart.year}`;
 
     if (isMobileDayView) calendarTitle.innerHTML = `<button type="button" class="meeting-day-title-action meeting-calendar-period-title" aria-haspopup="dialog" data-day-list="${toDateKey(selectedDay)}">${escapeText(calendarTitle.textContent)}</button>`;
+    calendarPanel.setAttribute("aria-busy", String(!bookingsReady && !bookingLoadError));
+    if (bookingLoadError) {
+      calendarPanel.replaceChildren();
+      setState(bookingLoadError, "var(--meeting-load-error, #b91c1c)");
+      return;
+    }
     const cells = [];
     if (calendarDisplayMode === "week") {
       const comparisonDates = Array.from({ length: isMobileDayView ? 1 : 7 }, (_, offset) => {
@@ -438,6 +444,10 @@
       visibleRooms.forEach((room) => {
         cells.push(`<div class="meeting-week-room"><strong>${escapeText(room.name)}</strong></div>`);
         comparisonDates.forEach((date) => {
+          if (!bookingsReady) {
+            cells.push('<div class="meeting-week-slot meeting-calendar-skeleton" aria-hidden="true"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>');
+            return;
+          }
           const dateKey = toDateKey(date);
           const holidayName = getHolidayName(date, dateKey);
           const items = (periodBookings[dateKey] || []).filter((item) => item.roomId === room.id);
@@ -498,6 +508,10 @@
     calendarPanel.classList.toggle("is-week-view", calendarDisplayMode === "week");
     calendarPanel.innerHTML = cells.join("");
 
+    if (!bookingsReady) {
+      setState("กำลังโหลดปฏิทิน…");
+      return;
+    }
     if (!bookings.length) {
       setState("");
       stateEl.innerHTML = renderListEmptyState("ยังไม่มีรายการจองห้องประชุม", "รายการจองจะแสดงที่นี่เมื่อมีการจองห้องประชุม", "calendar");
@@ -514,15 +528,14 @@
       ? `${formatDate(latestBooking.date)} ${latestBooking.startTime || "-"}-${latestBooking.endTime || "-"}`
       : "-";
     setState(
-      `${isMobileDayView ? "วันนี้" : "สัปดาห์นี้"} ${monthVisibleCount} รายการ • ทั้งหมด ${visibleCount} รายการ • อัปเดตล่าสุด ${latestText}`,
-      "#6b7280"
+      `${isMobileDayView ? "วันนี้" : "สัปดาห์นี้"} ${monthVisibleCount} รายการ • ทั้งหมด ${visibleCount} รายการ • อัปเดตล่าสุด ${latestText}`
     );
   };
 
-  const subscribeRooms = async () => {
+  const subscribeRooms = async (manual = false) => {
     const colRef = firestore.collection(firestore.db, ROOM_COLLECTION_NAME);
     try {
-      const snapshot = await firestore.getDocs(colRef);
+      const snapshot = await (manual ? firestore.getDocsFromServer : firestore.getDocs)(colRef);
       const loadedRooms = snapshot.docs
         .map((docItem) => {
           const data = requesterSnapshots.bookingData(docItem.data() || {});
@@ -539,18 +552,19 @@
         .sort((a, b) => a.name.localeCompare(b.name, "th"));
 
       meetingRooms = loadedRooms.length ? loadedRooms : [...DEFAULT_MEETING_ROOMS];
-    } catch (_) {
+    } catch (error) {
+      if (manual) throw error;
       meetingRooms = [...DEFAULT_MEETING_ROOMS];
     }
     renderCalendar();
     if (activeDayDate) setDayModalBody(activeDayDate);
   };
 
-  const subscribeHolidays = async () => {
+  const subscribeHolidays = async (manual = false) => {
     const colRef = firestore.collection(firestore.db, HOLIDAY_COLLECTION_NAME);
     const q = firestore.query(colRef, firestore.orderBy("date", "asc"));
     try {
-      const snapshot = await firestore.getDocs(q);
+      const snapshot = await (manual ? firestore.getDocsFromServer : firestore.getDocs)(q);
       const custom = snapshot.docs
         .map((docItem) => {
           const data = requesterSnapshots.bookingData(docItem.data() || {});
@@ -564,7 +578,8 @@
         .filter(Boolean);
       holidaysReady = true;
       refreshHolidayLookup(custom);
-    } catch (_) {
+    } catch (error) {
+      if (manual) throw error;
       holidaysReady = false;
       refreshHolidayLookup([]);
     }
@@ -572,7 +587,7 @@
     if (activeDayDate) setDayModalBody(activeDayDate);
   };
 
-  const subscribeBookings = async () => {
+  const subscribeBookings = async (manual = false) => {
     if (typeof unsubscribeBookings === "function") {
       try {
         unsubscribeBookings();
@@ -583,12 +598,14 @@
     }
     const colRef = firestore.collection(firestore.db, BOOKING_COLLECTION_NAME);
     const version = ++bookingRequestVersion;
-    bookingsReady = false;
-    bookingsLoadFailed = false;
+    bookingLoadError = "";
+    if (!bookingsReady) renderCalendar();
     const showLoadError = (message) => {
+      if (manual) throw Error(message);
       if (version !== bookingRequestVersion) return;
-      bookingsLoadFailed = true;
-      setState(message, "#b91c1c");
+      bookingsReady = false;
+      bookingLoadError = message;
+      renderCalendar();
       if (activeDayDate) setDayModalBody(activeDayDate);
     };
     if (activeDayDate) setDayModalBody(activeDayDate);
@@ -617,7 +634,7 @@
       if (activeDayDate) setDayModalBody(activeDayDate);
     };
     const loadFallback = async () => {
-      const snapshot = await firestore.getDocs(colRef);
+      const snapshot = await (manual ? firestore.getDocsFromServer : firestore.getDocs)(colRef);
       handleSnapshot(snapshot);
     };
     if (!firestore.where) {
@@ -636,7 +653,7 @@
       firestore.orderBy("date", "asc")
     );
     try {
-      const snapshot = await firestore.getDocs(q);
+      const snapshot = await (manual ? firestore.getDocsFromServer : firestore.getDocs)(q);
       handleSnapshot(snapshot);
     } catch (err) {
       const code = (err?.code || "").toString().trim();
@@ -651,6 +668,9 @@
       }
     }
   };
+
+  window.sgcuPullRefresh?.register("meeting-room-calendar", () =>
+    Promise.all([subscribeRooms(true), subscribeHolidays(true), subscribeBookings(true)]), resolveFirestoreBridge);
 
   const refreshPublicCalendarData = () => {
     void subscribeRooms();
@@ -743,7 +763,7 @@
   renderCalendar();
 
   if (!resolveFirestoreBridge()) {
-    setState("กำลังเชื่อมต่อข้อมูล...", "#6b7280");
+    setState("กำลังเชื่อมต่อข้อมูล...");
     const start = Date.now();
     const timer = window.setInterval(() => {
       if (resolveFirestoreBridge()) {
@@ -754,7 +774,9 @@
       }
       if (Date.now() - start > 15000) {
         window.clearInterval(timer);
-        setState("ไม่สามารถเชื่อมต่อ Firestore ได้", "#b91c1c");
+        bookingLoadError = "ไม่สามารถเชื่อมต่อ Firestore ได้";
+        renderCalendar();
+        if (activeDayDate) setDayModalBody(activeDayDate);
       }
     }, 300);
     return;

@@ -1,0 +1,39 @@
+@media (pointer: coarse) {
+  html.has-pull-refresh, html.has-pull-refresh body { overscroll-behavior-y: contain; }
+  html.has-pull-refresh, html.has-pull-refresh main { overflow-anchor: none; }
+}
+.pull-refresh-hint {
+  height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  font-size: .82rem;
+  font-weight: 500;
+  pointer-events: none;
+  transition: height 230ms cubic-bezier(.2,.7,.25,1);
+}
+.pull-refresh-hint:is([data-state="pull"], [data-state="ready"]) { transition: none; }
+.pull-refresh-hint[data-state]::before {
+  content: "↓";
+  font: 600 1.1rem/1 system-ui;
+  transition: transform 140ms ease-out;
+}
+.pull-refresh-hint[data-state="ready"]::before { transform: rotate(180deg); }
+.pull-refresh-hint[data-state="loading"]::before {
+  content: "";
+  width: .85rem;
+  height: .85rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: pull-refresh-spin .7s linear infinite;
+}
+.pull-refresh-hint[data-state="done"]::before { content: "✓"; }
+.pull-refresh-hint[data-state="error"]::before { content: "!"; }
+@keyframes pull-refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pull-refresh-hint, .pull-refresh-hint[data-state]::before { transition: none; animation: none; }
+}
+.work-status-changed .request-state { outline: 2px solid currentColor; outline-offset: 3px; border-radius: .35rem; }

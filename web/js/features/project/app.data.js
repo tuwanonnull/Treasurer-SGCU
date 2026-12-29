@@ -453,7 +453,7 @@ async function loadProjectsFromSheet(sourceConfigOverride = null, options = {}) 
       { showRetry: true, showLoader: true }
     );
     updateProjectsLastUpdatedDisplay("ไม่สามารถอัปเดตได้");
-    projects = getFallbackProjects();
+    if (!options.force || !projects?.length) projects = getFallbackProjects();
     setProjectDataLoadState(
       "error",
       "ไม่สามารถโหลดข้อมูลโครงการจาก Google Sheets ได้ ขณะนี้กำลังแสดงข้อมูลสำรองเพื่อให้หน้าเว็บยังใช้งานได้",
@@ -475,16 +475,16 @@ function refreshProjectCalendarForContext(ctxKey) {
   generateCalendar();
 }
 
-function refreshProjectFiltersForContext(ctxKey, selectedYear = selectedProjectSourceYear) {
+function refreshProjectFiltersForContext(ctxKey, selectedYear = selectedProjectSourceYear, preserve = false) {
   const ctx = projectStatusContexts[ctxKey];
   if (!ctx) return;
   setActiveProjectStatusContext(ctxKey);
   fillProjectYearSelect(yearSelect, selectedYear);
   fillProjectYearSelect(calendarYearSelectEl, selectedYear);
-  if (orgTypeSelect) orgTypeSelect.value = "all";
+  if (!preserve && orgTypeSelect) orgTypeSelect.value = "all";
   initOrgTypeOptions();
   initOrgOptions();
-  if (orgSelect) orgSelect.value = "all";
+  if (!preserve && orgSelect) orgSelect.value = "all";
   lastProjectStatusRefreshSignatureByContext[ctxKey] = "";
   lastProjectStatusProjectsRefByContext[ctxKey] = null;
 }
@@ -569,6 +569,13 @@ async function retryProjectDataLoad() {
   }
 }
 
+for (const [page, key] of [["project-status", "public"], ["dashboard-staff", "staff"]]) {
+  window.sgcuPullRefresh?.register(page, async () => {
+    if (!await forceRefreshProjectData(key)) throw Error("project refresh");
+  }, () => Boolean(projectStatusContexts[key]?.projectRefreshDataBtn?.getClientRects().length) &&
+    !projectStatusContexts[key].projectRefreshDataBtn.disabled);
+}
+
 async function forceRefreshProjectData(ctxKey = activeProjectStatusContext) {
   clearLoadError("projects");
   clearLoadError("orgFilters");
@@ -603,13 +610,14 @@ async function forceRefreshProjectData(ctxKey = activeProjectStatusContext) {
 
     for (const key of ["public", "staff"]) {
       await ensureProjectStatusChartsReady(key);
-      refreshProjectFiltersForContext(key, selectedProjectSourceYear);
+      refreshProjectFiltersForContext(key, selectedProjectSourceYear, true);
       refreshProjectStatus(key);
       refreshProjectCalendarForContext(key);
     }
     renderHomeKpis();
     projectsLoaded = true;
     setProjectDataLoadState();
+    return true;
   } catch (err) {
     console.error("บังคับดึงข้อมูลโครงการใหม่ไม่สำเร็จ - app.data.js", err);
     recordLoadError("projects", "ดึงข้อมูลล่าสุดไม่สำเร็จ กำลังใช้ข้อมูลเดิมหรือข้อมูลสำรอง", { showRetry: true });
@@ -621,6 +629,7 @@ async function forceRefreshProjectData(ctxKey = activeProjectStatusContext) {
   } finally {
     setLoading(false, "public");
     setLoading(false, "staff");
+    setActiveProjectStatusContext(document.querySelector(".page-view.active")?.dataset.page === "dashboard-staff" ? "staff" : ctxKey);
     Object.values(projectStatusContexts || {}).forEach((ctx) => {
       if (ctx?.projectRefreshDataBtn) ctx.projectRefreshDataBtn.disabled = false;
     });

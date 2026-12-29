@@ -226,7 +226,7 @@
   window.sgcuWorkHistory?.resetAccess();
   stops.forEach(stop=>stop());stops=[];staffProfile=null;results.clear();statuses.clear();roomNames.clear();meetingSnapshots.clear();adminSnapshots.clear();publish();
   if(!state.isAuthenticated || !state.email) return;
-  const f=window.sgcuFirestore;
+  const f=window.sgcuPullRefresh?.store("account-work", window.sgcuFirestore) || window.sgcuFirestore;
   if(!f?.db) {
    signature='';
    $('live-work-status').hidden=false;

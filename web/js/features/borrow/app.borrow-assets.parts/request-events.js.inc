@@ -361,6 +361,9 @@
 
   updateBorrowPickupDateRule();
   void loadStaffBorrowPickupDays();
+  for (const page of ["borrow-assets", "borrow-assets-staff"]) {
+    window.sgcuPullRefresh?.register(page, () => loadBorrowAssets(true), () => USE_CSV_ASSET_CATALOG);
+  }
   loadBorrowAssets();
 
   if (borrowAssetsSearch) {

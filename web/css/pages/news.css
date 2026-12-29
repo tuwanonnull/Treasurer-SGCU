@@ -339,12 +339,59 @@ html[data-theme="dark"] #newsModal .news-text-empty { color: #94a3b8; }
 .home-news .home-news-all:focus-visible { outline: 2px solid var(--theme-pink-500, #ec4899); outline-offset: 4px; border-radius: 4px; }
 .home-news .home-news-grid, .home-news .home-news-skeleton { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .home-news .news-card-summary { -webkit-line-clamp: 2; }
+.home-news-dots { display: none; }
 @media (min-width: 641px) and (max-width: 960px) {
   .home-news .home-news-grid, .home-news .home-news-skeleton { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .home-news .home-news-grid, .home-news .home-news-skeleton { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .home-news .home-news-header { gap: 4px; margin-bottom: 12px; }
+  .home-news .home-news-grid:has(> .news-card + .news-card),
+  .home-news .home-news-skeleton {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-block: 4px 8px;
+  }
+  .home-news :is(.home-news-grid, .home-news-skeleton)::-webkit-scrollbar {
+    display: none;
+  }
+  .home-news-grid:has(> .news-card + .news-card) + .home-news-dots:not([hidden]) {
+    display: flex;
+    justify-content: center;
+  }
+  .home-news-dots button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .home-news-dots button::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 8px;
+    background: var(--color-text-muted, #64748b);
+  }
+  .home-news-dots button[aria-current="true"]::before {
+    width: 24px;
+    background: var(--theme-pink-500, #ec4899);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-news-dots button::before { transition: width 160ms ease; }
+  }
+  .home-news .news-card {
+    min-width: 0;
+    scroll-snap-align: start;
+  }
 }
 
 .page-news .news-pagination { margin-top: 20px; gap: 12px; color: var(--color-text-muted); }

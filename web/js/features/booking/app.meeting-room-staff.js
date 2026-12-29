@@ -185,10 +185,10 @@ function initMeetingRoomStaffApproval() {
     { id: "room-3", name: "ห้องประชุม 3 ชั้น 2", bookingAccess: "public", isDefault: true }
   ];
 
-  let firestore = window.sgcuFirestore || {};
+  let firestore = window.sgcuPullRefresh?.store("meeting-room-staff", window.sgcuFirestore) || window.sgcuFirestore || {};
   let hasFirestore = false;
   const resolveFirestoreBridge = () => {
-    firestore = window.sgcuFirestore || {};
+    firestore = window.sgcuPullRefresh?.store("meeting-room-staff", window.sgcuFirestore) || window.sgcuFirestore || {};
     hasFirestore = !!(
       firestore.db &&
       firestore.collection &&
