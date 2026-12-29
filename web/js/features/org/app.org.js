@@ -747,13 +747,8 @@ function initOrgImageFallbacks() {
 
 function syncOrgTermLabels(termLabel) {
   const safeLabel = termLabel || "SGCU68";
-  [
-    "aboutBudgetTeamLabel",
-    "aboutOrgStructureTitleLabel"
-  ].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = safeLabel;
-  });
+  const budgetTeamLabel = document.getElementById("aboutBudgetTeamLabel");
+  if (budgetTeamLabel) budgetTeamLabel.textContent = safeLabel;
 }
 
 function initOrgTermDots(initialTermLabel) {

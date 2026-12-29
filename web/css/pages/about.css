@@ -434,17 +434,7 @@
 }
 .about-org-link:hover { text-decoration: none; }
 #about-org-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
   scroll-margin-top: 90px;
-}
-#aboutOrgStructureTitleLabel {
-  display: inline-block;
-  font-size: .875rem;
-  font-weight: 400;
-  color: #6b7280;
 }
 
 @media (max-width: 640px) {

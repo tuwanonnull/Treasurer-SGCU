@@ -1016,6 +1016,8 @@ function toggleProjectStatusAccess(isAuthenticated, ctxKey = activeProjectStatus
 
 function updateNavVisibility(isAuthenticated) {
   if (!navLinksAll.length) return;
+  const mobileMenuButton = document.getElementById("hamburgerBtn");
+  if (mobileMenuButton) mobileMenuButton.style.display = isAuthenticated ? "" : "none";
   const allowedPages = getAllowedPagesForCurrentState();
   const publicAllowed = new Set(["home", "about", "news", "login"]);
   navLinksAll.forEach((link) => {

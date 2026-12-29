@@ -389,13 +389,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!Number.isFinite(academicYearBE)) return "SGCU68";
     return `SGCU${String(academicYearBE).slice(-2)}`;
   })();
-  [
-    "aboutBudgetTeamLabel",
-    "aboutOrgStructureTitleLabel"
-  ].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = aboutTeamLabel;
-  });
+  const budgetTeamLabel = document.getElementById("aboutBudgetTeamLabel");
+  if (budgetTeamLabel) budgetTeamLabel.textContent = aboutTeamLabel;
 
   // ===== 4) ระบบสลับหน้าแบบ SPA =====
   const navLinks = document.querySelectorAll("header nav a[data-page], .staff-manage-page a[data-page]");
