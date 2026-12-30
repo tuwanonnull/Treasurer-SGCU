@@ -1525,7 +1525,6 @@
 }
 
 .meeting-room-manage-item-button:hover {
-  transform: translateY(-1px);
   border-color: rgba(236, 72, 153, 0.32);
   background: linear-gradient(180deg, #ffffff 0%, #fffafd 100%);
   box-shadow: 0 12px 26px rgba(236, 72, 153, 0.14);
@@ -2743,9 +2742,7 @@
   .meeting-calendar-panel button.calendar-event {
     transition: transform 120ms ease-out;
   }
-  .meeting-calendar-panel button.calendar-event:hover {
-    transform: translateY(-1px);
-  }
+  .meeting-calendar-panel button.calendar-event:hover { filter: brightness(.96); }
   .meeting-calendar-panel button.calendar-event:active {
     transform: translateY(0);
   }

@@ -1,6 +1,10 @@
 /* Charcoal theme for the main application.
    Screen-only rules deliberately leave printed documents in the light theme. */
 @media screen {
+  html[data-theme="dark"] {
+    --header-backdrop: #222222;
+    --footer-backdrop: var(--header-backdrop);
+  }
   html[data-theme="dark"] body {
     --table-header-shadow-color: var(--preview-border);
   }
@@ -69,7 +73,7 @@
   html[data-theme="dark"] body .theme-picker-label { color: var(--preview-text); }
   html[data-theme="dark"] body {
     --preview-bg: #181818;
-    --preview-surface: #222222;
+    --preview-surface: var(--header-backdrop);
     --preview-raised: #2c2c2c;
     --preview-text: #f2f2f2;
     --preview-muted: #b8b8b8;
@@ -148,9 +152,7 @@
     background: var(--preview-raised); color: var(--preview-accent); border-color: var(--preview-border);
   }
   @media (max-width: 840px) {
-    /* Match the transparent mobile footer instead of giving it a panel surface. */
     html[data-theme="dark"] body .site-footer {
-      background: transparent;
       border-top-color: rgba(255, 255, 255, .06);
     }
     html[data-theme="dark"] body :is(.footer-contact, .footer-address) a,
@@ -245,6 +247,12 @@
     .project-refresh-data-btn, .borrow-asset-add, .borrow-asset-remove) {
     background: var(--preview-raised); color: var(--preview-text); border-color: var(--preview-border);
   }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-theme="dark"] body .tabs .tab-btn:hover:not(:disabled, .is-active, [aria-selected="true"]) {
+      background: #382630;
+      color: var(--preview-accent);
+    }
+  }
   html[data-theme="dark"] body :is(.tabs, .staff-mode-toggle, .login-hero-chip, .login-hero-icon,
     .about-principle-number, .about-system-icon, .list-empty-state-icon,
     .modal-section-icon, .pill-soft-gray, .badge-draft) {
@@ -292,7 +300,7 @@
   html[data-theme="dark"] body :is(.table-wrapper tbody tr, .project-table-wrapper tbody tr, .modal-table tbody tr) {
     background: var(--preview-surface); color: var(--preview-text);
   }
-  html[data-theme="dark"] body :is(.table-wrapper tbody tr:hover, .project-table-wrapper tbody tr:hover, .modal-table tbody tr:hover) {
+  html[data-theme="dark"] body :is(.table-wrapper, .project-table-wrapper, .modal-table) tbody tr:is(.project-row, [role="button"], [tabindex="0"]):hover {
     background: var(--preview-raised);
   }
   html[data-theme="dark"] body :is(.badge-approved, .pill-soft-green, .status-approved, .status-closed) {
@@ -975,10 +983,6 @@
   }
   html[data-theme="dark"] body #dashboardProgressSectionStaff .chart-external-axis-month .chart-external-axis-label span:last-child { color: var(--preview-muted); }
   html[data-theme="dark"] body #homeHeatmap .heat-0 { background: var(--preview-raised); border-color: var(--preview-border); }
-  html[data-theme="dark"] body :is(.project-closure-details-popup, .project-closure-details-header) { background: var(--preview-surface); color: var(--preview-text); border-color: var(--preview-border); }
-  html[data-theme="dark"] body .project-closure-details-popup p { color: var(--preview-muted); }
-  html[data-theme="dark"] body .project-closure-details-popup li { border-color: var(--preview-border); }
-  html[data-theme="dark"] body .project-closure-details-popup li strong { color: var(--preview-accent); }
 }
 
 @media screen {

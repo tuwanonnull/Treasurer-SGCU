@@ -33,9 +33,46 @@
     #loginProfileForm:has(input:focus,select:focus,textarea:focus) .preview-rain-light,
     body.has-modal .preview-rain-light,.preview-account-scene.is-paused .preview-rain-light { animation-play-state:paused; }
     @media(prefers-reduced-motion:reduce) { .preview-rain-light { animation:none; mask-position:50% 0; opacity:.35; } }
+    .preview-account-scene > * { grid-area:1 / 1; }
+    .preview-account-scene:not([data-style="rain"]) .preview-rain,
+    .preview-account-scene:not([data-style="glass"]) .preview-glass,
+    .preview-account-scene:not([data-style="dots"]) .preview-dots,
+    .preview-account-scene:not([data-style="pads"]) .preview-pads { display:none; }
+    .preview-glass,.preview-dots { position:relative; width:100%; height:100%; overflow:hidden; mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); }
+    .preview-glass { --glass-pink:244 114 182; mask-image:radial-gradient(ellipse at center,#000 42%,transparent 78%); }
+    .preview-glass-beam { position:absolute; inset:-40% -55%; background:linear-gradient(112deg,transparent 33%,rgb(var(--glass-pink) / .12) 42%,rgb(var(--glass-pink) / .35) 49%,rgb(251 207 232 / .42) 53%,transparent 64%); filter:blur(6px); animation:preview-glass-drift 8s ease-in-out -2s infinite; }
+    .preview-glass-beam::after { content:""; position:absolute; inset:0; background:linear-gradient(112deg,transparent 46%,rgb(255 241 248 / .75) 49%,rgb(var(--glass-pink) / .2) 50%,transparent 53%); filter:blur(2px); }
+    .preview-glass-veil { position:absolute; inset:-25% -20%; background:radial-gradient(ellipse at 50% 60%,rgb(var(--glass-pink) / .18),rgb(251 207 232 / .1) 35%,transparent 65%); animation:preview-glass-breathe 10s ease-in-out -4s infinite alternate; }
+    @keyframes preview-glass-breathe { from { transform:translateX(18%) scale(.85); opacity:.55; } to { transform:translateX(-18%) scale(1.12); opacity:1; } }
+    .preview-glass-glow { position:absolute; width:240px; height:130px; left:var(--glass-x,50%); top:var(--glass-y,50%); transform:translate(-50%,-50%) scale(.75); background:radial-gradient(ellipse,rgb(255 241 248 / .55),rgb(var(--glass-pink) / .32) 28%,transparent 70%); opacity:0; transition:left .65s ease-out,top .65s ease-out,opacity .6s,transform .8s ease-out; }
+    .preview-account-scene.is-hovered .preview-glass-glow { opacity:1; transform:translate(-50%,-50%) scale(1.2); }
+    html[data-theme="dark"] .preview-glass { --glass-pink:249 168 212; }
+    @keyframes preview-glass-drift { 0% { transform:translateX(-28%); opacity:0; } 20%,75% { opacity:1; } 100% { transform:translateX(28%); opacity:0; } }
+    .preview-pads { position:relative; width:100%; height:100%; mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent),linear-gradient(180deg,transparent,#000 18px,#000 calc(100% - 18px),transparent); mask-composite:intersect; }
+    .preview-light-pad { position:absolute; left:var(--pad-x); top:var(--pad-y); width:var(--pad-width); height:var(--pad-height); transform:translate(-50%,-50%); }
+    .preview-light-pad::before,.preview-light-pad::after { content:""; position:absolute; inset:0; border-radius:14px; pointer-events:none; }
+    .preview-light-pad::before { inset:-5px; border-radius:6px; background:linear-gradient(135deg,rgb(251 207 232 / .35),rgb(244 114 182 / .15)); filter:blur(5px); opacity:0; animation:preview-pad-reveal 30s ease-in-out var(--pad-delay) infinite; }
+    .preview-light-pad::after { inset:-8px; background:radial-gradient(ellipse,rgb(255 255 255 / .98) 8%,rgb(255 235 246 / .75) 27%,rgb(244 114 182 / .3) 45%,transparent 72%); opacity:var(--pad-light,0); transform:scale(calc(.9 + var(--pad-light,0) * .15)); filter:blur(3px); transition:opacity .5s ease-out,transform .65s ease-out; }
+    html[data-theme="dark"] .preview-light-pad::before { inset:-5px; border-radius:6px; background:linear-gradient(135deg,rgb(249 168 212 / .14),rgb(244 114 182 / .07)); }
+    html[data-theme="dark"] .preview-light-pad::after { background:radial-gradient(ellipse,rgb(255 235 246 / .55) 8%,rgb(249 168 212 / .26) 30%,rgb(244 114 182 / .1) 48%,transparent 72%); }
+    @keyframes preview-pad-reveal { 0%,10%,100% { opacity:0; } 4%,6% { opacity:.65; } }
+    .preview-dot { position:absolute; left:var(--dot-x); top:var(--dot-y); width:var(--dot-size); height:var(--dot-size); transform:translate(var(--push-x,0px),var(--push-y,0px)); transition:transform .75s cubic-bezier(.2,.7,.2,1); }
+    .preview-dot::before { content:""; display:block; width:100%; height:100%; border-radius:50%; background:var(--theme-pink-500,#ec4899); opacity:var(--dot-opacity,.36); animation:preview-dot-float var(--dot-duration) ease-in-out var(--dot-delay) infinite alternate; transition:opacity .35s; }
+    html[data-theme="dark"] .preview-dot::before { background:#f9a8d4; }
+    @keyframes preview-dot-float { from { transform:translate(-3px,-5px); } to { transform:translate(4px,5px); } }
+    #loginProfileForm:has(input:focus,select:focus,textarea:focus) .preview-account-scene *,
+    #loginProfileForm:has(input:focus,select:focus,textarea:focus) .preview-account-scene *::before,
+    body.has-modal .preview-account-scene *,body.has-modal .preview-account-scene *::before,
+    .preview-account-scene.is-paused *,.preview-account-scene.is-paused *::before { animation-play-state:paused; }
+    @media(prefers-reduced-motion:reduce) {
+      .preview-glass-beam,.preview-glass-veil { animation:none; opacity:.5; }
+      .preview-dot::before,.preview-light-pad::before { animation:none; }
+      .preview-light-pad::after { transition:none; }
+      .preview-dot,.preview-glass-glow { transition:none; }
+    }
     @media(max-width:720px){.preview-toolbar{margin:12px;padding:14px}.preview-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-controls .preview-wide{grid-column:1/-1}}
   </style>
-<script src="/js/core/app.student-id.js"></script></head>
+<script src="/js/core/app.student-id.js"></script><script src="/js/core/app.profile-fog.js" defer></script></head>
 <body>
   <aside class="preview-toolbar" aria-label="ตั้งค่าข้อมูลทดสอบ">
     <h2>ทดสอบหน้าโปรไฟล์</h2>
@@ -48,7 +85,7 @@
       <label>ปีการศึกษา พ.ศ.<input id="academic" type="number" min="2500" value="2569"></label>
       <label>เลขนิสิตจำลอง<input id="custom" maxlength="10" inputmode="numeric"></label>
       <label>ธีม<select id="previewTheme"><option value="light">สว่าง</option><option value="dark">มืด</option></select></label>
-      <label>ลูกเล่นบน PC<select id="previewAccountArt"><option value="rain">เส้นฝนแนวนอนกับไฟวิ่ง</option><option value="off">ไม่แสดงลูกเล่น</option></select></label>
+      <label>ลูกเล่นบน PC<select id="previewAccountArt"><option value="fog" selected>E — เปิดหมอกเผยลาย</option><option value="pads">D — พื้นที่แสงนุ่ม</option><option value="glass">B — แสงผ่านกระจกฝ้า</option><option value="dots">C — กลุ่มจุดลอย</option><option value="rain">A — เส้นไฟเดิม</option><option value="off">ไม่แสดงลูกเล่น</option></select></label>
     </div>
     <p id="feedback" role="status"></p>
   </aside>
@@ -61,6 +98,9 @@
       <i class="preview-rain-line" style="--duration:5.2s;--delay:-2.8s"><svg viewBox="0 0 1000 24" preserveAspectRatio="none"><path class="preview-rain-track" d="M0 12H1000"/><path class="preview-rain-highlight" d="M0 12H1000"/></svg><span class="preview-rain-light"></span></i>
       <i class="preview-rain-line" style="--duration:6.1s;--delay:-1.9s"><svg viewBox="0 0 1000 24" preserveAspectRatio="none"><path class="preview-rain-track" d="M0 12H1000"/><path class="preview-rain-highlight" d="M0 12H1000"/></svg><span class="preview-rain-light"></span></i>
     </div>
+    <div class="preview-glass"><span class="preview-glass-veil"></span><span class="preview-glass-beam"></span><span class="preview-glass-glow"></span></div>
+    <div class="preview-dots"></div>
+    <div class="preview-pads"></div>
   </div>
 </template>
 <!-- STAFF_MODAL -->
@@ -205,11 +245,12 @@ const profileActions = document.querySelector('.login-profile-actions');
 const profileHelp = document.querySelector('.login-profile-help-links');
 function fitAccountArt() {
  accountScene.dataset.style = el('previewAccountArt').value;
- const inset = 12;
+ document.querySelector('.login-profile-fog').toggleAttribute('data-disabled',accountScene.dataset.style!=='fog');
+ const inset = ['pads','fog'].includes(accountScene.dataset.style) ? 0 : 12;
  const footer = profileFooter.getBoundingClientRect();
  const top = profileActions.getBoundingClientRect().bottom - footer.top + inset;
  const available = profileHelp.getBoundingClientRect().top - footer.top - top - inset;
- accountScene.hidden = el('previewAccountArt').value === 'off' || available < 80 || !matchMedia('(min-width:901px)').matches;
+ accountScene.hidden = ['off','fog'].includes(el('previewAccountArt').value) || available < 80 || !matchMedia('(min-width:901px)').matches;
  accountScene.style.top = `${top}px`;
  accountScene.style.height = `${Math.max(0,available)}px`;
 }
@@ -218,6 +259,38 @@ for (const node of [profileFooter, profileActions, profileHelp]) artResizeObserv
 window.addEventListener('resize', fitAccountArt);
 new MutationObserver(fitAccountArt).observe(el('loginProfileStatus'), {childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-kind']});
 el('previewAccountArt').addEventListener('change',fitAccountArt);
+const dotField = accountScene.querySelector('.preview-dots');
+const dots = Array.from({length:18},(_,index)=>{
+ const node=document.createElement('i');
+ node.className='preview-dot';
+ const x=8+(index*47%85), y=18+(index*31%65);
+ node.style.cssText=`--dot-x:${x}%;--dot-y:${y}%;--dot-size:${2+index%3}px;--dot-duration:${3.5+index%5*.6}s;--dot-delay:-${index*.7}s`;
+ dotField.append(node);
+ return {node,x,y};
+});
+const padField=accountScene.querySelector('.preview-pads');
+// Unequal, adjoining cells cover the entire available area without gaps.
+const padRows=[{top:0,height:32,widths:[12,23,16,29,20]},
+ {top:32,height:40,widths:[21,14,27,12,26]},
+ {top:72,height:28,widths:[14,19,12,23,17,15]}];
+const lightPads=padRows.flatMap(({top,height,widths})=>{
+ let left=0;
+ return widths.map(width=>{const cell={x:left+width/2,y:top+height/2,width,height};left+=width;return cell;});
+}).map(({x,y,width,height},index)=>{
+ const node=document.createElement('span');node.className='preview-light-pad';
+ node.style.cssText=`--pad-x:${x}%;--pad-y:${y}%;--pad-width:${width}%;--pad-height:${height}%;--pad-delay:0s`;
+ padField.append(node);return {node,x,y,width,height};
+});
+// Reveal neighboring groups every five seconds, with a quiet interval between them.
+const padRevealGroups=[[0,1,2],[3,4,9],[8,7],[6,5,10],[11,12,13],[14,15]];
+for(const [groupIndex,indices] of padRevealGroups.entries()){
+ for(const [step,index] of indices.entries())lightPads[index].node.style.setProperty('--pad-delay',`${.5+groupIndex*5+step*.4}s`);
+}
+function resetNewArt(){
+ for(const {node} of lightPads)node.style.removeProperty('--pad-light');
+ accountScene.classList.remove('is-hovered');
+ for(const {node} of dots){node.style.removeProperty('--push-x');node.style.removeProperty('--push-y');node.style.removeProperty('--dot-opacity');}
+}
 const rainMotionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const rainRows = [...accountScene.querySelectorAll('.preview-rain-line')].map(node=>({node,light:node.querySelector('.preview-rain-light'),near:0,targetNear:0}));
 let rainFrame = 0;
@@ -225,26 +298,51 @@ function animateRainEmphasis() {
  rainFrame = 0;
  let moving = false;
  for(const row of rainRows){
-  row.near += (row.targetNear-row.near)*.14;
+  row.near += (row.targetNear-row.near)*(row.targetNear>row.near?.18:.08);
   if(Math.abs(row.targetNear-row.near)<.002)row.near=row.targetNear;
-  row.node.style.setProperty('--nearby',String(row.near*.3));
-  row.node.style.setProperty('--hover-color',`${row.near*70}%`);
-  row.node.style.setProperty('--light-thickness',`${1.5+row.near}px`);
+  row.node.style.setProperty('--nearby',String(row.near*.4));
+  row.node.style.setProperty('--hover-color',`${row.near*85}%`);
+  row.node.style.setProperty('--light-thickness',`${1.5+row.near*1.5}px`);
   row.light.style.opacity=String(.85+row.near*.15);
-  for(const animation of row.light.getAnimations()) animation.updatePlaybackRate(1+row.near*1.5);
+  for(const animation of row.light.getAnimations()) animation.updatePlaybackRate(1+row.near*2.5);
   moving ||= row.near!==row.targetNear;
  }
  if(moving)rainFrame=requestAnimationFrame(animateRainEmphasis);
 }
 function scheduleRainEmphasis(){if(!rainFrame)rainFrame=requestAnimationFrame(animateRainEmphasis);}
 function resetRainEmphasis(){
+ resetNewArt();
  for(const row of rainRows){row.targetNear=0;if(rainMotionPreference.matches)row.near=0;}
  scheduleRainEmphasis();
 }
 profileFooter.addEventListener('pointermove',event=>{
- if(event.pointerType!=='mouse'||rainMotionPreference.matches||accountScene.hidden)return;
+ if(event.pointerType!=='mouse'||(rainMotionPreference.matches&&accountScene.dataset.style!=='fog')||accountScene.hidden||profileFooter.closest('form')?.querySelector('input:focus,select:focus,textarea:focus')||document.body.classList.contains('has-modal')){resetRainEmphasis();return;}
  const scene=accountScene.getBoundingClientRect();
  if(event.clientX<scene.left||event.clientX>scene.right||event.clientY<scene.top||event.clientY>scene.bottom){resetRainEmphasis();return;}
+ if(accountScene.dataset.style==='pads'){
+  for(const {node,x,y,width,height} of lightPads){
+   const dx=(event.clientX-scene.left)-scene.width*x/100,dy=(event.clientY-scene.top)-scene.height*y/100;
+   const proximity=Math.hypot(dx/(scene.width*width/200+25),dy/(scene.height*height/200+20));
+   node.style.setProperty('--pad-light',String(Math.max(0,1-proximity)));
+  }
+  return;
+ }
+ if(accountScene.dataset.style==='glass'){
+  accountScene.classList.add('is-hovered');
+  accountScene.style.setProperty('--glass-x',`${event.clientX-scene.left}px`);
+  accountScene.style.setProperty('--glass-y',`${event.clientY-scene.top}px`);
+  return;
+ }
+ if(accountScene.dataset.style==='dots'){
+  for(const {node,x,y} of dots){
+   const dx=scene.width*x/100-(event.clientX-scene.left),dy=scene.height*y/100-(event.clientY-scene.top);
+   const distance=Math.hypot(dx,dy),strength=Math.max(0,1-distance/105);
+   node.style.setProperty('--push-x',`${(distance?dx/distance:1)*strength*22}px`);
+   node.style.setProperty('--push-y',`${(distance?dy/distance:0)*strength*15}px`);
+   node.style.setProperty('--dot-opacity',String(.36+strength*.48));
+  }
+  return;
+ }
  for(const row of rainRows){
   const rect=row.node.getBoundingClientRect();
   row.targetNear=Math.max(0,1-Math.abs(event.clientY-(rect.top+rect.height/2))/42);

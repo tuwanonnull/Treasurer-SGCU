@@ -350,18 +350,14 @@ function initCharts(ctxKey = activeProjectStatusContext) {
             displayColors: false,
             bodyFont: { family: "'Kanit', sans-serif", size: 12 },
             callbacks: {
-              title: () => [],
+              title: (items) => items[0]?.label || "",
               label: (ctx) => {
-                const label = ctx.label || "";
                 const value = ctx.parsed || 0;
                 const dataset = ctx.dataset;
                 const total = dataset.data.reduce((a, b) => a + b, 0);
                 const percent = total > 0 ? (value / total) * 100 : 0;
                 const percentText = percent.toFixed(1);
-                return [
-                  `• ${label}`,
-                  `  งบอนุมัติ: ${formatMoney(value)} บาท (${percentText}%)`
-                ];
+                return `งบอนุมัติ: ${formatMoney(value)} บาท (${percentText}%)`;
               }
             }
           }
@@ -436,6 +432,7 @@ function initCharts(ctxKey = activeProjectStatusContext) {
       },
       options: {
         indexAxis: "y",
+        ...(ctxKey === "staff" ? { interaction: { mode: "nearest", axis: "y", intersect: false } } : {}),
         responsive: true,
         maintainAspectRatio: false,
         animation: false,

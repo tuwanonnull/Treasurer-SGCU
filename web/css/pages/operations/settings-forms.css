@@ -242,7 +242,6 @@
 .settings-link-card:hover {
   border-color: rgba(15, 118, 110, 0.22);
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
-  transform: translateY(-1px);
 }
 
 .settings-link-card.is-primary {
@@ -665,7 +664,6 @@
 .settings-data-row:hover {
   border-color: rgba(15, 118, 110, 0.24);
   background: #f8fafc;
-  transform: translateY(-1px);
 }
 
 .settings-data-row.is-muted {

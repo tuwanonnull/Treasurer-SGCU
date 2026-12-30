@@ -1157,3 +1157,46 @@
 .page-view #longestOpenTableStaff td.col-assistant {
   text-align: center;
 }
+
+/* Match HTML chart details and page hints to the canvas tooltip palette. */
+[data-page="dashboard-staff"] .donut-chart-tooltip,
+#projectClosureDetailsPopupStaff,
+.dashboard-project-hint {
+  background: #2c2c2c;
+  color: #f2f2f2;
+  border: 1px solid #555;
+  border-radius: 10px;
+  padding: 8px 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  font: 400 13px/1.5 var(--font-body);
+}
+[data-page="dashboard-staff"] .donut-chart-tooltip strong,
+#projectClosureDetailsPopupStaff strong { color: inherit; font-weight: 600; }
+[data-page="dashboard-staff"] .donut-chart-tooltip strong,
+#projectClosureDetailsPopupStaff .project-closure-details-header > strong { font-size: 14px; }
+[data-page="dashboard-staff"] .donut-chart-tooltip strong { margin-bottom: 4px; }
+#projectClosureDetailsPopupStaff p { color: inherit; }
+#projectClosureDetailsPopupStaff .project-closure-details-header { background: inherit; border-color: #555; }
+#projectClosureDetailsPopupStaff {
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 10px 12px;
+  font-size: 12px;
+}
+#projectClosureDetailsPopupStaff .project-closure-details-header { padding: 0 0 6px; }
+#projectClosureDetailsPopupStaff .project-closure-details-header > strong { font-size: 13px; }
+#projectClosureDetailsPopupStaff p { margin: 2px 0 0; color: #d6d6d6; }
+#projectClosureDetailsPopupStaff .closure-status-summary { display: flex; align-items: center; gap: 6px; }
+.closure-status-summary::before { content: ""; flex: 0 0 8px; height: 8px; border-radius: 50%; background: #f9a8d4; }
+.closure-status-summary[data-status="closed"]::before { background: #34d399; }
+#projectClosureDetailsPopupStaff .project-closure-details-list { padding: 0; scrollbar-gutter: auto; }
+#projectClosureDetailsPopupStaff li { padding: 5px 0; border: 0; }
+#projectClosureDetailsPopupStaff li + li { border-top: 1px solid #454545; }
+#projectClosureDetailsPopupStaff li strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dashboard-project-hint {
+  position: fixed;
+  z-index: 1201;
+  max-width: min(320px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

@@ -37,7 +37,7 @@ http.createServer(async (req,res) => {
     res.setHeader('Cache-Control','no-store');
     if(url.pathname === '/') {res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await page());return;}
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-    if(!file.startsWith(root + path.sep) || !(url.pathname.startsWith('/css/') || url.pathname.startsWith('/fonts/') || url.pathname === '/img/treasurer-loader-static.svg' || url.pathname === '/js/core/app.student-id.js')){res.writeHead(404);res.end();return;}
+    if(!file.startsWith(root + path.sep) || !(url.pathname.startsWith('/css/') || url.pathname.startsWith('/fonts/') || url.pathname === '/img/treasurer-loader-static.svg' || url.pathname === '/js/core/app.student-id.js' || url.pathname === '/js/core/app.profile-fog.js')){res.writeHead(404);res.end();return;}
     const types = { '.svg': 'image/svg+xml', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.woff': 'font/woff' };
     res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');res.end(await readFile(file));
   }catch{res.writeHead(500);res.end('Preview unavailable');}

@@ -7,6 +7,12 @@
   background: rgba(248, 250, 252, 0.92);
 }
 
+@media screen {
+  .site-footer {
+    background: var(--footer-backdrop);
+  }
+}
+
 .footer-inner {
   max-width: 1120px;
   margin: 0 auto;

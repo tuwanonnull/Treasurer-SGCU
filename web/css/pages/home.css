@@ -111,12 +111,6 @@
   margin-top: 0;
 }
 
-.home-page-view .home-origin-card.panel-hover:hover {
-  transform: none;
-  box-shadow: none;
-  border-color: rgba(236, 72, 153, 0.2);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 248, 252, 0.98));
-}
 
 .home-page-view .home-scoreboard {
   margin-top: 0;
@@ -390,7 +384,6 @@
 
 .home-hero-actions .btn-primary:hover:not(:disabled),
 .home-hero-actions .btn-secondary:hover:not(:disabled) {
-  transform: translateY(-2px);
   border-color: rgba(236, 72, 153, 0.32);
   background: #ffffff;
   box-shadow: 0 16px 34px rgba(236, 72, 153, 0.13);
@@ -480,8 +473,6 @@
 }
 
 .home-quick-action:hover {
-  transform: translateY(-2px);
-  border-color: rgba(236, 72, 153, 0.32);
   background: #ffffff;
   box-shadow: 0 16px 34px rgba(236, 72, 153, 0.13);
 }
@@ -1229,11 +1220,6 @@
   display: none;
 }
 
-.workflow-phase-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(236, 72, 153, 0.24);
-  box-shadow: 0 22px 46px rgba(17, 24, 39, 0.1);
-}
 
 .workflow-phase-card.is-preparation {
   border-top: 4px solid #bfdbfe;
@@ -1531,18 +1517,11 @@
   transition: transform 0.24s var(--motion-ease), box-shadow 0.24s var(--motion-ease);
 }
 
-.home-approval-step:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 20px 40px rgba(157, 23, 77, 0.12);
-}
 
 .home-approval-step:nth-child(even) {
   transform: translateY(18px);
 }
 
-.home-approval-step:nth-child(even):hover {
-  transform: translateY(14px);
-}
 
 .home-approval-step:nth-child(n + 5) {
   margin-top: 40px;
@@ -1777,17 +1756,8 @@
     border-color 0.2s var(--motion-ease), outline-color 0.2s var(--motion-ease);
 }
 
-.home-approval-step:nth-child(even),
-.home-approval-step:nth-child(even):hover {
-  transform: none;
-}
+.home-approval-step:nth-child(even) { transform: none; }
 
-.home-approval-step:hover {
-  transform: translateY(-2px);
-  border-color: rgba(236, 72, 153, 0.28);
-  outline-color: rgba(236, 72, 153, 0.08);
-  box-shadow: 0 18px 36px rgba(157, 23, 77, 0.11);
-}
 
 .home-approval-step:nth-child(5),
 .home-approval-step:nth-child(6),
@@ -2010,11 +1980,6 @@
     border-color 0.24s var(--motion-ease), background 0.24s var(--motion-ease);
 }
 
-.home-news-card:hover {
-  transform: translateY(-5px) scale(1.01);
-  box-shadow: 0 22px 48px rgba(236, 72, 153, 0.14);
-  border-color: rgba(236, 72, 153, 0.3);
-}
 
 .home-news-tag {
   display: inline-flex;
@@ -2839,7 +2804,6 @@
   text-decoration: none;
   transition: transform .2s var(--motion-ease), box-shadow .2s var(--motion-ease), border-color .2s var(--motion-ease), background .2s var(--motion-ease);
 }
-.home-related-card:hover { transform: translateY(-2px); border-color: var(--preview-accent, rgba(236, 72, 153, .32)); background: var(--preview-raised, #fff); box-shadow: 0 16px 34px rgba(236, 72, 153, .13); }
 .home-related-card:focus-visible { outline: 2px solid var(--preview-accent, var(--theme-pink-500)); outline-offset: 3px; }
 .home-related-logo {
   display: flex;

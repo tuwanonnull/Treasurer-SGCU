@@ -87,11 +87,13 @@
     <link rel="stylesheet" href="css/components/pull-refresh.css">
   </head>
   <body>
-    <div class="site-watermark" aria-hidden="true">
-      <svg viewBox="220 40 640 810" focusable="false">
-        <rect x="220" y="40" width="640" height="810" fill="#ff94b5" mask="url(#finished-ink)"/>
-        <use class="watermark-full-color" href="#trial-final-art"/>
-      </svg>
+    <div class="site-watermark-bounds" aria-hidden="true">
+      <div class="site-watermark">
+        <svg viewBox="220 40 640 810" focusable="false">
+          <rect x="220" y="40" width="640" height="810" fill="#ff94b5" mask="url(#finished-ink)"/>
+          <use class="watermark-full-color" href="#trial-final-art"/>
+        </svg>
+      </div>
     </div>
     <div id="appLoader" class="app-loader" aria-live="polite" aria-busy="true">
       <div class="app-loader-panel">
@@ -1174,6 +1176,7 @@
     <script src="js/core/app.audit-log.js" defer></script>
     <script src="js/core/app.dialog.js" defer></script>
     <script src="js/core/app.student-id.js" defer></script>
+    <script src="js/core/app.profile-fog.js" defer></script>
     <script src="js/core/app.helpers.js" defer></script>
     <script src="js/core/mobile/app.pull-refresh.js" defer></script>
     <script src="js/core/app.live-pages.js" defer></script>

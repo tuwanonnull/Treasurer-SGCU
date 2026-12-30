@@ -212,14 +212,22 @@
   }
 }
 
-body { isolation: isolate; }
+body { position: relative; isolation: isolate; }
 
-.site-watermark {
-  position: fixed;
+.site-watermark-bounds {
+  position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
   z-index: -1;
+}
+
+.site-watermark {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* The dollar spans 193.475 units of the logo's 640-unit width. */

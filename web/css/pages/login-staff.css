@@ -500,7 +500,21 @@
   width: 100%;
   margin-top: auto;
 }
-.login-profile-footer { flex: 1; }
+.login-profile-footer { flex: 1; position:relative; }
+/* Decorative fog fills existing space without changing the form layout. */
+.login-profile-fog { display:none; position:absolute; left:0; right:0; pointer-events:none; overflow:hidden; --fog-pattern:radial-gradient(ellipse at 82% 10%,rgb(236 72 153 / .32),transparent 48%),radial-gradient(ellipse at 15% 100%,rgb(244 114 182 / .3),transparent 50%),repeating-radial-gradient(ellipse at 20% 130%,transparent 0 19px,rgb(244 114 182 / .13) 20px 22px,transparent 23px 40px),linear-gradient(135deg,#fff1f2,#fde7f3 45%,#fff7f0); }
+.login-profile-fog::before,.login-profile-fog-reveal { position:absolute; inset:0; background:var(--fog-pattern); }
+.login-profile-fog::before { content:""; filter:blur(12px); opacity:.08; }
+.login-profile-fog-reveal { opacity:0; mask-image:radial-gradient(ellipse 115px 85px at var(--fog-x,50%) var(--fog-y,50%),#000 12%,rgb(0 0 0 / .9) 35%,transparent 100%),linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent),linear-gradient(180deg,transparent,#000 16px,#000 calc(100% - 16px),transparent); mask-composite:intersect; transition:opacity .55s ease-out; }
+.login-profile-fog.is-hovered .login-profile-fog-reveal { opacity:1; }
+html[data-theme="dark"] .login-profile-fog { --fog-pattern:radial-gradient(ellipse at 82% 10%,rgb(249 168 212 / .24),transparent 48%),radial-gradient(ellipse at 15% 100%,rgb(244 114 182 / .2),transparent 50%),repeating-radial-gradient(ellipse at 20% 130%,transparent 0 19px,rgb(249 168 212 / .16) 20px 22px,transparent 23px 40px),linear-gradient(135deg,#32232c,#482c3b 45%,#302729); }
+@media (min-width:901px) {
+  .login-profile-fog:not([hidden]):not([data-disabled]) { display:block; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .login-profile-fog-reveal { transition:none; }
+}
+
 @media (min-width: 901px) {
   .login-hero.is-authenticated .login-profile-card { padding-bottom: 16px; }
   .login-hero.is-authenticated .login-profile-help-links { align-items: flex-end; }

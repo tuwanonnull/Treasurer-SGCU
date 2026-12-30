@@ -79,7 +79,6 @@
 .budget-active-round-item:hover {
   border-color: rgba(236, 72, 153, 0.34);
   background: #fffafd;
-  transform: translateY(-1px);
 }
 
 .budget-active-round-item:focus-visible {

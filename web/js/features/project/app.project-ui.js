@@ -425,7 +425,7 @@ function renderProjectClosureDetails(row, status, level) {
     items = Array.from(departments).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th"))
       .map(([name, count]) => `<li><span>${escapeHtml(name)}</span><strong>${count.toLocaleString("th-TH")} โครงการ</strong></li>`);
   }
-  return `<header class="project-closure-details-header"><strong>${escapeHtml(row.name)}</strong><p>${label} ${projects.length.toLocaleString("th-TH")} โครงการตามตัวกรอง</p></header><div class="project-closure-details-list" tabindex="0" aria-label="รายการโครงการ">${items.length ? `<ul>${items.join("")}</ul>` : '<p>ไม่มีโครงการในสถานะนี้</p>'}</div>`;
+  return `<header class="project-closure-details-header"><strong>${escapeHtml(row.name)}</strong><p class="closure-status-summary" data-status="${status === "closed" ? "closed" : "pending"}">${label} ${projects.length.toLocaleString("th-TH")} โครงการตามตัวกรอง</p></header><div class="project-closure-details-list" tabindex="0" aria-label="รายการโครงการ">${items.length ? `<ul>${items.join("")}</ul>` : '<p>ไม่มีโครงการในสถานะนี้</p>'}</div>`;
 }
 
 function syncProjectClosureSeries(container) {
@@ -1980,6 +1980,58 @@ function updateDonutChart(existingChart, canvasEl, percent, color, tooltipLines 
   });
 }
 
+function initProjectPageHints() {
+  const hint = document.createElement("div");
+  hint.className = "dashboard-project-hint";
+  hint.id = "projectDashboardHintStaff";
+  hint.setAttribute("role", "tooltip");
+  hint.hidden = true;
+  document.body.appendChild(hint);
+  let owner;
+  function hide() {
+    if (!owner) return;
+    if (!owner.hasAttribute("title")) owner.title = hint.textContent;
+    const descriptions = (owner.getAttribute("aria-describedby") || "").split(/\s+/)
+      .filter(id => id && id !== hint.id);
+    if (descriptions.length) owner.setAttribute("aria-describedby", descriptions.join(" "));
+    else owner.removeAttribute("aria-describedby");
+    hint.hidden = true;
+    owner = null;
+  }
+  function show(event) {
+    if (owner?.contains(event.target)) return;
+    hide();
+    const target = event.target.closest?.("[title]");
+    if (!target?.title || !target.closest('.page-view:is([data-page="dashboard-staff"], [data-page="project-status"]), #filterBarHostDashboardStaff.is-floating-open')) return;
+    owner = target;
+    hint.textContent = owner.title;
+    owner.removeAttribute("title");
+    owner.setAttribute("aria-describedby", [owner.getAttribute("aria-describedby"), hint.id].filter(Boolean).join(" "));
+    hint.hidden = false;
+    const rect = owner.getBoundingClientRect();
+    const center = event.type === "mouseover" ? event.clientX : rect.left + rect.width / 2;
+    hint.style.left = `${Math.max(8, Math.min(center - hint.offsetWidth / 2, innerWidth - hint.offsetWidth - 8))}px`;
+    hint.style.top = `${rect.bottom + hint.offsetHeight + 8 <= innerHeight ? rect.bottom + 4 : Math.max(4, rect.top - hint.offsetHeight - 4)}px`;
+  }
+  for (const event of ["mouseover", "focusin"]) document.addEventListener(event, show);
+  for (const event of ["mouseout", "focusout"]) document.addEventListener(event, e => {
+    if (owner && !owner.contains(e.relatedTarget)) hide();
+  });
+  document.addEventListener("click", event => {
+    if (event.target.closest?.(".heatmap-cell:not(.has-events)") && matchMedia("(hover: none)").matches) {
+      show(event);
+    } else {
+      hide();
+    }
+  });
+  window.addEventListener("hashchange", hide);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+  window.addEventListener("scroll", hide, true);
+  window.addEventListener("resize", hide);
+}
+
+initProjectPageHints();
+
 function initDashboardBudgetComparisonToggle() {
   const root = document.querySelector('.page-view[data-page="dashboard-staff"]');
   if (!root || root.dataset.dashboardBudgetToggleReady === "true") return;
@@ -2152,7 +2204,7 @@ function renderHomeHeatmap(sourceProjects = projects, container = homeHeatmapEl,
           openCalendarDayModal(date, events);
         });
       } else {
-        cell.title = date.toLocaleDateString("th-TH");
+        cell.title = `${date.toLocaleDateString("th-TH")} — 0 โครงการ`;
       }
 
       container.appendChild(cell);
@@ -2409,16 +2461,14 @@ function renderHomeKpis(sourceProjects = projects) {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", axis: "x", intersect: false },
     layout: { autoPadding: false, padding: { top: 8 } },
     scales: monthlyAxes.scales,
     plugins: {
       legend: { display: false },
       externalAxisLabels: monthlyAxes.externalAxisLabels,
       tooltip: {
-        displayColors: false,
-        yAlign: "bottom",
-        caretPadding: 10,
-        bodySpacing: 4,
+
         callbacks: {
           label: (ctx) => {
             const label = ctx.dataset.label || "";

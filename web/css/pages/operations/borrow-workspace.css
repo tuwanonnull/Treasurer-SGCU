@@ -253,7 +253,6 @@
 .borrow-staff-row:focus .borrow-staff-request-card {
   border-color: rgba(236, 72, 153, 0.28);
   box-shadow: 0 12px 24px rgba(15, 23, 42, 0.07);
-  transform: translateY(-1px);
 }
 
 @media (min-width: 841px) {

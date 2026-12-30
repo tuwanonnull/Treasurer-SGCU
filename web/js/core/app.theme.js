@@ -68,7 +68,31 @@
           if (!tooltipDefaults.has(chart)) {
             tooltipDefaults.set(chart, Object.fromEntries(Object.keys(colors).map(key => [key, tooltip[key]])));
           }
-          Object.assign(tooltip, dark ? colors : tooltipDefaults.get(chart));
+          const projectPage = chart.canvas?.closest('.page-view:is([data-page="dashboard-staff"], [data-page="project-status"])');
+          Object.assign(tooltip, dark || projectPage ? colors : tooltipDefaults.get(chart));
+          if (projectPage) {
+            const family = getComputedStyle(projectPage).fontFamily;
+            const comparisonTooltip = projectPage.dataset.page === "project-status" || Boolean(chart.canvas.closest(".dashboard-overdue-close-chart-card, .dashboard-budget-comparison-card"));
+            const bodyFont = { family, size: comparisonTooltip ? 12 : 13, weight: 400, lineHeight: 1.5 };
+            Object.assign(tooltip, {
+              ...(comparisonTooltip ? {
+                displayColors: true,
+                usePointStyle: true,
+                boxWidth: 8,
+                boxHeight: 8,
+                boxPadding: 4,
+                multiKeyBackground: "transparent"
+              } : {}),
+              bodyFont,
+              titleFont: { ...bodyFont, size: comparisonTooltip ? 13 : 14, weight: 600 },
+              footerFont: { ...bodyFont, weight: 600 },
+              titleMarginBottom: 4,
+              bodySpacing: 2,
+              padding: { x: 12, y: 8 },
+              cornerRadius: 10,
+              borderWidth: 1
+            });
+          }
         }
         for (const scale of Object.values(chart.options.scales || {})) {
           if (scale.ticks) scale.ticks.color = text;

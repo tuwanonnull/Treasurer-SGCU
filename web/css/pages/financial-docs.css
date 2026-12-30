@@ -334,7 +334,6 @@
 
 .download-btn:hover {
   background: #fecdd3;
-  transform: translateY(-1px);
   box-shadow: 0 4px 10px rgba(236, 72, 153, 0.25);
 }
 

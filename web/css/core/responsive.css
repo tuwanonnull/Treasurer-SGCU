@@ -136,10 +136,6 @@
   .calendar-grid {
     font-size: 10px;
   }
-  .site-footer {
-    background: transparent;
-  }
-
   .footer-inner {
     grid-template-columns: 1fr;
     gap: 8px;
