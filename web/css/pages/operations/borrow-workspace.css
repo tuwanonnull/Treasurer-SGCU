@@ -1665,3 +1665,90 @@
 /* Do not reserve a blank notification row above the request list. */
 #staffBorrowNotificationStatus:empty { display: none; }
 #staffBorrowQueue > .panel > .panel-header { margin-bottom: var(--space-2); }
+
+.inventory-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  margin-bottom: 16px;
+}
+.inventory-count, .inventory-identity small, .inventory-quantities dt {
+  color: var(--preview-muted, #586779);
+  font-size: .8rem;
+}
+.inventory-table-wrap .inventory-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+}
+.inventory-table :is(th, td) {
+  text-align: start;
+  padding: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.inventory-table th {
+  background: var(--preview-raised, #f5f6f8);
+  font-size: .83rem;
+}
+.inventory-table td {
+  border-bottom: 1px solid var(--preview-border, #dce2e9);
+  vertical-align: middle;
+}
+.inventory-identity strong, .inventory-identity small { display: block; }
+.inventory-identity small { margin-top: 3px; }
+.inventory-quantities dl {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+}
+.inventory-quantities dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-balance strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 840px) {
+  .borrow-inventory-table-panel .inventory-table-wrap {
+    max-height: none;
+    background: transparent;
+    border: 0;
+    overflow: visible;
+  }
+  .inventory-table-wrap .inventory-table,
+  .inventory-table tbody { display: block; }
+  .inventory-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .inventory-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--preview-border, #dce2e9);
+    border-radius: 12px;
+    background: var(--preview-surface, #fff);
+  }
+  .inventory-table tbody td {
+    display: block;
+    width: auto;
+    border: 0;
+    padding: 0;
+  }
+  .inventory-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--preview-muted, #586779);
+    font-size: .76rem;
+  }
+  .inventory-table .inventory-balance { grid-column: 2; grid-row: 1; text-align: end; }
+  .inventory-table .inventory-quantities, .inventory-table td[colspan] { grid-column: 1 / -1; }
+  .inventory-quantities dl {
+    padding-top: 10px;
+    border-top: 1px solid var(--preview-border, #dce2e9);
+  }
+  .inventory-quantities dl div { flex: 1; }
+}

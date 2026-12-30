@@ -935,7 +935,8 @@ function setLoading(isLoading, ctxKey = activeProjectStatusContext) {
   if (budgetCanvas) budgetCanvas.style.visibility = isLoading ? "hidden" : "visible";
   if (statusCanvas) statusCanvas.style.visibility = isLoading ? "hidden" : "visible";
   if (ctx.tableBodyEl) ctx.tableBodyEl.style.visibility = isLoading ? "hidden" : "visible";
-  if (ctx.calendarContainerEl) ctx.calendarContainerEl.style.visibility = isLoading ? "hidden" : "visible";
+  if (ctx.calendarContainerEl) ctx.calendarContainerEl.style.display = isLoading ? "none" : "";
+  calendarSkel?.parentElement?.setAttribute("aria-busy", String(isLoading));
   if (dashboardReadiness) dashboardReadiness.style.visibility = isLoading ? "hidden" : "visible";
   if (dashboardDocumentSettings) dashboardDocumentSettings.style.visibility = isLoading ? "hidden" : "visible";
   if (dashboardContent) dashboardContent.style.visibility = isLoading ? "hidden" : "visible";

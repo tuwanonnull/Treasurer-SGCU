@@ -647,7 +647,6 @@
     --skeleton-highlight: #363636;
     --skeleton-fill: linear-gradient(90deg, var(--skeleton-base) 0%, var(--skeleton-highlight) 42%, var(--skeleton-base) 82%);
   }
-  html[data-theme="dark"] body .dashboard-overview-skeleton { background: var(--preview-bg); }
   html[data-theme="dark"] body :is(.dashboard-skeleton-card, .chart-skeleton, .project-table-skeleton, .skeleton-card, .download-skeleton-card, .home-page-view .home-news-skeleton-card) {
     background: var(--preview-surface);
     border-color: #333333;

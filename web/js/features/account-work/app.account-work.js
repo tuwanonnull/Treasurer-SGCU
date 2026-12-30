@@ -84,7 +84,6 @@
     $('service-filter').value = filter.service;
     $('status-filter').value = filter.bucket;
     if ($('work-search').value !== filter.query) $('work-search').value = filter.query;
-    $('clear-search').hidden = filter.service === 'all' && filter.bucket === 'all' && !filter.query;
     const query = filter.query.trim().toLocaleLowerCase('th-TH');
     const result = scoped.filter(row => (filter.service === 'all' || row.service === filter.service) && matchesBucket(row, filter.bucket) && `${requestNumber(row)} ${row.title} ${row.org} ${row.purpose || ''}`.toLocaleLowerCase('th-TH').includes(query))
       .sort((a, b) => rank(a) - rank(b) || (a.due ?? 999) - (b.due ?? 999) || a.id.localeCompare(b.id));
@@ -125,7 +124,6 @@
     $('work-history-year').value = filter.year;
     $('work-history-from').value = historyDates[mode].from;
     $('work-history-to').value = historyDates[mode].to;
-    $('clear-search').hidden = false;
     const visible = visibleRows();
     const isEmpty = historyState.started && !historyState.loading && !historyState.error && !historyState.hasMore && !visible.length;
     const hasFilters = filter.service !== 'all' || filter.status !== 'all' || filter.query || filter.from || filter.to;

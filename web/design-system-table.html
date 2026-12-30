@@ -6,7 +6,8 @@
 <link rel="stylesheet" href="css/core/base.css"><link rel="stylesheet" href="css/components/table-preview-fonts.css"><link rel="stylesheet" href="css/components/empty-state.css"><link rel="stylesheet" href="css/components/project-table.css"><link rel="stylesheet" href="css/components/form-controls.css">
 <script src="js/design-system-table.js" defer></script>
 <link rel="stylesheet" href="css/components/design-system-navigation.css"><link rel="stylesheet" href="css/components/filter-patterns.css"><link rel="stylesheet" href="css/components/summary-patterns.css">
-<script src="js/design-system-navigation.js" defer></script><link rel="stylesheet" href="css/components/design-system-shell.css"></head>
+<script src="js/design-system-navigation.js" defer></script><link rel="stylesheet" href="css/components/design-system-shell.css">  <link rel="stylesheet" href="css/components/search-field.css">
+</head>
 <body class="ds-lab-shell table-demo">
 <a class="skip-link" href="#main">ข้ามไปตาราง</a>
 <header class="ds-shell-header"><a href="design-system.html">SGCU / Design System</a><span>พื้นที่ทดสอบ · ข้อมูลจำลอง</span></header>
@@ -23,7 +24,7 @@
 <section class="external-filters sg-filter-panel" aria-labelledby="filter-title">
 <header class="sg-filter-heading" data-filter-slot="หัวข้อตัวกรอง"><div><h2 id="filter-title">ค้นหาและกรอง</h2><p>ผลลัพธ์อัปเดตทันทีเมื่อเปลี่ยนเงื่อนไข</p></div></header>
 <div class="filters sg-filter-fields" data-filter-slot="ช่องค้นหาและเงื่อนไข">
-<div class="search"><label for="search">ค้นหาโครงการ</label><div class="sg-search"><input class="sg-input" id="search" type="search" placeholder="ชื่อโครงการ รหัส หรือฝ่าย / ชมรม" autocomplete="off"><button type="button" id="reset" aria-label="ล้างตัวกรอง" title="ล้างคำค้นและตัวกรองทั้งหมด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
+<div class="search"><label for="search">ค้นหาโครงการ</label><div class="sg-search search-box"><input class="sg-input" id="search" type="search" placeholder="ชื่อโครงการ รหัส หรือฝ่าย / ชมรม" autocomplete="off"><button type="button" id="reset" class="search-clear" aria-label="ล้างตัวกรอง" title="ล้างคำค้นและตัวกรองทั้งหมด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
 <label>ปีการศึกษา<select class="sg-input" id="year"><option value="">ทุกปีการศึกษา</option><option value="2569" selected>2569</option><option value="2568">2568</option></select></label>
 <label>ประเภทองค์กร<select class="sg-input" id="group"><option value="">ทุกประเภทองค์กร</option></select></label>
 <label>ฝ่าย / ชมรม<select class="sg-input" id="organization" aria-describedby="organization-hint"><option value="">ทุกฝ่าย / ทุกชมรม</option></select></label>

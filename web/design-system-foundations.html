@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="css/components/form-controls.css">
   <script src="js/design-system.js" defer></script>
 <link rel="stylesheet" href="css/components/design-system-navigation.css">
-<script src="js/design-system-navigation.js" defer></script><link rel="stylesheet" href="css/components/design-system-shell.css"></head>
+<script src="js/design-system-navigation.js" defer></script><link rel="stylesheet" href="css/components/design-system-shell.css">  <link rel="stylesheet" href="css/components/search-field.css">
+</head>
 <body class="ds-lab-shell ds-catalog">
   <a class="ds-skip" href="#main">ข้ามไปเนื้อหา</a>
   <header class="ds-shell-header"><a href="design-system.html">SGCU / Design System</a><span>พื้นที่ทดสอบ · ข้อมูลจำลอง</span></header>
@@ -33,7 +34,7 @@
       <form id="ds-form" novalidate>
         <div class="ds-grid">
           <div class="sg-field"><label for="ds-project">ชื่อโครงการ <span>(จำเป็น)</span></label><input class="sg-input" id="ds-project" required aria-describedby="ds-project-hint ds-project-error"><p id="ds-project-hint" class="sg-hint">ใช้ชื่อเต็มที่ระบุในเอกสารโครงการ</p><p id="ds-project-error" class="sg-error" hidden>กรุณากรอกชื่อโครงการ</p></div>
-          <div class="sg-field"><label for="ds-search">ค้นหาโครงการ</label><div class="sg-search"><input class="sg-input" id="ds-search" type="search" placeholder="ค้นหาชื่อหรือรหัส"><button type="button" id="ds-clear" aria-label="ล้างคำค้น">×</button></div><p class="sg-hint" id="ds-search-result" role="status">ลองพิมพ์คำค้นและกด X เพื่อล้าง</p></div>
+          <div class="sg-field"><label for="ds-search">ค้นหาโครงการ</label><div class="sg-search search-box"><input class="sg-input" id="ds-search" type="search" placeholder="ค้นหาชื่อหรือรหัส"><button type="button" id="ds-clear" class="search-clear" aria-label="ล้างคำค้น"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="sg-hint" id="ds-search-result" role="status">ลองพิมพ์คำค้นและกด X เพื่อล้าง</p></div>
           <div class="sg-field"><label for="ds-readonly">รหัสโครงการ · อ่านอย่างเดียว</label><input class="sg-input" id="ds-readonly" value="SGCU-069-001" readonly><p class="sg-hint">ยังเลือกและคัดลอกข้อความได้</p></div>
           <div class="sg-field"><label for="ds-disabled">ผู้อนุมัติ · ปิดใช้งาน</label><input class="sg-input" id="ds-disabled" value="รอกำหนดผู้อนุมัติ" disabled><p class="sg-hint">เปิดใช้งานเมื่อส่งคำขอแล้ว</p></div>
         </div>

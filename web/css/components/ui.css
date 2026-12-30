@@ -684,16 +684,27 @@ html[data-theme="dark"] { --card-hover-border: #b57294; }
   pointer-events: none;
 }
 
+/* Let the taller layer reserve space above the footer while charts are measured. */
+.dashboard-staff-main-panel:has(> .dashboard-overview.is-loading) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dashboard-staff-main-panel > .project-staff-ops-panel.is-loading { grid-area: 1 / 1; }
+.dashboard-staff-main-panel > .dashboard-overview.is-loading { grid-area: 2 / 1; }
+
 .dashboard-overview-skeleton {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1 / 3 / 2;
   z-index: 4;
   display: none;
   align-content: start;
   gap: 16px;
   border-radius: 0;
-  background: #fff8fc;
   pointer-events: none;
+}
+
+@media (min-width: 841px) {
+  .dashboard-overview-skeleton { padding-block-start: var(--space-4); }
 }
 
 .dashboard-skeleton-header {

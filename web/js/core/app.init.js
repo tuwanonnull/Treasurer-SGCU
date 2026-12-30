@@ -1148,13 +1148,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     clearPendingPageFeatures();
     const section = Array.from(pageViews).find((view) => view.dataset.page === page);
     section.querySelector(".page-route-error")?.remove();
-    pendingPageFeatures.set(section, { inert: section.inert, busy: section.getAttribute("aria-busy") });
+    const state = { inert: section.inert, busy: section.getAttribute("aria-busy") };
+    pendingPageFeatures.set(section, state);
     section.inert = true;
     section.setAttribute("aria-busy", "true");
 
     // Reuse each page's own loading layout before its lazy scripts arrive.
     if (["project-status", "dashboard-staff"].includes(page) && !projectsLoaded) {
-      setLoading(true, page === "project-status" ? "public" : "staff");
+      const context = page === "project-status" ? "public" : "staff";
+      setLoading(true, context);
+      state.hideSkeleton = () => setLoading(false, context);
     }
     const listLoading = {
       news: ["newsList", "newsListSkeleton"],
@@ -1164,13 +1167,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       const [listId, skeletonId] = listLoading;
       const list = document.getElementById(listId);
       const skeleton = document.getElementById(skeletonId);
-      if (list && !list.childElementCount && skeleton) skeleton.style.display = "grid";
+      if (list && !list.childElementCount && skeleton) {
+        skeleton.style.display = "grid";
+        state.hideSkeleton = () => { skeleton.style.display = "none"; };
+      }
     }
   }
 
   function showPageLoadError(page) {
     const section = Array.from(pageViews).find((view) => view.dataset.page === page);
     section.querySelector(".page-route-error")?.remove();
+    pendingPageFeatures.get(section)?.hideSkeleton?.();
     const message = document.createElement("div");
     message.className = "page-route-error";
     message.setAttribute("role", "alert");

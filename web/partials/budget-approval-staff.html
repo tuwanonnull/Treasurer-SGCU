@@ -46,7 +46,7 @@
                     <label for="budgetStaffOrgSummarySearch">ค้นหาองค์กร</label>
                     <div class="search-box">
                       <input id="budgetStaffOrgSummarySearch" type="search" placeholder="พิมพ์ชื่อองค์กร" autocomplete="off" />
-                      <button id="budgetStaffOrgSummarySearchClear" class="search-clear" type="button" aria-label="ล้างตัวกรองทั้งหมด">✕</button>
+                      <button id="budgetStaffOrgSummarySearchClear" class="search-clear" type="button" aria-label="ล้างตัวกรองทั้งหมด"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
                     </div>
                   </div>
                 </div>
@@ -226,7 +226,7 @@
                 <p id="budgetCodePreviewSummary" class="panel-caption"></p>
                 <p class="section-text-sm budget-code-preview-help">ตรวจรายการและรหัสใหม่ก่อนยืนยัน หากข้อมูลเปลี่ยน ระบบจะให้ตรวจอีกครั้ง</p>
                 <p id="budgetCodePreviewNotice" role="status" aria-live="polite"></p>
-                <div class="budget-code-preview-toolbar"><label class="budget-code-preview-search" for="budgetCodePreviewSearch"><span>ค้นหาในพรีวิว</span><input id="budgetCodePreviewSearch" type="search" placeholder="ชื่อโครงการ องค์กร หรือรหัส" autocomplete="off"></label><span id="budgetCodePreviewCount" aria-live="polite"></span></div>
+                <div class="budget-code-preview-toolbar"><div class="budget-code-preview-search"><label for="budgetCodePreviewSearch">ค้นหาในพรีวิว</label><div class="search-box"><input id="budgetCodePreviewSearch" type="search" placeholder="ชื่อโครงการ องค์กร หรือรหัส" autocomplete="off"><button class="search-clear" data-clear-search type="button" aria-label="ล้างคำค้น"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div><span id="budgetCodePreviewCount" aria-live="polite"></span></div>
                 <div class="budget-code-preview-scroll" role="region" aria-label="รายการที่จะเพิ่มรหัส" tabindex="0">
                   <table class="budget-code-preview-table"><thead><tr><th scope="col" class="preview-index">ลำดับ</th><th scope="col">โครงการ / องค์กร</th><th scope="col">รหัสเดิม</th><th scope="col" class="preview-new-code">รหัสที่จะได้รับ</th><th scope="col">ผลลัพธ์</th></tr></thead><tbody id="budgetCodePreviewRows"></tbody></table>
                 </div>

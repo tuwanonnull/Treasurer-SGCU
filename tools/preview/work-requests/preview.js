@@ -72,7 +72,6 @@
     $('service-filter').value = filter.service;
     $('status-filter').value = filter.bucket;
     if ($('work-search').value !== filter.query) $('work-search').value = filter.query;
-    $('clear-search').hidden = filter.service === 'all' && filter.bucket === 'all' && !filter.query;
     const query = filter.query.trim().toLocaleLowerCase('th-TH');
     const result = scoped.filter(row => (filter.service === 'all' || row.service === filter.service) && matchesBucket(row, filter.bucket) && `${requestNumber(row)} ${row.title} ${row.org} ${row.purpose || ''}`.toLocaleLowerCase('th-TH').includes(query))
       .sort((a, b) => rank(a) - rank(b) || (a.due ?? 999) - (b.due ?? 999) || a.id.localeCompare(b.id));

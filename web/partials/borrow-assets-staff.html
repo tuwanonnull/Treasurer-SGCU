@@ -36,7 +36,7 @@
                       aria-label="ล้างคำค้นหา"
                       title="ล้างคำค้นหา"
                     >
-                      ✕
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg>
                     </button>
                   </div>
                 </div>
@@ -58,7 +58,8 @@
                     <span id="staffBorrowAdvancedFilterCount" class="borrow-filter-count" hidden></span>
                     <svg class="borrow-filter-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
                   </button>
-                <div id="staffBorrowAdvancedFilters" class="borrow-advanced-filters" hidden>
+                <div id="staffBorrowAdvancedFilters" class="borrow-advanced-filters" hidden inert>
+                  <div class="borrow-advanced-clip">
                   <div class="borrow-advanced-filter-grid">
                 <div class="filter-group">
                   <label for="staffBorrowRequestOrgFilter">ประเภทองค์กร</label>
@@ -103,6 +104,7 @@
                   <label for="staffBorrowRequestReturnTo">วันที่คืนถึง</label>
                   <input id="staffBorrowRequestReturnTo" type="date" />
                 </div>
+                  </div>
                   </div>
                 </div>
                 <button id="staffBorrowRequestFiltersReset" class="btn-ghost borrow-filter-reset" type="button" hidden>ล้างตัวกรองทั้งหมด</button>
@@ -169,7 +171,7 @@
               <div class="management-link-copy">
                 <span class="management-link-kicker">ข้อมูลคลังพัสดุ</span>
                 <h3>รายการพัสดุ</h3>
-                <p>แก้รายการ รหัส จำนวน ที่เก็บ และสถานะอนุญาตให้ยืมจากแหล่งข้อมูลคลังพัสดุ เมื่อสรุป database ใหม่แล้วให้ใส่ลิงก์จัดการไว้ตรงนี้</p>
+                <p>ใช้บัญชี Google ที่มีสิทธิ์แก้ไขชีตเพื่ออัปเดตรายการพัสดุ</p>
               </div>
               <a
                 class="btn-primary management-link-button"
@@ -177,9 +179,8 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 data-management-link="managementLinks.borrowAssets"
-                data-management-disabled-text="รอ database ใหม่"
               >
-                เปิดรายการพัสดุ
+                แก้ไขคลังพัสดุใน Google Sheets
               </a>
             </section>
             <section class="borrow-inventory-workspace section-appear section-delay-2">
@@ -204,39 +205,29 @@
                       type="button"
                       aria-label="เคลียร์คำค้น"
                     >
-                      ✕
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg>
                     </button>
                   </div>
                 </div>
               </div>
-              <section class="panel panel-hover borrow-inventory-table-panel">
-                <header class="panel-header">
-                  <div>
-                    <h3 class="panel-title">รายการพัสดุทั้งหมด</h3>
-                    <div class="panel-caption">แสดงข้อมูลครบทุกคอลัมน์จากคลังพัสดุ</div>
-                    <div id="borrowAssetsCountStaff" class="panel-meta">พบ 0 รายการ</div>
-                  </div>
+              <section class="panel borrow-inventory-table-panel">
+                <header class="inventory-heading">
+                  <h3 class="panel-title">รายการพัสดุทั้งหมด</h3>
                 </header>
-                <div class="table-wrapper borrow-staff-requests-wrapper borrow-assets-staff-wrapper" tabindex="0" role="region" aria-label="รายการพัสดุทั้งหมด เลื่อนเพื่อดูเพิ่มเติม">
-                  <table class="borrow-staff-requests-table borrow-assets-staff-table">
+                <div class="table-wrapper inventory-table-wrap" tabindex="0" role="region" aria-label="รายการพัสดุทั้งหมด เลื่อนเพื่อดูเพิ่มเติม">
+                  <table class="inventory-table">
                   <thead>
                     <tr>
-                      <th>ประเภท</th>
-                      <th>รหัสพัสดุ</th>
-                      <th>รายการ</th>
-                      <th>ที่เก็บ</th>
-                      <th>จำนวนทั้งหมด</th>
-                      <th>อนุมัติการยืม</th>
-                      <th>ยืมอยู่</th>
-                      <th>ชำรุด</th>
-                      <th>คงเหลือ</th>
-                      <th>หน่วย</th>
-                      <th>หมายเหตุ</th>
+                      <th scope="col">พัสดุ</th>
+                      <th scope="col">ที่เก็บ</th>
+                      <th scope="col">อนุมัติการยืม</th>
+                      <th scope="col">จำนวนพัสดุ</th>
+                      <th scope="col">คงเหลือ</th>
                     </tr>
                   </thead>
                   <tbody id="borrowAssetsTableBodyStaff">
                     <tr>
-                      <td colspan="11" data-label="รายการพัสดุ">กำลังโหลดรายการพัสดุ...</td>
+                      <td colspan="5">กำลังโหลดรายการพัสดุ...</td>
                     </tr>
                   </tbody>
                   </table>

@@ -35,7 +35,7 @@
                     placeholder="รหัส / ชื่อโครงการ"
                   />
                   <button id="projectSearchClearStaff" class="search-clear" type="button" aria-label="ล้างคำค้น">
-                    ✕
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg>
                   </button>
                 </div>
               </div>
@@ -78,7 +78,7 @@
                   </div>
                   <div class="filter-group">
                     <label for="projectCompareSearchStaff">ค้นหาในรายการ</label>
-                    <input id="projectCompareSearchStaff" type="search" placeholder="ชื่อองค์กร / ฝ่าย" />
+                    <div class="search-box"><input id="projectCompareSearchStaff" type="search" placeholder="ชื่อองค์กร / ฝ่าย" /><button class="search-clear" data-clear-search type="button" aria-label="ล้างคำค้น"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
                   </div>
                 </div>
                 <div class="project-organization-selection">
@@ -654,13 +654,13 @@
               </div>
               <div class="filter-group activity-log-entity-filter">
                 <label for="dashboardAuditLogEntityId">ประวัติทั้งหมดของรหัสรายการ</label>
-                <input id="dashboardAuditLogEntityId" type="search" placeholder="วางรหัสรายการแล้วกด Enter" />
+                <div class="search-box"><input id="dashboardAuditLogEntityId" type="search" placeholder="วางรหัสรายการแล้วกด Enter" /><button class="search-clear" data-clear-search type="button" aria-label="ล้างคำค้น"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
               </div>
               <div class="filter-group filter-search">
                 <label for="dashboardAuditLogSearchInput">ค้นหาข้อความในหน้านี้</label>
                 <div class="search-box">
                   <input id="dashboardAuditLogSearchInput" type="search" placeholder="ค้นหาการกระทำ / รหัส / อีเมล" />
-                  <button id="dashboardAuditLogSearchClear" class="search-clear" type="button" aria-label="ล้างตัวกรองทั้งหมด" title="ล้างตัวกรองทั้งหมด">✕</button>
+                  <button id="dashboardAuditLogSearchClear" class="search-clear" type="button" aria-label="ล้างตัวกรองทั้งหมด" title="ล้างตัวกรองทั้งหมด"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
                 </div>
               </div>
             </div>
@@ -790,7 +790,7 @@
               <form id="visitorUsersFilters" class="filter-bar org-directory-filters auth-directory-filters">
                 <div class="filter-group"><label for="visitorUsersDateField">กรองตามวันที่</label><select id="visitorUsersDateField"><option value="lastSignInAt">เข้าสู่ระบบล่าสุด</option><option value="createdAt">สร้างบัญชี</option></select></div>
                 <div class="filter-group"><label for="visitorUsersPeriod">ช่วงเวลา</label><select id="visitorUsersPeriod"><option value="all">ทั้งหมด</option><option value="7">ย้อนหลัง 7 วัน</option><option value="30" selected>ย้อนหลัง 30 วัน</option><option value="90">ย้อนหลัง 90 วัน</option><option value="custom">กำหนดเอง</option></select></div>
-                <div class="filter-group filter-search org-directory-search-filter"><label for="visitorUsersSearch">ค้นหาบัญชี</label><div class="search-box"><input id="visitorUsersSearch" type="search" placeholder="อีเมล / ชื่อ / หมายเลขโทรศัพท์ / UID" autocomplete="off" /><button id="visitorUsersReset" class="search-clear" type="button" aria-label="ล้างตัวกรอง">✕</button></div></div>
+                <div class="filter-group filter-search org-directory-search-filter"><label for="visitorUsersSearch">ค้นหาบัญชี</label><div class="search-box"><input id="visitorUsersSearch" type="search" placeholder="อีเมล / ชื่อ / หมายเลขโทรศัพท์ / UID" autocomplete="off" /><button id="visitorUsersReset" class="search-clear" type="button" aria-label="ล้างตัวกรอง"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
                 <div id="visitorUsersCustomDates" class="visitor-users-custom-dates" hidden>
                   <div class="filter-group"><label for="visitorUsersStart">ตั้งแต่วันที่</label><input id="visitorUsersStart" type="date" /></div>
                   <div class="filter-group"><label for="visitorUsersEnd">ถึงวันที่</label><input id="visitorUsersEnd" type="date" /></div>

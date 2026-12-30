@@ -225,7 +225,33 @@
                           <button id="loginProfileSaveBtn" type="button" class="btn-primary w-full">บันทึกข้อมูลผู้ใช้</button>
                           <div id="loginProfileStatus" class="login-status login-profile-status" role="status" aria-live="polite"></div>
                         </div>
-                        <div class="login-profile-fog" aria-hidden="true" hidden>
+                        <div class="login-profile-fog" data-natural aria-hidden="true" hidden>
+                          <svg class="login-profile-fog-field" width="100%" height="100%" focusable="false">
+                            <defs>
+                              <filter id="profileFogSoftEdge" filterUnits="userSpaceOnUse" x="-10%" y="-10%" width="120%" height="120%">
+                                <feGaussianBlur stdDeviation="5"/>
+                              </filter>
+                              <!-- Subtract a broad trough from a narrow crest, then reveal the magnitude of the combined waves. -->
+                              <filter id="profileFogSuperposition" filterUnits="userSpaceOnUse" x="-10%" y="-10%" width="120%" height="120%">
+                                <feGaussianBlur stdDeviation="3" result="crest"/>
+                                <feGaussianBlur in="SourceGraphic" stdDeviation="15" result="trough"/>
+                                <feComposite in="crest" in2="trough" operator="arithmetic" k2="1.8" k3="-1.9" k4=".5"/>
+                                <feComponentTransfer result="response"><feFuncA type="table" tableValues="1 .6 0 .6 1"/></feComponentTransfer>
+                                <feFlood flood-color="white"/>
+                                <feComposite in2="response" operator="in"/>
+                              </filter>
+                              <mask id="profileFogWaves" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+                                <g class="login-profile-fog-waves" filter="url(#profileFogSoftEdge)" fill="none" stroke="white" stroke-width="27">
+                                  <circle class="fog-incoming"/>
+                                  <circle class="fog-incoming"/>
+                                  <circle class="fog-outgoing" pathLength="100" stroke-dasharray="36 14" stroke-dashoffset="18"/>
+                                </g>
+                              </mask>
+                            </defs>
+                            <foreignObject width="100%" height="100%" mask="url(#profileFogWaves)">
+                              <div class="login-profile-fog-pattern"></div>
+                            </foreignObject>
+                          </svg>
                           <span class="login-profile-fog-reveal"></span>
                         </div>
                         <div class="login-profile-help-links">

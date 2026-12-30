@@ -115,19 +115,11 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
 }
 
 /* Shared filter pills, aligned with the site's labeled search field. */
-.work-preview .list-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: end; gap: 16px; margin: 16px 0 12px; }
 .work-preview .filter-label { display: block; font-size: 11px; color: var(--preview-muted, #6b7280); margin-bottom: 6px; }
 .work-preview .service-filters, .work-preview .status-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .work-preview :is(.service-filters, .status-filters) .scope-pill { min-height: 36px; padding: 6px 14px; font-size: 12px; justify-content: center; }
-.work-preview .search-field { min-width: 0; gap: 6px; }
-.work-preview .search-field input { min-height: 36px; padding-right: 38px; }
-.work-preview .search-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
-.work-preview .search-field .search-box { border-radius: 999px; }
 .work-preview .result-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .work-preview #result-count { padding-bottom: 8px; }
-@media (max-width: 840px) {
-  .work-preview .list-tools { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-}
 @media (max-width: 600px) {
   .work-preview .result-toolbar { flex-wrap: wrap; gap: 8px; }
   .work-preview .service-filters, .work-preview .status-filters { gap: 6px; }
@@ -135,9 +127,19 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
   .work-preview #result-count { width: 100%; padding: 0; text-align: right; }
 }
 /* Standard dropdown filters and whole-row navigation. */
-.work-preview .list-tools { grid-template-columns: minmax(150px, 200px) minmax(150px, 200px) minmax(0, 1fr); gap: 12px; margin: 16px 0 20px; }
+.work-preview .list-tools.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(2, min(24%, 200px)) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(6px, 1vw, 12px);
+  margin: 16px 0 20px;
+}
+.work-preview .list-tools > .filter-search { grid-column: auto; }
 .work-preview .list-tools .filter-group { min-width: 0; gap: 6px; }
 .work-preview .list-tools select { min-height: 36px; }
+@media (max-width: 960px) {
+  .work-preview .list-tools select { min-height: 44px; }
+}
 .work-preview #result-count { padding: 0; }
 .work-preview .list-heading { align-items: center; }
 .work-preview .request-row { width: 100%; grid-template-columns: 36px minmax(0, 1fr) minmax(145px, 220px); text-align: left; font: inherit; color: inherit; border: 0; border-top: 1px solid var(--preview-border, #e5e7eb); background: transparent; cursor: pointer; padding: 16px 8px; transition: background var(--motion-fast) var(--motion-ease); }
@@ -162,8 +164,6 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
 :is(#request-dialog, #retentionWorkDialog, .retention-detail) .work-detail-footer { padding: 12px 20px 16px; border-top: 1px solid var(--preview-border, #f3e8ef); }
 :is(#request-dialog, #retentionWorkDialog) .demo-disclaimer { margin: 0 0 10px; }
 @media (max-width: 600px) {
-  .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .work-preview .search-field { grid-column: 1 / -1; }
   .work-preview #result-count { width: auto; }
   .work-preview .request-row { grid-template-columns: 30px minmax(0, 1fr); gap: 8px 10px; }
   .work-preview .request-state { grid-column: 2; grid-row: 2; }
@@ -206,12 +206,10 @@ html[data-theme="dark"] :is(#request-dialog, #retentionWorkDialog, .retention-de
 .work-preview .list-heading .panel-title { margin: 0; }
 :is(#request-dialog, #retentionWorkDialog) #detail-purpose-field { grid-column: 1 / -1; }
 
-.work-preview .list-tools { grid-template-columns: minmax(140px, 200px) minmax(140px, 200px) minmax(0, 1fr) auto; }
 .work-preview #reset-work-filters { min-height: 36px; white-space: nowrap; }
 body.work-detail-open { overflow: hidden; }
 :is(#request-dialog, #retentionWorkDialog) .work-detail-footer:has(#demo-action[hidden]) { display: none; }
 @media (max-width: 600px) {
-  .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .work-preview #reset-work-filters { grid-column: 2; justify-self: end; }
   :is(#request-dialog, #retentionWorkDialog, .retention-detail) { inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   :is(#request-dialog, #retentionWorkDialog)[open] { animation: work-sheet-enter 240ms var(--motion-ease); }
@@ -226,7 +224,6 @@ body.work-detail-open { overflow: hidden; }
 /* Match the account-page mode switch, including badge alignment on mobile. */
 .work-preview .page-switch > .staff-mode-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .work-preview .page-switch #staff-count { min-width: 18px; height: 18px; font-size: 11px; margin-left: 0; }
-.work-preview .list-tools { grid-template-columns: minmax(140px, 200px) minmax(140px, 200px) minmax(0, 1fr); }
 :is(#request-dialog, #retentionWorkDialog)[open] { animation: work-dialog-enter 240ms var(--motion-ease) both; }
 :is(#request-dialog, #retentionWorkDialog).is-closing { animation: work-dialog-leave 180ms ease-in both; }
 :is(#request-dialog, #retentionWorkDialog)::backdrop { background: rgba(15, 23, 42, .42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: work-backdrop-enter 240ms ease-out both; }
@@ -236,7 +233,6 @@ body.work-detail-open { overflow: hidden; }
 @keyframes work-backdrop-enter { from { opacity: 0; backdrop-filter: blur(0); } to { opacity: 1; backdrop-filter: blur(6px); } }
 @keyframes work-backdrop-leave { from { opacity: 1; backdrop-filter: blur(6px); } to { opacity: 0; backdrop-filter: blur(0); } }
 @media (max-width: 600px) {
-  .work-preview .list-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   :is(#request-dialog, #retentionWorkDialog)[open] { animation-name: work-sheet-enter; }
   :is(#request-dialog, #retentionWorkDialog).is-closing { animation: work-sheet-leave 180ms ease-in both; }
   @keyframes work-sheet-leave { from { transform: translateY(0); } to { transform: translateY(100%); } }

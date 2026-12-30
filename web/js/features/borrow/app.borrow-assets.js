@@ -43,8 +43,6 @@ function initBorrowAssetsApp() {
   const borrowAssetsSearchStaffClear = document.getElementById("borrowAssetsSearchStaffClear");
   const borrowAssetsTypeFilter = document.getElementById("borrowAssetsTypeFilter");
   const borrowAssetsTypeFilterStaff = document.getElementById("borrowAssetsTypeFilterStaff");
-  const borrowAssetsCount = document.getElementById("borrowAssetsCount");
-  const borrowAssetsCountStaff = document.getElementById("borrowAssetsCountStaff");
 
   const myRequestsTableBody = document.getElementById("myBorrowRequestsTableBody");
   const myRequestsExportCsvBtn = document.getElementById("borrowMyRequestsExportCsvBtn");
@@ -166,7 +164,7 @@ function initBorrowAssetsApp() {
   const STATUS_CANCELLED = "cancelled";
   const STATUS_RETURNED = "returned";
   const STAFF_REQUEST_PAGE_SIZE = 20;
-  const STAFF_ASSETS_PAGE_SIZE = 50;
+  const ASSETS_PAGE_SIZE = 50;
   const BORROW_REQUEST_ACTIVE_LIST_LIMIT = 500;
   const BORROW_REQUEST_HISTORY_LIST_LIMIT = 300;
   const STAFF_REQUEST_TAB_STATUSES = new Set([STATUS_PENDING, STATUS_APPROVED, STATUS_RECEIVED]);
@@ -219,6 +217,8 @@ function initBorrowAssetsApp() {
     queue: 1,
     history: 1
   };
+  const assetsPagerEl = document.getElementById("borrowAssetsPager");
+  let assetsPage = 1;
   let staffAssetsPage = 1;
 
   const resolveFirestoreBridge = () => {
@@ -336,51 +336,47 @@ function initBorrowAssetsApp() {
     if (existing) return existing;
     const pager = document.createElement("div");
     pager.id = "borrowAssetsStaffPager";
-    pager.className = "list-pagination-controls";
+    pager.className = "pattern-pagination";
     pager.setAttribute("aria-live", "polite");
     wrapper.insertAdjacentElement("afterend", pager);
     return pager;
   })();
 
-  const getPagedStaffAssetsRows = (rows, page) => {
-    const totalPages = Math.max(1, Math.ceil(rows.length / STAFF_ASSETS_PAGE_SIZE));
+  const getPagedAssetsRows = (rows, page) => {
+    const totalPages = Math.max(1, Math.ceil(rows.length / ASSETS_PAGE_SIZE));
     const currentPage = Math.min(Math.max(1, Number(page) || 1), totalPages);
-    const startIndex = (currentPage - 1) * STAFF_ASSETS_PAGE_SIZE;
+    const startIndex = (currentPage - 1) * ASSETS_PAGE_SIZE;
     return {
-      rows: rows.slice(startIndex, startIndex + STAFF_ASSETS_PAGE_SIZE),
+      rows: rows.slice(startIndex, startIndex + ASSETS_PAGE_SIZE),
       currentPage,
       totalPages,
       startIndex,
-      endIndex: Math.min(rows.length, startIndex + STAFF_ASSETS_PAGE_SIZE),
+      endIndex: Math.min(rows.length, startIndex + ASSETS_PAGE_SIZE),
       total: rows.length
     };
   };
 
-  const renderBorrowAssetsStaffPager = (meta) => {
-    if (!staffAssetsPagerEl) return;
-    if (!meta || meta.total <= STAFF_ASSETS_PAGE_SIZE) {
-      staffAssetsPagerEl.innerHTML = "";
-      staffAssetsPagerEl.hidden = true;
+  const renderAssetsPager = (pager, meta) => {
+    if (!pager) return;
+    if (!meta?.total) {
+      pager.innerHTML = "";
+      pager.hidden = true;
       return;
     }
-    staffAssetsPagerEl.hidden = false;
-    staffAssetsPagerEl.innerHTML = `
-      <span class="list-pagination-summary">
-        แสดง ${safeEscape(meta.startIndex + 1)}-${safeEscape(meta.endIndex)} จาก ${safeEscape(meta.total)} รายการ
-      </span>
-      <button
-        class="btn-ghost list-pagination-btn"
-        type="button"
-        data-borrow-assets-page-action="prev"
-        ${meta.currentPage <= 1 ? "disabled" : ""}
-      >ก่อนหน้า</button>
-      <span class="list-pagination-page">หน้า ${safeEscape(meta.currentPage)} / ${safeEscape(meta.totalPages)}</span>
-      <button
-        class="btn-ghost list-pagination-btn"
-        type="button"
-        data-borrow-assets-page-action="next"
-        ${meta.currentPage >= meta.totalPages ? "disabled" : ""}
-      >ถัดไป</button>
+    pager.hidden = false;
+    if (meta.total <= ASSETS_PAGE_SIZE) {
+      pager.innerHTML = `<strong class="pattern-table-total">พบ ${safeEscape(meta.total)} รายการ</strong>`;
+      return;
+    }
+    pager.innerHTML = `
+      <strong class="pattern-table-total">แสดง ${safeEscape(meta.startIndex + 1)}–${safeEscape(meta.endIndex)} จาก ${safeEscape(meta.total)} รายการ</strong>
+      <nav aria-label="เปลี่ยนหน้ารายการพัสดุ">
+        <button class="pattern-page-button" type="button" data-borrow-assets-page-action="prev"
+          aria-label="ก่อนหน้า" title="ก่อนหน้า" ${meta.currentPage <= 1 ? "disabled" : ""}>‹</button>
+        <span>หน้า ${safeEscape(meta.currentPage)} / ${safeEscape(meta.totalPages)}</span>
+        <button class="pattern-page-button" type="button" data-borrow-assets-page-action="next"
+          aria-label="ถัดไป" title="ถัดไป" ${meta.currentPage >= meta.totalPages ? "disabled" : ""}>›</button>
+      </nav>
     `;
   };
 

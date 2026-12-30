@@ -507,6 +507,63 @@
 .login-profile-fog::before { content:""; filter:blur(12px); opacity:.08; }
 .login-profile-fog-reveal { opacity:0; mask-image:radial-gradient(ellipse 115px 85px at var(--fog-x,50%) var(--fog-y,50%),#000 12%,rgb(0 0 0 / .9) 35%,transparent 100%),linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent),linear-gradient(180deg,transparent,#000 16px,#000 calc(100% - 16px),transparent); mask-composite:intersect; transition:opacity .55s ease-out; }
 .login-profile-fog.is-hovered .login-profile-fog-reveal { opacity:1; }
+@property --fog-wave-phase {
+  syntax:"<number>";
+  inherits:false;
+  initial-value:0;
+}
+.login-profile-fog-field { display:none; }
+@media (min-width:901px) and (prefers-reduced-motion:no-preference) {
+  .login-profile-fog-field {
+    display:block;
+    position:absolute;
+    inset:0;
+    mask-image:linear-gradient(180deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    transition:opacity .55s ease-out;
+  }
+  .login-profile-fog-pattern { width:100%; height:100%; background:var(--fog-pattern); }
+  .login-profile-fog-waves circle {
+    animation:profile-fog-approach 9s linear infinite;
+  }
+  .login-profile-fog-waves .fog-outgoing {
+    animation-name:profile-fog-reflect;
+  }
+  .login-profile-fog[data-natural] .login-profile-fog-waves { filter:url(#profileFogSuperposition); }
+  .login-profile-fog[data-natural] .fog-incoming {
+    animation-name:profile-fog-pass;
+    animation-timing-function:linear(0 0% var(--fog-wave-start), 1 var(--fog-wave-end) 100%);
+    r:calc(2 * var(--fog-contact-radius) * var(--fog-wave-phase));
+    opacity:clamp(0, min(4 * var(--fog-wave-phase), 2 * (1 - var(--fog-wave-phase))), .48);
+    mix-blend-mode:plus-lighter;
+  }
+  .login-profile-fog[data-natural] .fog-outgoing { display:none; }
+  @keyframes profile-fog-pass {
+    from { --fog-wave-phase:0; }
+    to { --fog-wave-phase:1; }
+  }
+  .login-profile-fog.is-hovered .login-profile-fog-field,
+  body.has-modal .login-profile-fog-field,
+  #loginProfileForm:has(input:focus,select:focus,textarea:focus) .login-profile-fog-field {
+    opacity:0;
+  }
+  .login-profile-fog.is-hovered circle,
+  body.has-modal .login-profile-fog-waves circle,
+  #loginProfileForm:has(input:focus,select:focus,textarea:focus) .login-profile-fog-waves circle {
+    animation-play-state:paused;
+  }
+  @keyframes profile-fog-approach {
+    0% { r:0; opacity:0; animation-timing-function:cubic-bezier(.3,.12,.65,.86); }
+    12% { opacity:.9; }
+    44% { r:var(--fog-contact-radius); opacity:.85; animation-timing-function:ease-in-out; }
+    50%, 100% { r:calc(var(--fog-contact-radius) + 8px); opacity:0; }
+  }
+  @keyframes profile-fog-reflect {
+    0%, 44% { r:0; opacity:0; animation-timing-function:cubic-bezier(.22,.45,.55,1); }
+    50% { opacity:.86; }
+    72% { opacity:.75; animation-timing-function:ease-in-out; }
+    90%, 100% { r:var(--fog-contact-radius); opacity:0; }
+  }
+}
 html[data-theme="dark"] .login-profile-fog { --fog-pattern:radial-gradient(ellipse at 82% 10%,rgb(249 168 212 / .24),transparent 48%),radial-gradient(ellipse at 15% 100%,rgb(244 114 182 / .2),transparent 50%),repeating-radial-gradient(ellipse at 20% 130%,transparent 0 19px,rgb(249 168 212 / .16) 20px 22px,transparent 23px 40px),linear-gradient(135deg,#32232c,#482c3b 45%,#302729); }
 @media (min-width:901px) {
   .login-profile-fog:not([hidden]):not([data-disabled]) { display:block; }

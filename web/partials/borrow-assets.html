@@ -244,38 +244,35 @@
                     type="button"
                     aria-label="เคลียร์คำค้น"
                   >
-                    ✕
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 6 12 12M18 6 6 18"/></svg>
                   </button>
                 </div>
               </div>
             </div>
-            <div class="panel panel-hover">
+            <div class="panel borrow-inventory-table-panel">
               <div class="panel-header">
                 <div>
                   <div class="panel-title">รายการพัสดุที่สามารถยืมคืนได้</div>
                   <div class="panel-caption">อัปเดตล่าสุดจากฝ่ายกายภาพและพัสดุ</div>
-                  <div id="borrowAssetsCount" class="panel-meta">พบ 0 รายการ</div>
                 </div>
               </div>
-              <div class="table-wrapper">
-                <table>
+              <div class="table-wrapper inventory-table-wrap">
+                <table class="inventory-table" aria-label="รายการพัสดุที่สามารถยืมคืนได้">
                   <thead>
                     <tr>
-                      <th>ประเภท</th>
-                      <th>รหัส</th>
-                      <th>รายการ</th>
-                      <th>ที่เก็บ</th>
-                      <th>คงเหลือ</th>
-                      <th>หมายเหตุ</th>
+                      <th scope="col">พัสดุ</th>
+                      <th scope="col">ที่เก็บ</th>
+                      <th scope="col">คงเหลือ</th>
                     </tr>
                   </thead>
                   <tbody id="borrowAssetsTableBody">
                     <tr>
-                      <td colspan="6">กำลังโหลดรายการพัสดุ...</td>
+                      <td colspan="3">กำลังโหลดรายการพัสดุ...</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+              <div id="borrowAssetsPager" class="pattern-pagination" aria-live="polite" hidden></div>
             </div>
           </div>
         </div>

@@ -366,13 +366,17 @@
   }
   loadBorrowAssets();
 
+  const resetAssetsPageAndFilter = () => {
+    assetsPage = 1;
+    applyBorrowAssetsFilters();
+  };
   if (borrowAssetsSearch) {
-    borrowAssetsSearch.addEventListener("input", applyBorrowAssetsFilters);
+    borrowAssetsSearch.addEventListener("input", resetAssetsPageAndFilter);
   }
   if (borrowAssetsSearchClear && borrowAssetsSearch) {
     borrowAssetsSearchClear.addEventListener("click", () => {
       borrowAssetsSearch.value = "";
-      applyBorrowAssetsFilters();
+      resetAssetsPageAndFilter();
     });
   }
   if (borrowAssetsSearchStaff) {
@@ -389,7 +393,7 @@
     });
   }
   if (borrowAssetsTypeFilter) {
-    borrowAssetsTypeFilter.addEventListener("change", applyBorrowAssetsFilters);
+    borrowAssetsTypeFilter.addEventListener("change", resetAssetsPageAndFilter);
   }
   if (borrowAssetsTypeFilterStaff) {
     borrowAssetsTypeFilterStaff.addEventListener("change", () => {
@@ -456,20 +460,21 @@
     const panel = document.getElementById("staffBorrowAdvancedFilters");
     if (!panel) return;
     panel.hidden = !panel.hidden;
+    panel.inert = panel.hidden;
     button.setAttribute("aria-expanded", String(!panel.hidden));
   });
   updateStaffBorrowMobileFilterToggle();
 
-  staffAssetsPagerEl?.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLButtonElement)) return;
-    const action = target.dataset.borrowAssetsPageAction;
-    if (action !== "prev" && action !== "next") return;
-    staffAssetsPage = action === "next"
-      ? staffAssetsPage + 1
-      : Math.max(1, staffAssetsPage - 1);
-    applyBorrowAssetsFilters();
-  });
+  for (const pager of [assetsPagerEl, staffAssetsPagerEl]) {
+    pager?.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-borrow-assets-page-action]");
+      if (!button || button.disabled) return;
+      const step = button.dataset.borrowAssetsPageAction === "next" ? 1 : -1;
+      if (pager === assetsPagerEl) assetsPage += step;
+      else staffAssetsPage += step;
+      applyBorrowAssetsFilters();
+    });
+  }
 
   const staffTabBtns = document.querySelectorAll(".tab-btn[data-assets-staff-tab]");
   const staffMainTabBtns = document.querySelectorAll(".tab-btn[data-assets-staff-main-tab]");

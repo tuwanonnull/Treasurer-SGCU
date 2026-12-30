@@ -368,8 +368,22 @@
 .borrow-staff-request-filter-fields > .filter-group { min-width: 0; }
 .borrow-staff-request-filter-fields select,
 .borrow-staff-request-filter-fields input { width: 100%; min-width: 0; box-sizing: border-box; }
-.borrow-advanced-filters { grid-column: 1 / -1; }
-.borrow-advanced-filters[hidden] { display: none; }
+.borrow-advanced-filters {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: 1fr;
+}
+.borrow-advanced-clip { min-height: 0; overflow: clip; }
+.borrow-advanced-filters[hidden] { display: none; grid-template-rows: 0fr; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .borrow-advanced-filters {
+    transition: grid-template-rows 200ms ease, opacity 200ms ease, display 200ms allow-discrete;
+  }
+  @starting-style {
+    .borrow-advanced-filters:not([hidden]) { grid-template-rows: 0fr; opacity: 0; }
+  }
+  .borrow-filter-chevron { transition: transform 200ms ease; }
+}
 .borrow-advanced-toggle {
   display: inline-flex;
   min-height: 40px;

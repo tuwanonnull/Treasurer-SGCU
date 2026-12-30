@@ -12,7 +12,7 @@ const SGCU_APP_CONFIG = {
   managementLinks: {
     projectSources:
       "https://docs.google.com/spreadsheets/d/1YmrHUdwdCGErwuMOlm9ohEFDvJkeeSq8AKNUu4h6c8c/edit?usp=sharing",
-    borrowAssets: ""
+    borrowAssets: "https://docs.google.com/spreadsheets/d/1EdVlYRr4UjmuND3Iug6yN2zyKi6loacfrNoMiiCh82s/edit?gid=0#gid=0"
   },
   firestore: {
     collections: {

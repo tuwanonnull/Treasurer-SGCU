@@ -5,6 +5,9 @@
       row.code,
       row.name,
       row.location,
+      row.total,
+      row.borrowed,
+      row.damaged,
       row.remaining,
       row.unit,
       row.approvedText,
@@ -28,64 +31,66 @@
     });
   };
 
+  const renderInventoryIdentity = (row) => `
+    <td class="inventory-identity">
+      <strong>${safeEscape(row.name || "–")}</strong>
+      <small>${[row.code, row.type].filter(Boolean).map(safeEscape).join(" · ")}</small>
+      ${row.note ? `<small>หมายเหตุ · ${safeEscape(row.note)}</small>` : ""}
+    </td>
+  `;
+
   const renderBorrowAssetsTable = (rows) => {
     if (!borrowAssetsTableBody) return;
+    const pageMeta = getPagedAssetsRows(rows, assetsPage);
+    assetsPage = pageMeta.currentPage;
+    renderAssetsPager(assetsPagerEl, pageMeta);
     if (!rows.length) {
       borrowAssetsTableBody.innerHTML = `
         <tr>
-          <td colspan="6" class="list-empty-cell">${renderListEmptyState("ไม่พบรายการพัสดุ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "box")}</td>
+          <td colspan="3" class="list-empty-cell">${renderListEmptyState("ไม่พบรายการพัสดุ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "box")}</td>
         </tr>
       `;
       return;
     }
-    borrowAssetsTableBody.innerHTML = rows
-      .map((row) => {
-        const remainingText =
-          row.remaining != null
-            ? `${row.remaining}${row.unit ? ` ${row.unit}` : ""}`
-            : "-";
-        return `
-          <tr>
-            <td data-label="ประเภท">${safeEscape(row.type || "-")}</td>
-            <td data-label="รหัส">${safeEscape(row.code || "-")}</td>
-            <td data-label="รายการ">${safeEscape(row.name || "-")}</td>
-            <td data-label="ที่เก็บ">${safeEscape(row.location || "-")}</td>
-            <td data-label="คงเหลือ">${safeEscape(remainingText)}</td>
-            <td data-label="หมายเหตุ">${safeEscape(row.note || "-")}</td>
-          </tr>
-        `;
-      })
+    borrowAssetsTableBody.innerHTML = pageMeta.rows
+      .map((row) => `
+        <tr>
+          ${renderInventoryIdentity(row)}
+          <td data-label="ที่เก็บ">${safeEscape(row.location || "–")}</td>
+          <td class="inventory-balance" data-label="คงเหลือ"><strong>${safeEscape(row.remaining ?? "–")}</strong> ${row.remaining != null ? safeEscape(row.unit) : ""}</td>
+        </tr>
+      `)
       .join("");
   };
 
   const renderBorrowAssetsTableStaff = (rows) => {
     if (!borrowAssetsTableBodyStaff) return;
     if (!rows.length) {
-      renderBorrowAssetsStaffPager({ total: 0 });
+      renderAssetsPager(staffAssetsPagerEl, { total: 0 });
       borrowAssetsTableBodyStaff.innerHTML = `
         <tr>
-          <td colspan="11" class="list-empty-cell">${renderListEmptyState("ไม่พบรายการพัสดุ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "box")}</td>
+          <td colspan="5" class="list-empty-cell">${renderListEmptyState("ไม่พบรายการพัสดุ", "เมื่อมีรายการใหม่ รายการจะแสดงในส่วนนี้", "box")}</td>
         </tr>
       `;
       return;
     }
-    const pageMeta = getPagedStaffAssetsRows(rows, staffAssetsPage);
+    const pageMeta = getPagedAssetsRows(rows, staffAssetsPage);
     staffAssetsPage = pageMeta.currentPage;
-    renderBorrowAssetsStaffPager(pageMeta);
+    renderAssetsPager(staffAssetsPagerEl, pageMeta);
     borrowAssetsTableBodyStaff.innerHTML = pageMeta.rows
       .map((row) => `
         <tr class="borrow-assets-staff-row">
-          <td data-label="ประเภท">${safeEscape(row.type || "-")}</td>
-          <td data-label="รหัสพัสดุ">${safeEscape(row.code || "-")}</td>
-          <td data-label="รายการ">${safeEscape(row.name || "-")}</td>
-          <td data-label="ที่เก็บ">${safeEscape(row.location || "-")}</td>
-          <td data-label="จำนวนทั้งหมด">${safeEscape(row.total != null ? row.total : "-")}</td>
-          <td data-label="อนุมัติการยืม">${safeEscape(row.approvedText || "-")}</td>
-          <td data-label="ยืมอยู่">${safeEscape(row.borrowed != null ? row.borrowed : "-")}</td>
-          <td data-label="ชำรุด">${safeEscape(row.damaged != null ? row.damaged : "-")}</td>
-          <td data-label="คงเหลือ">${safeEscape(row.remaining != null ? row.remaining : "-")}</td>
-          <td data-label="หน่วย">${safeEscape(row.unit || "-")}</td>
-          <td data-label="หมายเหตุ">${safeEscape(row.note || "-")}</td>
+          ${renderInventoryIdentity(row)}
+          <td data-label="ที่เก็บ">${safeEscape(row.location || "–")}</td>
+          <td data-label="อนุมัติการยืม">${safeEscape(row.approvedText || "–")}</td>
+          <td class="inventory-quantities">
+            <dl>
+              <div><dt>ทั้งหมด</dt><dd>${safeEscape(row.total ?? "–")}</dd></div>
+              <div><dt>ยืมอยู่</dt><dd>${safeEscape(row.borrowed ?? "–")}</dd></div>
+              <div><dt>ชำรุด</dt><dd>${safeEscape(row.damaged ?? "–")}</dd></div>
+            </dl>
+          </td>
+          <td class="inventory-balance" data-label="คงเหลือ"><strong>${safeEscape(row.remaining ?? "–")}</strong> ${safeEscape(row.unit)}</td>
         </tr>
       `)
       .join("");
@@ -97,18 +102,12 @@
       const type = borrowAssetsTypeFilter ? borrowAssetsTypeFilter.value : "all";
       const rows = filterBorrowAssetsRows({ term, type });
       renderBorrowAssetsTable(rows);
-      if (borrowAssetsCount) {
-        borrowAssetsCount.textContent = `พบ ${rows.length} รายการ`;
-      }
     }
     if (borrowAssetsTableBodyStaff) {
       const term = borrowAssetsSearchStaff ? borrowAssetsSearchStaff.value : "";
       const type = borrowAssetsTypeFilterStaff ? borrowAssetsTypeFilterStaff.value : "all";
       const rows = filterBorrowAssetsRows({ term, type });
       renderBorrowAssetsTableStaff(rows);
-      if (borrowAssetsCountStaff) {
-        borrowAssetsCountStaff.textContent = `พบ ${rows.length} รายการ`;
-      }
     }
   };
 
@@ -140,19 +139,19 @@
       if (borrowAssetsTableBody) {
         borrowAssetsTableBody.innerHTML = `
           <tr>
-            <td colspan="6">ปิดการใช้งานข้อมูลพัสดุจาก CSV ชั่วคราว</td>
+            <td colspan="3">ปิดการใช้งานข้อมูลพัสดุจาก CSV ชั่วคราว</td>
           </tr>
         `;
       }
       if (borrowAssetsTableBodyStaff) {
         borrowAssetsTableBodyStaff.innerHTML = `
           <tr>
-            <td colspan="11">ปิดการใช้งานข้อมูลพัสดุจาก CSV ชั่วคราว</td>
+            <td colspan="5">ปิดการใช้งานข้อมูลพัสดุจาก CSV ชั่วคราว</td>
           </tr>
         `;
       }
-      if (borrowAssetsCount) borrowAssetsCount.textContent = "ปิดการใช้งาน CSV ชั่วคราว";
-      if (borrowAssetsCountStaff) borrowAssetsCountStaff.textContent = "ปิดการใช้งาน CSV ชั่วคราว";
+      renderAssetsPager(assetsPagerEl);
+      renderAssetsPager(staffAssetsPagerEl);
       return;
     }
     await window.sgcuVendorLoader?.ensurePapa?.();
@@ -225,17 +224,19 @@
       })
       .catch((error) => {
         if (manual) throw error;
+        renderAssetsPager(assetsPagerEl);
+        renderAssetsPager(staffAssetsPagerEl);
         if (borrowAssetsTableBody) {
           borrowAssetsTableBody.innerHTML = `
             <tr>
-              <td colspan="6">ไม่สามารถโหลดรายการพัสดุได้</td>
+              <td colspan="3">ไม่สามารถโหลดรายการพัสดุได้</td>
             </tr>
           `;
         }
         if (borrowAssetsTableBodyStaff) {
           borrowAssetsTableBodyStaff.innerHTML = `
             <tr>
-              <td colspan="11">ไม่สามารถโหลดรายการพัสดุได้</td>
+              <td colspan="5">ไม่สามารถโหลดรายการพัสดุได้</td>
             </tr>
           `;
         }
