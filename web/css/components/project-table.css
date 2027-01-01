@@ -40,7 +40,7 @@ html[data-theme="dark"] .project-table-scroll { border-color: var(--color-border
 .table-demo .project-table th button { border: 0; padding: 0; min-height: 24px; background: transparent; }
 .project-table th button span { color: var(--color-text-muted); margin-left: 4px; }
 .project-table .numeric { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.project-table tbody tr:hover { background: var(--color-surface-muted); }
+.project-table tbody tr[data-row]:hover { background: var(--color-table-row-hover); }
 .project-name { display: block; font-weight: 500; font-size: 16px; overflow-wrap: anywhere; }
 .project-id { color: var(--color-text-muted); font-size: 12px; display: block; margin-top: 4px; }
 .table-demo .detail-button { color: var(--color-accent); border-color: transparent; background: transparent; white-space: nowrap; }
@@ -171,7 +171,7 @@ html[data-theme="dark"] .project-status[data-status="rejected"] { background: #4
 .table-demo[data-density="compact"] .project-table td { padding-block: 8px; }
 .table-demo[data-density="compact"] .project-mobile-card { padding-block: 12px; }
 .table-demo[data-density="compact"] .mobile-card-bottom { margin-top: 8px; }
-.project-table tbody tr, .project-mobile-card { cursor: pointer; }
+.project-table tbody tr[data-row], .project-mobile-card { cursor: pointer; }
 .project-mobile-card { position: relative; }
 .project-mobile-card .project-name-button::after { content: ''; position: absolute; inset: 0; }
 .project-mobile-card:focus-within { outline: 2px solid var(--color-accent); outline-offset: -3px; }
@@ -196,7 +196,7 @@ html[data-theme="dark"] .project-workspace { border-color: var(--color-border); 
 .table-demo .project-table th { text-align:center; }
 .table-demo .project-table td:nth-child(3) { text-align:center; }
 .table-demo .project-table tbody tr:nth-child(even) { background:#fafafa; }
-.table-demo .project-table tbody tr:hover { background:#fff1f2; }
+.table-demo .project-table tbody tr[data-row]:hover { background:var(--color-table-row-hover); }
 .table-demo :is(.project-code,.project-id) { color:var(--color-accent); }
 .table-demo .project-name-button { color:var(--color-text); }
 .table-demo :is(#export,#state-action,#open-detail-sample,#close-detail) { border:1px solid #f9a8d4; border-radius:var(--radius-pill); background:#fdf2f8; color:#be185d; font-size:11px; font-weight:500; padding:7px 14px; min-height:36px; }
@@ -210,7 +210,7 @@ html[data-theme="dark"] .project-workspace { border-color: var(--color-border); 
 .table-demo .state-panel button { margin-top:0; }
 html[data-theme="dark"] .table-demo .project-table :is(th,td) { border-bottom-color:var(--color-border); }
 html[data-theme="dark"] .table-demo .project-table tbody tr:nth-child(even) { background:var(--color-surface); }
-html[data-theme="dark"] .table-demo .project-table tbody tr:hover { background:var(--color-surface-muted); }
+html[data-theme="dark"] .table-demo .project-table tbody tr[data-row]:hover { background:var(--color-table-row-hover); }
 html[data-theme="dark"] .table-demo :is(#export,#state-action,#open-detail-sample,#close-detail,.state-panel) { background:var(--color-surface-muted); border-color:var(--color-border); color:var(--color-text-muted); }
 html[data-theme="dark"] .table-demo :is(#export,#state-action,#open-detail-sample,#close-detail):hover:not(:disabled) { background:#382630; color:#f9a8d4; }
 html[data-theme="dark"] .project-filtered-total { color:#86efac; }

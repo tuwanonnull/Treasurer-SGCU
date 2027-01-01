@@ -143,7 +143,7 @@ html[data-theme="dark"] .work-preview .overdue { color: #fca5a5; }
 .work-preview #result-count { padding: 0; }
 .work-preview .list-heading { align-items: center; }
 .work-preview .request-row { width: 100%; grid-template-columns: 36px minmax(0, 1fr) minmax(145px, 220px); text-align: left; font: inherit; color: inherit; border: 0; border-top: 1px solid var(--preview-border, #e5e7eb); background: transparent; cursor: pointer; padding: 16px 8px; transition: background var(--motion-fast) var(--motion-ease); }
-.work-preview .request-row:hover { background: var(--preview-raised, #fff7fb); }
+.work-preview .request-row:hover { background: var(--color-table-row-hover); }
 .work-preview .request-row:focus-visible { outline-offset: -2px; }
 .work-preview .request-title, .work-preview .request-next, .work-preview .request-deadline { display: block; }
 :is(#request-dialog, #retentionWorkDialog, .retention-detail) { padding: 0; overflow: hidden; }

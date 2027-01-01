@@ -463,12 +463,12 @@
 
 .content-news-row:hover td,
 .content-news-row:focus-visible td {
-  background: #fff7fa;
+  background: var(--color-table-row-hover);
 }
 
 .content-documents-row:hover td,
 .content-documents-row:focus-visible td {
-  background: #fff7fa;
+  background: var(--color-table-row-hover);
 }
 
 .content-documents-row.is-reordering:hover td,
@@ -503,7 +503,7 @@
 
 .org-structure-admin-row:hover td,
 .org-structure-admin-row:focus-visible td {
-  background: #fff7fa;
+  background: var(--color-table-row-hover);
 }
 
 .org-structure-admin-row:focus-visible {

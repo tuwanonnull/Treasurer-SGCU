@@ -215,7 +215,6 @@ let statusViewEl;
 let calendarViewEl;
 let dashboardViewEl;
 let projectTableAreaEl;
-let projectTableLockEl;
 let viewToggleBtns = [];
 let calendarYearSelectEl;
 let calendarOrgSelectEl;
@@ -524,7 +523,6 @@ function buildProjectStatusContext(suffix = "", key = "public") {
     projectDataLoadStateEl: get("projectDataLoadState"),
     calendarSkeletonEl: get("calendarSkeleton"),
     projectTableAreaEl: get("projectTableArea"),
-    projectTableLockEl: get("projectTableLock"),
     statusViewEl: get("statusView"),
     dashboardViewEl: get("dashboardView"),
     calendarViewEl: get("calendarView"),
@@ -602,7 +600,6 @@ function setActiveProjectStatusContext(key) {
   dashboardOverviewContentEl = ctx.dashboardOverviewContentEl;
   calendarSkeletonEl = ctx.calendarSkeletonEl;
   projectTableAreaEl = ctx.projectTableAreaEl;
-  projectTableLockEl = ctx.projectTableLockEl;
   statusViewEl = ctx.statusViewEl;
   dashboardViewEl = ctx.dashboardViewEl;
   calendarViewEl = ctx.calendarViewEl;

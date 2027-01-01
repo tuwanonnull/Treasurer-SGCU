@@ -47,6 +47,7 @@
 body {
   --color-surface: #ffffff;
   --color-surface-muted: #f3f4f6;
+  --color-table-row-hover: var(--theme-pink-50);
   --color-text: #111827;
   --color-text-muted: #4b5563;
   --color-border: #d1d5db;
@@ -55,6 +56,7 @@ body {
 html[data-theme="dark"] body {
   --color-surface: #222222;
   --color-surface-muted: #2c2c2c;
+  --color-table-row-hover: #59384b;
   --color-text: #f2f2f2;
   --color-text-muted: #b8b8b8;
   --color-border: #404040;

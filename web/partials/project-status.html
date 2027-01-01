@@ -247,20 +247,11 @@
 
               <footer class="project-list-footer"><p id="tableCaption" class="panel-caption" aria-live="polite" aria-atomic="true">ทั้งหมด 0 โครงการ</p></footer>
 
-              <div id="projectTableLock" class="panel project-lock-panel">
-                <h3 class="panel-title">ต้องเข้าสู่ระบบก่อน</h3>
-                <p class="panel-caption">
-                  กรุณาล็อกอินเพื่อดูรายละเอียดโครงการ
-                </p>
-                <div style="margin-top:10px;">
-                  <button class="btn-primary" type="button" data-goto-page="login">ไปที่หน้าเข้าสู่ระบบ</button>
-                </div>
-              </div>
             </section>
           </div>
 
           <!-- ================= CALENDAR VIEW ================= -->
-          <div id="calendarView" style="display:none; margin-top:12px;" data-view-transition>
+          <div id="calendarView" style="display:none; margin-top:12px;" aria-busy="true" data-view-transition>
             <!-- Filters (ปี / ฝ่าย / สถานะ) -->
             <div class="calendar-filter-bar project-calendar-filter-toolbar">
               <div class="filter-group">
@@ -298,15 +289,11 @@
                   </p>
                 </div>
                 <div class="calendar-controls">
-                  <button id="prevMonthBtn" type="button" class="btn-ghost" aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า">
-                    &lt;
-                  </button>
-                  <button id="calendarTodayBtn" type="button" class="btn-ghost">
-                    วันนี้
-                  </button>
-                  <button id="nextMonthBtn" type="button" class="btn-ghost" aria-label="เดือนถัดไป" title="เดือนถัดไป">
-                    &gt;
-                  </button>
+                  <div class="meeting-calendar-period-nav is-month-view">
+                    <button id="prevMonthBtn" type="button" class="btn-ghost meeting-calendar-nav-btn" aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า"><span aria-hidden="true">‹</span></button>
+                    <button id="calendarTodayBtn" type="button" class="btn-ghost meeting-calendar-today-btn">วันนี้</button>
+                    <button id="nextMonthBtn" type="button" class="btn-ghost meeting-calendar-nav-btn" aria-label="เดือนถัดไป" title="เดือนถัดไป"><span aria-hidden="true">›</span></button>
+                  </div>
                 </div>
               </header>
 
@@ -356,6 +343,10 @@
               </div>
 
               <section id="calendarSelectedDayPanel" class="calendar-selected-day-panel" aria-live="polite">
+                <div class="calendar-selected-day-skeleton" aria-hidden="true">
+                  <div class="skeleton-line tiny"></div>
+                  <div class="skeleton-line short"></div>
+                </div>
                 <header class="calendar-selected-day-header">
                   <div>
                     <h4 id="calendarSelectedDayTitle" class="calendar-selected-day-title">-</h4>

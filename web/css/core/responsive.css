@@ -1095,7 +1095,7 @@
   #projectTable tr.project-row:hover,
   #projectTableStaff tr.project-row:hover,
   #longestOpenTableStaff tr.project-row:hover {
-    background: #ffffff;
+    background: var(--color-table-row-hover);
   }
 
   #projectTable tr.project-row-advance,
@@ -1321,7 +1321,7 @@
   }
 
   .budget-staff-requests-table .budget-staff-request-row:hover {
-    background: #ffffff;
+    background: var(--color-table-row-hover);
   }
 
   .budget-staff-requests-table td {

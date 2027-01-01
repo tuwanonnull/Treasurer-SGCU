@@ -600,7 +600,7 @@
 }
 
 .borrow-my-request-row:hover td {
-  background: rgba(252, 231, 243, 0.45);
+  background: var(--color-table-row-hover);
 }
 
 .borrow-my-request-row:focus-visible td {
@@ -1134,9 +1134,6 @@
     overflow: hidden;
   }
 
-  .meeting-day-modal-table tbody tr:hover {
-    background: #ffffff;
-  }
 
   .meeting-day-modal-table tbody td {
     display: grid;
@@ -1314,9 +1311,6 @@
   }
   html[data-theme="dark"] #globalConsentModal .consent-document th {
     box-shadow: none;
-  }
-  html[data-theme="dark"] #globalConsentModal .consent-document tbody tr:hover {
-    background: var(--preview-surface, #222222);
   }
 }
 .consent-document table {

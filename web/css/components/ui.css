@@ -326,15 +326,6 @@
   color: #9ca3af;
 }
 
-.project-lock-panel {
-  text-align: center;
-  margin-top: 10px;
-}
-
-.project-lock-panel .panel-title {
-  margin-bottom: 6px;
-}
-
 .card-hover, .panel-hover {
   transition: transform 0.18s ease-out, box-shadow 0.18s ease-out,
     border-color 0.18s ease-out, background 0.18s ease-out;
@@ -371,6 +362,14 @@
 .panel-title {
   font-size: 14px;
   font-weight: 600;
+}
+
+:where(.panel-header) .panel-title {
+  margin: 0;
+}
+
+:where(.panel-header) :where(.panel-title) + .panel-caption {
+  margin: 4px 0 0;
 }
 
 .panel-caption {
@@ -1201,8 +1200,9 @@ tbody tr:nth-child(even) {
   background: #fafafa;
 }
 
-tbody tr:is(.project-row, [role="button"], [tabindex="0"]):hover {
-  background: #fff1f2;
+tbody tr:is(.project-row, [role="button"], [tabindex="0"], [data-day-idx], [data-booking-id]:not([data-booking-id=""])):hover {
+  cursor: pointer;
+  background: var(--color-table-row-hover);
   transition: background 0.15s ease;
 }
 
@@ -1676,6 +1676,10 @@ th.sortable.sort-desc::after {
   font-weight: 600;
 }
 
+:where(.chart-header) > .chart-title {
+  margin: 0;
+}
+
 .chart-download-btn {
   flex: 0 0 auto;
   padding: 6px 10px;
@@ -2059,11 +2063,38 @@ th.sortable.sort-desc::after {
 
 /* Calendar */
 
+#calendarView .panel-header {
+  margin-bottom: 12px;
+}
+
+#calendarView .calendar-grid {
+  margin: 0;
+}
+
 .calendar-skeleton {
   display: none;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   min-width: 640px;
+}
+
+.calendar-selected-day-skeleton,
+#calendarView[aria-busy="true"] :is(.calendar-grid, .calendar-filter-notice, .calendar-selected-day-header, .calendar-selected-day-list) {
+  display: none;
+}
+
+#calendarView[aria-busy="true"] .calendar-skeleton {
+  display: grid;
+}
+
+#calendarView[aria-busy="true"] .calendar-selected-day-skeleton {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #calendarView :is(.calendar-skeleton-cell, .skeleton-line) {
+    animation: none;
+  }
 }
 
 .calendar-skeleton-cell {
@@ -2089,6 +2120,13 @@ th.sortable.sort-desc::after {
   overflow-x: auto;
   padding-bottom: 4px;
   -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 641px) {
+  #calendarView .calendar-today-pill {
+    background: var(--color-accent);
+    color: var(--color-surface);
+  }
 }
 
 .calendar-grid {
@@ -2136,6 +2174,21 @@ th.sortable.sort-desc::after {
 
 .calendar-day-empty {
   visibility: hidden;
+}
+
+#calendarView .calendar-day[aria-pressed="true"] .calendar-day-header {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#calendarModal .calendar-project-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 .calendar-day-header {

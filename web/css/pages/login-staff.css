@@ -918,7 +918,7 @@ html[data-theme="dark"] .login-profile-fog { --fog-pattern:radial-gradient(ellip
 }
 
 .org-representative-row:hover {
-  background: #fff7fc;
+  background: var(--color-table-row-hover);
 }
 
 .org-representative-row select {
@@ -993,7 +993,7 @@ html[data-theme="dark"] .login-profile-fog { --fog-pattern:radial-gradient(ellip
 }
 
 .org-representative-org-row:hover {
-  background: #f8fafc;
+  background: var(--color-table-row-hover);
 }
 
 .org-representative-count {
@@ -1006,7 +1006,7 @@ html[data-theme="dark"] .login-profile-fog { --fog-pattern:radial-gradient(ellip
 }
 
 .org-representative-org-detail tr[data-org-representative-id]:hover {
-  background: #f8fafc;
+  background: var(--color-table-row-hover);
 }
 
 .org-representative-overview-tools {
@@ -1068,7 +1068,7 @@ html[data-theme="dark"] .login-profile-fog { --fog-pattern:radial-gradient(ellip
 }
 
 .org-representative-org-row:hover {
-  background: #f8fafc;
+  background: var(--color-table-row-hover);
 }
 
 .org-representative-count {
@@ -1081,7 +1081,7 @@ html[data-theme="dark"] .login-profile-fog { --fog-pattern:radial-gradient(ellip
 }
 
 .org-representative-org-detail tr[data-org-representative-id]:hover {
-  background: #f8fafc;
+  background: var(--color-table-row-hover);
 }
 
 .staff-approval-modal-edit {
@@ -3010,7 +3010,7 @@ body.has-org-directory-modal {
 
   .staff-auth-mobile-card:hover,
   .staff-auth-mobile-card:focus-visible {
-    background: #fff7fa;
+    background: var(--color-table-row-hover);
   }
 
   .staff-auth-mobile-card:focus-visible {
@@ -3401,7 +3401,7 @@ html[data-theme="dark"] body #staffAuthAccessEditor #staffAuthAccessRequestInfo 
 #staffAuthAccessTable th:nth-child(2), #staffAuthAccessTable td:nth-child(2) { width: 15%; }
 #staffAuthAccessTable th:nth-child(3), #staffAuthAccessTable td:nth-child(3) { width: 26%; }
 #staffAuthAccessListPanel .staff-auth-status { margin-top: 0; flex-shrink: 0; }
-#staffAuthAccessTable tr[data-auth-access-email]:hover { background: var(--theme-pink-50, #fdf2f8); }
+#staffAuthAccessTable tr[data-auth-access-email]:hover { background: var(--color-table-row-hover); }
 .staff-auth-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .staff-auth-card-heading strong { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 .staff-auth-detail-label { display: block; font-size: 11px; color: #64748b; margin-bottom: 4px; }
@@ -3410,7 +3410,7 @@ html[data-theme="dark"] body #staffAuthAccessEditor #staffAuthAccessRequestInfo 
 html[data-theme="dark"] body #staffAuthAccessListPanel :is(th, td, .staff-auth-mobile-card, .staff-auth-mobile-period) { border-color: var(--preview-border); }
 html[data-theme="dark"] body #staffAuthAccessListPanel .staff-auth-mobile-card { background: var(--preview-surface); color: var(--preview-text); }
 html[data-theme="dark"] body #staffAuthAccessListPanel tr[data-auth-access-email]:hover,
-html[data-theme="dark"] body #staffAuthAccessListPanel .staff-auth-mobile-card:hover { background: var(--preview-raised); }
+html[data-theme="dark"] body #staffAuthAccessListPanel .staff-auth-mobile-card:hover { background: var(--color-table-row-hover); }
 html[data-theme="dark"] body #staffAuthAccessListPanel :is(.staff-auth-mobile-profile, .staff-auth-detail-label, .staff-auth-detail-empty) { color: var(--preview-muted); }
 html[data-theme="dark"] body #staffAuthAccessListPanel .staff-auth-status.is-active { background: #19392b; color: #a7f3d0; }
 html[data-theme="dark"] body #staffAuthAccessListPanel .staff-auth-status.is-pending { background: #40331d; color: #fde68a; }

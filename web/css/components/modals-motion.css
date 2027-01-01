@@ -488,14 +488,7 @@
   vertical-align: top;
 }
 
-.modal-table tbody tr {
-  cursor: pointer;
-  transition: background 0.16s ease, box-shadow 0.16s ease;
-}
 
-.modal-table tbody tr:hover {
-  background: #fff5fb;
-}
 
 .modal-table-title {
   font-size: 12px;

@@ -920,7 +920,6 @@ function setLoading(isLoading, ctxKey = activeProjectStatusContext) {
   const budgetSkel = ctx.budgetChartSkeletonEl;
   const statusSkel = ctx.statusPieSkeletonEl;
   const tableSkel = ctx.projectTableSkeletonEl;
-  const calendarSkel = ctx.calendarSkeletonEl;
   const dashboardSkel = ctx.dashboardOverviewSkeletonEl;
   const dashboardContent = ctx.dashboardOverviewContentEl;
   const dashboardReadiness = ctx.projectStaffOpsPanelEl;
@@ -929,14 +928,12 @@ function setLoading(isLoading, ctxKey = activeProjectStatusContext) {
   if (budgetSkel) budgetSkel.style.display = isLoading ? "block" : "none";
   if (statusSkel) statusSkel.style.display = isLoading ? "flex" : "none";
   if (tableSkel) tableSkel.style.display = isLoading ? "block" : "none";
-  if (calendarSkel) calendarSkel.style.display = isLoading ? "grid" : "none";
   if (dashboardSkel) dashboardSkel.style.display = isLoading ? "grid" : "none";
 
   if (budgetCanvas) budgetCanvas.style.visibility = isLoading ? "hidden" : "visible";
   if (statusCanvas) statusCanvas.style.visibility = isLoading ? "hidden" : "visible";
   if (ctx.tableBodyEl) ctx.tableBodyEl.style.visibility = isLoading ? "hidden" : "visible";
-  if (ctx.calendarContainerEl) ctx.calendarContainerEl.style.display = isLoading ? "none" : "";
-  calendarSkel?.parentElement?.setAttribute("aria-busy", String(isLoading));
+  ctx.calendarViewEl?.setAttribute("aria-busy", String(isLoading));
   if (dashboardReadiness) dashboardReadiness.style.visibility = isLoading ? "hidden" : "visible";
   if (dashboardDocumentSettings) dashboardDocumentSettings.style.visibility = isLoading ? "hidden" : "visible";
   if (dashboardContent) dashboardContent.style.visibility = isLoading ? "hidden" : "visible";
@@ -957,7 +954,6 @@ function setLoading(isLoading, ctxKey = activeProjectStatusContext) {
 
   if (isLoading) {
     if (ctx.projectTableAreaEl) ctx.projectTableAreaEl.style.display = "block";
-    if (ctx.projectTableLockEl) ctx.projectTableLockEl.style.display = "none";
   } else {
     toggleProjectStatusAccess(isUserAuthenticated, ctxKey);
   }
@@ -990,9 +986,6 @@ function toggleProjectStatusAccess(isAuthenticated, ctxKey = activeProjectStatus
   const ctx = projectStatusContexts[ctxKey] || {};
   if (ctx.projectTableAreaEl) {
     ctx.projectTableAreaEl.style.display = isAuthenticated ? "block" : "none";
-  }
-  if (ctx.projectTableLockEl) {
-    ctx.projectTableLockEl.style.display = isAuthenticated ? "none" : "block";
   }
   if (ctx.projectExportCsvBtn) {
     ctx.projectExportCsvBtn.disabled = !isAuthenticated;

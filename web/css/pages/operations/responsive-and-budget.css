@@ -284,9 +284,6 @@
     box-shadow: 0 8px 22px rgba(148, 163, 184, 0.16);
   }
 
-  #dashboardAuditLogTable tr:hover {
-    background: #ffffff;
-  }
 
   #dashboardAuditLogTable td {
     display: grid;

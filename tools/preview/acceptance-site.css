@@ -38,7 +38,7 @@
 body.preview-application-open { overflow:hidden; }
 
 :is(#staffApprovalPendingBody,#staffApprovalHistoryBody) .preview-staff-request-row { cursor: pointer; }
-:is(#staffApprovalPendingBody,#staffApprovalHistoryBody) .preview-staff-request-row:hover { background: var(--theme-pink-50); }
+:is(#staffApprovalPendingBody,#staffApprovalHistoryBody) .preview-staff-request-row:hover { background: var(--color-table-row-hover); }
 :is(#staffApprovalPendingBody,#staffApprovalHistoryBody) .preview-staff-request-row:focus-visible { outline: 2px solid var(--theme-pink-500); outline-offset: -2px; }
 /* Review uses the same section hierarchy as the applicant modal. */
 .preview-staff-detail { width:min(720px,calc(100% - 32px)); padding:24px; font-family:inherit; }

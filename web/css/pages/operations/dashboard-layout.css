@@ -38,7 +38,6 @@
 @media (min-width: 861px) {
   #projectStaffOpsPanelStaff .project-staff-alert-table th,
   #projectStaffOpsPanelStaff .project-staff-alert-table td { padding: 14px 16px; }
-  #projectStaffOpsPanelStaff .project-staff-alert-table tbody tr:hover td { background: var(--theme-pink-50); }
 }
 @media (max-width: 860px) {
   #projectStaffOpsPanelStaff .project-staff-check-card { padding: 14px; }
@@ -220,7 +219,8 @@
   font-size: inherit;
   cursor: copy;
 }
-#projectStaffOpsPanelStaff button.project-staff-alert-code:hover { text-decoration: underline; text-underline-offset: 3px; }
+#projectStaffOpsPanelStaff button.project-staff-alert-code:disabled { cursor: default; }
+#projectStaffOpsPanelStaff button.project-staff-alert-code:enabled:hover { text-decoration: underline; text-underline-offset: 3px; }
 #projectStaffOpsPanelStaff button.project-staff-alert-code:focus-visible { outline: 2px solid var(--theme-pink-500); outline-offset: 4px; }
 .project-code-copy-feedback { margin: 0; min-height: 20px; color: #64748b; font-size: 12px; }
 

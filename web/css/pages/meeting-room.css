@@ -2457,7 +2457,7 @@
 
 #meetingMyRequestsBody .meeting-my-request-row.is-editable:is(:hover, :focus-within),
 #meetingMyRequestsBody .meeting-my-request-row.is-selected {
-  background: var(--theme-pink-50, #fff1f6);
+  background: var(--color-table-row-hover);
 }
 
 .meeting-my-request-open {

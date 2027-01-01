@@ -22,7 +22,7 @@
 .project-live-columns > :last-child { text-align: right; }
  .project-live-page .project-live-row { position: relative; width: 100%; border: 0; border-bottom: 1px solid #e5e7eb; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
 .project-live-row::after { content: '›'; position: absolute; right: 10px; color: #9ca3af; }
-.project-live-page .project-live-row:hover { background: var(--theme-pink-50); }
+.project-live-page .project-live-row:hover { background: var(--color-table-row-hover); }
 .project-live-card-heading { display: contents; }
 .project-live-code { color: var(--theme-pink-700); font-size: 12px; overflow-wrap: anywhere; }
 .project-live-name { font-weight: 400; overflow-wrap: anywhere; }
@@ -443,7 +443,7 @@ html[data-theme="dark"] .project-live-page [data-live-id="message"],
 html[data-theme="dark"] .project-live-page .project-live-columns { background: var(--preview-raised); color: var(--preview-text); border-color: var(--preview-border); }
 html[data-theme="dark"] .project-live-page .project-live-table { background: var(--preview-surface); border-color: var(--preview-border); }
 html[data-theme="dark"] .project-live-page .project-live-row { color: var(--preview-text); border-color: var(--preview-border); }
-html[data-theme="dark"] .project-live-page .project-live-row:hover { background: var(--preview-raised); }
+html[data-theme="dark"] .project-live-page .project-live-row:hover { background: var(--color-table-row-hover); }
 html[data-theme="dark"] .project-live-page .project-live-code { color: var(--preview-accent); }
 
 /* Related workflows share a tab while their local editing controls stay beside the data. */

@@ -80,6 +80,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: 0 0 0 4px var(--theme-focus);
 }
 
+#calendarView .calendar-day:focus-visible {
+  outline: 2px solid var(--theme-pink-500);
+  outline-offset: -2px;
+}
+
 .mobile-menu button:focus-visible, .burger:focus-visible {
   outline: 2px solid var(--theme-pink-500);
   outline-offset: 2px;

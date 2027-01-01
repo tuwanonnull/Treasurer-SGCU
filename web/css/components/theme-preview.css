@@ -311,8 +311,8 @@
   html[data-theme="dark"] body :is(.table-wrapper tbody tr, .project-table-wrapper tbody tr, .modal-table tbody tr) {
     background: var(--preview-surface); color: var(--preview-text);
   }
-  html[data-theme="dark"] body :is(.table-wrapper, .project-table-wrapper, .modal-table) tbody tr:is(.project-row, [role="button"], [tabindex="0"]):hover {
-    background: var(--preview-raised);
+  html[data-theme="dark"] body :is(.table-wrapper, .project-table-wrapper, .modal-table) tbody tr:is(.project-row, [role="button"], [tabindex="0"], [data-day-idx], [data-booking-id]:not([data-booking-id=""])):hover {
+    background: var(--color-table-row-hover);
   }
   html[data-theme="dark"] body :is(.badge-approved, .pill-soft-green, .status-approved, .status-closed) {
     background: #17382b; color: #91e3b5;
@@ -414,6 +414,16 @@
     background-color: var(--preview-surface) !important;
     color: var(--preview-text);
     border-color: var(--preview-border);
+  }
+  /* Paint the cells as well as the row so their opaque dark surfaces show hover. */
+  html[data-theme="dark"] body .page-view :is(.table-wrapper, .project-table-wrapper) tbody tr:is(
+    .project-row, [role="button"], .is-editable, [data-booking-id]:not([data-booking-id=""]),
+    .organization-catalog-row, .org-structure-admin-row, .org-representative-org-row,
+    [data-org-representative-id], .borrow-my-request-row, .borrow-staff-row[data-request-id],
+    [data-action], [data-remainder-row], :is([data-cancel-row], [data-import-row]):has(input:enabled),
+    :has(.retention-record-link)
+  ):not(.is-reordering):hover {
+    &, & > :is(td, th) { background: var(--color-table-row-hover) !important; }
   }
   html[data-theme="dark"] body :is(#dashboardBudgetComparisonCaption, #kpiMonthlyCaption, #longestOpenTableCaptionStaff, #clubDebtCaptionStaff, #pastUnapprovedCaptionStaff, #pastUnapprovedCountStaff) { color: var(--preview-muted); }
   html[data-theme="dark"] body :is(#dashboardAnalysisSectionStaff, #dashboardFollowupSectionStaff) :is(.chart-caption, .dashboard-debt-unit, .heatmap-legend-label, .past-unapproved-toggle span) { color: var(--preview-muted); }
@@ -521,6 +531,7 @@
   html[data-theme="dark"] body .meeting-access-help { color: var(--preview-muted); }
   html[data-theme="dark"] body .meeting-delete-warning { background: #442323; color: #ffb4b4; border-color: #704040; }
   html[data-theme="dark"] body .page-view[data-page="meeting-room-staff"].active #meetingRoomAllTableBody tr { background: var(--preview-surface); }
+  html[data-theme="dark"] body .page-view[data-page="meeting-room-staff"].active #meetingRoomAllTableBody tr[data-booking-id]:not([data-booking-id=""]):hover { background: var(--color-table-row-hover); }
   html[data-theme="dark"] body #staffApplicationModal #staffApplicationMyTableBody tr { background: var(--preview-surface); }
   html[data-theme="dark"] body #budgetRepresentativeApplicationModal #budgetRepresentativeMyApplicationsTable td[colspan] { color: var(--preview-muted); }
 }
@@ -729,6 +740,7 @@
   html[data-theme="dark"] body :is(#calendarView, #meetingHolidayMobileList) :is(.calendar-selected-day-caption, .calendar-selected-meta, .calendar-selected-empty) { color: var(--preview-muted); }
   html[data-theme="dark"] body :is(#calendarView, #meetingHolidayMobileList) .calendar-selected-day-count { background: #382630; color: var(--preview-accent); }
   html[data-theme="dark"] body #calendarView .calendar-selected-day-panel { border-color: var(--preview-border); }
+  html[data-theme="dark"] body #calendarView .calendar-day-header { background: transparent; color: var(--preview-text); }
 }
 @media screen and (max-width: 640px) {
   html[data-theme="dark"] body #calendarView .calendar-heat-0 { background: var(--preview-surface); }
@@ -736,7 +748,6 @@
   html[data-theme="dark"] body #calendarView .calendar-heat-2 { background: #513040; border-color: #895269; }
   html[data-theme="dark"] body #calendarView .calendar-heat-3 { background: #70334f; border-color: #ac6081; }
   html[data-theme="dark"] body #calendarView :is(.calendar-heat-4, .calendar-heat-5) { background: #92345f; border-color: #d786aa; }
-  html[data-theme="dark"] body #calendarView .calendar-day-header { background: transparent; color: var(--preview-text); }
   html[data-theme="dark"] body #calendarView .calendar-day-has-events::after { background: #222222; color: #f9a8d4; }
   html[data-theme="dark"] body #calendarView .calendar-today-pill { background: var(--preview-accent); color: transparent; }
   html[data-theme="dark"] body #calendarView .calendar-selected-item { flex-wrap: wrap; }
@@ -842,7 +853,7 @@
   html[data-theme="dark"] body .page-view[data-page="meeting-room-booking"].active #meetingMyRequestsBody tr { background: var(--preview-surface); border-color: var(--preview-border); box-shadow: none; }
   html[data-theme="dark"] body .page-view[data-page="meeting-room-booking"].active #meetingMyRequestsBody td { color: var(--preview-text); }
   html[data-theme="dark"] body .page-view[data-page="meeting-room-booking"].active #meetingMyRequestsBody td[data-label]::before { color: var(--preview-muted); }
-  html[data-theme="dark"] body #meetingMyRequestsBody .meeting-my-request-row:is(:hover, :focus-within, .is-selected) { background: var(--preview-raised); }
+  html[data-theme="dark"] body .page-view[data-page="meeting-room-booking"].active #meetingMyRequestsBody :is(.meeting-my-request-row.is-editable:is(:hover, :focus-within), .meeting-my-request-row.is-selected) { background: var(--color-table-row-hover); }
   html[data-theme="dark"] body #meetingMyRequestsPanel :is(.meeting-row-meta, .meeting-staff-period-time) { color: var(--preview-muted); }
   html[data-theme="dark"] body .meeting-my-request-open { color: var(--preview-accent); }
   html[data-theme="dark"] body .meeting-my-requests-notice { background: #382630; color: var(--preview-accent); border-color: #895269; }
@@ -864,7 +875,7 @@
   html[data-theme="dark"] body :is(.meeting-day-list-card-index, .meeting-day-list-meta-label) { color: var(--preview-muted); }
   html[data-theme="dark"] body #meetingBookingDayModal .modal-header { border-radius: 0; box-shadow: none; border-width: 0 0 1px; }
   html[data-theme="dark"] body #meetingBookingDayModal .meeting-day-modal-table tbody tr { background: var(--preview-surface); border-color: var(--preview-border); box-shadow: none; }
-  html[data-theme="dark"] body #meetingBookingDayModal .meeting-day-modal-table tbody tr:hover { background: var(--preview-raised); }
+  html[data-theme="dark"] body #meetingBookingDayModal .meeting-day-modal-table tbody tr[data-booking-id]:not([data-booking-id=""]):hover { background: var(--color-table-row-hover); }
   html[data-theme="dark"] body #meetingBookingDayModal .meeting-day-modal-table tbody td { color: var(--preview-text); }
   html[data-theme="dark"] body #meetingBookingDayModal .meeting-day-modal-table tbody td::before,
   html[data-theme="dark"] body #meetingBookingDayModal :is(.meeting-row-meta, .meeting-day-reason-value) { color: var(--preview-muted); }
@@ -893,7 +904,7 @@
   }
   html[data-theme="dark"] body .borrow-my-requests-table thead th { background: var(--preview-raised); color: var(--preview-muted); }
   html[data-theme="dark"] body .borrow-my-request-row:is(:hover, :focus) td,
-  html[data-theme="dark"] body .borrow-my-request-row-mobile:is(:hover, :focus-visible) { background: var(--preview-raised); border-color: #895269; }
+  html[data-theme="dark"] body .borrow-my-request-row-mobile:is(:hover, :focus-visible) { background: var(--color-table-row-hover); border-color: #895269; }
   html[data-theme="dark"] body :is(.borrow-my-request-item-main, .borrow-my-cell-value) { color: var(--preview-text); }
   html[data-theme="dark"] body :is(.borrow-my-request-no, .borrow-my-cell-label) { color: var(--preview-muted); }
   html[data-theme="dark"] body .borrow-my-request-row-mobile > div { border-color: var(--preview-border); }
@@ -978,7 +989,6 @@
   html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-code { background: transparent; color: var(--preview-accent); }
   html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-table tr.is-overdue td { background: #302328; border-color: #594047; }
   html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-table tr.is-overdue .project-staff-alert-meta-cell { color: #ffb4b4; }
-  html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-table tbody tr:hover td { background: var(--preview-raised); }
 
   html[data-theme="dark"] body #dashboardProgressSectionStaff :is(.chart-caption, .project-closure-chart-name strong, .project-closure-chart-name small, .project-closure-fixed-axis, .project-comparison-legend button) { color: var(--preview-muted); }
   html[data-theme="dark"] body #dashboardProgressSectionStaff .project-comparison-chart {
@@ -1095,7 +1105,6 @@
   html[data-theme="dark"] body :is(#systemHealthTable, #dashboardAuditLogTable) tr { background: var(--preview-surface); border-color: var(--preview-border); box-shadow: none; }
   html[data-theme="dark"] body :is(#systemHealthTable, #dashboardAuditLogTable) td { background: transparent; }
   html[data-theme="dark"] body :is(#systemHealthTable, #dashboardAuditLogTable) td::before { color: var(--preview-muted); }
-  html[data-theme="dark"] body #dashboardAuditLogTable tr:hover { background: var(--preview-raised); }
   .page-view[data-page="system-data-staff"] .system-health-badge { justify-self: start; }
 }
 
@@ -1145,7 +1154,7 @@
     background: var(--preview-surface); border-color: var(--preview-border); box-shadow: none;
   }
   html[data-theme="dark"] body :is(.filter-bar.borrow-staff-request-filters, .borrow-inventory-filter-bar) { background: transparent; border: 0; box-shadow: none; }
-  html[data-theme="dark"] body #staffBorrowQueue .borrow-staff-row:is(:hover, :focus, :focus-within, :active) .borrow-staff-request-card { background: var(--preview-raised); border-color: #895269; box-shadow: none; }
+  html[data-theme="dark"] body #staffBorrowQueue .borrow-staff-row:is(:hover, :focus, :focus-within, :active) .borrow-staff-request-card { background: var(--color-table-row-hover); border-color: #895269; box-shadow: none; }
   html[data-theme="dark"] body :is(.borrow-advanced-toggle[aria-expanded="true"], .borrow-filter-count, .borrow-queue-project, #staffBorrowSettings .borrow-manager-count, #staffBorrowSettings .borrow-manager-step) { background: #382630; color: var(--preview-accent); border-color: #895269; }
   html[data-theme="dark"] body :is(.borrow-staff-card-name, .borrow-staff-item-name, .borrow-staff-item-qty-number, .borrow-staff-period, #staffBorrowSettings .borrow-project-card-name, #staffBorrowSettings .borrow-manager-header h3, #staffBorrowSettings .borrow-manager-section-heading h4) { color: var(--preview-text); }
   html[data-theme="dark"] body :is(.borrow-queue-label, .borrow-staff-request-no, .borrow-staff-request-date, .borrow-staff-card-meta, .borrow-staff-card-contact, .borrow-staff-items-head, .borrow-staff-item-unit, .borrow-staff-items-total, .borrow-staff-items-note, .borrow-staff-period-label, .borrow-queue-project > span, #staffBorrowSettings .borrow-project-field-hint, #staffBorrowSettings .borrow-manager-header p, #staffBorrowSettings .borrow-manager-section-heading p, #staffBorrowSettings .borrow-manager-card-meta, #staffBorrowSettings .borrow-manager-card-footer, #staffBorrowSettings .borrow-manager-submit small, #staffBorrowSettings .borrow-project-pickup-summary) { color: var(--preview-muted); }
@@ -1267,7 +1276,7 @@
   html[data-theme="dark"] body .org-directory-mobile-name { color: var(--preview-text); }
   html[data-theme="dark"] body :is(.org-directory-mobile-position, .org-directory-mobile-meta, .org-directory-mobile-code) { color: var(--preview-muted); border-color: var(--preview-border); }
   html[data-theme="dark"] body .org-directory-mobile-card:is(:hover, :focus-visible, :active) { background: var(--preview-raised); border-color: #895269; box-shadow: none; }
-  html[data-theme="dark"] body .org-directory-member-row:is(:hover, :focus-visible) { background: var(--preview-raised); }
+  html[data-theme="dark"] body .org-directory-member-row:is(:hover, :focus-visible) { background: var(--color-table-row-hover); }
   html[data-theme="dark"] body .page-view[data-page="staff-directory-staff"] .btn-primary,
   html[data-theme="dark"] body #staffAuthAccessAddBtn { background: #382630; color: var(--preview-accent); border: 1px solid #895269; box-shadow: none; }
   html[data-theme="dark"] body .page-view[data-page="staff-directory-staff"] .btn-primary:hover:not(:disabled),
@@ -1302,7 +1311,7 @@
   html[data-theme="dark"] body #orgRepresentativeOverviewTable td::before { color: var(--preview-muted); }
   html[data-theme="dark"] body .organization-catalog-row td[data-label="ประเภทองค์กร"] { color: var(--preview-muted); }
   html[data-theme="dark"] body .organization-catalog-list-footer { color: var(--preview-muted); border-color: var(--preview-border); }
-  html[data-theme="dark"] body .organization-catalog-row:is(:hover, .is-selected) { background: var(--preview-raised); }
+  html[data-theme="dark"] body .organization-catalog-row:is(:hover, .is-selected) { background: var(--color-table-row-hover); }
   html[data-theme="dark"] body .organization-catalog-edit-link { color: var(--preview-text); }
   html[data-theme="dark"] body #staffApprovalDetailModal:has(.representative-workspace) :is(.modal-dialog, .representative-profile, .representative-profile-header, .org-representative-person-detail > .modal-section) { background: var(--preview-surface); color: var(--preview-text); border-color: var(--preview-border); box-shadow: none; }
   html[data-theme="dark"] body #staffApprovalDetailModal :is(.representative-roster, .representative-workspace) { border-color: var(--preview-border); }
@@ -1345,7 +1354,7 @@
   html[data-theme="dark"] body :is(#contentNewsTableBody, #contentDocumentsTableBody) strong { color: var(--preview-text); }
   html[data-theme="dark"] body :is(#contentNewsTableBody, #contentDocumentsTableBody) small,
   html[data-theme="dark"] body :is(.content-documents-category-main span, .content-documents-order-index) { color: var(--preview-muted); }
-  html[data-theme="dark"] body :is(.content-news-row, .content-documents-row):is(:hover, :focus-visible) { background: var(--preview-raised); }
+  html[data-theme="dark"] body :is(.content-news-row, .content-documents-row):is(:hover, :focus-visible) { background: var(--color-table-row-hover); }
   html[data-theme="dark"] body .content-documents-category-row td { background: var(--preview-raised); border-color: var(--preview-border); }
   html[data-theme="dark"] body :is(.content-documents-file-link, .content-documents-drag-handle) { background: #382630; color: var(--preview-accent); border-color: #895269; box-shadow: none; }
   html[data-theme="dark"] body :is(.content-documents-file-link, .content-documents-drag-handle):is(:hover, :focus-visible) { background: #49313e; }

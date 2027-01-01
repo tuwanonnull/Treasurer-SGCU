@@ -316,7 +316,7 @@ function measureCalendarRowHeight(container, lineCount) {
 }
 
 function updateCalendarRowHeight() {
-  if (!calendarContainerEl) return;
+  if (!calendarContainerEl?.getClientRects().length) return;
   const maxEvents = getCalendarMaxEvents();
   const lineCount = maxEvents + 1;
   const rowHeight = measureCalendarRowHeight(calendarContainerEl, lineCount);
@@ -406,9 +406,9 @@ function generateCalendar({ showEmptyMonthNotice = false } = {}) {
       "aria-label",
       `${thisDate.toLocaleDateString("th-TH")} มี ${todaysEvents.length} โครงการ`
     );
-    if (isSameCalendarDate(thisDate, selectedCalendarDate)) {
-      cell.classList.add("calendar-day-selected");
-    }
+    const isSelected = isSameCalendarDate(thisDate, selectedCalendarDate);
+    cell.classList.toggle("calendar-day-selected", isSelected);
+    cell.setAttribute("aria-pressed", String(isSelected));
 
     const isToday =
       thisDate.getFullYear() === todayY &&
@@ -456,8 +456,16 @@ function generateCalendar({ showEmptyMonthNotice = false } = {}) {
     }
 
     const selectDate = () => {
-      selectedCalendarDate = new Date(year, month, day);
-      generateCalendar();
+      const previous = container.querySelector(".calendar-day-selected");
+      previous?.classList.remove("calendar-day-selected");
+      previous?.setAttribute("aria-pressed", "false");
+      selectedCalendarDate = thisDate;
+      cell.classList.add("calendar-day-selected");
+      cell.setAttribute("aria-pressed", "true");
+      renderSelectedCalendarDay();
+      if (todaysEvents.length && !window.matchMedia("(max-width: 640px)").matches) {
+        openCalendarDayModal(thisDate, todaysEvents);
+      }
     };
     cell.addEventListener("click", selectDate);
     cell.addEventListener("keydown", (event) => {
@@ -466,15 +474,6 @@ function generateCalendar({ showEmptyMonthNotice = false } = {}) {
         selectDate();
       }
     });
-
-    // คลิกที่หัววันบน desktop เพื่อดูรายการทั้งหมดของวันนั้น
-    if (todaysEvents.length > 0) {
-      header.addEventListener("click", (event) => {
-        if (window.matchMedia && window.matchMedia("(max-width: 640px)").matches) return;
-        event.stopPropagation();
-        openCalendarDayModal(thisDate, todaysEvents);
-      });
-    }
 
     container.appendChild(cell);
   }
@@ -514,7 +513,7 @@ function openCalendarDayModal(dateObj, events) {
         <tr data-day-idx="${idx}">
           <td>${ev.code || "-"}</td>
           <td>
-            <div class="modal-table-title">${ev.title}</div>
+            <button type="button" class="modal-table-title calendar-project-link">${ev.title}</button>
             <div class="modal-table-caption">${ev.org || "-"}</div>
           </td>
           <td>
@@ -554,7 +553,7 @@ function openCalendarDayModal(dateObj, events) {
 
 function closeCalendarModal() {
   const modal = document.getElementById("calendarModal");
-  if (!modal) return;
+  if (!modal?.classList.contains("show")) return;
   closeDialog(modal);
 }
 

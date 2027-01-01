@@ -262,7 +262,7 @@
   transform: none;
 }
 #staffBorrowQueue .borrow-staff-row:hover .borrow-staff-request-card {
-  background: #fff;
+  background: var(--color-table-row-hover);
   border-color: #e7aec6;
   box-shadow: 0 4px 14px rgba(15, 23, 42, .05);
 }

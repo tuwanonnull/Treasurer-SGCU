@@ -219,7 +219,7 @@
 }
 
 .borrow-my-request-row,
-.borrow-staff-row {
+.borrow-staff-row[data-request-id] {
   cursor: pointer;
 }
 
@@ -286,7 +286,7 @@
   #staffBorrowQueue .borrow-staff-row:hover .borrow-staff-request-card,
   #staffBorrowQueue .borrow-staff-row:focus .borrow-staff-request-card {
     border-color: rgba(226, 232, 240, 0.95);
-    background: #fdf2f8;
+    background: var(--color-table-row-hover);
     box-shadow: none;
     transform: none;
   }
@@ -365,11 +365,11 @@
 }
 
 .borrow-my-request-row:hover td,
-.borrow-staff-row:hover td,
+.borrow-staff-row[data-request-id]:hover td,
 .borrow-my-request-row:focus td,
 .borrow-staff-row:focus td {
   border-color: rgba(236, 72, 153, 0.28);
-  background: #fff7fb;
+  background: var(--color-table-row-hover);
 }
 
 .borrow-staff-row td[colspan],
@@ -1426,7 +1426,6 @@
     box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
   }
 
-  .organization-catalog-table tbody tr:hover,
   .organization-catalog-table tbody tr.is-selected {
     border-color: rgba(148, 163, 184, 0.55);
     background: #ffffff;

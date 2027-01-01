@@ -453,6 +453,7 @@ html[data-theme=dark] body #systemAdminPanel #systemAdminInviteToggle:hover:not(
 :is(#retentionPreviewList,#retentionHistory) td { white-space:normal; overflow-wrap:anywhere; }
 :is(#retentionPreviewList,#retentionHistory) tr:has(button) { cursor:pointer; }
 :is(#retentionPreviewList,#retentionHistory) .retention-record-link { display:block; padding:0; border:0; background:none; text-align:left; font:inherit; font-weight:600; color:inherit; cursor:pointer; overflow-wrap:anywhere; max-width:100%; min-height:0; }
+:is(#retentionPreviewList,#retentionHistory) tr:has(.retention-record-link):hover { background: var(--color-table-row-hover); }
 :is(#retentionPreviewList,#retentionHistory) tr:hover button { color:var(--preview-accent,#be185d); }
 :is(#retentionPreviewList,#retentionHistory) small { display:block; margin-top:4px; color:var(--preview-muted,#64748b); }
 :is(#retentionPreviewList,#retentionHistory) .retention-admin-empty { text-align:center; padding:30px 0; }

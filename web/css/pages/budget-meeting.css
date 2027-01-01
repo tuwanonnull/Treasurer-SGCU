@@ -534,6 +534,10 @@
 .bm .bm-remainder-table :is(th,td):last-child { width: 160px; text-align: right; font-variant-numeric: tabular-nums; }
 .bm .bm-remainder-table .bm-remainder-amount input { width: 132px; max-width: 100%; min-width: 0; margin-left: auto; text-align: right; }
 .bm-remainder-table [data-remainder-row] { cursor: pointer; }
+.bm tr:is([data-import-row], [data-cancel-row], [data-remainder-row]):has(input:enabled):hover,
+.bm .bm-ranked-table tr[data-action]:hover {
+  background: var(--color-table-row-hover);
+}
 .bm-remainder-table tr:has(input:checked) { background: var(--bm-pink-bg, #fff1f7); }
 .bm-remainder-table tr:focus-within { outline: 2px solid var(--bm-accent); outline-offset: -2px; }
 .bm-remainder-note { display: block; margin-top: 20px; }

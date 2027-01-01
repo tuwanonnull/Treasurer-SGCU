@@ -51,7 +51,6 @@
 /* Color cells as well as rows so the row-header follows the same stripe. */
 #projectOrgComparisonBodyStaff tr:nth-child(odd) > * { background: #fff; }
 #projectOrgComparisonBodyStaff tr:nth-child(even) > * { background: #fafafa; }
-#projectOrgComparisonBodyStaff tr:hover > * { background: #f3f4f6; }
 #projectOrgComparisonBodyStaff th { font-weight: 500; }
 @media (min-width: 841px) and (max-height: 700px) {
   #filterBarHostDashboardStaff.is-floating-open { max-height: calc(100dvh - 24px); padding: 18px 24px; }
