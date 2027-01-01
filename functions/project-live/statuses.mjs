@@ -1,4 +1,4 @@
-// Source: docs/project-status-manual.md, sections 4.1–4.5.
+// Source: docs/projects/project-status-manual.md, sections 4.1–4.5.
 // All 57 choices were checked against the attached year-68 workbook during the local audit.
 export const STATUS_GROUPS = [
   { id: 'approval', label: 'สถานะการอนุมัติโครงการและงบประมาณ', column: 'H', values: [

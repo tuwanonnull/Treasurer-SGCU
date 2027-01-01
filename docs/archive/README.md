@@ -9,4 +9,4 @@
 - [ประวัติ compatible release ก่อน cutover](release-candidate-before-cutover.md)
 - [ขั้นตอนเริ่ม retention เดิม](retention-before-audit.md)
 
-สำหรับงานปัจจุบันใช้ [คู่มือส่งต่องาน](../maintainer-guide.md), [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data-sources-and-schema.md) และ [สารบัญเอกสาร](../README.md)
+สำหรับงานปัจจุบันใช้ [คู่มือส่งต่องาน](../operations/maintainer-guide.md), [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data/data-sources-and-schema.md) และ [สารบัญเอกสาร](../README.md)

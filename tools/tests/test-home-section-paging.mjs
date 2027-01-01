@@ -388,6 +388,49 @@ test('delayed upward movement stops at the long-section start', () => {
   assert.equal(app.window.scrollY, 0);
 });
 
+test('reaching the final section start natively requires another gesture to leave', () => {
+  for (const landing of [2120, 2121]) {
+    const app = setup();
+    app.sections[2].getBoundingClientRect = () => ({ top: 2200 - app.window.scrollY, height: 1400 });
+    app.window.scrollY = 2150;
+    assert.equal(app.wheel(-10).prevented, undefined);
+    app.window.scrollY = landing;
+    app.listeners.scroll();
+    for (let i = 0; i < 20; i++) {
+      app.advance(50);
+      assert.equal(app.wheel(-10).prevented, true);
+      assert.equal(app.window.scrollY, 2120);
+    }
+    app.advance(300);
+    app.wheel(-10);
+    assert.equal(app.window.scrollY, 1400);
+  }
+});
+
+test('a fast swipe from the footer stops at the final section, including delayed momentum', () => {
+  const app = setup();
+  app.sections[2].getBoundingClientRect = () => ({ top: 2200 - app.window.scrollY, height: 1400 });
+  app.window.scrollY = 2860;
+  assert.equal(app.wheel(-1100).prevented, true);
+  assert.equal(app.window.scrollY, 2120);
+  for (const gap of [45, 125, 180]) {
+    app.advance(gap);
+    app.wheel(-8);
+    assert.equal(app.window.scrollY, 2120);
+  }
+  app.advance(300);
+  app.wheel(-40);
+  assert.equal(app.window.scrollY, 1400);
+});
+
+test('a gesture starting one pixel inside the final section settles at its top', () => {
+  const app = setup();
+  app.sections[2].getBoundingClientRect = () => ({ top: 2200 - app.window.scrollY, height: 1400 });
+  app.window.scrollY = 2121;
+  app.wheel(-40);
+  assert.equal(app.window.scrollY, 2120);
+});
+
 test('the final long section flows into the footer without clamping or a second gesture', () => {
   const app = setup();
   app.sections[2].getBoundingClientRect = () => ({ top: 2200 - app.window.scrollY, height: 1400 });

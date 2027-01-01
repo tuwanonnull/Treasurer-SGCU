@@ -87,13 +87,13 @@
 
 | หน้า | ซอร์ส |
 | --- | --- |
-| สารบัญ Design System | [design-system.html](../web/design-system.html) |
-| พื้นฐาน | [design-system-foundations.html](../web/design-system-foundations.html) |
-| ตารางและตัวอย่างโครงการ | [design-system-table.html](../web/design-system-table.html) |
-| Layout | [design-system-layouts.html](../web/design-system-layouts.html) |
-| Forms | [design-system-forms.html](../web/design-system-forms.html) |
-| Feedback | [design-system-feedback.html](../web/design-system-feedback.html) |
+| สารบัญ Design System | [design-system.html](../../web/design-system.html) |
+| พื้นฐาน | [design-system-foundations.html](../../web/design-system-foundations.html) |
+| ตารางและตัวอย่างโครงการ | [design-system-table.html](../../web/design-system-table.html) |
+| Layout | [design-system-layouts.html](../../web/design-system-layouts.html) |
+| Forms | [design-system-forms.html](../../web/design-system-forms.html) |
+| Feedback | [design-system-feedback.html](../../web/design-system-feedback.html) |
 
-ใช้ HTML/CSS/JavaScript ของหน้าทดลองเป็นหลักเมื่อดูพฤติกรรมปัจจุบัน ไม่ถือว่าร่างทุกตัวถูกนำไปใช้กับหน้าหลักแล้ว สำหรับหน้าสถานะโครงการ ตรวจ [CSS ที่ใช้งาน](../web/css/pages/project-status-design.css) และ [partial จริง](../web/partials/project-status.html) ร่วมกัน
+ใช้ HTML/CSS/JavaScript ของหน้าทดลองเป็นหลักเมื่อดูพฤติกรรมปัจจุบัน ไม่ถือว่าร่างทุกตัวถูกนำไปใช้กับหน้าหลักแล้ว สำหรับหน้าสถานะโครงการ ตรวจ [CSS ที่ใช้งาน](../../web/css/pages/project-status-design.css) และ [partial จริง](../../web/partials/project-status.html) ร่วมกัน
 
-[ประวัติการทดลองและข้อเสนอแนะ](archive/design-system-history.md) เก็บการทดลองที่เคยเพิ่มแล้วถอนกลับ รวมถึงจุดพักงานเดิม ข้อความ “ยังไม่ได้ deploy” ในประวัติเป็นสถานะ ณ รอบนั้น ไม่ใช่งานค้างที่ยืนยันในปัจจุบัน
+[ประวัติการทดลองและข้อเสนอแนะ](../archive/design-system-history.md) เก็บการทดลองที่เคยเพิ่มแล้วถอนกลับ รวมถึงจุดพักงานเดิม ข้อความ “ยังไม่ได้ deploy” ในประวัติเป็นสถานะ ณ รอบนั้น ไม่ใช่งานค้างที่ยืนยันในปัจจุบัน

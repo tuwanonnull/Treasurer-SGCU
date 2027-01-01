@@ -2650,6 +2650,7 @@ function initMeetingRoomBookingApp() {
       calendarPanel.classList.add("is-week-view", "meeting-week-matrix");
       calendarPanel.closest(".calendar-grid-scroll")?.classList.add("is-week-matrix");
       calendarPanel.innerHTML = cells.join("");
+      animateCalendarPeriod(calendarPanel, periodStart);
       return;
     }
 
@@ -2727,6 +2728,7 @@ function initMeetingRoomBookingApp() {
 
     calendarPanel.classList.toggle("is-week-view", calendarDisplayMode === "week");
     calendarPanel.innerHTML = cells.join("");
+    animateCalendarPeriod(calendarPanel, periodStart);
   };
 
   const normalizeLocalPayload = (item, overrides = {}) => ({

@@ -3,7 +3,7 @@
 สถานะล่าสุด: **ขั้น 5 ย้ายข้อมูลจริงและขั้น 6 สลับใช้งานเสร็จแล้ว** — คัดลอก/ตรวจ 8,743 เอกสาร เปิด grouped-v1/epoch 2 และคืน Scheduler ครบ 3 งาน ตาม [ผล cutover production](production-migration-report-2026-12-11.md) เหลือขั้น 7 เก็บกวาด legacy หลังครบ 14 วัน ไม่ก่อน 25 ธันวาคม 2569 เวลา 02:42 น. Bangkok และต้องตรวจอีกครั้งก่อนลบ
 
 
-> เอกสารแผนและประวัติ: สรุปสถานะด้านบนอ้างอิงผล cutover ส่วนความคืบหน้าด้านล่างเป็นบันทึกก่อนจบงาน ตารางเป้าหมายบางส่วนเป็นข้อเสนอที่ไม่ได้ใช้ในรอบ A; เส้นทางที่ใช้จริงยึด [mapping ในซอร์ส](../../tools/migrations/database-layout.mjs) และ [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data-sources-and-schema.md)
+> เอกสารแผนและประวัติ: สรุปสถานะด้านบนอ้างอิงผล cutover ส่วนความคืบหน้าด้านล่างเป็นบันทึกก่อนจบงาน ตารางเป้าหมายบางส่วนเป็นข้อเสนอที่ไม่ได้ใช้ในรอบ A; เส้นทางที่ใช้จริงยึด [mapping ในซอร์ส](../../tools/migrations/database-layout.mjs) และ [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data/data-sources-and-schema.md)
 
 ## ประวัติความคืบหน้าก่อน cutover
 
@@ -166,7 +166,7 @@ system/migrations/{runs,issues,staffAccountSyncState}
 
 Firebase Auth ไม่ได้ย้ายตาม Firestore path; การลบตำแหน่งไม่ลบบัญชีทั่วไป ไฟล์ Storage และ private bucket ต้องทำ inventory และ mapping แยก ไม่ย้าย object เพียงเพราะย้าย metadata ส่วน Google Sheets ที่ยังเป็นแหล่งข้อมูลให้คงพฤติกรรมเดิมจนมีแผนย้ายของบริการนั้น
 
-เอกสารอ้างอิง: [โมเดลปัจจุบัน](../data-sources-and-schema.md), [บัญชีสตาฟ](staff-account-migration.md), [retention](../data-retention.md), [project-live](../project-management-guide.md), [การสำรองและเฝ้าระวัง](../monitoring-and-incidents.md)
+เอกสารอ้างอิง: [โมเดลปัจจุบัน](../data/data-sources-and-schema.md), [บัญชีสตาฟ](staff-account-migration.md), [retention](../data/data-retention.md), [project-live](../projects/project-management-guide.md), [การสำรองและเฝ้าระวัง](../operations/monitoring-and-incidents.md)
 
 บันทึกซ้อมระหว่างพัฒนา: workflow ผู้สมัคร/อนุมัติ/ยื่นงบผ่าน Firebase browser SDK 10.12.2 กับ Auth, Firestore และ Functions Emulator แล้ว รวมการแก้ไขด้วย Timestamp จริง และการปฏิเสธฟอร์มค้างด้วย 409 โดยรักษาข้อมูลใหม่ ไม่มี production writes ยังเหลือ full-site bootstrap/navigation, workflow อื่น และหมวดข้อมูลอื่น ขั้นที่ 4 ยังไม่เสร็จ
 

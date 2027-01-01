@@ -1,6 +1,6 @@
 # Web Push setup and test
 
-> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](migrations/production-migration-report-2026-12-11.md)
+> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data/data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](../migrations/production-migration-report-2026-12-11.md)
 
 ขั้นนี้เปิดระบบสมัครอุปกรณ์ ยกเลิกอุปกรณ์ และส่งข้อความทดสอบจาก Firebase Functions
 โดย endpoint ทุกตัวที่แก้ไขข้อมูลต้องได้รับ Firebase ID token ของผู้ใช้
@@ -15,7 +15,7 @@ npm run check
 
 ## 2. VAPID key สำหรับการตั้งค่าครั้งแรก
 
-production มี VAPID configuration ตาม [บันทึก compatible deployment](archive/release-candidate-before-cutover.md) อยู่แล้ว การ deploy ตามปกติต้องคง key/subject และ secret version ที่ตรวจไว้ ไม่สร้าง key ใหม่ตามขั้นตอนนี้ทุกครั้ง ขั้นตอนต่อไปนี้ใช้เมื่อตั้งระบบใหม่หรือมีแผนเปลี่ยน key โดยเฉพาะ
+production มี VAPID configuration ตาม [บันทึก compatible deployment](../archive/release-candidate-before-cutover.md) อยู่แล้ว การ deploy ตามปกติต้องคง key/subject และ secret version ที่ตรวจไว้ ไม่สร้าง key ใหม่ตามขั้นตอนนี้ทุกครั้ง ขั้นตอนต่อไปนี้ใช้เมื่อตั้งระบบใหม่หรือมีแผนเปลี่ยน key โดยเฉพาะ
 
 รันคำสั่งด้านล่างบนเครื่องผู้ดูแล และเก็บค่า private key เป็นความลับ
 
@@ -42,7 +42,7 @@ npx firebase functions:secrets:set WEB_PUSH_VAPID_PRIVATE_KEY --project departme
 
 Firebase Functions และ Cloud Secret Manager ต้องใช้โปรเจกต์ที่เปิด billing ตามข้อกำหนดของ Firebase
 
-ใช้ [คู่มือ release ปัจจุบัน](migrations/production-release-guide.md) เพื่อสร้าง candidate ตรวจ digest/source และ deploy จาก private deployment overlay เท่านั้น root baseline มี predeploy guard และไม่ใช่ชุด production grouped
+ใช้ [คู่มือ release ปัจจุบัน](../migrations/production-release-guide.md) เพื่อสร้าง candidate ตรวจ digest/source และ deploy จาก private deployment overlay เท่านั้น root baseline มี predeploy guard และไม่ใช่ชุด production grouped
 
 Push exports ที่ต้องพิจารณาเมื่อแก้ระบบนี้คือ `pushConfig`, `subscribePush`, `unsubscribePush`, `testPush`, `dispatchMeetingPush` และ `sendMeetingReminders` เลือกรายการตามผลกระทบของการเปลี่ยนและตรวจ parameters/secrets ของแต่ละฟังก์ชันก่อนเผยแพร่
 

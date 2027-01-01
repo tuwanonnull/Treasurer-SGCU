@@ -1,12 +1,12 @@
 # การเก็บรักษาข้อมูลและต่ออายุสิทธิ์สตาฟ
 
-> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](migrations/production-migration-report-2026-12-11.md)
+> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](../migrations/production-migration-report-2026-12-11.md)
 
 นโยบายเวอร์ชัน 1 ตามข้อสรุปของผู้ดูแล: เก็บอย่างน้อย 15 เดือน แยกบัญชีเข้าใช้งานทั่วไปออกจากสิทธิ์สตาฟ และเก็บประวัติการลบ 24 เดือน
 
 ## ขอบเขตซอร์สและ production
 
-ตรวจซอร์สวันที่ 11 ธันวาคม 2569 จาก [retention-policy.js](../functions/retention-policy.js), [retention-cloud.js](../functions/retention-cloud.js) และ [release-candidate.mjs](../tools/migrations/release-candidate.mjs): นโยบาย/UI/งานตามกำหนดมีในซอร์ส แต่ `retention` และ `expireRetainedData` **ไม่อยู่ใน production release** ที่บันทึกไว้ การย้ายฐานข้อมูลไม่ได้เปิดงานลบนี้ รายละเอียดด้านล่างอธิบายความสามารถเมื่อเปิดระบบที่ผ่านการตรวจรับแล้ว ไม่ยืนยันว่า production กำลังประเมินหรือลบข้อมูล
+ตรวจซอร์สวันที่ 11 ธันวาคม 2569 จาก [retention-policy.js](../../functions/retention-policy.js), [retention-cloud.js](../../functions/retention-cloud.js) และ [release-candidate.mjs](../../tools/migrations/release-candidate.mjs): นโยบาย/UI/งานตามกำหนดมีในซอร์ส แต่ `retention` และ `expireRetainedData` **ไม่อยู่ใน production release** ที่บันทึกไว้ การย้ายฐานข้อมูลไม่ได้เปิดงานลบนี้ รายละเอียดด้านล่างอธิบายความสามารถเมื่อเปิดระบบที่ผ่านการตรวจรับแล้ว ไม่ยืนยันว่า production กำลังประเมินหรือลบข้อมูล
 
 ## เกณฑ์
 
@@ -57,9 +57,9 @@
 
 ต้องตรวจรับเป็น release แยกก่อนเปิด production รวม Functions, rules, UI, layout adapters และค่า policy ที่เก็บถาวร ห้ามเปิดงานนี้โดยพ่วงกับการเผยแพร่ migration release ปัจจุบันหรือสร้างค่าเริ่มต้นทับ anchor เดิม
 
-[initialize.mjs](../tools/retention/initialize.mjs) ยังเขียน `retentionSettings/policy` โดยตรงเมื่อใช้ `--apply` จึงไม่ใช่เครื่องมือ initialize production grouped การรันโดยไม่ใช้ `--apply` แสดง commit/date จากประวัติ main เท่านั้น ไม่ตรวจ policy ปัจจุบันบนคลาวด์ ต้องปรับและตรวจเครื่องมือสำหรับ grouped ก่อนใช้เขียนข้อมูลจริง
+[initialize.mjs](../../tools/retention/initialize.mjs) ยังเขียน `retentionSettings/policy` โดยตรงเมื่อใช้ `--apply` จึงไม่ใช่เครื่องมือ initialize production grouped การรันโดยไม่ใช้ `--apply` แสดง commit/date จากประวัติ main เท่านั้น ไม่ตรวจ policy ปัจจุบันบนคลาวด์ ต้องปรับและตรวจเครื่องมือสำหรับ grouped ก่อนใช้เขียนข้อมูลจริง
 
-เมื่อมี release ที่รองรับแล้ว ให้เริ่มด้วย preview ตรวจผลประเมิน/สิทธิ์/การพักลบ และยืนยันการกู้คืนก่อนเปิดลบจริง ขั้นตอนเริ่มใช้งานเดิมเก็บอยู่ใน [ประวัติคู่มือ retention](archive/retention-before-audit.md)
+เมื่อมี release ที่รองรับแล้ว ให้เริ่มด้วย preview ตรวจผลประเมิน/สิทธิ์/การพักลบ และยืนยันการกู้คืนก่อนเปิดลบจริง ขั้นตอนเริ่มใช้งานเดิมเก็บอยู่ใน [ประวัติคู่มือ retention](../archive/retention-before-audit.md)
 
 ## ทดสอบ
 

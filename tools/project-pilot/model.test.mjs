@@ -40,7 +40,7 @@ test('automation runs once, audits system changes and invalidates stale proposal
 });
 
 test('five separate status catalogs match the existing year-68 manual exactly', () => {
-  const manual = readFileSync(new URL('../../docs/project-status-manual.md', import.meta.url), 'utf8');
+  const manual = readFileSync(new URL('../../docs/projects/project-status-manual.md', import.meta.url), 'utf8');
   for (const [i, group] of STATUS_GROUPS.entries()) {
     const section = manual.split(`### 4.${i + 1} `)[1].split(/\n### |\n## /)[0];
     const values = [...section.matchAll(/^- `([^`]+)`/gm)].map(m => m[1]);

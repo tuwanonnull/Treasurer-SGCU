@@ -1,6 +1,6 @@
 # คู่มือเฝ้าระวังระบบและรับมือเหตุขัดข้อง
 
-> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](migrations/production-migration-report-2026-12-11.md)
+> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data/data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](../migrations/production-migration-report-2026-12-11.md)
 
 คู่มือนี้ใช้ตั้งค่า monitoring และ budget alert สำหรับ Firebase/Google Cloud ของ Treasurer SGCU
 
@@ -91,11 +91,11 @@ departmentwebsite-5aec1
 
 ## การเก็บข้อมูลและ cleanup
 
-ใช้ [นโยบาย retention](data-retention.md) เป็นเกณฑ์เดียวสำหรับอายุข้อมูล ไม่ลบคำของบหรือ audit เพียงเพราะสิ้นปีหรือ export สำเร็จ คำของบต้องมีหลักฐานปิดเรื่อง และรายการค้าง/พักลบต้องเก็บต่อ
+ใช้ [นโยบาย retention](../data/data-retention.md) เป็นเกณฑ์เดียวสำหรับอายุข้อมูล ไม่ลบคำของบหรือ audit เพียงเพราะสิ้นปีหรือ export สำเร็จ คำของบต้องมีหลักฐานปิดเรื่อง และรายการค้าง/พักลบต้องเก็บต่อ
 
-ตาม [หลักฐาน release](migrations/production-release-guide.md) งาน `retention` และ `expireRetainedData` ถูกตัดออกจาก production release จึงไม่ควรคาดว่ามีงานลบตามนโยบายกำลังทำงานอยู่ การเปิดใช้งานต้องเป็น release แยกที่ตรวจรับแล้ว
+ตาม [หลักฐาน release](../migrations/production-release-guide.md) งาน `retention` และ `expireRetainedData` ถูกตัดออกจาก production release จึงไม่ควรคาดว่ามีงานลบตามนโยบายกำลังทำงานอยู่ การเปิดใช้งานต้องเป็น release แยกที่ตรวจรับแล้ว
 
-การเก็บ legacy หลัง cutover เป็นคนละเรื่องกับ business retention: ใช้กำหนดและเงื่อนไขใน [ผล cutover](migrations/production-migration-report-2026-12-11.md) ก่อน cleanup ต้องตรวจ backup และผู้อ่าน/เขียนเก่า การครบ 14 วันไม่ใช่คำสั่งให้ลบเอง
+การเก็บ legacy หลัง cutover เป็นคนละเรื่องกับ business retention: ใช้กำหนดและเงื่อนไขใน [ผล cutover](../migrations/production-migration-report-2026-12-11.md) ก่อน cleanup ต้องตรวจ backup และผู้อ่าน/เขียนเก่า การครบ 14 วันไม่ใช่คำสั่งให้ลบเอง
 
 ## Abuse protection — ตรวจซอร์ส 11 ธันวาคม 2569
 
@@ -113,7 +113,7 @@ Budget alerts ไม่ใช่ hard spending cap และ maxInstances ไม
 
 ### เปิด App Check อย่างเป็นขั้นตอน
 
-การเปลี่ยน Functions ทุกขั้นใช้ [release ที่ตรวจแล้วและ deployment overlay](migrations/production-release-guide.md) คง layout/epoch ปัจจุบัน ไม่ deploy จาก root baseline
+การเปลี่ยน Functions ทุกขั้นใช้ [release ที่ตรวจแล้วและ deployment overlay](../migrations/production-release-guide.md) คง layout/epoch ปัจจุบัน ไม่ deploy จาก root baseline
 
 1. ลงทะเบียนเว็บและโดเมนที่ใช้งานจริงใน Firebase App Check/reCAPTCHA Enterprise แล้วใส่ public site key ที่ `SGCU_APP_CONFIG.appCheck.siteKey` (ห้ามใส่ secret/debug token)
 2. เผยแพร่ client ก่อน ทดสอบการเข้าสู่ระบบ หน้าอ่านข้อมูล เขียนคำขอ สถิติ Push คำร้องขอสิทธิ์เข้าระบบ (Firebase app แยก) และ `meeting-room-calendar.html` บนเบราว์เซอร์/อุปกรณ์จริง

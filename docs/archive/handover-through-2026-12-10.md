@@ -1,12 +1,12 @@
 # Handover Guide
 
-> เอกสารย้อนหลัง: เก็บต้นฉบับก่อนจัดระเบียบวันที่ 11 ธันวาคม 2569 ข้อความสถานะและคำสั่งในไฟล์นี้อาจถูกแทนที่แล้ว อ่าน [คู่มือปัจจุบัน](../maintainer-guide.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data-sources-and-schema.md) ก่อนใช้งาน
+> เอกสารย้อนหลัง: เก็บต้นฉบับก่อนจัดระเบียบวันที่ 11 ธันวาคม 2569 ข้อความสถานะและคำสั่งในไฟล์นี้อาจถูกแทนที่แล้ว อ่าน [คู่มือปัจจุบัน](../operations/maintainer-guide.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data/data-sources-and-schema.md) ก่อนใช้งาน
 
 เอกสารนี้เป็นคู่มือส่งต่อระบบ Treasurer SGCU ให้รุ่นถัดไป โดยเน้นสิ่งที่ต้องรู้ก่อนแก้เว็บหรือดูแลข้อมูล
 
 ## Current Status
 
-ตรวจเทียบกับซอร์สเมื่อ 23 พฤศจิกายน 2569 ดูแผนผังแหล่งข้อมูลล่าสุดใน [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data-sources-and-schema.md) ข้อความนี้ไม่ยืนยันว่า rules/functions/config ชุดนี้ถูก deploy แล้ว ต้องตรวจ release และ Firebase Console แยกต่างหาก
+ตรวจเทียบกับซอร์สเมื่อ 23 พฤศจิกายน 2569 ดูแผนผังแหล่งข้อมูลล่าสุดใน [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](../data/data-sources-and-schema.md) ข้อความนี้ไม่ยืนยันว่า rules/functions/config ชุดนี้ถูก deploy แล้ว ต้องตรวจ release และ Firebase Console แยกต่างหาก
 
 ระบบตอนนี้ยังเป็น static web app แต่ข้อมูลบางส่วนย้ายมา Firestore แล้ว และบางส่วนยังใช้ Google Sheets เป็น source หลัก
 
@@ -39,9 +39,9 @@
 - `web/js/core/app.audit-log.js`: helper บันทึก activity log ลง `auditLogs`
 - `firestore.rules`: สิทธิ์อ่าน/เขียน Firestore
 - `tools/build/build-static.mjs`: build static output
-- `docs/data-sources-and-schema.md`: รายละเอียด data source และ collection เป้าหมาย
+- `docs/data/data-sources-and-schema.md`: รายละเอียด data source และ collection เป้าหมาย
 - `docs/migrations/migration-plan.md`: แผนย้ายข้อมูลจาก Sheets ไป Firestore
-- `docs/monitoring-and-incidents.md`: คู่มือตั้ง budget alert, usage monitoring และ retention
+- `docs/operations/monitoring-and-incidents.md`: คู่มือตั้ง budget alert, usage monitoring และ retention
 
 ## การจัดเก็บไฟล์
 
@@ -203,7 +203,7 @@ appSettings/global
 
 ## Operations Checklist
 
-อย่างน้อยเดือนละครั้งให้ดู `docs/monitoring-and-incidents.md` และตรวจ:
+อย่างน้อยเดือนละครั้งให้ดู `docs/operations/monitoring-and-incidents.md` และตรวจ:
 
 - Firebase/Google Cloud budget alert ยังส่งถึงอีเมลทีม
 - Firestore reads/writes/storage ไม่พุ่งผิดปกติ
@@ -242,7 +242,7 @@ appSettings/global
 - Push: โควตา/จำกัดอุปกรณ์อยู่ฝั่ง Functions; ต้อง deploy Functions จึงมีผล
 - สถิติ: ต้อง deploy Firestore Rules จึงบังคับวันที่/เวลา/ค่าตัวนับใหม่ได้
 - App Check: โค้ดรองรับแล้ว แต่ site key ว่างและ `PUSH_ENFORCE_APP_CHECK=false` โดยค่าเริ่มต้น ไม่ถือว่าเปิด protection บนคลาวด์แล้ว
-- ดูขั้นตอน rollout, ข้อจำกัด และการย้อนกลับใน [Web Push](../web-push-setup.md) และ [Operations](../monitoring-and-incidents.md)
+- ดูขั้นตอน rollout, ข้อจำกัด และการย้อนกลับใน [Web Push](../operations/web-push-setup.md) และ [Operations](../operations/monitoring-and-incidents.md)
 
 ### ข้อมูล Google Sheets ไม่ขึ้น
 

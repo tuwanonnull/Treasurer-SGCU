@@ -1,6 +1,6 @@
 # Sheets to Firestore Migration Plan
 
-> เอกสารอ้างอิงย้อนหลัง: สถานะและชื่อ collection เป็นของช่วงที่บันทึก ไม่ใช่การยืนยันระบบปัจจุบัน ดู [ผล cutover](production-migration-report-2026-12-11.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data-sources-and-schema.md)
+> เอกสารอ้างอิงย้อนหลัง: สถานะและชื่อ collection เป็นของช่วงที่บันทึก ไม่ใช่การยืนยันระบบปัจจุบัน ดู [ผล cutover](production-migration-report-2026-12-11.md) และ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data/data-sources-and-schema.md)
 
 แผนนี้ใช้สำหรับย้ายข้อมูลจาก Google Sheets ไป Firestore แบบไม่ทำให้ production พัง และยังให้รุ่นถัดไปดูแลต่อได้ง่าย
 
@@ -21,8 +21,8 @@ Status: completed
 
 Deliverables:
 
-- `docs/data-sources-and-schema.md`
-- `docs/maintainer-guide.md`
+- `docs/data/data-sources-and-schema.md`
+- `docs/operations/maintainer-guide.md`
 - `docs/migrations/migration-plan.md`
 
 Acceptance criteria:

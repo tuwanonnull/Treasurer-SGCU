@@ -1,8 +1,8 @@
 # คู่มือระบบจัดการโครงการ
 
-> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](migrations/production-migration-report-2026-12-11.md)
+> เส้นทางฐานข้อมูล: ชื่อ collection เดิมที่ใช้ในคู่มือนี้ต้องเทียบกับ [แหล่งข้อมูลและโครงสร้างปัจจุบัน](../data/data-sources-and-schema.md) สำหรับ grouped-v1 / epoch 2 ก่อนใช้งานจริง สถานะ production อ้างอิง [บันทึก cutover](../migrations/production-migration-report-2026-12-11.md)
 
-The `project-live-staff` page uses the site's existing Google session. The API verifies the Firebase ID token with revocation checks and reloads the Auth account on every request. Source review on 2026-12-11: this service handles year 2568; the designated head account is selected by `HEAD_EMAIL`. Active members of the shared system-admin registry can act as administrators. The original `ADMIN_EMAIL` fallback applies only before that registry is initialized. V2 additionally accepts secretary/assistant UIDs registered in `config.users`, subject to dataset-bound grants. Source support does not prove the deployed schema or any account's current access. See [authentication source](../functions/project-live/auth.mjs).
+The `project-live-staff` page uses the site's existing Google session. The API verifies the Firebase ID token with revocation checks and reloads the Auth account on every request. Source review on 2026-12-11: this service handles year 2568; the designated head account is selected by `HEAD_EMAIL`. Active members of the shared system-admin registry can act as administrators. The original `ADMIN_EMAIL` fallback applies only before that registry is initialized. V2 additionally accepts secretary/assistant UIDs registered in `config.users`, subject to dataset-bound grants. Source support does not prove the deployed schema or any account's current access. See [authentication source](../../functions/project-live/auth.mjs).
 
 The administrator can edit all available monetary inputs and statuses, inspect history, download backups, suspend/re-enable the treasurer and restore a verified live backup. Formula-derived amounts stay calculated. Project edits retain the actual administrator UID and display name. Access and restore operations are recorded separately in `system/audit/projectEvents`.
 
@@ -22,7 +22,7 @@ Local demo: `http://127.0.0.1:4175/?records=2&role=admin`. Demo imports exist on
 
 ## Data and authorization
 
-`projects/2568/settings/runtime` points to the active dataset and a private source object. The service checks the shared system-admin registry through `readSystemAdminAccess`; after that registry is initialized, its active grant controls administrator authorization. The legacy project-admin document is only a fallback before initialization. Dataset-bound member grants live in `projects/2568/members/{uid}`. See [system-admin access source](../functions/system-admin-access.js) and [project service](../functions/project-live/service.mjs). Client Firestore access remains denied. Never put these documents, source files, credentials or backups in static assets.
+`projects/2568/settings/runtime` points to the active dataset and a private source object. The service checks the shared system-admin registry through `readSystemAdminAccess`; after that registry is initialized, its active grant controls administrator authorization. The legacy project-admin document is only a fallback before initialization. Dataset-bound member grants live in `projects/2568/members/{uid}`. See [system-admin access source](../../functions/system-admin-access.js) and [project service](../../functions/project-live/service.mjs). Client Firestore access remains denied. Never put these documents, source files, credentials or backups in static assets.
 
 The approved original 407-project candidate is immutable and integrity checked. Its snapshot SHA-256 is `fefaef67f6001f35acb2f56adebbabcb27824ba852d93c8580760447a4f3a869`. Current balances remain in the existing live dataset; deployment does not import, reset or overwrite them. Trial checkpoints are not accepted as live backups.
 
@@ -30,7 +30,7 @@ Restore first saves and reads back a safety backup, restores into a new inactive
 
 ## Cloud deployment
 
-Node.js 22 is required. For the current grouped production layout, build and verify the [migration release](migrations/production-release-guide.md), then deploy through its reviewed deployment overlay. Do not deploy `projectLiveApi` or `projectLiveBackup` directly from the repository baseline; the root predeploy guard blocks that path.
+Node.js 22 is required. For the current grouped production layout, build and verify the [migration release](../migrations/production-release-guide.md), then deploy through its reviewed deployment overlay. Do not deploy `projectLiveApi` or `projectLiveBackup` directly from the repository baseline; the root predeploy guard blocks that path.
 
 Both functions use Singapore (`asia-southeast1`), minimum instances 0, maximum 1. The Bangkok location was rejected by the project Cloud Functions API; the private storage bucket remains in Bangkok. Deployment image cleanup retains 30 days of build artifacts; it does not delete project data or backups. Usage, storage and scheduler charges follow the project's billing plan.
 
@@ -69,7 +69,7 @@ User preference (2026-11-14): keep the project menu in staff navigation only, on
 
 ## Database grouping status
 
-Production uses grouped-v1 / epoch 2 according to the [11 December 2026 cutover record](migrations/production-migration-report-2026-12-11.md). The legacy-default adapter remains in the baseline source; resolve production paths through the reviewed release and [current data model](data-sources-and-schema.md). The [project migration rehearsal](migrations/database-projects-rehearsal.md) records the earlier marker/freeze contract, v1/v2 parity tests, runtime backup checks and operational limits.
+Production uses grouped-v1 / epoch 2 according to the [11 December 2026 cutover record](../migrations/production-migration-report-2026-12-11.md). The legacy-default adapter remains in the baseline source; resolve production paths through the reviewed release and [current data model](../data/data-sources-and-schema.md). The [project migration rehearsal](../migrations/database-projects-rehearsal.md) records the earlier marker/freeze contract, v1/v2 parity tests, runtime backup checks and operational limits.
 
 Project record field D accepts legacy single document URLs and a typed list of document links (project, date change, purchase change, other). Each link has an optional title and an HTTP(S) URL; the API validates up to 20 links. Lists use a JSON string in the existing field so record permissions, approval requests, audit changes, and backups use the same flow. Release the API and editor together when enabling this format.
 
@@ -91,4 +91,4 @@ A Pages push publishes frontend assets only. The editor follows the server-provi
 
 Validate an upgrade in isolated project emulators with `tools/tests/test-project-record-upgrade.mjs BACKUP METADATA REGISTRY`. `tools/tests/test-project-production-shape.mjs CANDIDATE_BACKUP` checks that all four tabs use the preview editor across desktop/mobile and light/dark themes; its API is local and read-only. Private inputs and release evidence belong outside published assets.
 
-Production activation evidence for 16 December 2026 is recorded in [the V2 rollout report](migrations/project-record-v2-rollout-2026-12-16.md).
+Production activation evidence for 16 December 2026 is recorded in [the V2 rollout report](../migrations/project-record-v2-rollout-2026-12-16.md).

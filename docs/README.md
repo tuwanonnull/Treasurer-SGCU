@@ -5,22 +5,23 @@
 ## เริ่มอ่าน
 
 1. [README โปรเจกต์](../README.md): โครงสร้างซอร์ส คำสั่งพัฒนา และพรีวิว
-2. [คู่มือส่งต่องาน](maintainer-guide.md): สถานะปัจจุบัน วิธีดูแล และงานติดตาม
-3. [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](data-sources-and-schema.md): แหล่งข้อมูลและเส้นทาง grouped-v1
+2. [คู่มือส่งต่องาน](operations/maintainer-guide.md): สถานะปัจจุบัน วิธีดูแล และงานติดตาม
+3. [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](data/data-sources-and-schema.md): แหล่งข้อมูลและเส้นทาง grouped-v1
+4. [คู่มือผู้ใช้งานและสตาฟ (ฉบับร่าง)](user-guides/คู่มือ%20Treasurer%20SGCU%20-%20ฉบับร่าง.md)
 
 ## คู่มือและเอกสารเฉพาะเรื่อง
 
 | เอกสาร | ใช้สำหรับ |
 | --- | --- |
-| [data-retention.md](data-retention.md) | นโยบายเก็บข้อมูลและ retention |
-| [design-system.md](design-system.md) | รูปแบบ UI และธีม |
-| [numbering-template-guide.md](numbering-template-guide.md) | เลขเอกสารและ template |
-| [monitoring-and-incidents.md](monitoring-and-incidents.md) | Monitoring และ budget alerts |
-| [project-management-guide.md](project-management-guide.md) | ระบบจัดการโครงการจริง |
-| [project-status-manual.md](project-status-manual.md) | สถานะโครงการจากชีต |
-| [web-push-setup.md](web-push-setup.md) | ตั้งค่า Push notifications |
+| [data-retention.md](data/data-retention.md) | นโยบายเก็บข้อมูลและ retention |
+| [design-system.md](design/design-system.md) | รูปแบบ UI และธีม |
+| [numbering-template-guide.md](projects/numbering-template-guide.md) | เลขเอกสารและ template |
+| [monitoring-and-incidents.md](operations/monitoring-and-incidents.md) | Monitoring และ budget alerts |
+| [project-management-guide.md](projects/project-management-guide.md) | ระบบจัดการโครงการจริง |
+| [project-status-manual.md](projects/project-status-manual.md) | สถานะโครงการจากชีต |
+| [web-push-setup.md](operations/web-push-setup.md) | ตั้งค่า Push notifications |
 
-คู่มือเฉพาะเรื่องบางไฟล์ใช้ชื่อ collection เดิมเพื่ออธิบายฟีเจอร์ ให้เทียบเส้นทางกับ [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](data-sources-and-schema.md) ก่อนใช้งานฐานข้อมูลจริง
+คู่มือเฉพาะเรื่องบางไฟล์ใช้ชื่อ collection เดิมเพื่ออธิบายฟีเจอร์ ให้เทียบเส้นทางกับ [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](data/data-sources-and-schema.md) ก่อนใช้งานฐานข้อมูลจริง
 
 ## รายงานผลตรวจ
 

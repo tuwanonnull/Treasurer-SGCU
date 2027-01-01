@@ -2,15 +2,21 @@
 
 เว็บฝ่ายเหรัญญิก อบจ. ใช้ JavaScript และ Firebase
 
+## ทดสอบทั้งเว็บบนเครื่อง
+
+รัน `npm run preview:site` แล้วเปิด [หน้าหลักของเว็บทดสอบ](http://127.0.0.1:4181/) บนเครื่องที่รันคำสั่ง หลังแก้โค้ดให้รีสตาร์ตพรีวิวแล้วเปิดลิงก์เดิม
+
+พรีวิวใช้โครงสร้างฐานข้อมูลตาม `deployment/migration-stage.json` และเชื่อมต่อฐานข้อมูลจริง หากต้องการทดลองบันทึกข้อมูล ให้ใช้พรีวิวที่มีข้อมูลจำลองหรือ Emulator ตามรายการใน [คำสั่งหลัก](#คำสั่งหลัก)
+
 ## เริ่มอ่านจากตรงไหน
 
 | ต้องการทำอะไร | เอกสาร |
 | --- | --- |
 | ดูเอกสารทั้งหมด | [สารบัญเอกสาร](docs/README.md) |
-| รับช่วงดูแลหรือเริ่มแก้ระบบ | [คู่มือดูแลและส่งต่อระบบ](docs/maintainer-guide.md) |
-| เข้าใจแหล่งข้อมูลและเส้นทาง Firestore | [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](docs/data-sources-and-schema.md) |
-| ดูแลระบบจัดการโครงการ | [คู่มือระบบจัดการโครงการ](docs/project-management-guide.md) |
-| ตรวจบริการและรับมือเหตุขัดข้อง | [คู่มือเฝ้าระวังระบบ](docs/monitoring-and-incidents.md) |
+| รับช่วงดูแลหรือเริ่มแก้ระบบ | [คู่มือดูแลและส่งต่อระบบ](docs/operations/maintainer-guide.md) |
+| เข้าใจแหล่งข้อมูลและเส้นทาง Firestore | [แหล่งข้อมูลและโครงสร้างฐานข้อมูล](docs/data/data-sources-and-schema.md) |
+| ดูแลระบบจัดการโครงการ | [คู่มือระบบจัดการโครงการ](docs/projects/project-management-guide.md) |
+| ตรวจบริการและรับมือเหตุขัดข้อง | [คู่มือเฝ้าระวังระบบ](docs/operations/monitoring-and-incidents.md) |
 | เตรียมเผยแพร่รุ่นใหม่ | [คู่มือ production release](docs/migrations/production-release-guide.md) |
 | ตรวจผลการย้ายฐานข้อมูล | [รายงานย้ายฐานข้อมูล 11 ธันวาคม 2569](docs/migrations/production-migration-report-2026-12-11.md) |
 
@@ -57,13 +63,10 @@ Build ประกอบ CSS imports แบบซ้อนกันโดยค�
 ```sh
 npm ci
 npm run check
-npm run preview:site
 ```
 
-เปิด [เว็บทดสอบทั้งเว็บ](http://127.0.0.1:4181/) พรีวิวสร้างชุดไฟล์ตาม deployment stage และเชื่อมต่อฐานข้อมูลจริง การบันทึกมีผลกับข้อมูลจริง หลังแก้โค้ดให้เริ่มพรีวิวใหม่เพื่อทดสอบเวอร์ชันล่าสุด
-
 - `npm run build` และ `npm run serve:dist` ใช้ตรวจไฟล์บิลด์พื้นฐานใน `dist/` เช่น หน้า Design System ที่พอร์ต 4173 บิลด์นี้ใช้เส้นทางฐานข้อมูลเดิม
-- `npm run cleanup:dry-run` แสดงชุด Preview เก่าที่ลบได้ใน `.local/site-previews/` และ `npm run cleanup` ลบตามเกณฑ์เดียวกัน โดยเก็บ 3 ชุดล่าสุดและชุดที่ยังเปิดใช้งาน ดู [วิธีจัดเก็บ Preview](docs/maintainer-guide.md#site-preview)
+- `npm run cleanup:dry-run` แสดงชุด Preview เก่าที่ลบได้ใน `.local/site-previews/` และ `npm run cleanup` ลบตามเกณฑ์เดียวกัน โดยเก็บ 3 ชุดล่าสุดและชุดที่ยังเปิดใช้งาน ดู [วิธีจัดเก็บ Preview](docs/operations/maintainer-guide.md#site-preview)
 - `npm run preview:work-requests`: ตัวอย่างหน้า “งานและคำขอ” ที่ http://127.0.0.1:4189 ใช้โครงหน้า เมนู ฟอนต์ และ CSS จากเว็บจริงที่ build แล้ว พร้อมข้อมูลจำลอง ไม่เชื่อม Firebase; สลับทั่วไป/สตาฟ กรองรายการ เปิดรายละเอียด และลองบทบาทสตาฟเฉพาะห้องประชุมได้ ทดสอบด้วย `npm run test:work-requests`
 - `npm run preview:documents` เปิด [ใบรับเงินและใบรับรอง](http://127.0.0.1:4174/documents) หรือ [เอกสารยืมรองจ่าย](http://127.0.0.1:4174/advance) ใช้แบบฟอร์มปัจจุบันกับข้อมูลสมมติ
 - `npm run preview:representatives` เปิด [รายละเอียดตัวแทนองค์กร](http://127.0.0.1:4314/) เพื่อทดสอบรายชื่อ สิทธิ์ และสถานะไม่มีข้อมูล
@@ -75,7 +78,7 @@ npm run preview:site
 - `npm run meeting:seed`: เพิ่มบัญชีทดสอบใน Emulator ที่เปิดอยู่
 - `npm run test:push`: ทดสอบระบบแจ้งเตือนฝั่ง Functions
 
-ดูรายละเอียดใน [คู่มือส่งต่องาน](docs/maintainer-guide.md) และ [คู่มือระบบโครงการ](docs/project-management-guide.md)
+ดูรายละเอียดใน [คู่มือส่งต่องาน](docs/operations/maintainer-guide.md) และ [คู่มือระบบโครงการ](docs/projects/project-management-guide.md)
 
 ## ทัวร์แนะนำการใช้งาน
 
@@ -123,7 +126,7 @@ The real-data work queue follows the agreed per-service/per-role visibility and 
 
 ## Design System
 
-คู่มือค่าสไตล์กลางและคอมโพเนนต์อยู่ที่ [docs/design-system.md](docs/design-system.md)
+คู่มือค่าสไตล์กลางและคอมโพเนนต์อยู่ที่ [docs/design/design-system.md](docs/design/design-system.md)
 หลัง build และเปิด `npm run serve:dist` ดูตัวอย่างได้ที่ http://localhost:4173/design-system.html
 
 ตัวอย่างตารางโครงการ: http://localhost:4173/design-system-table.html (ข้อมูลจำลอง ค้นหา กรอง เรียง และแบ่งหน้าได้)

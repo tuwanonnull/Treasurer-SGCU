@@ -212,8 +212,11 @@ function initHomeSectionPaging(homePage) {
     const now = performance.now();
     if (isWheel && !replay) {
       const magnitude = Math.abs(delta);
-      const paused = now - lastWheelAt > 100;
+      // Trackpad momentum can arrive in sparse batches at the end of a swipe.
+      const pauseMs = readingSection && readingCanReachFooter ? 250 : 100;
+      const paused = now - lastWheelAt > pauseMs;
       const reversed = direction !== lastWheelDirection;
+      if (paused || reversed) readingSection = null;
       if (animating || paused || reversed) {
         risingWheelSamples = 0;
         steadyWheelSamples = 0;
@@ -229,7 +232,7 @@ function initHomeSectionPaging(homePage) {
       }
       const renewedIntent = now - transitionStartedAt >= 600 &&
         (risingWheelSamples >= 2 || steadyWheelSamples >= 3);
-      if (!animating && (paused || reversed || renewedIntent)) {
+      if (!animating && (paused || reversed || (renewedIntent && !readingSection))) {
         gestureConsumed = false;
       }
       lastWheelAt = now;
@@ -264,8 +267,19 @@ function initHomeSectionPaging(homePage) {
     const section = sections[index];
     if (!section) return;
     // Leave the footer reachable, and allow normal scrolling back into Home.
-    if (y > sections.at(-1).end + 2) return;
-    const withinLongSection = direction > 0 ? y < section.end - 2 : y > section.start + 2;
+    if (y > sections.at(-1).end + 2 &&
+        !(isWheel && direction < 0 && section.end > section.start + 2)) return;
+    // Native scrolling can settle exactly on the edge (or within its rounding
+    // tolerance). Keep this wheel gesture in the section where it began.
+    if (isWheel && readingSection === section.element &&
+        ((direction < 0 && y <= section.start + 2) ||
+         (direction > 0 && !readingCanReachFooter && y >= section.end - 2))) {
+      event.preventDefault();
+      gestureConsumed = true;
+      window.scrollTo({ top: direction < 0 ? section.start : section.end, behavior: "instant" });
+      return;
+    }
+    const withinLongSection = direction > 0 ? y < section.end - 2 : y > Math.round(section.start);
     if (withinLongSection) {
       if (isWheel) {
         readingSection = section.element;

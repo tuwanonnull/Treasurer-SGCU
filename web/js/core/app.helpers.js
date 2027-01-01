@@ -19,6 +19,26 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
+const calendarFadePeriods = new WeakMap();
+function animateCalendarPeriod(grid, periodStart, selector = ".calendar-day > :not(.calendar-day-header)") {
+  if (!grid.animate || grid.getAttribute("aria-busy") === "true") return;
+  const period = periodStart.getTime();
+  const previous = calendarFadePeriods.get(grid);
+  const now = performance.now();
+  // Data callbacks can replace the cells again before the fade finishes.
+  const started = previous?.period === period ? previous.started : previous ? now : -Infinity;
+  calendarFadePeriods.set(grid, { period, started });
+
+  const elapsed = now - started;
+  const duration = 280;
+  if (elapsed >= duration || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const item of grid.querySelectorAll(selector)) {
+    item.animate([{ opacity: 0 }, { opacity: getComputedStyle(item).opacity }], {
+      id: "calendar-data-fade", duration, delay: -elapsed, easing: "ease-out"
+    });
+  }
+}
+
 function renderMeetingRoomOverflow(remaining) {
   return remaining > 0
     ? `<button type="button" class="calendar-event calendar-more" aria-haspopup="dialog">ดูอีก ${remaining} รายการ</button>`

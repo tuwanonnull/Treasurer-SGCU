@@ -2551,6 +2551,29 @@
   min-height: 100px;
 }
 
+.meeting-calendar-skeleton .staff-request-skeleton-line {
+  background-color: var(--color-border, #d1d5db);
+}
+
+.meeting-calendar-initial {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+@media (max-width: 720px) {
+  :is(#meetingRoomCalendar, #meetingRoomStaffCalendar, #meetingPublicCalendar).calendar-grid:has(> .meeting-calendar-initial) {
+    min-width: 0;
+    grid-template-columns: 1fr;
+  }
+  .calendar-grid-scroll:has(.meeting-calendar-initial) > .calendar-weekday-row { display: none; }
+  .meeting-calendar-initial { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meeting-calendar-initial > :nth-child(n + 5) { display: none; }
+}
+
 #meetingRoomCalendar .meeting-pick-day {
   appearance: none;
   align-self: flex-start;

@@ -2034,6 +2034,7 @@ function initMeetingRoomStaffApproval() {
       staffCalendarPanel.classList.add("is-week-view", "meeting-week-matrix");
       staffCalendarPanel.closest(".calendar-grid-scroll")?.classList.add("is-week-matrix");
       staffCalendarPanel.innerHTML = cells.join("");
+      animateCalendarPeriod(staffCalendarPanel, periodStart);
       return;
     }
 

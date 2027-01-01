@@ -1,6 +1,6 @@
 # Phase 1.1 ผลตรวจประสิทธิภาพ 12 ธันวาคม 2569
 
-ตรวจซอร์สที่ commit `44375d1` สำหรับ [grouped-v1 / epoch 2](../data-sources-and-schema.md) ค้นจุดเรียก onSnapshot, getDocs และ runTransaction ใน web/js พบ 33 ไฟล์ที่มีคำเหล่านี้ ตรวจเส้นทางอ่านหลักใน Functions และงานตามเวลาทั้ง 4 ตัว พร้อมทดลองข้อมูลจำลองในเครื่อง จำนวนไฟล์ไม่ใช่จำนวน listener ที่เปิดจริง ยังไม่ได้วัด traffic, RAM หรือบิล production
+ตรวจซอร์สที่ commit `44375d1` สำหรับ [grouped-v1 / epoch 2](../data/data-sources-and-schema.md) ค้นจุดเรียก onSnapshot, getDocs และ runTransaction ใน web/js พบ 33 ไฟล์ที่มีคำเหล่านี้ ตรวจเส้นทางอ่านหลักใน Functions และงานตามเวลาทั้ง 4 ตัว พร้อมทดลองข้อมูลจำลองในเครื่อง จำนวนไฟล์ไม่ใช่จำนวน listener ที่เปิดจริง ยังไม่ได้วัด traffic, RAM หรือบิล production
 
 ## ผล Phase 1.2 เฉพาะงานห้องประชุมในเครื่อง
 

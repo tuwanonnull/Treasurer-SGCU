@@ -184,7 +184,7 @@ function initProjectMobileActionBar() {
   const shiftCalendarMonth = (amount) => {
     setActiveProjectStatusContext("public");
     if (typeof currentCalendarDate === "undefined") return;
-    currentCalendarDate.setMonth(currentCalendarDate.getMonth() + amount);
+    currentCalendarDate.setMonth(currentCalendarDate.getMonth() + amount, 1);
     if (typeof generateCalendar === "function") {
       generateCalendar({ showEmptyMonthNotice: true });
     }

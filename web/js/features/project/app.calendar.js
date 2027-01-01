@@ -216,7 +216,6 @@ function renderSelectedCalendarDay() {
     const empty = document.createElement("div");
     empty.innerHTML = renderListEmptyState("ไม่มีรายการโครงการในวันนี้", "เลือกวันอื่นเพื่อดูรายการโครงการ", "calendar");
     list.appendChild(empty);
-    return;
   }
 
   events.forEach((ev) => {
@@ -247,6 +246,7 @@ function renderSelectedCalendarDay() {
     item.appendChild(status);
     list.appendChild(item);
   });
+  animateCalendarPeriod(list, selectedCalendarDate, ":scope > *");
 }
 
 /**
@@ -479,6 +479,7 @@ function generateCalendar({ showEmptyMonthNotice = false } = {}) {
   }
 
   updateCalendarHeader();
+  animateCalendarPeriod(container, firstDay, ".calendar-day > *");
   renderSelectedCalendarDay();
 }
 
@@ -579,7 +580,7 @@ function initCalendar(ctxKey = activeProjectStatusContext) {
   if (prevBtn) {
     prevBtn.addEventListener("click", () => {
       setActiveProjectStatusContext(ctxKey);
-      currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+      currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1, 1);
       generateCalendar({ showEmptyMonthNotice: true });
     });
   }
@@ -595,7 +596,7 @@ function initCalendar(ctxKey = activeProjectStatusContext) {
   if (nextBtn) {
     nextBtn.addEventListener("click", () => {
       setActiveProjectStatusContext(ctxKey);
-      currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+      currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1, 1);
       generateCalendar({ showEmptyMonthNotice: true });
     });
   }

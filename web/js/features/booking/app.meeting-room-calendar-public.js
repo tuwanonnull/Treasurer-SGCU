@@ -73,6 +73,8 @@
   let activeDayDate = "";
   let activeRoomId = "";
   let activeBookingId = "";
+  let roomsReady = false;
+  let requestedWindowStart = "";
   let bookingsReady = false;
   let bookingLoadError = "";
   let holidaysReady = false;
@@ -330,7 +332,7 @@
     dayModalTitleEl.textContent = heading + " · " + formatLongDate(dateText);
     const availability = activeRoomId && !activeBookingId
       ? renderRoomAvailability(dateText, items) : "";
-    if (!bookingsReady || bookingLoadError) {
+    if (!roomsReady || !bookingsReady || bookingLoadError) {
       dayModalBodyEl.textContent = bookingLoadError ? "โหลดรายการจองไม่สำเร็จ กรุณาลองอีกครั้ง" : "กำลังโหลดรายการจอง…";
       return;
     }
@@ -421,7 +423,8 @@
       : `${MONTH_NAMES_TH[selectedMonthStart.month]} ${selectedMonthStart.year}`;
 
     if (isMobileDayView) calendarTitle.innerHTML = `<button type="button" class="meeting-day-title-action meeting-calendar-period-title" aria-haspopup="dialog" data-day-list="${toDateKey(selectedDay)}">${escapeText(calendarTitle.textContent)}</button>`;
-    calendarPanel.setAttribute("aria-busy", String(!bookingsReady && !bookingLoadError));
+    const loading = !roomsReady || !bookingsReady;
+    calendarPanel.setAttribute("aria-busy", String(loading && !bookingLoadError));
     if (bookingLoadError) {
       calendarPanel.replaceChildren();
       setState(bookingLoadError, "var(--meeting-load-error, #b91c1c)");
@@ -444,7 +447,7 @@
       visibleRooms.forEach((room) => {
         cells.push(`<div class="meeting-week-room"><strong>${escapeText(room.name)}</strong></div>`);
         comparisonDates.forEach((date) => {
-          if (!bookingsReady) {
+          if (loading) {
             cells.push('<div class="meeting-week-slot meeting-calendar-skeleton" aria-hidden="true"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></div>');
             return;
           }
@@ -507,17 +510,12 @@
 
     calendarPanel.classList.toggle("is-week-view", calendarDisplayMode === "week");
     calendarPanel.innerHTML = cells.join("");
+    animateCalendarPeriod(calendarPanel, periodStart);
 
-    if (!bookingsReady) {
+    if (loading) {
       setState("กำลังโหลดปฏิทิน…");
       return;
     }
-    if (!bookings.length) {
-      setState("");
-      stateEl.innerHTML = renderListEmptyState("ยังไม่มีรายการจองห้องประชุม", "รายการจองจะแสดงที่นี่เมื่อมีการจองห้องประชุม", "calendar");
-      return;
-    }
-
     const visibleCount = bookings.filter((item) => item.status !== "rejected").length;
     const monthVisibleCount = Object.values(periodBookings).reduce(
       (sum, items) => sum + (Array.isArray(items) ? items.length : 0),
@@ -525,10 +523,10 @@
     );
     const latestBooking = sortBookings(bookings).slice(-1)[0];
     const latestText = latestBooking
-      ? `${formatDate(latestBooking.date)} ${latestBooking.startTime || "-"}-${latestBooking.endTime || "-"}`
-      : "-";
+      ? ` • อัปเดตล่าสุด ${formatDate(latestBooking.date)} ${latestBooking.startTime || "-"}-${latestBooking.endTime || "-"}`
+      : "";
     setState(
-      `${isMobileDayView ? "วันนี้" : "สัปดาห์นี้"} ${monthVisibleCount} รายการ • ทั้งหมด ${visibleCount} รายการ • อัปเดตล่าสุด ${latestText}`
+      `${isMobileDayView ? "วันนี้" : "สัปดาห์นี้"} ${monthVisibleCount} รายการ • ทั้งหมด ${visibleCount} รายการ${latestText}`
     );
   };
 
@@ -556,6 +554,7 @@
       if (manual) throw error;
       meetingRooms = [...DEFAULT_MEETING_ROOMS];
     }
+    roomsReady = true;
     renderCalendar();
     if (activeDayDate) setDayModalBody(activeDayDate);
   };
@@ -596,6 +595,10 @@
       }
       unsubscribeBookings = null;
     }
+    if (!resolveFirestoreBridge()) return;
+    const windowRange = getPublicBookingWindow();
+    if (requestedWindowStart !== windowRange.start) bookingsReady = false;
+    requestedWindowStart = windowRange.start;
     const colRef = firestore.collection(firestore.db, BOOKING_COLLECTION_NAME);
     const version = ++bookingRequestVersion;
     bookingLoadError = "";
@@ -645,7 +648,6 @@
       }
       return;
     }
-    const windowRange = getPublicBookingWindow();
     const q = firestore.query(
       colRef,
       firestore.where("date", ">=", windowRange.start),
