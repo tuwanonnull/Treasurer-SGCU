@@ -49,7 +49,7 @@ function initMobileMenuGroups(groups) {
     };
     controllers.set(group, {
       isExpanded: () => animation ? expanded : group.open,
-      close: () => setExpanded(false)
+      close: immediate => setExpanded(false, immediate)
     });
     summary.addEventListener("click", (event) => {
       event.preventDefault();
