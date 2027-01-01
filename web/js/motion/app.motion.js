@@ -192,7 +192,6 @@ function initHomeSectionPaging(homePage) {
     const isWheel = event.type === "wheel";
     let delta;
     if (isWheel) {
-      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
       delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
     } else {
       if (target.closest('button, a, summary, [role="button"]')) return;
@@ -209,12 +208,36 @@ function initHomeSectionPaging(homePage) {
           (direction > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 1)) return;
     }
 
+    const headerHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
+    const height = window.innerHeight - headerHeight;
+    const sections = Array.from(homePage.querySelectorAll('.home-snap-container > section'))
+      .filter((section) => section.getClientRects().length && !section.hidden)
+      .map((section) => {
+        const rect = section.getBoundingClientRect();
+        const start = rect.top + window.scrollY - headerHeight;
+        return { element: section, start, end: start + Math.max(0, rect.height - height) };
+      });
+    const y = window.scrollY;
+    let index = sections.findLastIndex((section) => section.start <= y + 2);
+    if (index < 0) index = 0;
+    const section = sections[index];
+    if (!section) return;
+    // A diagonal upward swipe can still carry the document past the final
+    // section. Use its vertical distance there while leaving horizontal
+    // gestures elsewhere to the browser.
+    if (isWheel && Math.abs(event.deltaX) >= Math.abs(event.deltaY) &&
+        !(direction < 0 && index === sections.length - 1)) return;
+
     const now = performance.now();
     if (isWheel && !replay) {
       const magnitude = Math.abs(delta);
       // Trackpad momentum can arrive in sparse batches at the end of a swipe.
-      const pauseMs = readingSection && readingCanReachFooter ? 250 : 100;
-      const paused = now - lastWheelAt > pauseMs;
+      const atFinalBoundary = readingSection && readingCanReachFooter && gestureConsumed;
+      const fadingTail = atFinalBoundary && magnitude < lastWheelMagnitude * 0.5;
+      const pauseMs = fadingTail ? 600 : readingSection && readingCanReachFooter ? 250 : 100;
+      // Measure the input interval, even when layout or rendering delays dispatch.
+      const wheelAt = event.timeStamp ?? now;
+      const paused = wheelAt - lastWheelAt > pauseMs;
       const reversed = direction !== lastWheelDirection;
       if (paused || reversed) readingSection = null;
       if (animating || paused || reversed) {
@@ -235,7 +258,7 @@ function initHomeSectionPaging(homePage) {
       if (!animating && (paused || reversed || (renewedIntent && !readingSection))) {
         gestureConsumed = false;
       }
-      lastWheelAt = now;
+      lastWheelAt = wheelAt;
       lastWheelDirection = direction;
       lastWheelMagnitude = magnitude;
     }
@@ -252,23 +275,9 @@ function initHomeSectionPaging(homePage) {
       return;
     }
 
-    const headerHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
-    const height = window.innerHeight - headerHeight;
-    const sections = Array.from(homePage.querySelectorAll('.home-snap-container > section'))
-      .filter((section) => section.getClientRects().length && !section.hidden)
-      .map((section) => {
-        const rect = section.getBoundingClientRect();
-        const start = rect.top + window.scrollY - headerHeight;
-        return { element: section, start, end: start + Math.max(0, rect.height - height) };
-      });
-    const y = window.scrollY;
-    let index = sections.findLastIndex((section) => section.start <= y + 2);
-    if (index < 0) index = 0;
-    const section = sections[index];
-    if (!section) return;
     // Leave the footer reachable, and allow normal scrolling back into Home.
     if (y > sections.at(-1).end + 2 &&
-        !(isWheel && direction < 0 && section.end > section.start + 2)) return;
+        !(isWheel && direction < 0)) return;
     // Native scrolling can settle exactly on the edge (or within its rounding
     // tolerance). Keep this wheel gesture in the section where it began.
     if (isWheel && readingSection === section.element &&

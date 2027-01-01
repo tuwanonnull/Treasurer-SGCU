@@ -128,7 +128,22 @@ test('footer remains reachable after the last section', () => {
   app.window.scrollY = 2120;
   assert.equal(app.wheel(100).prevented, undefined);
   app.window.scrollY = 2200;
-  assert.equal(app.wheel(-100).prevented, undefined);
+  assert.equal(app.wheel(-40).prevented, undefined);
+});
+
+test('vertical and diagonal swipes from the footer stop at a viewport-height section', () => {
+  for (const deltaX of [0, -360]) {
+    const app = setup();
+    app.window.scrollY = 2200;
+    assert.equal(app.wheel(-350, { deltaX }).prevented, true);
+    assert.equal(app.window.scrollY, 2120);
+    app.advance(320);
+    app.wheel(-8, { deltaX });
+    assert.equal(app.window.scrollY, 2120);
+    app.advance(300);
+    app.wheel(-80, { deltaX });
+    assert.equal(app.window.scrollY, 1400);
+  }
 });
 
 

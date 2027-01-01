@@ -76,6 +76,7 @@
   let roomsReady = false;
   let requestedWindowStart = "";
   let bookingsReady = false;
+  let hasRenderedCalendar = false;
   let bookingLoadError = "";
   let holidaysReady = false;
   let bookingRequestVersion = 0;
@@ -385,6 +386,21 @@
   };
 
   const renderCalendar = () => {
+    const loading = !roomsReady || !bookingsReady;
+    calendarPanel.setAttribute("aria-busy", String(loading && !bookingLoadError));
+    calendarPanel.inert = loading && hasRenderedCalendar && !bookingLoadError;
+    calendarTitle.inert = calendarPanel.inert;
+    if (calendarPanel.inert) {
+      setState("กำลังอัปเดตปฏิทิน…");
+      return;
+    }
+    if (bookingLoadError) {
+      hasRenderedCalendar = false;
+      calendarPanel.replaceChildren();
+      setState(bookingLoadError, "var(--meeting-load-error, #b91c1c)");
+      return;
+    }
+    hasRenderedCalendar = !loading;
     const selectedMonthStart = getCalendarMonthState(calendarCursor);
     const weekStart = new Date(calendarCursor);
     weekStart.setHours(0, 0, 0, 0);
@@ -423,13 +439,6 @@
       : `${MONTH_NAMES_TH[selectedMonthStart.month]} ${selectedMonthStart.year}`;
 
     if (isMobileDayView) calendarTitle.innerHTML = `<button type="button" class="meeting-day-title-action meeting-calendar-period-title" aria-haspopup="dialog" data-day-list="${toDateKey(selectedDay)}">${escapeText(calendarTitle.textContent)}</button>`;
-    const loading = !roomsReady || !bookingsReady;
-    calendarPanel.setAttribute("aria-busy", String(loading && !bookingLoadError));
-    if (bookingLoadError) {
-      calendarPanel.replaceChildren();
-      setState(bookingLoadError, "var(--meeting-load-error, #b91c1c)");
-      return;
-    }
     const cells = [];
     if (calendarDisplayMode === "week") {
       const comparisonDates = Array.from({ length: isMobileDayView ? 1 : 7 }, (_, offset) => {

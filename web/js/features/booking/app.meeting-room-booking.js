@@ -1160,6 +1160,7 @@ function initMeetingRoomBookingApp() {
     unsubscribe = null;
     unsubscribeRooms = null;
     unsubscribeHolidays = null;
+    hasRenderedBookingCalendar = false;
     roomsLoaded = false;
     bookingsLoaded = false;
     roomsLoadFailed = false;
@@ -2346,6 +2347,8 @@ function initMeetingRoomBookingApp() {
   const freeSlot = document.getElementById("meetingFreeSlot");
   const slotNotice = document.getElementById("meetingSlotNotice");
   let loadedBookingWindow = null;
+  let bookingSubscriptionVersion = 0;
+  let hasRenderedBookingCalendar = false;
   let holidayDatesReady = false;
 
   const clock = minute => String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
@@ -2529,6 +2532,19 @@ function initMeetingRoomBookingApp() {
   const renderCalendarOverview = () => {
     if (!calendarPanel) return;
 
+    const loadFailed = roomsLoadFailed || bookingsLoadFailed;
+    const loading = !loadFailed && (!roomsLoaded || !bookingsLoaded || !loadedBookingWindow);
+    calendarPanel.setAttribute("aria-busy", String(loading));
+    if (calendarDayTitle) calendarDayTitle.disabled = loading || loadFailed;
+    calendarPanel.inert = loading && hasRenderedBookingCalendar;
+    refreshSlotPicker();
+    if (calendarPanel.inert) return;
+    if (loadFailed) {
+      hasRenderedBookingCalendar = false;
+      calendarPanel.replaceChildren();
+      return;
+    }
+    hasRenderedBookingCalendar = !loading;
     const selectedMonthStart = getCalendarMonthState(calendarCursor);
     const weekStart = new Date(calendarCursor);
     weekStart.setHours(0, 0, 0, 0);
@@ -2547,7 +2563,6 @@ function initMeetingRoomBookingApp() {
     const periodEnd = calendarDisplayMode === "week"
       ? (isMobileDayView ? selectedDay : weekEnd)
       : new Date(selectedMonthStart.year, selectedMonthStart.month + 1, 0);
-    refreshSlotPicker();
     const periodBookings = bookings
       .filter((item) => {
         if (!item.date || item.status === "rejected") return false;
@@ -2577,14 +2592,6 @@ function initMeetingRoomBookingApp() {
         : formatCalendarTitle(selectedMonthStart.firstDay);
     }
     const todayKey = toDateKey(new Date());
-    const loadFailed = roomsLoadFailed || bookingsLoadFailed;
-    const loading = !loadFailed && (!roomsLoaded || !bookingsLoaded || !loadedBookingWindow);
-    calendarPanel.setAttribute("aria-busy", String(loading));
-    if (calendarDayTitle) calendarDayTitle.disabled = loading || loadFailed;
-    if (loadFailed) {
-      calendarPanel.replaceChildren();
-      return;
-    }
     const maxEvents = getMeetingCalendarMaxEvents();
     const cells = [];
 
@@ -2969,6 +2976,10 @@ function initMeetingRoomBookingApp() {
   };
 
   const subscribeBookings = () => {
+    const windowRange = getBookingQueryWindow();
+    if (unsubscribe && bookingsLoaded && loadedBookingWindow?.start === windowRange.start &&
+        loadedBookingWindow.end === windowRange.end) return;
+    const version = ++bookingSubscriptionVersion;
     if (typeof unsubscribe === "function") unsubscribe();
     unsubscribe = null;
     loadedBookingWindow = null;
@@ -2983,7 +2994,6 @@ function initMeetingRoomBookingApp() {
     }
     try {
       const colRef = firestore.collection(firestore.db, BOOKING_COLLECTION_NAME);
-      const windowRange = getBookingQueryWindow();
       const bookingQuery = firestore.query(
         colRef,
         firestore.where("date", ">=", windowRange.start),
@@ -2993,6 +3003,7 @@ function initMeetingRoomBookingApp() {
       unsubscribe = firestore.onSnapshot(
         bookingQuery,
         (snapshot) => {
+          if (version !== bookingSubscriptionVersion) return;
           loadedBookingWindow = windowRange;
           bookings = snapshot.docs.map(mapSnapshotDoc);
           syncApprovalNotifications(bookings);
@@ -3008,6 +3019,7 @@ function initMeetingRoomBookingApp() {
           }
         },
         (err) => {
+          if (version !== bookingSubscriptionVersion) return;
           loadedBookingWindow = null;
           refreshSlotPicker();
           const code = (err?.code || "").toString().trim();
