@@ -374,13 +374,14 @@ function initHomeScrollPolish() {
     const homePage = document.querySelector('.page-view[data-page="home"]');
     if (!(homePage instanceof HTMLElement) || !homePage.classList.contains("active")) return;
 
-    if (sectionPaging.matches) return;
+    const hero = homePage.querySelector(".home-hero");
+    if (sectionPaging.matches || !hero || hero.getBoundingClientRect().bottom <= 0) return;
 
     const total = Math.max(homePage.offsetHeight - window.innerHeight, 1);
     const pageTop = homePage.getBoundingClientRect().top;
     const progress = Math.min(Math.max(-pageTop / total, 0), 1);
-    homePage.style.setProperty("--home-scroll-progress", progress.toFixed(4));
-    homePage.style.setProperty("--home-hero-depth", Math.min(progress * 1.35, 1).toFixed(4));
+    hero.style.setProperty("--home-scroll-progress", progress.toFixed(4));
+    hero.style.setProperty("--home-hero-depth", Math.min(progress * 1.35, 1).toFixed(4));
   };
 
   const requestHomeScrollUpdate = () => {
@@ -401,9 +402,9 @@ function initHomeScrollPolish() {
   window.addEventListener("resize", requestHomeScrollUpdate, { passive: true });
   sectionPaging.addEventListener("change", () => {
     if (sectionPaging.matches) {
-      const homePage = document.querySelector('.page-view[data-page="home"]');
-      homePage?.style.removeProperty("--home-scroll-progress");
-      homePage?.style.removeProperty("--home-hero-depth");
+      const hero = document.querySelector('.home-page-view .home-hero');
+      hero?.style.removeProperty("--home-scroll-progress");
+      hero?.style.removeProperty("--home-hero-depth");
     } else requestHomeScrollUpdate();
   });
   requestHomeScrollUpdate();

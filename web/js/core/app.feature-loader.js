@@ -243,6 +243,10 @@
   window.sgcuFeatureLoader = {
     config,
     ensurePageLoaded,
+    ensureBillingCatalog: () => Promise.all([
+      loadScriptOnce("js/features/project/app.data.js"),
+      loadScriptOnce("js/features/budget/app.budget-org-options.js")
+    ]),
     prefetchInIdle
   };
   window.sgcuVendorLoader = {

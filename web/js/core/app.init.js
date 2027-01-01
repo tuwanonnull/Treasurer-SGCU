@@ -1625,62 +1625,157 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
+  const billingProject = document.getElementById("homeBillingProject");
+  if (billingProject) {
+    const club = document.getElementById("homeBillingClub");
+    const buyer = document.getElementById("homeBillingBuyer");
+    const result = document.getElementById("homeBillingResult");
+    const status = document.getElementById("homeBillingStatus");
+    let loadingClubs = false;
+    const loadBillingClubs = async () => {
+      if (loadingClubs || club.options.length > 1) return;
+      loadingClubs = true;
+      club.disabled = true;
+      club.options[0].text = "กำลังโหลดรายชื่อชมรม…";
+      try {
+        await featureLoader.ensureBillingCatalog();
+        const items = await loadOrgFiltersFromPublicCache();
+        const year = resolveCurrentAcademicYearBE();
+        const names = (items || [])
+          .filter(item => item.group.startsWith("ชมรม"))
+          .map(item => window.sgcuBudgetOrgOptions.getOrgNameForYear(item, year))
+          .filter(Boolean);
+        for (const name of [...new Set(names)].sort((a, b) => a.localeCompare(b, "th"))) {
+          club.add(new Option(name, name));
+        }
+        club.options[0].text = names.length ? "เลือกชื่อชมรมจากทะเบียน" : "ยังไม่มีรายชื่อชมรมในทะเบียนปีนี้";
+      } catch {
+        club.options[0].text = "โหลดรายชื่อไม่ได้ กรุณาเลือกประเภทโครงการอีกครั้ง";
+      } finally {
+        club.disabled = club.options.length < 2;
+        loadingClubs = false;
+      }
+    };
+    const renderBilling = () => {
+      const project = billingProject.value;
+      const isClub = project === "club";
+      document.getElementById("homeBillingClubField").hidden = !isClub;
+      if (isClub) void loadBillingClubs();
+      const name = club.value.trim();
+      let customer = "";
+      if (project === "sgcu" || project === "sgcu-club") customer = "องค์การบริหารสโมสรนิสิต จุฬาฯ";
+      if (project === "council") customer = "สภานิสิตจุฬาลงกรณ์มหาวิทยาลัย";
+      if (isClub && name) {
+        const clubName = name.startsWith("ชมรม") ? name : `ชมรม ${name}`;
+        customer = clubName.endsWith("จุฬาฯ") ? clubName : `${clubName} จุฬาฯ`;
+      }
+      buyer.textContent = customer;
+      result.hidden = !customer;
+      status.textContent = "";
+    };
+    billingProject.addEventListener("change", renderBilling);
+    club.addEventListener("change", renderBilling);
+    renderBilling();
+    document.getElementById("homeBillingCopy").addEventListener("click", async () => {
+      if (result.hidden) return;
+      const text = Array.from(result.querySelectorAll("dt"), term =>
+        `${term.textContent}: ${term.nextElementSibling.textContent}`
+      ).join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "คัดลอกข้อมูลสำหรับส่งให้ร้านแล้ว";
+      } catch {
+        status.textContent = "กรุณาเลือกข้อความด้านบนแล้วคัดลอกเพื่อส่งให้ร้าน";
+      }
+    });
+  }
+
   // Keep native details semantics while animating both opening and closing.
-  const homeFaqControllers = new Map();
-  document.querySelectorAll(".home-faq-item").forEach((details) => {
-    const summary = details.querySelector("summary");
-    if (!summary) return;
-    // Match the home desktop layout; apply once so resizing does not override user choices.
-    if (details.hasAttribute("data-home-faq-desktop-open")) {
-      details.open = window.matchMedia("(min-width: 821px)").matches;
+  const mobileFaq = window.matchMedia("(max-width: 820px)");
+  const faqItems = [...document.querySelectorAll(".home-faq-item")];
+  let faqTransition;
+
+  function toggleFaq(selected) {
+    const previous = faqTransition;
+    const target = (previous ? previous.target === selected : selected.open) ? null : selected;
+    const items = faqItems.filter(item => item.open || item === target);
+    const startHeights = items.map(item => item.getBoundingClientRect().height);
+    const startTop = selected.getBoundingClientRect().top;
+    previous?.cancel();
+    const list = selected.parentElement;
+    list.classList.add("is-resizing");
+    if (target) target.open = true;
+
+    for (const item of items) {
+      item.style.overflow = "clip";
+      item.classList.toggle("is-closing", item !== target);
     }
-    let animation = null;
-    let expanded = details.open;
-    const setExpanded = (nextExpanded) => {
-      const startHeight = details.getBoundingClientRect().height;
-      expanded = nextExpanded;
-      if (animation) {
+    const tracks = items.map((item, index) => {
+      const summary = item.querySelector("summary");
+      const end = item === target ? item.getBoundingClientRect().height :
+        summary.getBoundingClientRect().height + parseFloat(getComputedStyle(item).borderBottomWidth);
+      return { item, start: startHeights[index], end };
+    });
+    const animations = [];
+    const cancel = () => {
+      for (const animation of animations) {
         animation.onfinish = null;
         animation.cancel();
-        animation = null;
       }
-      details.style.height = "";
-      details.style.overflow = "";
-      details.classList.toggle("is-closing", !expanded);
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !details.animate) {
-        details.open = expanded;
-        details.classList.remove("is-closing");
-        return;
-      }
-      // Measure the target in normal flow, then keep content mounted during collapse.
-      details.open = expanded;
-      const endHeight = details.getBoundingClientRect().height;
-      details.open = true;
-      details.style.overflow = "hidden";
-      animation = details.animate(
-        [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
-        { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
-      );
-      animation.onfinish = () => {
-        details.open = expanded;
-        details.style.overflow = "";
-        details.classList.remove("is-closing");
-        animation = null;
-      };
+      list.classList.remove("is-resizing");
+      faqTransition = null;
     };
-    homeFaqControllers.set(details, {
-      isExpanded: () => animation ? expanded : details.open,
-      close: () => setExpanded(false)
-    });
-    summary.addEventListener("click", (event) => {
-      event.preventDefault();
-      const nextExpanded = !(animation ? expanded : details.open);
-      if (nextExpanded) {
-        homeFaqControllers.forEach((controller, otherDetails) => {
-          if (otherDetails !== details && controller.isExpanded()) controller.close();
-        });
+    const finish = () => {
+      for (const { item } of tracks) {
+        item.open = item === target;
+        item.style.overflow = "";
+        item.classList.remove("is-closing");
       }
-      setExpanded(nextExpanded);
+      cancel();
+    };
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mobile = mobileFaq.matches;
+    const distance = Math.max(0, ...tracks.map(track => Math.abs(track.end - track.start)));
+    if (reduced || distance < 1) {
+      finish();
+    } else {
+      const timing = {
+        duration: mobile ? Math.min(620, 220 + distance * 0.38) : Math.min(440, 230 + distance * 0.28),
+        easing: "ease-in-out",
+        fill: "both"
+      };
+      let heightChangeAbove = 0;
+      for (const { item, start, end } of tracks) {
+        animations.push(item.animate([{ height: `${start}px` }, { height: `${end}px` }], timing));
+        if (mobile && (item.compareDocumentPosition(selected) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+          heightChangeAbove += end - start;
+        }
+      }
+      // Offset the height lost above the tapped heading on the same layout
+      // timeline. The heading stays still while the previous answer folds away.
+      if (heightChangeAbove) {
+        animations.push(selected.closest(".home-snap-container").animate([
+          { marginTop: `${heightChangeAbove}px` },
+          { marginTop: "0px" }
+        ], timing));
+      }
+    }
+    if (mobile) {
+      const shift = selected.getBoundingClientRect().top - startTop;
+      if (Math.abs(shift) >= 0.5) window.scrollBy({ top: shift, behavior: "instant" });
+    }
+    if (!animations.length) return;
+    faqTransition = { target, cancel, finish };
+    animations[0].onfinish = finish;
+  }
+
+  mobileFaq.addEventListener("change", () => faqTransition?.finish());
+  faqItems.forEach(details => {
+    if (details.hasAttribute("data-home-faq-desktop-open")) details.open = !mobileFaq.matches;
+    details.querySelector("summary")?.addEventListener("click", event => {
+      event.preventDefault();
+      toggleFaq(details);
     });
   });
 

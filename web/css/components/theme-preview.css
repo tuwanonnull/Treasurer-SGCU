@@ -161,6 +161,17 @@
       color: inherit;
     }
   }
+  html[data-theme="dark"] body .home-help .home-receipt-guide :is(th, td) {
+    background: var(--preview-surface);
+    color: var(--preview-muted);
+    border-color: var(--preview-border);
+  }
+  html[data-theme="dark"] body .home-help .home-receipt-guide thead th,
+  html[data-theme="dark"] body .home-help .home-receipt-online blockquote {
+    background: var(--preview-raised);
+    color: var(--preview-text);
+  }
+  html[data-theme="dark"] body .home-help .home-contact-card { border-color: var(--preview-border); }
   /* Keep decorative text and icons neutral; reserve pink for actions. */
   html[data-theme="dark"] body .home-page-view :is(.home-hero-eyebrow, .workflow-kicker, .workflow-phase-label, .home-help-eyebrow, .list-empty-state-icon, .workflow-step-list li, .home-main-action.is-secondary .home-main-action-icon, .home-quick-action-icon, .workflow-icon, .home-faq-toggle) {
     color: var(--preview-muted);
@@ -447,7 +458,7 @@
   html[data-theme="dark"] body .page-view[data-page="treasurer-handover-staff"] :is(.handover-section-kicker, .handover-org-main span, .handover-org-branches article span) { color: var(--preview-accent); }
   html[data-theme="dark"] body .page-view[data-page="treasurer-handover-staff"] .handover-global-toc button span { background: var(--preview-raised); color: var(--preview-muted); }
   html[data-theme="dark"] body .page-view[data-page="treasurer-handover-staff"] :is(.handover-note span, .handover-reason-list span, .handover-signature span) { color: var(--preview-muted); }
-  html[data-theme="dark"] body .workflow-status-pill.is-council { background: #40331c; color: #f5d18a; }
+  html[data-theme="dark"] body .workflow-status-pill.is-council { background: #fef3c7; color: #92400e; }
 }
 @media screen {
   html[data-theme="dark"] body .page-view[data-page="project-status"].active #projectTable .project-name { color: var(--preview-text); }
