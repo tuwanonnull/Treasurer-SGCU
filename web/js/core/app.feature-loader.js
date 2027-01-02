@@ -243,8 +243,9 @@
   window.sgcuFeatureLoader = {
     config,
     ensurePageLoaded,
+    ensureProjectWorkbook: () => loadScriptOnce(withAssetVersion("js/features/project/app.data.js")),
     ensureBillingCatalog: () => Promise.all([
-      loadScriptOnce("js/features/project/app.data.js"),
+      loadScriptOnce(withAssetVersion("js/features/project/app.data.js")),
       loadScriptOnce("js/features/budget/app.budget-org-options.js")
     ]),
     prefetchInIdle

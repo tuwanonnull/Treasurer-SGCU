@@ -2,6 +2,7 @@
 function getStaffProjectTrackingFilters() {
   return {
     status: document.getElementById("projectStatusFilterStaff")?.value || "all",
+    scope: document.getElementById("projectScopeStaff")?.value || "all",
     advance: document.getElementById("projectAdvanceFilterStaff")?.value || "all",
     monthFrom: document.getElementById("projectMonthFromStaff")?.value || "",
     monthTo: document.getElementById("projectMonthToStaff")?.value || "",
@@ -202,7 +203,7 @@ function resetProjectFilters(ctxKey = activeProjectStatusContext) {
       if (el) el.value = "";
     });
     document.querySelectorAll('#projectCompareOrgsStaff input').forEach((el) => { el.checked = false; });
-    ["projectStatusFilterStaff", "projectAdvanceFilterStaff"].forEach((id) => {
+    ["projectScopeStaff", "projectStatusFilterStaff", "projectAdvanceFilterStaff"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = "all";
     });
@@ -438,6 +439,8 @@ function syncStaffFinanceOverdueNotification() {
 
 function renderProjectOpsTable(tbody, rows) {
   if (!tbody) return;
+  const total = document.getElementById("projectCheckTotalStaff");
+  if (total) total.textContent = `ทั้งหมด ${rows.length.toLocaleString("th-TH")} รายการ`;
   const colSpan = 3;
   if (!tbody.dataset.copyCodeBound) {
     tbody.addEventListener("click", async (event) => {
@@ -473,7 +476,14 @@ function renderProjectOpsTable(tbody, rows) {
   tbody.innerHTML = html;
 }
 
+function animateProjectTabRows(tbody) {
+  if (!tbody || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const row of tbody.rows) row.classList.add("project-tab-row-enter");
+}
+
 function syncStaffProjectCheckTabs() {
+  const hint = document.getElementById("projectSheetStatusHintStaff");
+  if (hint) hint.textContent = "เมื่อพ้นกำหนดอนุมัติ ให้" + projectSheetStatusInstructions[activeStaffProjectCheckType];
   document.querySelectorAll("[data-project-check-type]").forEach((btn) => {
     const type = btn.dataset.projectCheckType || "advance";
     btn.classList.toggle("is-active", type === activeStaffProjectCheckType);
@@ -481,12 +491,12 @@ function syncStaffProjectCheckTabs() {
     if (btn.dataset.projectCheckBound === "true") return;
     btn.dataset.projectCheckBound = "true";
     btn.addEventListener("click", () => {
+      if (activeStaffProjectCheckType === type) return;
       activeStaffProjectCheckType = type;
       syncStaffProjectCheckTabs();
-      renderProjectOpsTable(
-        projectStatusContexts.staff?.projectAdvanceBlockedTableBodyEl,
-        lastStaffProjectCheckRows[activeStaffProjectCheckType] || []
-      );
+      const tbody = projectStatusContexts.staff?.projectAdvanceBlockedTableBodyEl;
+      renderProjectOpsTable(tbody, lastStaffProjectCheckRows[type] || []);
+      animateProjectTabRows(tbody);
     });
   });
 }
@@ -524,6 +534,7 @@ function syncDashboardDesktopFilterState() {
     (ctx.orgSelect?.value || "all") !== "all",
     Boolean(getStaffProjectTrackingFilters().monthFrom || getStaffProjectTrackingFilters().monthTo),
     getStaffProjectTrackingFilters().orgs.length > 0,
+    getStaffProjectTrackingFilters().scope !== "all",
     getStaffProjectTrackingFilters().status !== "all",
     getStaffProjectTrackingFilters().advance !== "all",
     Boolean((ctx.projectSearchInput?.value || "").trim())
@@ -658,11 +669,7 @@ function getStaffProjectSectionOffset() {
 }
 
 function scrollToStaffProjectSection(target) {
-  const offset = getStaffProjectSectionOffset();
-  window.scrollTo({
-    top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - offset),
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-  });
+  sectionNavigation.go(target, getStaffProjectSectionOffset());
 }
 
 window.sgcuScrollToStaffProjectSection = scrollToStaffProjectSection;
@@ -682,7 +689,7 @@ function initStaffProjectWorkflowScrollSpy() {
   const updateActiveFromScroll = () => {
     staffProjectWorkflowScrollSpyRaf = 0;
     const activePage = document.querySelector(".page-view.active")?.dataset.page || "";
-    if (activePage !== "dashboard-staff") return;
+    if (activePage !== "dashboard-staff" || sectionNavigation.moving) return;
 
     const checkpoint = getStaffProjectSectionOffset() + 2;
     let current = sections[0];
@@ -746,10 +753,17 @@ function updateStaffProjectOperationsPanel(filtered) {
   const transferRows = buildProjectOpsRows(data, getTransferCheckMeta);
   lastStaffProjectCheckRows.advance = advanceRows;
   lastStaffProjectCheckRows.transfer = transferRows;
+  const overdue = getStaffFinanceOverdueRows();
+  for (const [badge, rows] of [
+    [ctx.projectAdvanceBlockedCountEl, overdue.advance],
+    [ctx.projectTransferBlockedCountEl, overdue.transfer]
+  ]) {
+    if (!badge) continue;
+    badge.textContent = rows.length.toLocaleString("th-TH");
+    badge.hidden = rows.length === 0;
+  }
   syncStaffFinanceOverdueNotification();
   syncStaffProjectCheckTabs();
-  if (ctx.projectAdvanceBlockedCountEl) ctx.projectAdvanceBlockedCountEl.textContent = advanceRows.length.toLocaleString("th-TH");
-  if (ctx.projectTransferBlockedCountEl) ctx.projectTransferBlockedCountEl.textContent = transferRows.length.toLocaleString("th-TH");
   renderProjectOpsTable(ctx.projectAdvanceBlockedTableBodyEl, lastStaffProjectCheckRows[activeStaffProjectCheckType] || []);
 }
 
@@ -1754,6 +1768,7 @@ function setStaffViewMode(mode) {
   applyStaffViewMode();
   if (staffViewMode !== previousMode) {
     renderStaffModeFeedback(staffViewMode, hasNavigableStaffPages(staffAuthUser), true, snapshot);
+    window.animateRequestListTransition?.(document.querySelector('.page-view.active[data-page="login"] .login-shell'));
   }
 }
 
@@ -3240,6 +3255,7 @@ function initAuthUI() {
         detail: {
           isAuthenticated: isAuth,
           hasStaff,
+          allProjectWork: hasStaff && (window.sgcuSystemAdminAccess?.isAdmin(firebaseUser?.email) || managesAllProjectWork(staffAuthUser)),
           isHeadStaff: hasStaff && isHeadStaffProfile(staffAuthUser),
           email: (firebaseUser?.email || "").toString().trim().toLowerCase(),
           allowedPages: hasStaff ? Array.from(getAllowedStaffPagesByProfile(staffAuthUser)) : []

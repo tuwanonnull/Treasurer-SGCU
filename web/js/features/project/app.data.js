@@ -91,7 +91,9 @@ async function loadRowsFromPublishedHtmlWorkbook(url, onProgress, options = {}) 
   };
 }
 
-function applyProjectContactRows(contactRows) {
+const dashboardReviewerIndexes = new Map();
+function applyProjectContactRows(contactRows, year = selectedProjectSourceYear) {
+  dashboardReviewerIndexes.set(year, projectReviewerIndex(contactRows || []));
   if (!Array.isArray(contactRows) || contactRows.length < 2) return;
 
   const nextContacts = {};
@@ -130,7 +132,7 @@ function applyProjectContactRows(contactRows) {
   }
 }
 
-async function loadProjectContactsFromCsv(url, options = {}) {
+async function loadProjectContactsFromCsv(url, options = {}, year = selectedProjectSourceYear) {
   const contactUrl = (url || "").toString().trim();
   if (!contactUrl) return;
   await window.sgcuVendorLoader?.ensurePapa?.();
@@ -139,7 +141,7 @@ async function loadProjectContactsFromCsv(url, options = {}) {
     header: false,
     skipEmptyLines: false
   });
-  applyProjectContactRows(parsed.data || []);
+  applyProjectContactRows(parsed.data || [], year);
 }
 
 function parseCsvRows(csvText, options = {}) {
@@ -355,6 +357,36 @@ async function loadBorrowProjectsFromProjectStatus(academicYear) {
     .filter(project => String(project.year || source.year || "") === year);
 }
 
+async function loadStaffProjectWorkbooks({includeYearContacts = false} = {}) {
+  const options = {cache:"no-store"};
+  await window.sgcuVendorLoader?.ensurePapa?.();
+  const sources = PROJECT_SOURCES_CSV_URL
+    ? await loadProjectSourceConfigs({strict:true})
+    : [{year:"", projectUrl:SHEET_CSV_URL, contactUrl:PROJECT_CONTACTS_CSV_URL}];
+  const batches = await Promise.allSettled(sources.map(async source => {
+    let projectRows, contactRows;
+    if (isPublishedHtmlSheetUrl(source.projectUrl)) {
+      ({projectRows, contactRows} = await loadRowsFromPublishedHtmlWorkbook(source.projectUrl, null, options));
+    } else {
+      [projectRows, contactRows] = await Promise.all([source.projectUrl, source.contactUrl].map(async url =>
+        url ? parseCsvRows(await fetchTextWithProgress(url, null, options)) : []));
+    }
+    if (projectRows.length < 2) throw new Error("อ่านตารางโครงการไม่สำเร็จ");
+    return {
+      projects:extractProjectsFromRows(projectRows.slice(2), projectRows[1], source.year),
+      reviewers:projectReviewerIndex(contactRows),
+      ...(includeYearContacts ? {year:source.year, contacts:contactRows.slice(1).map(row => ({
+        title:String(row[0] || "").trim(), name:[row[2], row[3]].filter(Boolean).join(" ").trim(),
+        nick:String(row[4] || "").trim(), id:normalizeStudentId(row[5])
+      }))} : {})
+    };
+  }));
+  return {
+    books:batches.filter(result => result.status === "fulfilled").map(result => result.value),
+    missing:sources.filter((source, index) => batches[index].status === "rejected").map(source => source.year || "ชีทหลัก")
+  };
+}
+
 async function loadProjectsFromSheet(sourceConfigOverride = null, options = {}) {
   try {
     const force = Boolean(options.force);
@@ -364,6 +396,8 @@ async function loadProjectsFromSheet(sourceConfigOverride = null, options = {}) 
     selectedProjectSourceYear = (sourceConfig?.year || selectedProjectSourceYear || "").toString().trim();
     syncProjectYearSelects(selectedProjectSourceYear);
 
+    const reviewerYear = sourceConfig.year || "";
+    dashboardReviewerIndexes.delete(reviewerYear);
     const projectUrl = sourceConfig.projectUrl || SHEET_CSV_URL;
     const contactUrl = sourceConfig.contactUrl || PROJECT_CONTACTS_CSV_URL;
     const isPublishedHtml = isPublishedHtmlSheetUrl(projectUrl);
@@ -382,13 +416,13 @@ async function loadProjectsFromSheet(sourceConfigOverride = null, options = {}) 
       setProjectDataLoadState();
       if (isPublishedHtml) {
         try {
-          await loadProjectContactsFromPublishedHtml(projectUrl);
+          await loadProjectContactsFromPublishedHtml(projectUrl, reviewerYear);
         } catch (err) {
           console.error("โหลดข้อมูลติดต่อจากชีตโครงการไม่สำเร็จ - app.data.js", err);
         }
       } else if (contactUrl) {
         try {
-          await loadProjectContactsFromCsv(contactUrl);
+          await loadProjectContactsFromCsv(contactUrl, fetchOptions, reviewerYear);
         } catch (err) {
           console.error("โหลดข้อมูลติดต่อจากชีต 2 ไม่สำเร็จ - app.data.js", err);
         }
@@ -408,7 +442,7 @@ async function loadProjectsFromSheet(sourceConfigOverride = null, options = {}) 
         }
       }, fetchOptions);
       rows = workbookRows.projectRows;
-      applyProjectContactRows(workbookRows.contactRows);
+      applyProjectContactRows(workbookRows.contactRows, reviewerYear);
     } else {
       await window.sgcuVendorLoader?.ensurePapa?.();
       const projectCsvPromise = fetchTextWithProgress(projectUrl, (ratio) => {
@@ -427,7 +461,7 @@ async function loadProjectsFromSheet(sourceConfigOverride = null, options = {}) 
 
       rows = parseCsvRows(csvText);
       if (contactCsvText) {
-        applyProjectContactRows(parseCsvRows(contactCsvText));
+        applyProjectContactRows(parseCsvRows(contactCsvText), reviewerYear);
       }
     }
 
@@ -518,7 +552,6 @@ async function switchProjectSourceYear(year) {
       refreshProjectStatus(ctxKey);
       refreshProjectCalendarForContext(ctxKey);
     });
-    renderHomeKpis();
   } catch (err) {
     console.error("เปลี่ยนปี Project Status ไม่สำเร็จ - app.data.js", err);
     recordLoadError("projects", `โหลดข้อมูลปีการศึกษา ${selectedYear} ไม่สำเร็จ`, { showRetry: true });
@@ -614,8 +647,8 @@ async function forceRefreshProjectData(ctxKey = activeProjectStatusContext) {
       refreshProjectStatus(key);
       refreshProjectCalendarForContext(key);
     }
-    renderHomeKpis();
     projectsLoaded = true;
+    window.dispatchEvent(new CustomEvent("sgcu:project-sheet-refreshed"));
     setProjectDataLoadState();
     return true;
   } catch (err) {
@@ -636,12 +669,12 @@ async function forceRefreshProjectData(ctxKey = activeProjectStatusContext) {
   }
 }
 
-async function loadProjectContactsFromPublishedHtml(url) {
+async function loadProjectContactsFromPublishedHtml(url, year = selectedProjectSourceYear) {
   const { contactSheet } = await getPublishedHtmlWorkbookSheets(url);
   const contactUrl = normalizePublishedSheetUrl(contactSheet.pageUrl) || buildPublishedSheetUrl(url, contactSheet.gid);
   const contactHtml = await fetchTextWithProgress(contactUrl);
   const rows = parsePublishedSheetRows(contactHtml);
-  applyProjectContactRows(rows);
+  applyProjectContactRows(rows, year);
 }
 
 function hydrateProjectsCache(list) {

@@ -1,10 +1,14 @@
 // The actual built site shell and styles, with mock-only scripts and one added page.
 import http from 'node:http';
+import {projectPreviewScripts, renderProjectWorkPreview} from './work-requests/project-page.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const dist = path.resolve(fileURLToPath(new URL('../../dist/', import.meta.url)));
 const files = new Map([
+  ['/project-config.js', ['work-requests/project-config.js', 'text/javascript; charset=utf-8']],
+  ['/project-preview.js', ['work-requests/project-preview.js', 'text/javascript; charset=utf-8']],
+  ['/project-preview.css', ['work-requests/project-preview.css', 'text/css; charset=utf-8']],
   ['/preview.css', ['work-requests/preview.css', 'text/css; charset=utf-8']],
   ['/preview.js', ['work-requests/preview.js', 'text/javascript; charset=utf-8']],
   ['/preview-shell.js', ['work-requests/shell.js', 'text/javascript; charset=utf-8']]
@@ -29,6 +33,15 @@ export function createWorkPreviewServer() {
     try {
       let body, type;
       if (pathname === '/' || pathname === '/index.html') { body = await renderWorkPreview(); type = 'text/html; charset=utf-8'; }
+      else if (pathname === '/project-work') { body = await renderProjectWorkPreview(); type = 'text/html; charset=utf-8'; }
+      else if (/^\/fonts\/table-preview\/font-[0-5]\.ttf$/.test(pathname)) {
+        body = await readFile(path.join(dist, pathname));
+        type = 'font/ttf';
+      }
+      else if (projectPreviewScripts.some(name => pathname === '/project-script/' + name + '.js')) {
+        body = await readFile(path.join(dist, 'js', pathname.slice('/project-script/'.length)));
+        type = 'text/javascript; charset=utf-8';
+      }
       else if (pathname === '/preview-staff-motion.js') {
         const source = await readFile(path.join(dist, 'js/features/project/app.sorting-auth.js'), 'utf8');
         const start = source.indexOf('function captureStaffModeMenu()');

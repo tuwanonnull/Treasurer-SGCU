@@ -425,7 +425,7 @@
   ):not(.is-reordering):hover {
     &, & > :is(td, th) { background: var(--color-table-row-hover) !important; }
   }
-  html[data-theme="dark"] body :is(#dashboardBudgetComparisonCaption, #kpiMonthlyCaption, #longestOpenTableCaptionStaff, #clubDebtCaptionStaff, #pastUnapprovedCaptionStaff, #pastUnapprovedCountStaff) { color: var(--preview-muted); }
+  html[data-theme="dark"] body :is(#dashboardBudgetComparisonCaption, #kpiMonthlyCaption, #clubDebtCaptionStaff, #pastUnapprovedCaptionStaff, #pastUnapprovedCountStaff) { color: var(--preview-muted); }
   html[data-theme="dark"] body :is(#dashboardAnalysisSectionStaff, #dashboardFollowupSectionStaff) :is(.chart-caption, .dashboard-debt-unit, .heatmap-legend-label, .past-unapproved-toggle span) { color: var(--preview-muted); }
   html[data-theme="dark"] body .page-view[data-page="dashboard-staff"] :is(.heatmap-legend-label, .past-unapproved-toggle span) { color: var(--preview-muted); }
 }
@@ -984,8 +984,6 @@
   }
   html[data-theme="dark"] body #projectStaffOpsPanelStaff :is(.project-staff-alert-project, .project-staff-alert-table tr.is-overdue .project-staff-alert-project) { color: var(--preview-text); }
   html[data-theme="dark"] body #projectStaffOpsPanelStaff :is(.project-staff-alert-org, .project-staff-alert-empty, .project-staff-alert-more, .project-code-copy-feedback) { color: var(--preview-muted); }
-  html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-check-tab span { background: var(--preview-border); color: var(--preview-muted); }
-  html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-check-tab.is-active span { background: #382630; color: var(--preview-accent); }
   html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-code { background: transparent; color: var(--preview-accent); }
   html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-table tr.is-overdue td { background: #302328; border-color: #594047; }
   html[data-theme="dark"] body #projectStaffOpsPanelStaff .project-staff-alert-table tr.is-overdue .project-staff-alert-meta-cell { color: #ffb4b4; }

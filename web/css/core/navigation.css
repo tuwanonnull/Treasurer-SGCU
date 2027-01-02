@@ -1735,6 +1735,21 @@
   box-sizing: border-box;
   pointer-events: none;
 }
+/* Keep the original mode switch sizing; align only its contents. */
+#staffModeToggle > .staff-mode-btn,
+.count-pill-tabs > .tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#staffModeToggle .staff-menu-count,
+.count-pill-tabs .staff-menu-count {
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+
 .staff-menu-count[hidden] { display: none; }
 .mobile-bottom-item > .staff-menu-count {
   position: absolute;

@@ -90,8 +90,15 @@
               </fieldset>
               <fieldset class="project-filter-section">
                 <legend>สถานะและการเงิน</legend>
-                <div class="project-filter-fields">
+                <div class="project-filter-fields project-filter-status-fields">
               <div class="filter-group filter-orgtype">
+                <label for="projectScopeStaff">ผู้รับผิดชอบ</label>
+                <select id="projectScopeStaff">
+                  <option value="all">ทุกโครงการ</option>
+                  <option value="mine">โครงการที่ฉันรับผิดชอบ</option>
+                </select>
+              </div>
+              <div class="filter-group">
                 <label for="projectStatusFilterStaff">สถานะโครงการ</label>
                 <select id="projectStatusFilterStaff">
                   <option value="all">ทุกสถานะ</option>
@@ -121,6 +128,7 @@
               </div>
             </div>
           </div>
+          <p id="projectWorkTargetStatus" class="panel-caption" role="status" hidden></p>
           <div class="dashboard-sticky-controls">
             <div class="tabs dashboard-staff-main-tabs dashboard-section-nav" aria-label="ไปยังส่วนในหน้าภาพรวมโครงการ">
             <button type="button" class="tab-btn view-toggle-btn is-active" data-project-workflow-toc="checks" data-project-workflow-target="projectStaffOpsPanelStaff">
@@ -231,19 +239,19 @@
               <div class="project-staff-ops-section-head">
                 <div>
                   <h3 class="panel-title">ตรวจสอบสถานะเพื่ออัปเดตชีทหลัก</h3>
-                  <p>ใช้ตรวจหาโครงการที่พ้นกำหนดแล้วแต่สถานะยังไม่อัปเดต เพื่อให้นำไปแก้ไขข้อมูลในชีทหลัก โดยแสดงรายการที่ใกล้ถึงกำหนดไว้สำหรับติดตามล่วงหน้าด้วย</p>
+                  <p id="projectSheetStatusHintStaff" aria-live="polite"></p>
                 </div>
-                <div class="tabs project-staff-check-tabs" role="tablist" aria-label="เลือกกระบวนการที่ต้องตรวจ">
+                <div class="tabs project-view-switch project-staff-check-tabs count-pill-tabs" role="tablist" aria-label="เลือกกระบวนการที่ต้องตรวจ">
                   <button type="button" class="tab-btn view-toggle-btn project-staff-check-tab is-active" data-project-check-type="advance">
-                    ยืมรองจ่าย <span id="projectAdvanceBlockedCountStaff">0</span>
+                    ยืมรองจ่าย <span id="projectAdvanceBlockedCountStaff" class="staff-menu-count" title="รายการพ้นกำหนด" hidden></span>
                   </button>
                   <button type="button" class="tab-btn view-toggle-btn project-staff-check-tab" data-project-check-type="transfer">
-                    โอนงบประมาณ <span id="projectTransferBlockedCountStaff">0</span>
+                    โอนงบประมาณ <span id="projectTransferBlockedCountStaff" class="staff-menu-count" title="รายการพ้นกำหนด" hidden></span>
                   </button>
                 </div>
               </div>
 
-              <p id="projectCodeCopyFeedbackStaff" class="project-code-copy-feedback" role="status" aria-live="polite">กดรหัสโครงการเพื่อคัดลอก</p>
+              <p id="projectCodeCopyFeedbackStaff" class="project-code-copy-feedback" role="status" aria-live="polite"></p>
               <div class="project-staff-check-group is-critical">
                 <div class="project-staff-alert-table-wrap">
                   <table class="project-staff-alert-table">
@@ -260,6 +268,11 @@
                   </table>
                 </div>
               </div>
+              <footer class="pattern-table-footer">
+                <div class="pattern-pagination">
+                  <strong id="projectCheckTotalStaff" class="pattern-table-total" aria-live="polite"></strong>
+                </div>
+              </footer>
             </section>
           </section>
 
@@ -335,7 +348,7 @@
                     <h3 class="chart-title">สถานะการปิดโครงการ</h3>
                     <p id="dashboardClosureCaptionStaff" class="chart-caption" aria-live="polite"></p>
                   </div>
-                  <div class="tabs" role="tablist" aria-label="เลือกมุมมองสถานะการปิดโครงการ">
+                  <div class="tabs project-view-switch" role="tablist" aria-label="เลือกมุมมองสถานะการปิดโครงการ">
                     <button id="closureMonthlyTabStaff" class="tab-btn view-toggle-btn is-active" type="button" data-dashboard-closure-view="monthly" role="tab" aria-selected="true" aria-controls="closureMonthlyPanelStaff">รายเดือน</button>
                     <button id="closureOrgTabStaff" class="tab-btn view-toggle-btn" type="button" data-dashboard-closure-view="org" role="tab" aria-selected="false" aria-controls="closureOrgPanelStaff">รายองค์กร</button>
                   </div>
@@ -366,7 +379,7 @@
                     <p class="chart-caption dashboard-budget-view-caption" id="projectBudgetComparisonCaptionStaff" hidden></p>
                     <p class="chart-caption dashboard-budget-view-caption" id="kpiMonthlyCaption">กำลังเตรียมข้อมูล</p>
                   </div>
-                  <div class="tabs dashboard-budget-comparison-toggle" role="tablist" aria-label="เลือกมุมมองเปรียบเทียบงบประมาณ">
+                  <div class="tabs project-view-switch dashboard-budget-comparison-toggle" role="tablist" aria-label="เลือกมุมมองเปรียบเทียบงบประมาณ">
                     <button class="tab-btn view-toggle-btn is-active" type="button" data-dashboard-budget-view="monthly" role="tab" aria-selected="true">
                       รายเดือน
                     </button>
@@ -398,9 +411,9 @@
               <article class="dashboard-card dashboard-card-wide">
                 <div class="dashboard-card-header">
                   <h4 class="dashboard-card-title">ติดตามการปิดโครงการ</h4>
-                  <div class="tabs" role="tablist" aria-label="เลือกกลุ่มโครงการปิด">
+                  <div class="tabs project-view-switch count-pill-tabs" role="tablist" aria-label="เลือกกลุ่มโครงการปิด">
                     <button type="button" class="tab-btn view-toggle-btn is-active" id="longestOpenOverdueTabStaff" data-longest-open-tab="overdue" aria-selected="true">
-                      ค้างปิดนานสุด
+                      ค้างปิดนานสุด <span id="longestOpenOverdueCountStaff" class="staff-menu-count" hidden></span>
                     </button>
                     <button type="button" class="tab-btn view-toggle-btn" id="longestOpenWaitingTabStaff" data-longest-open-tab="waiting" aria-selected="false">
                       รอปิด
@@ -421,7 +434,6 @@
                     </select>
                   </div>
                 </div>
-                <div id="longestOpenTableCaptionStaff" class="table-caption" aria-live="polite">แสดงผล 0 โครงการ</div>
                 <div class="project-table-wrapper">
                   <table id="longestOpenTableStaff" aria-labelledby="longestOpenTableCaptionStaff">
                     <thead>
@@ -438,6 +450,11 @@
                     </tbody>
                   </table>
                 </div>
+                <footer class="pattern-table-footer">
+                  <div class="pattern-pagination">
+                    <strong id="longestOpenTableCaptionStaff" class="pattern-table-total" aria-live="polite"></strong>
+                  </div>
+                </footer>
               </article>
             </div>
 
@@ -455,7 +472,7 @@
                     <h3 class="chart-title">เงินยืมค้างปิดโครงการ</h3>
                     <p id="clubDebtCaptionStaff" class="chart-caption" aria-live="polite">-</p>
                   </div>
-                <div class="tabs dashboard-insight-toggle" role="tablist" aria-label="มุมมองเงินยืมค้างปิด">
+                <div class="tabs project-view-switch dashboard-insight-toggle" role="tablist" aria-label="มุมมองเงินยืมค้างปิด">
                   <button id="clubDebtSummaryTabStaff" class="tab-btn view-toggle-btn is-active" type="button" role="tab" data-dashboard-debt-view="summary" aria-selected="true" aria-controls="clubDebtSummaryPanelStaff">ตามองค์กร</button>
                   <button id="clubDebtAgeTabStaff" class="tab-btn view-toggle-btn" type="button" role="tab" data-dashboard-debt-view="age" aria-selected="false" aria-controls="clubDebtAgePanelStaff" tabindex="-1">อายุหนี้</button>
                 </div>
@@ -487,7 +504,7 @@
                     <h3 class="chart-title">โครงการที่เลยกำหนดจัดและยังไม่อนุมัติ</h3>
                     <p id="pastUnapprovedCountStaff" class="chart-caption" aria-live="polite">แสดงผล 0 โครงการ</p>
                   </div>
-                  <div class="tabs dashboard-insight-toggle" role="group" aria-label="มุมมองโครงการที่ยังไม่อนุมัติ">
+                  <div class="tabs project-view-switch dashboard-insight-toggle" role="group" aria-label="มุมมองโครงการที่ยังไม่อนุมัติ">
                     <button class="tab-btn view-toggle-btn is-active" type="button" data-past-unapproved-view="org" aria-pressed="true" aria-controls="pastUnapprovedChartStaff">ตามองค์กร</button>
                     <button class="tab-btn view-toggle-btn" type="button" data-past-unapproved-view="age" aria-pressed="false" aria-controls="pastUnapprovedChartStaff">ตามเวลา</button>
                   </div>

@@ -168,6 +168,11 @@
   }
 }
 
+/* Keep owner, project status and advance funding together when the dialog fits. */
+#filterBarStaff .project-filter-fields.project-filter-status-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
 /* Analysis cards share the same title style, spacing and header alignment. */
 .dashboard-analysis-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 #dashboardAnalysisSectionStaff .dashboard-analysis-grid > .chart-card { margin: 0; padding: 18px; }

@@ -48,7 +48,7 @@
         <p id="systemAdminConfirmStatus" class="section-text-sm" role="status" aria-live="polite"></p>
         <div class="system-admin-dialog-actions"><button id="systemAdminConfirmCancel" type="button" class="btn-ghost">กลับ</button><button id="systemAdminConfirmSubmit" type="button" class="btn-primary"></button></div>
       </dialog>
-      <div id="systemAdminPeople" class="panel system-admin-list-panel" role="tabpanel" aria-labelledby="systemAdminManageTab" hidden>
+      <div id="systemAdminPeople" class="panel system-admin-list-panel" role="tabpanel" data-view-transition aria-labelledby="systemAdminManageTab" hidden>
         <div class="panel-header system-admin-people-header">
           <div class="system-admin-people-heading"><h2 id="systemAdminTitle" class="panel-title">ผู้ดูแลระบบ</h2><p class="panel-caption">ผู้ดูแลจัดการได้ทุกปีการศึกษา และต้องมีผู้ดูแลอย่างน้อย 1 คนเสมอ</p></div>
         <div class="system-admin-card-actions">
@@ -59,7 +59,7 @@
         </div>
         </div>
         </div>
-        <div id="systemAdminRoster" role="tabpanel" aria-labelledby="systemAdminMembersTab">
+        <div id="systemAdminRoster" role="tabpanel" data-view-transition aria-labelledby="systemAdminMembersTab">
         <div id="systemAdminMembersSkeleton" class="system-admin-skeleton" aria-hidden="true" hidden><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div></div>
         <ul id="systemAdminMembers" aria-label="ผู้ดำรงตำแหน่งแอดมินระบบ"></ul>
         <div id="systemAdminMembersEmpty" class="list-empty-state system-admin-empty" role="status" hidden>
@@ -67,7 +67,7 @@
           <strong>ไม่พบรายชื่อผู้ดูแล</strong><p>ลองรีเฟรชรายชื่อเพื่อตรวจสอบข้อมูลอีกครั้ง</p><button id="systemAdminEmptyRefresh" class="btn-ghost" type="button">ลองโหลดรายชื่ออีกครั้ง</button>
         </div>
       </div>
-      <div id="systemAdminPending" role="tabpanel" aria-labelledby="systemAdminInvitationsTab" hidden>
+      <div id="systemAdminPending" role="tabpanel" data-view-transition aria-labelledby="systemAdminInvitationsTab" hidden>
         <p class="panel-caption system-admin-pending-caption">ยังไม่ได้รับสิทธิ์จนกว่าจะยืนยันรับคำเชิญ</p>
         <div id="systemAdminInvitationsSkeleton" class="system-admin-skeleton" aria-hidden="true" hidden><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div><div class="system-admin-skeleton-row"><span class="dashboard-skeleton-line"></span><span class="dashboard-skeleton-line"></span></div></div>
         <ul id="systemAdminInvitations" aria-label="คำเชิญแอดมินที่รอรับ"></ul>
@@ -77,7 +77,7 @@
         </div>
       </div>
       </div>
-      <div id="systemAdminHistory" class="panel" role="tabpanel" aria-labelledby="systemAdminHistoryTab" hidden>
+      <div id="systemAdminHistory" class="panel" role="tabpanel" data-view-transition aria-labelledby="systemAdminHistoryTab" hidden>
         <div class="panel-header"><div><h2 class="panel-title">ประวัติการจัดการ</h2><p class="panel-caption">รายการล่าสุดก่อน · เวลาไทย</p></div><button id="systemAdminHistoryRefresh" class="btn-ghost csv-export-btn" type="button">รีเฟรชประวัติ</button></div>
         <div class="system-admin-history-body">
           <p id="systemAdminHistoryStatus" class="section-text-sm" role="status" aria-live="polite"></p>

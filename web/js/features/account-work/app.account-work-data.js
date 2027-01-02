@@ -12,7 +12,7 @@
   ['representative',(window.sgcuOrganizationLayout?.collection('organizationRepresentativeApplications') || 'organizationRepresentativeApplications'),'org-representative-approval-staff','applicantEmail']
  ];
  const queueStatuses = {temporary:['pending'],staff:['pending'],representative:['pending'],budget:['pending','reviewing'],borrow:['pending','approved','received'],meeting:['pending','cancel_requested','reschedule_requested']};
- const labels = {staff:'สตาฟและคำขอ',budget:'งบประมาณ',borrow:'พัสดุ',meeting:'ห้องประชุม',temporary:'สิทธิ์ชั่วคราว',representative:'ตัวแทนองค์กร'};
+ const labels = {project:'โครงการ',staff:'สตาฟและคำขอ',budget:'งบประมาณ',borrow:'พัสดุ',meeting:'ห้องประชุม',temporary:'สิทธิ์ชั่วคราว',representative:'ตัวแทนองค์กร'};
  let staffProfile = null;
  let state = {}, signature = '', generation = 0, stops = [], results = new Map(), statuses = new Map(), roomNames = new Map(), meetingSnapshots = new Map(), adminSnapshots = new Map();
  window.sgcuWorkShell = { render(mode,role) {
@@ -199,17 +199,91 @@
    }
   }
  };
+ // Project work is derived from each year's sheet, independently of dashboard filters.
+ let projectAccessKey = "", projectRun = 0, projectBusy = false, projectUpdated = 0;
+ let projectBooks = [], projectStaffIds = null, stopProjectRoster = null;
+ const projectAllowed = () => state.isAuthenticated && allowedStaffService("project", "dashboard-staff");
+ function publishProjectRows() {
+  results.set("project:staff", projectBooks.flatMap(book =>
+    buildProjectWorkRows(book.projects, book.reviewers, state, projectStaffIds)));
+  publish();
+ }
+ async function refreshProjectBooks(force = false) {
+  if (!projectAllowed() || projectBusy || (!force && Date.now() - projectUpdated < 300000)) return;
+  const run = projectRun;
+  projectBusy = true;
+  if (!projectBooks.length) statuses.set("project:staff", "กำลังโหลด");
+  publish();
+  try {
+   await window.sgcuRuntimeConfigReady;
+   if (run !== projectRun) return;
+   await window.sgcuFeatureLoader.ensureProjectWorkbook();
+   const {books, missing} = await loadStaffProjectWorkbooks();
+   if (run !== projectRun) return;
+   projectBooks = books;
+   projectUpdated = Date.now();
+   statuses.set("project:staff", missing.length ? "โหลดข้อมูลไม่สำเร็จ ปี " + missing.join(", ") : "โหลดแล้ว");
+   publishProjectRows();
+  } catch {
+   if (run !== projectRun) return;
+   projectBooks = [];
+   statuses.set("project:staff", "โหลดข้อมูลโครงการไม่สำเร็จ");
+   publishProjectRows();
+  } finally {
+   if (run === projectRun) projectBusy = false;
+  }
+ }
+ function syncProjectAccess() {
+  const key = projectAllowed() ? JSON.stringify([state.email, !!state.allProjectWork]) : "";
+  if (key === projectAccessKey && !(key && state.allProjectWork && window.sgcuFirestore?.db && !stopProjectRoster)) return;
+  projectAccessKey = key;
+  projectRun++;
+  stopProjectRoster?.();
+  stopProjectRoster = null;
+  projectBooks = [];
+  projectStaffIds = null;
+  projectBusy = false;
+  projectUpdated = 0;
+  results.delete("project:staff");
+  statuses.delete("project:staff");
+  publish();
+  if (!key) return;
+  const run = projectRun;
+  const f = window.sgcuFirestore;
+  if (state.allProjectWork && f?.db) {
+   const path = window.sgcuPeopleLayout?.collection("staffProfiles") || globalThis.SGCU_APP_CONFIG?.firestore?.collections?.staffProfiles || "staffProfiles";
+   stopProjectRoster = f.onSnapshot(f.collection(f.db, path), snapshot => {
+    if (run !== projectRun) return;
+    projectStaffIds = new Set(snapshot.docs.filter(doc => !doc.data().retentionNoActivePositions)
+      .map(doc => projectStudentId(doc.data().email || doc.id)).filter(Boolean));
+    publishProjectRows();
+   }, () => {
+    if (run !== projectRun) return;
+    projectStaffIds = null;
+    publishProjectRows();
+   });
+  }
+  void refreshProjectBooks();
+ }
+ window.addEventListener("sgcu:project-sheet-refreshed", () => { void refreshProjectBooks(true); });
+ window.addEventListener("sgcu:page-active", event => {
+  if (event.detail?.page === "account-work") void refreshProjectBooks();
+ });
+ window.setInterval?.(() => { if (!document.hidden) void refreshProjectBooks(); }, 60000);
  window.sgcuWorkLoading = (mode, service = 'all') => [...statuses].some(([key, value]) =>
   value === 'กำลังโหลด' && key.endsWith(':' + mode) && (service === 'all' || key === service + ':' + mode));
  function publish() {
   document.querySelectorAll('header a[data-page="login"]:not([data-visible="public-only"])').forEach(link => {link.textContent=state.isAuthenticated?'ข้อมูลบัญชี':'เข้าสู่ระบบ';});
   window.sgcuWorkAllowedServices = definitions.filter(([service, ,page]) => allowedStaffService(service,page)).map(([service]) => service);
+  if (projectAllowed()) window.sgcuWorkAllowedServices.push("project");
   window.sgcuWork?.setLiveState([...results.values()].flat(),!!state.hasStaff && window.sgcuWorkAllowedServices.length > 0);
   window.sgcuWorkPaintCounts();
   // Include zeroes so errors, revoked grants and logout clear every navigation copy.
-  window.sgcuSetStaffMenuCounts?.(new Map(definitions.map(([service, ,page]) => [
+  const menuCounts = new Map(definitions.map(([service, ,page]) => [
    page, results.get(`${service}:staff`)?.length || 0
-  ])));
+  ]));
+  menuCounts.set("dashboard-staff", results.get("project:staff")?.length || 0);
+  window.sgcuSetStaffMenuCounts?.(menuCounts);
   const messages=[...statuses].filter(([,value])=>value!=='โหลดแล้ว').map(([key,value])=>key==='rooms:catalog' ? `ทะเบียนห้อง: ${value}` : `${labels[key.split(':')[0]]} (${key.endsWith('staff')?'สตาฟ':'ของฉัน'}): ${value}`);
   $('live-work-status').textContent=state.isAuthenticated?messages.join(' · '):'เข้าสู่ระบบด้วยบัญชีของคุณเพื่อดูคำขอจริง';
   $('live-work-status').hidden = window.sgcuWork?.isHistory?.() || state.isAuthenticated && messages.length === 0;
@@ -224,7 +298,9 @@
   if(key===signature) return;
   signature=key; const current=++generation;
   window.sgcuWorkHistory?.resetAccess();
-  stops.forEach(stop=>stop());stops=[];staffProfile=null;results.clear();statuses.clear();roomNames.clear();meetingSnapshots.clear();adminSnapshots.clear();publish();
+  stops.forEach(stop=>stop());stops=[];staffProfile=null;results.clear();statuses.clear();roomNames.clear();meetingSnapshots.clear();adminSnapshots.clear();
+  if(projectAllowed() && projectAccessKey === JSON.stringify([state.email, !!state.allProjectWork])) publishProjectRows();
+  else publish();
   if(!state.isAuthenticated || !state.email) return;
   const f=window.sgcuPullRefresh?.store("account-work", window.sgcuFirestore) || window.sgcuFirestore;
   if(!f?.db) {
@@ -304,18 +380,19 @@
   } catch {statuses.set('rooms:catalog','โหลดชื่อห้องไม่สำเร็จ');}
   publish();
  }
- window.addEventListener('sgcu:staff-auth-updated',e=>{sync(e.detail);refreshRows();});
+ window.addEventListener('sgcu:staff-auth-updated',e=>{sync(e.detail);syncProjectAccess();refreshRows();});
  window.addEventListener('sgcu:system-admin-updated',refreshRows);
- window.addEventListener('sgcu:firestore-ready',()=>{if(state.isAuthenticated) sync(state);});
- window.addEventListener('sgcu:auth-state',e=>{if(e.detail?.isAuthenticated===false)sync({});});
+ window.addEventListener('sgcu:firestore-ready',()=>{if(state.isAuthenticated) {sync(state);syncProjectAccess();}});
+ window.addEventListener('sgcu:auth-state',e=>{if(e.detail?.isAuthenticated===false){sync({});syncProjectAccess();}});
  function refreshRows() { if (!adminSnapshots.size) return; for (const [id,{service,mode,docs}] of adminSnapshots) results.set(id,docs.map(doc=>normalize(service,doc,mode)).filter(Boolean)); publish(); }
  window.setInterval?.(refreshRows,60000);
  Promise.resolve(window.sgcuRuntimeConfigReady).then(refreshRows).catch(()=>{});
  window.addEventListener('pagehide',()=>{
+  projectAccessKey = ''; projectRun++; stopProjectRoster?.(); stopProjectRoster = null;
   generation++;signature='';
   stops.forEach(stop=>stop());stops=[];window.sgcuWorkHistory?.resetAccess();
  });
- window.addEventListener('pageshow',event=>{if(event.persisted) sync(state);});
+ window.addEventListener('pageshow',event=>{if(event.persisted) {sync(state);syncProjectAccess();}});
  document.addEventListener('DOMContentLoaded',()=>{
   publish();
   document.querySelector('#work-panel .page-title').textContent='งานและคำขอ';

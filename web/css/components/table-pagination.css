@@ -9,6 +9,8 @@
 html[data-theme="dark"] .pattern-table-total { color:#86efac; }
 @media(pointer:coarse) { .pattern-pagination .pattern-page-button { flex-basis:44px; width:44px; min-height:44px; } }
 .pattern-table-total.is-loading { color:var(--color-text-muted); font-weight:400; }
+.pattern-table-footer { margin-top: var(--space-1); }
+.pattern-table-footer > .pattern-pagination:has(> .pattern-table-total:only-child),
 .pattern-pagination:has(nav[hidden]) { min-height:28px; }
 .pattern-pagination[hidden], .pattern-pagination nav[hidden] { display: none; }
 .pattern-pagination .pattern-page-button { border-radius:var(--radius-pill); font-family:inherit; cursor:pointer; }

@@ -471,10 +471,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     const treasurerMenuButtons = Array.from(departmentNav?.querySelectorAll("[data-handover-target]") || []);
     let treasurerMenuSyncFrame = 0;
     let activeTreasurerTargetId = "";
+    const revealHandoverButton = (button) => {
+      if (!button || !departmentNav || departmentNav.scrollWidth <= departmentNav.clientWidth) return;
+      const bounds = departmentNav.getBoundingClientRect();
+      const item = button.getBoundingClientRect();
+      const delta = item.left < bounds.left + 8 ? item.left - bounds.left - 8
+        : Math.max(0, item.right - bounds.right + 8);
+      if (delta) departmentNav.scrollBy({
+        left: delta, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+      });
+    };
     const showDirectoryMenu = () => {
       if (directoryMenu) directoryMenu.hidden = false;
       if (treasurerMenu) treasurerMenu.hidden = true;
       departmentNav?.setAttribute("aria-label", "เลือกคู่มือเฉพาะฝ่าย");
+      revealHandoverButton(directoryMenu?.querySelector(".is-active"));
     };
     const showTreasurerMenu = () => {
       if (directoryMenu) directoryMenu.hidden = true;
@@ -499,20 +510,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       pageEl.dataset.handoverActiveView = nextView;
     };
-    const scrollDepartmentToTop = (view) => {
-      const targetPanel = panels.find((panel) => panel.dataset.handoverPanel === view);
-      if (!targetPanel || !departmentNav) return;
-      const stickyTop = Number.parseFloat(window.getComputedStyle(departmentNav).top) || 84;
-      const offset = stickyTop + departmentNav.getBoundingClientRect().height + 18;
-      const targetTop = window.scrollY + targetPanel.getBoundingClientRect().top - offset;
-      window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-    };
     const scrollHandoverTargetToTop = (target) => {
       if (!target || !departmentNav) return;
-      const stickyTop = Number.parseFloat(window.getComputedStyle(departmentNav).top) || 84;
-      const offset = stickyTop + departmentNav.getBoundingClientRect().height + 18;
-      const targetTop = window.scrollY + target.getBoundingClientRect().top - offset;
-      window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+      const stickyTop = parseFloat(getComputedStyle(departmentNav).top) || 0;
+      sectionNavigation.go(target, stickyTop + departmentNav.offsetHeight + 18);
+    };
+    const scrollDepartmentToTop = (view) => {
+      scrollHandoverTargetToTop(panels.find(panel => panel.dataset.handoverPanel === view));
     };
     const setActiveTreasurerMenuItem = (targetId) => {
       if (!targetId || targetId === activeTreasurerTargetId) return;
@@ -520,12 +524,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       treasurerMenuButtons.forEach((button) => {
         const isActive = button.dataset.handoverTarget === targetId;
         button.classList.toggle("is-active", isActive);
-        if (isActive) button.setAttribute("aria-current", "location");
+        if (isActive) {
+          button.setAttribute("aria-current", "location");
+          revealHandoverButton(button);
+        }
         else button.removeAttribute("aria-current");
       });
     };
     const updateTreasurerMenuFromScroll = () => {
-      if (!departmentNav || treasurerMenu?.hidden || pageEl.dataset.handoverActiveView !== "treasurer") return;
+      if (sectionNavigation.moving || !departmentNav || treasurerMenu?.hidden || pageEl.dataset.handoverActiveView !== "treasurer") return;
       const stickyTop = Number.parseFloat(window.getComputedStyle(departmentNav).top) || 84;
       const threshold = stickyTop + departmentNav.getBoundingClientRect().height + 24;
       let currentTargetId = treasurerMenuButtons[0]?.dataset.handoverTarget || "";
@@ -562,7 +569,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
         showView(view);
-        requestAnimationFrame(() => scrollDepartmentToTop(view));
+        scrollDepartmentToTop(view);
       });
     });
     departmentNav?.querySelector("[data-handover-directory-back]")?.addEventListener("click", showDirectoryMenu);
@@ -570,7 +577,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       button.addEventListener("click", () => {
         const target = pageEl.querySelector(`#${button.dataset.handoverTarget}`);
         setActiveTreasurerMenuItem(button.dataset.handoverTarget || "");
-        requestAnimationFrame(() => scrollHandoverTargetToTop(target));
+        scrollHandoverTargetToTop(target);
       });
     });
     const skipCommonButton = floatingNav?.querySelector("[data-handover-skip-common]");
@@ -586,13 +593,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       backTopButton.hidden = !hasReachedDepartmentGuides;
     };
     skipCommonButton?.addEventListener("click", () => {
-      departmentNav?.scrollIntoView({ behavior: "smooth", block: "start" });
+      departmentNav?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     });
     backTopButton?.addEventListener("click", () => {
-      pageEl.querySelector(".handover-directory-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      pageEl.querySelector(".handover-directory-header")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     });
     pageEl.querySelector("[data-fundraising-script-link]")?.addEventListener("click", () => {
-      pageEl.querySelector("#fundraising-contact-script")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      pageEl.querySelector("#fundraising-contact-script")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     });
     window.addEventListener("scroll", updateHandoverFloatingNav, { passive: true });
     window.addEventListener("scroll", requestTreasurerMenuSync, { passive: true });
@@ -1864,7 +1871,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     closeDesktopNavGroups();
   });
 
-  ["projectStatusFilterStaff", "projectAdvanceFilterStaff", "projectMonthFromStaff", "projectMonthToStaff", "projectCompareOrgsStaff"].forEach((id) => {
+  ["projectScopeStaff", "projectStatusFilterStaff", "projectAdvanceFilterStaff", "projectMonthFromStaff", "projectMonthToStaff", "projectCompareOrgsStaff"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", () => refreshProjectStatus("staff"));
   });
   document.getElementById("projectCompareLevelStaff")?.addEventListener("change", () => {

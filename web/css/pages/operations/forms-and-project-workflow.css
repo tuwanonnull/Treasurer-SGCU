@@ -1455,8 +1455,39 @@ html[data-theme="dark"] .borrow-submit-actions .borrow-clear-form-btn:hover {
   scrollbar-gutter: stable;
 }
 
-.project-staff-check-tabs {
-  align-items: center;
+.page-view[data-page="dashboard-staff"] .tabs.project-view-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  position: relative;
+  isolation: isolate;
+  padding: 3px;
+  gap: 2px;
+}
+.project-view-switch::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 8px) / 2);
+  border-radius: var(--radius-pill);
+  background: var(--theme-pink-100);
+  pointer-events: none;
+}
+.project-view-switch:has(> :nth-child(2).is-active)::before {
+  transform: translateX(calc(100% + 2px));
+}
+.page-view[data-page="dashboard-staff"] .project-view-switch > .tab-btn { position: relative; background: transparent; }
+.page-view[data-page="dashboard-staff"] .project-view-switch > .tab-btn.is-active { color: var(--color-accent); }
+html[data-theme="dark"] .project-view-switch::before { background: #382630; }
+@media (prefers-reduced-motion: no-preference) {
+  .project-view-switch::before { transition: transform 280ms var(--motion-ease); }
+  .project-tab-row-enter { animation: project-tab-row-enter 260ms var(--motion-ease) 60ms backwards; }
+  .project-tab-row-enter:first-child { animation-delay: 0ms; }
+  .project-tab-row-enter:nth-child(2) { animation-delay: 30ms; }
+  @keyframes project-tab-row-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }
 
 .project-staff-check-tab {
@@ -1465,24 +1496,6 @@ html[data-theme="dark"] .borrow-submit-actions .borrow-clear-form-btn:hover {
   justify-content: center;
   gap: 6px;
   text-align: center;
-}
-
-.project-staff-check-tab span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  color: #334155;
-  font-size: 11px;
-}
-
-.project-staff-check-tab.is-active span {
-  background: #fee2e2;
-  color: #991b1b;
 }
 
 .project-staff-alert-table {

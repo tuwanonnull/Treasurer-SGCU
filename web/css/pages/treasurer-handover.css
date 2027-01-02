@@ -3093,3 +3093,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .handover-global-toc-group:not([hidden]) {
+    animation: handover-menu-enter 180ms ease-out;
+  }
+  @keyframes handover-menu-enter {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+  }
+}

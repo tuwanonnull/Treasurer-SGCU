@@ -1,7 +1,8 @@
 /* Authenticated work queue view. Data subscriptions are managed by app.account-work-data.js. */
 (() => {
-  const services = { staff: 'สตาฟและคำขอ', budget: 'งบประมาณ', borrow: 'ยืม–คืนพัสดุ', meeting: 'ห้องประชุม', temporary: 'สิทธิ์ชั่วคราว', representative: 'ตัวแทนองค์กร' };
+  const services = { project:'โครงการ', staff: 'สตาฟและคำขอ', budget: 'งบประมาณ', borrow: 'ยืม–คืนพัสดุ', meeting: 'ห้องประชุม', temporary: 'สิทธิ์ชั่วคราว', representative: 'ตัวแทนองค์กร' };
   const icons = {
+    project: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     staff: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-11 2 2 4-4"/>',
     temporary: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     representative: '<path d="M4 21V7l8-4 8 4v14M9 21v-4h6v4M8 10h1m6 0h1m-8 3h1m6 0h1"/>',
@@ -14,7 +15,7 @@
   let rows = [], role = 'user', mode = 'normal', section = 'work', selectedId = null, toastTimer;
   const PAGE_SIZE = 20;
   let currentPage = 1, historyPage = 1, listSignature = '';
-  const initialFilters = () => ({ service: 'all', bucket: 'all', query: '' });
+  const initialFilters = () => ({ service: 'all', bucket: 'all', query: '', projectIssue: 'all' });
   let filters = { normal: initialFilters(), staff: initialFilters() };
   let workTab = 'current', renderedMode = mode;
   let historyState = {rows:[],loading:false,error:'',hasMore:false,started:false};
@@ -51,7 +52,7 @@
       const selected = button.dataset.workTab === workTab;
       button.classList.toggle('is-active', selected); button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
     });
-    if (live && mode === 'staff' && filter.service !== 'all' && !allowedServices().includes(filter.service)) filter.service = 'all';
+    if (live && mode === 'staff' && filter.service !== 'all' && !allowedServices().includes(filter.service)) { filter.service = 'all'; filter.projectIssue = 'all'; }
     if ((live || mode === 'staff') && filter.bucket === 'done') filter.bucket = 'all';
     for (const option of $('status-filter').options) {
       const available = history ? ['all','done','rejected','cancelled'].includes(option.value) : !['done','rejected','cancelled'].includes(option.value);
@@ -66,26 +67,38 @@
     $('staff-count').setAttribute('aria-label', `งานบริการที่ต้องดำเนินการ ${staffCount} รายการ`);
     $('page-description').textContent = mode === 'staff' ? 'จัดการงานที่รับผิดชอบ เริ่มจากรายการที่ต้องดูแลก่อน' : 'ติดตามคำขอของคุณ และดูสิ่งที่ต้องทำต่อ';
     $('list-title').textContent = history ? 'ประวัติคำขอ' : mode === 'staff' ? 'งานที่ต้องจัดการ' : 'คำขอของฉัน';
-    $('action-caption').textContent = mode === 'staff' ? 'รายการที่รอเจ้าหน้าที่ดำเนินการ' : 'รายการที่รอคุณทำต่อ';
-    $('waiting-label').textContent = mode === 'staff' ? (live ? 'รอดำเนินการ' : 'รอผู้ยื่น') : 'รอผล';
-    $('waiting-caption').textContent = mode === 'staff' ? (live ? 'รายการที่ยังอยู่ระหว่างดำเนินการ' : 'รอข้อมูลเพิ่มเติมจากผู้ยื่นคำขอ') : 'ส่งแล้ว รอเจ้าหน้าที่ตรวจสอบ';
-    document.querySelector('#status-filter option[value="waiting"]').textContent = mode === 'staff' ? (live ? 'รอดำเนินการ' : 'รอผู้ยื่น') : 'รอผล';
-    const summaryRows = scoped.filter(row => (filter.service === 'all' || row.service === filter.service) && `${requestNumber(row)} ${row.title} ${row.org} ${row.purpose || ''}`.toLocaleLowerCase('th-TH').includes(filter.query.trim().toLocaleLowerCase('th-TH')));
+    const actionLabel = mode === 'staff' ? 'ถึงคิวสตาฟแล้ว' : 'ต้องดำเนินการ';
+    const waitingLabel = mode === 'staff' ? 'ยังไม่ถึงคิวสตาฟ' : 'รอผล';
+    $('action-label').textContent = actionLabel;
+    $('waiting-label').textContent = waitingLabel;
+    $('action-caption').textContent = mode === 'staff' ? 'มีงานให้ทำ เช่น อนุมัติคำขอ หรืออัปเดตชีทหลัก' : 'รายการที่รอคุณทำต่อ';
+    $('waiting-caption').textContent = mode === 'staff' ? 'ตอนนี้ยังไม่ต้องทำอะไร เช่น สิทธิ์ที่รอวันเริ่มใช้' : 'ส่งแล้ว รอเจ้าหน้าที่ตรวจสอบ';
+    document.querySelector('#status-filter option[value="action"]').textContent = actionLabel;
+    document.querySelector('#status-filter option[value="waiting"]').textContent = waitingLabel;
+    const summaryRows = scoped.filter(row => (filter.projectIssue === 'all' || row.issues?.some(issue => issue.type === filter.projectIssue)) && (filter.service === 'all' || row.service === filter.service) && `${requestNumber(row)} ${row.title} ${row.org} ${row.purpose || ''}`.toLocaleLowerCase('th-TH').includes(filter.query.trim().toLocaleLowerCase('th-TH')));
     for (const bucket of ['action', 'waiting', 'due']) $(`count-${bucket}`).textContent = summaryRows.filter(row => matchesBucket(row, bucket)).length;
     document.querySelectorAll('[data-bucket]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.bucket === filter.bucket));
       button.classList.toggle('scope-pill-active', button.dataset.bucket === filter.bucket);
     });
     for (const option of $('service-filter').options) {
-      option.hidden = option.disabled = (!live && ['temporary','representative'].includes(option.value)) || (live && mode === 'normal' && option.value === 'representative') || mode === 'staff' && (live ? option.value !== 'all' && !allowedServices().includes(option.value) : role === 'meeting' && !['all', 'meeting'].includes(option.value));
+      option.hidden = option.disabled = (option.value === 'project' && (history || mode !== 'staff')) || (!live && ['temporary','representative'].includes(option.value)) || (live && mode === 'normal' && option.value === 'representative') || mode === 'staff' && (live ? option.value !== 'all' && !allowedServices().includes(option.value) : role === 'meeting' && !['all', 'meeting'].includes(option.value));
+    }
+    const onlyProject = allowedServices().every(service => service === 'project');
+    const projectTypes = $('work-project-types');
+    projectTypes.hidden = history || mode !== 'staff' || !allowedServices().includes('project');
+    projectTypes.inert = !(filter.service === 'project' || onlyProject);
+    for (const button of document.querySelectorAll('[data-work-issue]')) {
+      const active = button.dataset.workIssue === filter.projectIssue;
+      button.classList.toggle('scope-pill-active', active);
+      button.setAttribute('aria-pressed', String(active));
     }
     $('work-search').placeholder = history ? 'เลขคำขอหรือรหัสโครงการแบบตรงตัว' : 'ชื่อรายการ เลขคำขอ หรือหน่วยงาน';
     if (history) { renderHistory(); return; }
     $('service-filter').value = filter.service;
     $('status-filter').value = filter.bucket;
     if ($('work-search').value !== filter.query) $('work-search').value = filter.query;
-    const query = filter.query.trim().toLocaleLowerCase('th-TH');
-    const result = scoped.filter(row => (filter.service === 'all' || row.service === filter.service) && matchesBucket(row, filter.bucket) && `${requestNumber(row)} ${row.title} ${row.org} ${row.purpose || ''}`.toLocaleLowerCase('th-TH').includes(query))
+    const result = summaryRows.filter(row => matchesBucket(row, filter.bucket))
       .sort((a, b) => rank(a) - rank(b) || (a.due ?? 999) - (b.due ?? 999) || a.id.localeCompare(b.id));
     const nextSignature = JSON.stringify([mode, filter]);
     if (nextSignature !== listSignature) { currentPage = 1; listSignature = nextSignature; $('request-list').scrollTop = 0; }
@@ -96,7 +109,7 @@
     renderPager(result.length, currentPage, false, loading);
     $('work-history-retry').hidden = true;
     $('empty-state').querySelector('h3').textContent = 'ไม่พบรายการที่ตรงกับตัวกรอง';
-    $('empty-state').querySelector('p').textContent = 'ลองเปลี่ยนคำค้น หรือกลับไปดูทุกบริการ';
+    $('empty-state').querySelector('p').textContent = 'ลองเปลี่ยนคำค้น หรือกลับไปดูทุกประเภทงาน';
     $('result-count').textContent = loading ? 'กำลังโหลดคำขอ…' : `พบ ${result.length} รายการ`;
     $('empty-state').hidden = loading || result.length > 0;
     if (loading && !displayed.length) renderSkeleton();
@@ -105,10 +118,20 @@
   function renderSkeleton() {
     $('request-list').innerHTML = Array.from({length: 4}, () => `<div class="request-row work-skeleton-row" aria-hidden="true"><span class="request-icon staff-request-skeleton-action"></span><span class="request-main"><span class="staff-request-skeleton-line is-short"></span><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span><span class="request-state"><span class="staff-request-skeleton-line"></span><span class="staff-request-skeleton-line is-short"></span></span></div>`).join('');
   }
+  function renderProjectRow(row) {
+    const summary = row.issues.length === 1 ? row.issues[0].label : `ค้าง ${row.issues.length} เรื่อง`;
+    return `<button type="button" class="request-row service-project" data-detail="${escape(row.id)}" aria-haspopup="dialog">
+      <span class="request-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icons.project}</svg></span>
+      <span class="request-main"><span class="request-meta">โครงการ · ${escape(row.year)} · ${escape(row.requestNo)}</span>
+        <span class="request-title">${escape(row.title)}</span>
+        <span class="request-next">${escape(summary)}</span>
+      </span><span class="request-state">${badge(row)}</span>
+    </button>`;
+  }
   function renderRows(displayed) {
     const previous = new Map(Array.from($('request-list').querySelectorAll('[data-detail]'),
       el => [el.dataset.detail, el.querySelector('.request-state')?.textContent]));
-    $('request-list').innerHTML = displayed.map(row => `<button type="button" class="request-row service-${row.service}" data-detail="${escape(row.id)}" aria-haspopup="dialog" aria-label="${escape('เปิดรายละเอียด ' + row.title + (requestNumber(row) ? ' ' + requestNumber(row) : ''))}"><span class="request-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icons[row.service]}</svg></span><span class="request-main"><span class="request-meta">${services[row.service]}${requestNumber(row) ? ' · ' + escape(requestNumber(row)) : ''}</span><span class="request-title">${escape(row.title)}</span>${rowSummary(row) ? `<span class="request-next">${escape(rowSummary(row))}</span>` : ''}</span><span class="request-state">${badge(row)}<span class="request-deadline ${row.due !== null && row.due < 0 && row.bucket !== 'done' ? 'overdue' : ''}">${escape(row.deadline)}</span></span></button>`).join('');
+    $('request-list').innerHTML = displayed.map(row => row.issues ? renderProjectRow(row) : `<button type="button" class="request-row service-${row.service}" data-detail="${escape(row.id)}" aria-haspopup="dialog" aria-label="${escape('เปิดรายละเอียด ' + row.title + (requestNumber(row) ? ' ' + requestNumber(row) : ''))}"><span class="request-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icons[row.service]}</svg></span><span class="request-main"><span class="request-meta">${services[row.service]}${requestNumber(row) ? ' · ' + escape(requestNumber(row)) : ''}</span><span class="request-title">${escape(row.title)}</span>${rowSummary(row) ? `<span class="request-next">${escape(rowSummary(row))}</span>` : ''}</span><span class="request-state">${badge(row)}<span class="request-deadline ${row.due !== null && row.due < 0 && row.bucket !== 'done' ? 'overdue' : ''}">${escape(row.deadline)}</span></span></button>`).join('');
     for (const el of $('request-list').querySelectorAll('[data-detail]')) {
       if (previous.has(el.dataset.detail) && previous.get(el.dataset.detail) !== el.querySelector('.request-state')?.textContent) {
         el.classList.add('work-status-changed');
@@ -146,14 +169,16 @@
   }
   function renderPager(total, page, hasMore, loading) {
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    $('work-pager').hidden = total <= PAGE_SIZE && !hasMore;
+    const singlePage = total <= PAGE_SIZE && !hasMore;
+    $('work-pager').hidden = singlePage;
+    $('result-count').hidden = !singlePage;
     const start = total ? (page - 1) * PAGE_SIZE + 1 : 0;
     const end = Math.min(total, page * PAGE_SIZE);
     $('work-page-summary').textContent = hasMore ? `แสดง ${start}-${end} รายการ` : `แสดง ${start}-${end} จาก ${total} รายการ`;
     $('work-page-label').textContent = hasMore ? `หน้า ${page}` : `หน้า ${page} / ${pages}`;
     $('work-page-prev').disabled = loading || page <= 1;
     $('work-page-next').disabled = loading || page >= pages && !hasMore;
-    $('work-page-next').textContent = loading ? 'กำลังโหลด…' : 'ถัดไป';
+    if (loading) $('work-page-label').textContent += ' · กำลังโหลด…';
   }
   function focusPage() {
     $('request-list').scrollTop = 0;
@@ -171,7 +196,7 @@
   function animateWorkTransition(snapshot, includeFilters = false) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const card = document.querySelector('.work-list'), content = $('work-list-content');
-    const timing = {duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'};
+    const timing = {duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'};
     const offset = snapshot.top - card.getBoundingClientRect().top;
     if (card.animate && Math.abs(offset) > 1) {
       workTabAnimations.push(card.animate([
@@ -229,7 +254,7 @@
     $('detail-service').textContent = services[row.service];
     $('detail-icon').innerHTML = `<svg viewBox="0 0 24 24">${icons[row.service]}</svg>`;
     $('detail-title').textContent = row.title;
-    $('detail-meta').textContent = requestNumber(row) ? 'เลขคำขอ ' + requestNumber(row) : '';
+    $('detail-meta').textContent = row.issues ? `ปีการศึกษา ${row.year} · ${row.requestNo}` : requestNumber(row) ? 'เลขคำขอ ' + requestNumber(row) : '';
     $('detail-meta').hidden = !requestNumber(row);
     $('detail-purpose-field').hidden = !row.purpose;
     $('detail-purpose').textContent = row.purpose || '';
@@ -245,7 +270,18 @@
     $('detail-next').textContent = row.next;
     $('detail-note-field').hidden = !row.note;
     $('detail-note').textContent = row.note || '';
-    $('detail-timeline').replaceChildren(...row.steps.map((step, index) => { const li = document.createElement('li'); li.textContent = step; if (index === row.steps.length - 1) { li.classList.add('latest-step'); li.setAttribute('aria-current', 'step'); } return li; }));
+    const projectIssues = row.issues || [];
+    $('detail-date-label').parentElement.hidden = !!row.issues;
+    $('detail-next').hidden = !!row.issues;
+    $('detail-timeline').previousElementSibling.hidden = !!row.issues;
+    $('detail-timeline').hidden = !!row.issues;
+    const links = {advance:'ดูรายการยืมรองจ่าย', transfer:'ดูรายการโอนงบประมาณ', close:'ดูรายการค้างปิด'};
+    $('detail-project-issues').innerHTML = projectIssues.map(issue =>
+      `<li><span><strong>${escape(issue.label)}</strong><small>${issue.type === 'close' ? 'พ้นกำหนดปิด' : 'พ้นกำหนดอนุมัติ'} ${Math.abs(issue.days).toLocaleString('th-TH')} วัน</small>${issue.instruction ? `<small>${escape(issue.instruction)}</small>` : ''}</span>
+        <button type="button" class="btn-ghost" data-project-issue="${escape(issue.type)}">${links[issue.type]}</button></li>`
+    ).join('');
+    $('detail-project-issues').hidden = !row.issues;
+    $('detail-timeline').replaceChildren(...(row.steps || []).map((step, index) => { const li = document.createElement('li'); li.textContent = step; if (index === row.steps.length - 1) { li.classList.add('latest-step'); li.setAttribute('aria-current', 'step'); } return li; }));
     if (!$('request-dialog').open) { $('request-dialog').showModal(); document.body.classList.add('work-detail-open'); }
   }
   window.sgcuWorkOpeners = window.sgcuWorkOpeners || {};
@@ -313,9 +349,21 @@
     render(); focusPage();
   };
   $('work-history-retry').onclick = () => { void window.sgcuWorkHistory.loadMore(); };
-  $('service-filter').onchange = event => { if (inHistory()) { historyFilters[mode].service = event.target.value; } else filters[mode].service = event.target.value; render(); };
+  $('service-filter').onchange = event => {
+    const service = event.target.value;
+    if (inHistory()) historyFilters[mode].service = service;
+    else Object.assign(filters[mode], {service, projectIssue:'all'});
+    render();
+  };
+  $('work-project-types').addEventListener('click', event => {
+    const button = event.target.closest('[data-work-issue]');
+    if (!button) return;
+    filters[mode].projectIssue = button.dataset.workIssue;
+    if (button.dataset.workIssue !== 'all') filters[mode].service = 'project';
+    render();
+  });
   $('status-filter').onchange = event => { if (inHistory()) { historyFilters[mode].status = event.target.value; } else filters[mode].bucket = event.target.value; render(); };
-  document.querySelectorAll('[data-bucket]').forEach(button => button.addEventListener('click', () => { filters[mode].bucket = button.dataset.bucket; render(); }));
+  document.querySelectorAll('[data-bucket]').forEach(button => button.addEventListener('click', () => { filters[mode].bucket = filters[mode].bucket === button.dataset.bucket ? 'all' : button.dataset.bucket; render(); }));
   $('work-search').addEventListener('input', event => { if (inHistory()) { historyQueries[mode] = event.target.value; return; } filters[mode].query = event.target.value; render(); });
   function submitHistory() {
     historyFilters[mode].query = historyQueries[mode].trim();
@@ -343,7 +391,30 @@
       selectWorkTab(next); $('work-tab-' + next).focus();
     });
   });
-  $('request-list').addEventListener('click', event => { const button = event.target.closest('[data-detail]'); if (button) showDetails(button.dataset.detail); });
+  $('request-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-detail]');
+    if (button) showDetails(button.dataset.detail);
+  });
+  $('detail-project-issues').addEventListener('click', async event => {
+    const issue = event.target.closest('[data-project-issue]');
+    if (!issue || actionPending) return;
+    const id = selectedId;
+    $('request-dialog').close();
+    const type = issue.dataset.projectIssue;
+    actionPending = true;
+    try {
+      await window.sgcuTourNavigation.navigate('dashboard-staff');
+      const row = currentRows().find(item => item.id === id);
+      if (!row?.issues?.some(item => item.type === type)) throw Error('resolved');
+      await focusProjectWorkIssue(row, type);
+    } catch {
+      const active = document.querySelector('.page-view.active')?.dataset.page;
+      const feedback = active === 'dashboard-staff' ? $('projectWorkTargetStatus') : $('live-work-status');
+      feedback.hidden = false;
+      feedback.textContent = 'เปิดรายการไม่ได้ งานอาจเปลี่ยนสถานะหรือข้อมูลยังโหลดไม่ครบ';
+      if (active === 'dashboard-staff') feedback.scrollIntoView({block:'center'});
+    } finally { actionPending = false; }
+  });
   for (const id of ['clear-filters', 'clear-search']) $(id).addEventListener('click', () => { if (inHistory()) { historyFilters[mode] = window.sgcuWorkHistory.defaults(); historyQueries[mode] = ''; historyDates[mode] = {from:'',to:''}; } else filters[mode] = initialFilters(); render(); $('work-search').focus(); });
   let dialogCloseTimer;
   function closeDetails() {

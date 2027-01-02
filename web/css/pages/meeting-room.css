@@ -2538,7 +2538,6 @@
 /* A single compact count remains below the table. */
 #meetingRoomStaffActionMessage:empty { display: none; }
 #staffMeetingAll > .panel-header { margin-bottom: var(--space-2); }
-#staffMeetingAll .meeting-request-footer { margin-top: var(--space-1); }
 
 .meeting-calendar-load-status {
   margin: 8px 0;

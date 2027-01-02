@@ -1,5 +1,21 @@
 /* Share the project search appearance across page-specific forms and mobile filter dialogs. */
 @media screen {
+  :root { --filter-control-height: 36px; }
+
+  /* Filter fields keep their dimensions when a toolbar moves into a mobile sheet. */
+  input[type="search"],
+  :is(.filter-group, .filter-bar, .mobile-filter-body, .visitor-toolbar,
+      .budget-org-totals-inline-filter, .project-closeout-month-filter)
+    :is(select:not([multiple]), input[type="text"], input[type="date"], input[type="month"]),
+  .filter-group .scope-pill,
+  .live-position-filter,
+  .news-filter-toggle,
+  .borrow-advanced-toggle {
+    box-sizing: border-box;
+    height: var(--filter-control-height) !important;
+    min-height: var(--filter-control-height) !important;
+  }
+
   input[type="search"] {
     --search-surface: #fff;
     --search-border: #e5e7eb;
@@ -10,8 +26,6 @@
     min-width: 0;
     font-family: inherit;
     font-size: var(--search-font-size, var(--text-sm)) !important;
-    height: var(--search-height, 36px) !important;
-    min-height: var(--search-height, 36px) !important;
     padding: 0 var(--search-end, 12px) 0 34px !important;
     border: 1px solid var(--search-border) !important;
     border-radius: var(--radius-pill) !important;
@@ -66,8 +80,9 @@
 }
 
 @media screen and (max-width: 960px) {
+  :root { --filter-control-height: 44px; }
+
   input[type="search"] {
-    --search-height: 44px;
     --search-font-size: 16px;
   }
 }

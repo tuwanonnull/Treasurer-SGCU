@@ -24,8 +24,7 @@
   font-weight: 600;
 }
 #projectStaffOpsPanelStaff .project-staff-alert-project { font-weight: 500; line-height: 1.6; }
-#projectStaffOpsPanelStaff .project-staff-alert-code,
-#projectStaffOpsPanelStaff .project-staff-check-tab.is-active span {
+#projectStaffOpsPanelStaff .project-staff-alert-code {
   background: var(--theme-pink-100);
   color: var(--theme-pink-700);
   font-weight: 600;
@@ -222,6 +221,7 @@
 #projectStaffOpsPanelStaff button.project-staff-alert-code:disabled { cursor: default; }
 #projectStaffOpsPanelStaff button.project-staff-alert-code:enabled:hover { text-decoration: underline; text-underline-offset: 3px; }
 #projectStaffOpsPanelStaff button.project-staff-alert-code:focus-visible { outline: 2px solid var(--theme-pink-500); outline-offset: 4px; }
+.project-code-copy-feedback:empty { display: none; }
 .project-code-copy-feedback { margin: 0; min-height: 20px; color: #64748b; font-size: 12px; }
 
 /* Equal plot viewports and header rows prevent unused space in the shorter card. */

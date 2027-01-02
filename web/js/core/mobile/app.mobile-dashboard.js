@@ -67,6 +67,7 @@ function initDashboardMobileActionBar() {
       org !== "all" ? getSelectedText("orgSelectStaff") : "",
       getStaffProjectTrackingFilters().monthFrom || getStaffProjectTrackingFilters().monthTo ? "ช่วงเดือน" : "",
       getStaffProjectTrackingFilters().orgs.length ? "ฝ่ายที่เปรียบเทียบ" : "",
+      getStaffProjectTrackingFilters().scope === "mine" ? "โครงการที่ฉันรับผิดชอบ" : "",
       getStaffProjectTrackingFilters().status !== "all" ? getSelectedText("projectStatusFilterStaff") : "",
       getStaffProjectTrackingFilters().advance !== "all" ? getSelectedText("projectAdvanceFilterStaff") : "",
       search ? `ค้นหา: ${search}` : ""

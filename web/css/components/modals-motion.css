@@ -1391,3 +1391,74 @@
 @media (prefers-reduced-motion: reduce) {
   .page-view [data-view-transition]:not([hidden]) { animation: none; }
 }
+
+/* Track the measured button on unequal-width, wrapped and vertical tab bars. */
+[data-pill-relative] { position: relative; }
+[data-view-pill] { isolation: isolate; }
+[data-view-pill]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  width: var(--view-pill-width);
+  height: var(--view-pill-height);
+  transform: translate(var(--view-pill-x), var(--view-pill-y));
+  border-radius: var(--view-pill-radius, var(--radius-pill));
+  background: var(--theme-pink-100);
+}
+html[data-theme="dark"] [data-view-pill]::after { background: #382630; }
+[data-view-pill] > [data-pill-selected] {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--color-accent) !important;
+}
+.project-view-switch[data-view-pill]::before,
+.project-live-list-filters[data-view-pill]::before,
+.work-preview :is(.page-switch, .work-history-tabs)[data-view-pill]::before { content: none; }
+.mobile-mode-options {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1.65;
+}
+.mobile-mode-options > span { padding-inline: 3px; }
+.mobile-mode-options::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 50% 0 0;
+  border-radius: var(--radius-pill);
+  background: var(--theme-pink-100);
+}
+html[data-theme="dark"] .mobile-mode-options::before { background: #382630; }
+[data-account-mobile-mode][data-mode="staff"] .mobile-mode-options::before { transform: translateX(100%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-view-pill]::after {
+    transition: transform 280ms var(--motion-ease), width 280ms var(--motion-ease), height 280ms var(--motion-ease);
+  }
+  .mobile-mode-options::before { transition: transform 280ms var(--motion-ease); }
+  :is([data-view-transition], [role="tabpanel"]) tbody > tr,
+  #request-list > .request-row[data-detail],
+  #project-live-projects > * {
+    animation: view-toggle-enter 260ms var(--motion-ease) var(--row-delay, 0ms) backwards;
+  }
+  :is([data-view-transition], [role="tabpanel"]) tbody > tr:nth-child(2),
+  :is(#request-list, #project-live-projects) > :nth-child(2) { --row-delay: 30ms; }
+  :is([data-view-transition], [role="tabpanel"]) tbody > tr:nth-child(n+3),
+  :is(#request-list, #project-live-projects) > :nth-child(n+3) { --row-delay: 60ms; }
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  .org-term-panel.is-active,
+  .receipt-live-workspace[data-view="edit"] > fieldset,
+  .receipt-live-workspace[data-view="preview"] > .receipt-live-preview {
+    animation: view-toggle-enter 260ms var(--motion-ease) backwards;
+  }
+}

@@ -70,7 +70,7 @@
       filterHome.after(filterArea);
       document.body.classList.remove('mobile-filter-open');
     }
-    if (focus) (filterOpen ? $('service-filter') : $('work-mobile-filters')).focus({preventScroll:true});
+    if (focus) (filterOpen ? $('work-search') : $('work-mobile-filters')).focus({preventScroll:true});
   }
   function moveSettings(enabled) {
     const settings = $('loginSettingsSection'), slot = $('loginMobileSettingsSlot');

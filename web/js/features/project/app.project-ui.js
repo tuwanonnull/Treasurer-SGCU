@@ -247,7 +247,7 @@ function updateProjectFilterPresentation() {
     button.addEventListener("click", () => { clear(); refreshProjectStatus("staff"); });
     chips.appendChild(button);
   };
-  ["orgTypeSelectStaff", "orgSelectStaff", "projectStatusFilterStaff", "projectAdvanceFilterStaff"].forEach((id) => {
+  ["orgTypeSelectStaff", "orgSelectStaff", "projectScopeStaff", "projectStatusFilterStaff", "projectAdvanceFilterStaff"].forEach((id) => {
     const el = document.getElementById(id);
     if (el && el.value !== "all") addChip(el.selectedOptions[0].textContent, () => { el.value = "all"; });
   });
@@ -572,7 +572,11 @@ function filterProjects({ ignoreOrganization = false } = {}) {
   const trackingFilters = activeProjectStatusContext === "staff"
     ? getStaffProjectTrackingFilters() : { status: "all", advance: "all" };
   if (ignoreOrganization) trackingFilters.orgs = [];
+  const mine = trackingFilters.scope === "mine";
+  const viewerId = mine ? projectStudentId(window.sgcuAuth?.auth?.currentUser?.email) : "";
+  const reviewers = mine ? dashboardReviewerIndexes.get(selectedProjectSourceYear) : null;
   return projects.filter((p) => {
+    if (mine && (!viewerId || reviewers?.get(normalizeProjectReviewer(p.closeChecker)) !== viewerId)) return false;
     const yearMatch = year === "all" || p.year === year;
     const compareGroups = trackingFilters.level === "orgGroup" && trackingFilters.orgs?.length;
     const groupMatch = compareGroups || orgGroup === "all" || p.orgGroup === orgGroup;
@@ -1572,24 +1576,9 @@ function updateDashboardInsights(filtered, summary) {
   const activeLongestOpenTab =
     longestOpenTabs.find((tab) => tab.classList.contains("is-active"))?.dataset.longestOpenTab || "overdue";
   const openItemsBase = [...filtered]
-    .filter((p) => !isProjectClosed(p))
-    .filter((p) => !isProjectTerminalWithoutClosure(p))
-    .filter((p) => {
-      const status = (p.statusMain || "")
-        .toString()
-        .replace(/\u200B/g, "")
-        .replace(/\s+/g, "")
-        .trim();
-      return !status.includes("ยกเลิกโครงการ");
-    })
     .map((p) => {
-      let dueDate = p.closeDueDateObj;
-      if (!dueDate) {
-        dueDate = parseProjectDate(p.closeDueDate);
-        if (dueDate) p.closeDueDateObj = dueDate;
-      }
-      if (!dueDate) return null;
-      const rawDays = Math.floor((today - dueDate) / (24 * 60 * 60 * 1000));
+      const rawDays = projectClosureDays(p, today);
+      if (rawDays === null) return null;
       const overdueDays = Math.max(0, rawDays);
       const waitingDays = Math.max(0, -rawDays);
       const statusText = (p.statusClose || "").trim() || "-";
@@ -1601,7 +1590,7 @@ function updateDashboardInsights(filtered, summary) {
         hasAdvanceBorrow: hasAdvanceBorrow(p),
         assistant: (p.closeChecker || "").trim() || "-",
         status: statusText,
-        statusBadge: `<span class="${statusCloseToBadgeClass(statusText)}">${statusText}</span>`,
+        statusBadge: `<span class="${statusCloseToBadgeClass(statusText)}">${escapeHtml(statusText)}</span>`,
         rawDays,
         overdueDays,
         waitingDays
@@ -1631,8 +1620,6 @@ function updateDashboardInsights(filtered, summary) {
         : `เหลือ ${item.waitingDays.toLocaleString("th-TH")} วัน`
     }));
 
-  const activeItemsRaw = activeLongestOpenTab === "waiting" ? waitingItemsRaw : overdueItemsRaw;
-
   const assistantFilterValue = syncDashboardFilterOptions(
     longestOpenAssistantFilterEl,
     openItemsBase.map((item) => item.assistant)
@@ -1648,6 +1635,7 @@ function updateDashboardInsights(filtered, summary) {
     tab.setAttribute("aria-selected", isActive ? "true" : "false");
     if (!tab.dataset.boundClick) {
       tab.addEventListener("click", () => {
+        if (tab.classList.contains("is-active")) return;
         longestOpenTabs.forEach((candidate) => {
           candidate.classList.toggle("is-active", candidate === tab);
           candidate.setAttribute("aria-selected", candidate === tab ? "true" : "false");
@@ -1657,22 +1645,25 @@ function updateDashboardInsights(filtered, summary) {
         } else {
           updateDashboardInsights(filtered, summary);
         }
+        animateProjectTabRows(document.getElementById("longestOpenTableBodyStaff"));
       });
       tab.dataset.boundClick = "true";
     }
   });
 
-  let openItems = activeItemsRaw;
-  if (assistantFilterValue !== "all") {
-    openItems = openItems.filter((item) => item.assistant === assistantFilterValue);
-  }
-  if (statusFilterValue !== "all") {
-    openItems = openItems.filter((item) => item.status === statusFilterValue);
+  const matchesFilters = (item) =>
+    (assistantFilterValue === "all" || item.assistant === assistantFilterValue) &&
+    (statusFilterValue === "all" || item.status === statusFilterValue);
+  const overdueItems = overdueItemsRaw.filter(matchesFilters);
+  const openItems = activeLongestOpenTab === "waiting" ? waitingItemsRaw.filter(matchesFilters) : overdueItems;
+  const overdueBadge = document.getElementById("longestOpenOverdueCountStaff");
+  if (overdueBadge && longestOpenTableBodyEl) {
+    overdueBadge.textContent = overdueItems.length.toLocaleString("th-TH");
+    overdueBadge.hidden = overdueItems.length === 0;
   }
 
   if (longestOpenTableCaptionEl) {
-    const captionPrefix = activeLongestOpenTab === "waiting" ? "โครงการรอปิด" : "โครงการค้างปิด";
-    longestOpenTableCaptionEl.textContent = `${captionPrefix} ${openItems.length.toLocaleString("th-TH")} โครงการ`;
+    longestOpenTableCaptionEl.textContent = `ทั้งหมด ${openItems.length.toLocaleString("th-TH")} โครงการ`;
   }
   if (longestOpenDaysHeaderEl) {
     longestOpenDaysHeaderEl.textContent = activeLongestOpenTab === "waiting" ? "วันถึงกำหนด" : "ยอดวันที่ค้าง";
@@ -1698,16 +1689,17 @@ function updateDashboardInsights(filtered, summary) {
         tr.classList.add("project-row");
         if (item.hasAdvanceBorrow) tr.classList.add("project-row-advance");
         tr.dataset.longestOpenIdx = String(idx);
-        const orgText = item.org ? `<span class="kpi-caption">${item.org}</span>` : "";
+        tr.dataset.workProjectCode = item.code;
+        const orgText = item.org ? `<span class="kpi-caption">${escapeHtml(item.org)}</span>` : "";
         tr.style.cursor = "pointer";
         tr.tabIndex = 0;
         tr.setAttribute("role", "button");
         tr.setAttribute("aria-label", `ดูรายละเอียดโครงการ ${item.name}`);
         tr.innerHTML = `
-          <td class="col-code" data-label="รหัสโครงการ">${item.code}</td>
-          <td class="col-name" data-label="ชื่อโครงการ">${item.name}<br>${orgText}</td>
-          <td class="col-assistant" data-label="ผู้รับผิดชอบ">${item.assistant}</td>
-          <td class="col-status" data-label="สถานะปิดโครงการ">${item.statusBadge || item.status}</td>
+          <td class="col-code" data-label="รหัสโครงการ">${escapeHtml(item.code)}</td>
+          <td class="col-name" data-label="ชื่อโครงการ">${escapeHtml(item.name)}<br>${orgText}</td>
+          <td class="col-assistant" data-label="ผู้รับผิดชอบ">${escapeHtml(item.assistant)}</td>
+          <td class="col-status" data-label="สถานะปิดโครงการ">${item.statusBadge || escapeHtml(item.status)}</td>
           <td class="col-budget" data-label="${activeLongestOpenTab === "waiting" ? "วันถึงกำหนด" : "ยอดวันที่ค้าง"}" style="text-align:right;">${item.value}</td>
         `;
         const openProjectDetail = () => {
@@ -2674,4 +2666,37 @@ function updateTable(filteredProjects) {
     });
     tbody.dataset.boundClick = "true";
   }
+}
+
+async function focusProjectWorkIssue(row, type, allowRefresh = true) {
+  const onDashboard = () => document.querySelector(".page-view.active")?.dataset.page === "dashboard-staff";
+  if (!onDashboard()) throw new Error("Dashboard unavailable");
+  await ensureProjectDataLoaded();
+  if (row.year !== selectedProjectSourceYear && projectSourceConfigs.some(source => source.year === row.year)) {
+    await switchProjectSourceYear(row.year);
+  }
+  if (!onDashboard()) throw new Error("Dashboard unavailable");
+  const ctx = projectStatusContexts.staff;
+  for (const select of [ctx.longestOpenAssistantFilterEl, ctx.longestOpenStatusFilterEl]) {
+    if (select) select.value = "all";
+  }
+  resetProjectFilters("staff");
+  const closure = type === "close";
+  const tab = closure ? document.querySelector('[data-longest-open-tab="overdue"]')
+    : document.querySelector('[data-project-check-type="' + type + '"]');
+  tab?.click();
+  const target = closure
+    ? Array.from(ctx.longestOpenTableBodyEl.querySelectorAll("[data-work-project-code]"))
+      .find(el => el.dataset.workProjectCode === row.requestNo)
+    : Array.from(ctx.projectAdvanceBlockedTableBodyEl.querySelectorAll("tr.is-overdue [data-copy-project-code]"))
+      .find(el => el.dataset.copyProjectCode.trim() === row.requestNo);
+  if (!target || !projects.some(p => p.year === row.year && p.code.trim() === row.requestNo)) {
+    if (allowRefresh && await forceRefreshProjectData("staff") && onDashboard()) {
+      return focusProjectWorkIssue(row, type, false);
+    }
+    throw new Error("Project issue unavailable");
+  }
+  document.getElementById("projectWorkTargetStatus").hidden = true;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:"center", inline:"nearest"});
 }

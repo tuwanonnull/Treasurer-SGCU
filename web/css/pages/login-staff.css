@@ -3653,19 +3653,6 @@ html[data-theme="dark"] body .staff-auth-delete-dialog .meeting-delete-confirm-b
 @media (max-width: 640px) { .staff-auth-delete-dialog .meeting-settings-dialog-card { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .staff-auth-delete-dialog[open] { animation: none; } }
 
-/* Keep the original mode switch sizing; align only its contents. */
-#staffModeToggle > .staff-mode-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-#staffModeToggle .staff-menu-count {
-  min-width: 18px;
-  height: 18px;
-  font-size: 11px;
-}
-
 /* Equal role-button widths without changing the existing button height. */
 #staffModeToggle { grid-template-columns: repeat(2, minmax(0, 1fr)); width: max-content; max-width: 100%; }
 #staffModeToggle > .staff-mode-btn { min-width: 0; white-space: nowrap; }
